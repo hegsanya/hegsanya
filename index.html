@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.617</title>
+<title>CEG – Konvoj kísérő kampány v1.14.618</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -12191,6 +12191,8 @@ const htPc = p => Math.round(100 * Math.max(0, Math.min(1, p))) + '%';
    sideOf(e): egy egység oldala. Taktikai hajónál: U-boat, ellenséges (en) hadihajó, repülő = 'X'; kísérő, teherhajó = 'A'.
    OP-objektumnál (CAMP.ub / CAMP.sf / NPC-konvoj / saját flotta) a hívó adja meg az oldalt (pl. repAdd).
    own(e) / foe(e): a játékos oldalán áll-e. Az új kód ezeket használja; a régi feltételeket fokozatosan cseréljük. */
+/* sideOf: a hajó / egység oldala – 'X' = Tengely (U-boat, repülő, ellenséges felszíni hajó), 'A' = Szövetséges.
+   v1.14.618: a kézzel írt „ellenség-e” feltételek (t == 'U' || t == 'A' || en) erre cserélve – a jelentésük azonos. */
 const sideOf = e => (!e ? null : e.side || (e.t == 'U' || e.t == 'A' || !!e.en ? 'X' : 'A'));
 const SIDE_ = () => (typeof ECO !== 'undefined' && ECO.side) || 'A';
 const own = e => sideOf(e) === SIDE_(),
@@ -13580,7 +13582,7 @@ function aiScanHtml(s) {
     cm = cmd();
   const zdE = zoneDist(s, s.x, s.y),
     cmD = cheb(s, cm),
-    foes = ships.filter(q => q.t == 'U' || q.t == 'A' || (q.en && q.t == 'E')).sort((a, b) => cheb(s, a) - cheb(s, b));
+    foes = ships.filter(q => sideOf(q) === 'X').sort((a, b) => cheb(s, a) - cheb(s, b));
   const nearest = foes.filter(q => q.t == 'U')[0];
   const rows = foes.map(q => {
     const d = cheb(s, q),
@@ -18913,7 +18915,7 @@ function aiAllSet(v) {
   v = +v ? 1 : 0;
   CFG.aiU = CFG.aiZ = CFG.aiA = v;
   ships.concat(Object.values(store || {})).forEach(q => {
-    if (q && (q.t == 'U' || q.t == 'A' || q.en)) delete q.ai;
+    if (q && sideOf(q) === 'X') delete q.ai;
   });
   saveCfg();
   say('Ellenség: ' + (v ? 'AI' : 'kézi') + ' vezérlés.');
@@ -18934,7 +18936,7 @@ function lstContact(q) {
   if (q.t != 'E' || q.en) return 0;
   let dm = 1e9;
   ships.forEach(u => {
-    if (!(u.t == 'U' || u.t == 'A' || (u.t == 'E' && u.en))) return;
+    if (sideOf(u) !== 'X') return;
     if (CFG.fog && FOGH.has(u) && !fogManual(u)) return;
     const d = cheb(q, u);
     if (d < dm) dm = d;
@@ -22669,7 +22671,7 @@ function fogFrame() {
         fogSideOf(sel) === 'X' &&
         t !== sel &&
         aiOn(t) &&
-        (t.t == 'U' || t.t == 'A' || t.en) &&
+        sideOf(t) === 'X' &&
         fogBy(sel, t, w) < 2
       )
         FOGH.add(t);
@@ -23431,10 +23433,10 @@ function bridgeDraw() {
       x.drawImage(im, -w / 2, -h * 0.92, w, h);
       x.restore();
     } else {
-      x.fillStyle = q.en || q.t == 'U' || q.t == 'A' ? '#b71c1c' : q.t == 'M' ? '#555' : '#1565c0';
+      x.fillStyle = sideOf(q) === 'X' ? '#b71c1c' : q.t == 'M' ? '#555' : '#1565c0';
       x.fillRect(p[0] - w / 2, p[1] - h - alt, w, h);
     }
-    const en = q.en || q.t == 'U' || q.t == 'A';
+    const en = sideOf(q) === 'X';
     x.font = 'bold ' + Math.max(10, Math.min(18, (F * 0.09) / z)) + 'px sans-serif';
     x.textAlign = 'center';
     x.lineWidth = 3;
@@ -23513,7 +23515,7 @@ function bridgeRadar(me, vis) {
     const dx = (q.x - me.x) * sc,
       dy = (q.y - me.y) * sc;
     if (Math.hypot(dx, dy) > R) return;
-    x.fillStyle = q === me ? '#fff' : q.en || q.t == 'U' || q.t == 'A' ? '#ff5252' : q.t == 'M' ? '#bdbdbd' : '#4fc3f7';
+    x.fillStyle = q === me ? '#fff' : sideOf(q) === 'X' ? '#ff5252' : q.t == 'M' ? '#bdbdbd' : '#4fc3f7';
     x.beginPath();
     x.arc(dx, dy, q === me ? 3.5 : q.t == 'M' ? 2 : 2.8, 0, 7);
     x.fill();
@@ -25469,6 +25471,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.618 (2026-11-28) – RENDRAKÁS: a kézzel írt „Tengely-oldali-e” feltételek a közös sideOf() segédfüggvényre cserélve (8 helyen; a jelentésük azonos)
 //   v1.14.617 (2026-11-28) – RENDRAKÁS: a verziótörténet kiszervezve (VALTOZASOK.md a tárolóban); a fájlban a legújabb 30 bejegyzés marad; tartalomjegyzék a fájl elején
 //   v1.14.616 (2026-11-28) – RENDRAKÁS: a teljes kód kibontva és tagolva (prettier 3.8: a <script> és <style> blokkok; 10 494 → 45 801 sor); a működés bitre azonos (22 teszt + összevető próba 3 véletlenszám-maggal)
 //   v1.14.615 (2026-11-27) – RENDRAKÁS: a Beállítások csoportnevei tisztítva (verziószámok és az elavult „új réteg; alapból KI” jelölés ki; „Vizibomba” → „Vízibomba”); a két vízibomba-csoport egy csoportban
@@ -25501,14 +25504,14 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.617';
+const VER = 'v1.14.618';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
 // A „🧪 Teszt” gombbal N csata fut le gyorsan, rajz nélkül (az aktuális csatát felváltja).
 // obsFriends: a saját (nem támogató) kísérők; obsEnemies: az ellenséges egységek a pályán
 const obsFriends = () => ships.filter(q => q.t == 'E' && !q.en && !q.sup && !q.practice);
-const obsEnemies = () => ships.filter(q => q.t == 'U' || q.t == 'A' || (q.t == 'E' && q.en));
+const obsEnemies = () => ships.filter(q => sideOf(q) === 'X');
 // obsPrep: a saját kísérők NPC-vé válnak (az AI így vezérli őket; az eredeti jelző megmarad, kikapcsoláskor visszaáll)
 function obsPrep() {
   obsFriends().forEach(s => {
