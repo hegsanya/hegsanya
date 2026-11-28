@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.620</title>
+<title>CEG – Konvoj kísérő kampány v1.14.621</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -25486,6 +25486,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.621 (2026-11-28) – KONVOJ ELENGEDÉSE (ECO.cvFree): ha a Flotta lapi leválasztás után egy kísérő sem marad, rákérdez, és a konvoj NPC-ként megy tovább (bármely útvonalon; konvojpont a mai napig, a következő Liverpoolból); NPC-csatlakozáskor kiírja, miért nem lett a tiéd a konvoj; „Új konvoj indítása innen” a szervizben álló hajók kikötőjéhez is (ECO.strandAny)
 //   v1.14.620 (2026-11-28) – NAPI JELENTÉS: az üzemanyag-csík a Kíséret lapon is látszik (eddig a papír szabálya átlátszóvá tette); kapcsoló: CFG.rpFuel (alap 1)
 //   v1.14.619 (2026-11-28) – A RENDRAKÁS LEZÁRVA. JAVÍTÁS: a hullámzásos ágyúlövés esélye most valóban a wxGunP beállítás (d100 ≤ wxGunP; eddig fix 50% volt); az esély-buborék is ezzel számol
 //   v1.14.618 (2026-11-28) – RENDRAKÁS: a kézzel írt „Tengely-oldali-e” feltételek a közös sideOf() segédfüggvényre cserélve (8 helyen; a jelentésük azonos)
@@ -25521,7 +25522,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.620';
+const VER = 'v1.14.621';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -25874,6 +25875,8 @@ const ECO0 = {
   cpDaily: 1,
   detachOn: 1,
   detachUntil: '1940-06-25',
+  cvFree: 1 /* v1.14.621 */,
+  strandAny: 1 /* v1.14.621 */,
   adoptOn: 1,
   adoptMaxE: 2,
   npcVia: 'ON:O8|O9|O10|O11',
@@ -26213,6 +26216,10 @@ const ECO_L = {
   detachOn:
     'Leválás félúton (0/1; v1.14.589): a Liverpool → Halifax úton az M oszlopnál elhagyhatod a konvojt (a Konvoj kártyán „Leválás”) – a konvoj kíséret nélkül megy tovább',
   detachUntil: 'A leválás eddig a dátumig lehetséges (Franciaország eleste: 1940-06-25) – utána a megbízás a teljes útra szól',
+  cvFree:
+    'Konvoj elengedése (0/1; v1.14.621): ha a Flotta lapi „Leválasztás a konvojról” után egy kísérőd sem marad a konvojnál, a játék rákérdez: átadod-e NPC-konvojként (bármely útvonalon). Igen: a konvojpont a mai napig jár, a konvoj NPC-ként halad tovább, a következő saját konvojod Liverpoolból indul',
+  strandAny:
+    'Új konvoj máshonnan (0/1; v1.14.621): az „Új konvoj indítása innen” gomb minden olyan kikötőhöz megjelenik, ahol saját hajód áll (szervizben is), nem csak a kész hajók kikötőjéhez. 0 = a régi mód (csak kész hajó)',
   adoptOn:
     'NPC-konvoj átvétele WAC nélkül (0/1; v1.14.589): ha a köteléked csatlakozik egy legfeljebb adoptMaxE kísérővel haladó NPC-konvojhoz, az a tiéd lesz',
   adoptMaxE: 'Átvétel: az NPC-konvojnak legfeljebb ennyi kísérője lehet',
@@ -27548,7 +27555,9 @@ const CAMP = {
     if (!v || v.sailed || this.fleet.some(f => this.canSail(f))) return '';
     const ports = [];
     this.fleet.forEach(f => {
-      if (f.loc !== v.from && PORTS_T[f.loc] && f.st === 'ready' && !this.worn(f) && ports.indexOf(f.loc) < 0) ports.push(f.loc);
+      /* v1.14.621 (ECO.strandAny): a szervizben álló hajó kikötője is (a konvoj megvárja) */
+      const okSt = +ECO.strandAny ? f.st !== 'lost' : f.st === 'ready' && !this.worn(f);
+      if (f.loc !== v.from && PORTS_T[f.loc] && okSt && ports.indexOf(f.loc) < 0) ports.push(f.loc);
     });
     return ports
       .map(
@@ -28744,6 +28753,22 @@ const CAMP = {
     this.save();
     this.refresh();
     this.fleetView();
+    /* v1.14.621 (ECO.cvFree): ha egy kísérő sem maradt a konvojnál – elengeded-e NPC-konvojként? */
+    if (+ECO.cvFree && !this.mission && this.voy && this.voy.sailed && !this.group().length) {
+      const v = this.voy;
+      if (
+        confirm(
+          'A(z) ' +
+            v.code +
+            ' konvoj kíséret nélkül maradt. Átadod NPC-konvojként?\n\nIgen: a konvojpont a mai napig jár, a konvoj NPC-ként halad tovább ' +
+            v.to +
+            ' felé, a következő saját konvojod Liverpoolból indul.\nMégse: a konvoj a tiéd marad (te lépteted).'
+        )
+      ) {
+        OPG.cvRelease(id);
+        this.fleetView();
+      }
+    }
   },
   // cvStat: a konvoj összegzése: hajók száma, még haladók, elsüllyedtek, megállók, tonna, várható EGp (a megmaradt hajók rakományából a sérülést levonva) és a lehetséges max
   cvStat() {
@@ -32305,6 +32330,8 @@ const CAMP = {
           'cpDaily',
           'detachOn',
           'detachUntil',
+          'cvFree',
+          'strandAny',
           'adoptOn',
           'adoptMaxE',
           'npcVia',
@@ -38995,6 +39022,81 @@ const OPG = (() => {
     const mc = parse(String(ECO.midCol || 'M') + '1')[1];
     return sel[1] <= mc;
   }
+  /* cvToNpc (v1.14.621): a saját konvoj megmaradt teherhajói NPC-konvojként haladnak tovább (kíséret nélkül) a konvoj mostani cellájából.
+     Visszaadja a megmaradt teherhajók számát (0 = nincs mit átadni). A félúti leválás (cvDetach) és a konvoj elengedése (cvRelease) is ezt hívja. */
+  function cvToNpc(v, logTxt) {
+    const alive = v.m.filter(m => !m.gone).length,
+      cpv = alive ? v.m.filter(m => !m.gone).reduce((a, m) => a + m.cp, 0) / alive : (CFG.cpLo + CFG.cpHi) / 2;
+    if (alive > 0) {
+      const u = {
+        id: 'N' + ++npcN,
+        code: String(v.code).replace(/^([A-Z]+)(\d+)$/, '$1N$2'),
+        from: v.from,
+        to: v.to,
+        r: sel[0],
+        c: sel[1],
+        m: alive,
+        m0: alive,
+        cpv,
+        esc: [],
+        d0: day,
+        log: [logTxt]
+      };
+      NPC.push(u);
+    }
+    return alive;
+  }
+  /* cvRelease (v1.14.621, ECO.cvFree): a kíséret nélkül maradt saját konvoj elengedése bármely útvonalon (a Flotta lapi leválasztás után).
+     tid: a levált hajók köteléke (ez lesz az aktív egység). A konvojpont a mai napig jár; a következő saját konvoj Liverpoolból indul. */
+  function cvRelease(tid) {
+    const v = CAMP.voy;
+    if (!+ECO.cvFree || tut || CAMP.mission || !conv || !v || !v.sailed) return false;
+    try {
+      cpDay();
+    } catch (e) {} // a mai napig járó konvojpont
+    const a = addr(sel[0], sel[1]),
+      alive = cvToNpc(v, day + '. nap: a kíséret elhagyta (' + a + ') – kíséret nélkül megy tovább ' + v.to + ' felé.');
+    const t =
+      'Elengedted az ' +
+      v.code +
+      ' konvojt (' +
+      a +
+      '). A konvoj (' +
+      alive +
+      ' teherhajó) kíséret nélkül, NPC-ként megy tovább ' +
+      v.to +
+      ' felé.' +
+      (v.cpPaid ? ' Konvojpont eddig: ' + v.cpPaid + ' EGp.' : '') +
+      ' A következő saját konvojod Liverpoolból indul.';
+    CAMP.voys.push({
+      code: v.code,
+      from: v.from,
+      to: '(' + a + ' – elengedve)',
+      d0: v.d0,
+      d1: day,
+      n: v.m.length,
+      arrived: alive,
+      sunk: v.m.filter(m => m.why == 'elsüllyedt').length,
+      stopped: 0,
+      pts: v.cpPaid | 0,
+      max: v.m.reduce((s2, m) => s2 + m.cp, 0),
+      bombs: v.bombs,
+      egp: v.cpPaid | 0,
+      battles: v.battles,
+      ubSunk: v.ubSunk,
+      air: v.air,
+      zSunk: v.zSunk,
+      fuel: v.fuel
+    });
+    CAMP.log.push('[' + day + '. nap] ' + t);
+    newConvoy('Liverpool');
+    if (tid && units.some(x => x.id === tid)) act = tid;
+    say(t);
+    CAMP.save();
+    CAMP.refresh();
+    draw();
+    return true;
+  }
   function cvDetach() {
     if (!detachOk()) return;
     const v = CAMP.voy,
@@ -39019,27 +39121,10 @@ const OPG = (() => {
       cpDay();
     } catch (e) {} // a mai napig járó konvojpont
     /* a konvoj NPC-ként halad tovább (kíséret nélkül), a megmaradt teherhajókkal */
-    const alive = v.m.filter(m => !m.gone).length,
-      cpv = alive ? v.m.filter(m => !m.gone).reduce((a, m) => a + m.cp, 0) / alive : (CFG.cpLo + CFG.cpHi) / 2;
-    if (alive > 0) {
-      const u = {
-        id: 'N' + ++npcN,
-        code: String(v.code).replace(/^([A-Z]+)(\d+)$/, '$1N$2'),
-        from: v.from,
-        to: v.to,
-        r: sel[0],
-        c: sel[1],
-        m: alive,
-        m0: alive,
-        cpv,
-        esc: [],
-        d0: day,
-        log: [
-          day + '. nap: a kíséret (saját csoport) levált az ' + (ECO.midCol || 'M') + ' oszlopnál – kíséret nélkül megy tovább.'
-        ]
-      };
-      NPC.push(u);
-    }
+    const alive = cvToNpc(
+      v,
+      day + '. nap: a kíséret (saját csoport) levált az ' + (ECO.midCol || 'M') + ' oszlopnál – kíséret nélkül megy tovább.'
+    );
     const a = addr(sel[0], sel[1]),
       tid = tfNew(ids, a, bestHeading(a, PORTS.Liverpool));
     ids.forEach(id => {
@@ -39570,9 +39655,20 @@ const OPG = (() => {
       return;
     } /* v1.14.589: kevés kísérővel haladó NPC-konvoj átvétele WAC nélkül */
     npcSosChk(u, 0);
-    say(m);
+    say(m + adoptWhyNot(u));
     CAMP.save();
     draw();
+  }
+  /* adoptWhyNot (v1.14.621): miért nem lett a tiéd a konvoj (csak ha az átvétel be van kapcsolva) – rövid magyarázat a csatlakozás üzenetéhez */
+  function adoptWhyNot(u) {
+    if (!+ECO.adoptOn || tut || CAMP.mission) return '';
+    const why = [];
+    if (CAMP.voy && CAMP.voy.sailed) why.push('van úton saját konvojod (' + CAMP.voy.code + ')');
+    if (WAC && WAC.cur && WAC.cur.st === 'own') why.push('már vezetsz egy konvojt (WAC-parancs)');
+    const ne = (u.esc || []).length,
+      mx = +ECO.adoptMaxE || 0;
+    if (ne > mx) why.push(ne + ' NPC-kísérője van (átvehető legfeljebb ' + mx + ' kísérővel – adoptMaxE)');
+    return why.length ? ' A konvojt a gép vezeti, mert ' + why.join(', és ') + '.' : '';
   }
   /* npcDetach: a saját hajók leválnak az NPC-konvojról: új kötelék (TF) a konvoj cellájában (pl. egy sérült hajó hazavitele) */
   function npcDetach(nid) {
@@ -44811,6 +44907,7 @@ const OPG = (() => {
   return {
     say: m => say(m),
     cvDetach: () => cvDetach(),
+    cvRelease: tid => cvRelease(tid),
     repAdd: o => repAdd(o),
     utHomeRep: (id, w) => utHomeRep(id, w),
     ufEta: id => ufEta(id),
