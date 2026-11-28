@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.619</title>
+<title>CEG – Konvoj kísérő kampány v1.14.620</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -2879,7 +2879,9 @@ body.noRep #o_rep > summary {
 .rpPaper td {
   padding: 1px 4px;
 }
-.rpPaper *:not(button):not(.rpSt) {
+/* v1.14.620 (CFG.rpFuel): az üzemanyag-csík (.fuB) a papíron is színes marad; rpFuel = 0: a csík nem látszik a papíron */
+.rpPaper *:not(button):not(.rpSt):not(.fuB),
+body:not(.rpFuel) .rpPaper .fuB {
   background: transparent !important;
   box-shadow: none !important;
   transform: none !important;
@@ -6275,6 +6277,7 @@ const CFG0 = {
   opRep: 1,
   opRepOpen: 0,
   opRepTab: 0,
+  rpFuel: 1 /* v1.14.620: üzemanyag-csík a Napi jelentés papírján */,
   hitTip: 1,
   homePage: 1,
   compactBar: 1,
@@ -8062,6 +8065,10 @@ const SETUP = [
       [
         'opRep',
         'Napi jelentés (0/1; v1.14.592): az OP lap tetején csak a WEATHER sor, az üzenet és a lépés-jelzés; az állapot-táblázat, a Konvoj / TF kártya és a Hajónapló egy lenyitható „📋 Napi jelentés” sorban (a nyitott / zárt állapot megmarad). 0 = a régi elrendezés, minden mindig látszik. Bekapcsolva a cetlis megjelenítés (opNotes) nem érvényes. v1.14.598: csiptetős tábla öt lapfüllel (Összefoglaló, Konvoj, Kíséret, Ellenség, Hírek) – csak a saját hajók, konvoj és TF-ek'
+      ],
+      [
+        'rpFuel',
+        'Napi jelentés: az üzemanyag-csík a Kíséret lapon is látszik (0/1; v1.14.620). A csík színe zöldből pirosba megy, a fekete jel a tartalék helye; az üzemanyag-kijelzés (fuelBar) maga is legyen bekapcsolva. 0 = a papíron csak a szám'
       ],
       [
         'opNotes',
@@ -25479,6 +25486,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.620 (2026-11-28) – NAPI JELENTÉS: az üzemanyag-csík a Kíséret lapon is látszik (eddig a papír szabálya átlátszóvá tette); kapcsoló: CFG.rpFuel (alap 1)
 //   v1.14.619 (2026-11-28) – A RENDRAKÁS LEZÁRVA. JAVÍTÁS: a hullámzásos ágyúlövés esélye most valóban a wxGunP beállítás (d100 ≤ wxGunP; eddig fix 50% volt); az esély-buborék is ezzel számol
 //   v1.14.618 (2026-11-28) – RENDRAKÁS: a kézzel írt „Tengely-oldali-e” feltételek a közös sideOf() segédfüggvényre cserélve (8 helyen; a jelentésük azonos)
 //   v1.14.617 (2026-11-28) – RENDRAKÁS: a verziótörténet kiszervezve (VALTOZASOK.md a tárolóban); a fájlban a legújabb 30 bejegyzés marad; tartalomjegyzék a fájl elején
@@ -25513,7 +25521,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.619';
+const VER = 'v1.14.620';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31365,11 +31373,11 @@ const CAMP = {
       ' = ennyi cellát (TF-lépést / konvoj-napot) tudsz még megtenni">(' +
       n +
       ' cella)</b>' +
-      '<div style="position:relative;height:8px;width:96px;background:rgba(0,0,0,.18);border-radius:4px;overflow:hidden;margin-top:2px"><div style="height:100%;width:' +
+      '<div class="fuB" style="position:relative;height:8px;width:96px;background:rgba(0,0,0,.18);border-radius:4px;overflow:hidden;margin-top:2px"><div class="fuB" style="height:100%;width:' +
       w +
       '%;background:linear-gradient(90deg,#c62828,#f9a825 45%,#2e7d32);background-size:' +
       (10000 / w).toFixed(0) +
-      '% 100%"></div><div style="position:absolute;left:' +
+      '% 100%"></div><div class="fuB" style="position:absolute;left:' +
       rt +
       '%;top:0;bottom:0;width:1px;background:#000"></div></div>'
     );
@@ -33922,6 +33930,7 @@ function tblApply(v) {
   if (v) b.dataset.view = v;
   b.classList.toggle('tblOP', !!CFG.tblOp && th !== 'white' && !CFG.blue);
   b.classList.toggle('tblFont', !!CFG.tblFont && th !== 'white' && !CFG.blue);
+  b.classList.toggle('rpFuel', !!+CFG.rpFuel); // v1.14.620: üzemanyag-csík a Napi jelentés papírján
   const sl = document.getElementById('nDK');
   const orig = !!(CFG.origTh === 1 && th === 'light'),
     navy = !!(CFG.origTh === 2 && th === 'dark' && !CFG.blue),
