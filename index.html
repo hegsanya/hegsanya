@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.618</title>
+<title>CEG – Konvoj kísérő kampány v1.14.619</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -12056,6 +12056,12 @@ function wxBig(s) {
   const k = s && D[s.c];
   return !!(CFG.wxGunBig && k && /cirkáló|cruiser|\b(CL|CA)\b/i.test(k.n || ''));
 }
+/* wxGunPc (v1.14.619): a hullámzásos ágyúlövés sikerének esélye % (CFG.wxGunP, 0–100; üresen 50) */
+function wxGunPc() {
+  const v = CFG.wxGunP;
+  if (v == null || v === '') return 50;
+  return Math.max(0, Math.min(100, +v || 0));
+}
 function wxGunMode(s) {
   if (!CFG.wxGun || !s) return 0;
   let w = +($('wx') || {}).value || 0;
@@ -12115,9 +12121,10 @@ function shootCore(s, gi, t, cell) {
     if (wm == 1) return s.id + ': az ágyú a hullámzás miatt nem használható.';
     if (
       wm == 2 &&
-      !R(0, 1, s.id + ' ' + D[s.c].gun[gi][0] + ': hullámzás – a lövés sikerül, ha = 1', 'a lövés wxGunP %-ban sikerül', s, v =>
-        v ? 'lőhet' : 'a hullámzás miatt nem tud lőni'
-      )
+      /* v1.14.619: d100 ≤ wxGunP → a lövés sikerül (korábban fix 50%: R(0,1), a beállítás nem hatott) */
+      R(1, 100, s.id + ' ' + D[s.c].gun[gi][0] + ': hullámzás – a lövés sikerül, ha ≤ ' + wxGunPc(), 'a lövés wxGunP %-ban sikerül', s, v =>
+        v <= wxGunPc() ? 'lőhet' : 'a hullámzás miatt nem tud lőni'
+      ) > wxGunPc()
     ) {
       s.gu[gi] = 1;
       gunRec(s, gi, { v: '–', res: 'hullámzás', tg: t.id });
@@ -12227,8 +12234,9 @@ function htGun(s, gi, t) {
     }
   }
   if (wm == 2) {
-    p *= 0.5;
-    ex.push('hullámzás ×½');
+    /* v1.14.619: a buborék is a beállított wxGunP %-kal számol */
+    p *= wxGunPc() / 100;
+    ex.push('hullámzás ' + wxGunPc() + '%');
   }
   if (+CFG.gunMark) return [nm, 'célzó lövés – cellára lősz'];
   return [
@@ -25471,6 +25479,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.619 (2026-11-28) – A RENDRAKÁS LEZÁRVA. JAVÍTÁS: a hullámzásos ágyúlövés esélye most valóban a wxGunP beállítás (d100 ≤ wxGunP; eddig fix 50% volt); az esély-buborék is ezzel számol
 //   v1.14.618 (2026-11-28) – RENDRAKÁS: a kézzel írt „Tengely-oldali-e” feltételek a közös sideOf() segédfüggvényre cserélve (8 helyen; a jelentésük azonos)
 //   v1.14.617 (2026-11-28) – RENDRAKÁS: a verziótörténet kiszervezve (VALTOZASOK.md a tárolóban); a fájlban a legújabb 30 bejegyzés marad; tartalomjegyzék a fájl elején
 //   v1.14.616 (2026-11-28) – RENDRAKÁS: a teljes kód kibontva és tagolva (prettier 3.8: a <script> és <style> blokkok; 10 494 → 45 801 sor); a működés bitre azonos (22 teszt + összevető próba 3 véletlenszám-maggal)
@@ -25504,7 +25513,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.618';
+const VER = 'v1.14.619';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
