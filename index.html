@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.621</title>
+<title>CEG – Konvoj kísérő kampány v1.14.622</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -2801,9 +2801,22 @@ body.noRep #o_rep > summary {
   color: #5d4037;
   white-space: nowrap;
 }
-/* v1.14.598 CSIPTETŐS JELENTÉS: fa tábla, fém csiptető, krémszínű papír, írógépes betű – a téma (sötét / világos) nem hat a papírra */
+/* v1.14.598 CSIPTETŐS JELENTÉS: fa tábla, fém csiptető, krémszínű papír, írógépes betű.
+   v1.14.622 (CFG.rpTheme): a színek változókban; rpTheme = 1 esetén a választott téma állítja őket (lásd lent: „A NAPI JELENTÉS TÉMA-SZÍNEI”),
+   rpTheme = 0: mindig a krémszínű papír (az alábbi alapértékek). */
 .rpBoard {
-  background: #7a5a3a;
+  --rpB: #7a5a3a; /* a tábla */
+  --rpC: #b8b8b8; /* a csiptető */
+  --rpTab: #d9cfb0; /* a lapfül */
+  --rpTabI: #3b3020; /* a lapfül betűje */
+  --rpP: #f4efe1; /* a papír */
+  --rpI: #2b2418; /* a tinta */
+  --rpI2: #6b5d40; /* a halványabb tinta (fejléc) */
+  --rpL: #a89a7a; /* a pontozott vonal */
+  --rpBtn: #e9e1c8; /* gomb háttere */
+  --rpBtnL: #6b5d40; /* gomb kerete */
+  --rpS: #a3302a; /* a pecsét és a figyelmeztetés */
+  background: var(--rpB);
   border-radius: 10px;
   padding: 22px 10px 10px;
   position: relative;
@@ -2816,7 +2829,7 @@ body.noRep #o_rep > summary {
   transform: translateX(-50%);
   width: 110px;
   height: 22px;
-  background: #b8b8b8;
+  background: var(--rpC);
   border: 1px solid #777;
   border-radius: 6px;
 }
@@ -2832,19 +2845,19 @@ body.noRep #o_rep > summary {
     Consolas,
     monospace;
   padding: 3px 9px;
-  background: #d9cfb0;
-  color: #3b3020;
+  background: var(--rpTab);
+  color: var(--rpTabI);
   border: none;
   border-radius: 6px 6px 0 0;
   cursor: pointer;
 }
 .rpTabs button.on {
-  background: #f4efe1;
+  background: var(--rpP);
   font-weight: 700;
 }
 .rpPaper {
-  background: #f4efe1;
-  color: #2b2418;
+  background: var(--rpP);
+  color: var(--rpI);
   font:
     12px ui-monospace,
     Consolas,
@@ -2857,9 +2870,9 @@ body.noRep #o_rep > summary {
 .rpPaper th,
 .rpPaper td {
   background: transparent !important;
-  color: #2b2418 !important;
+  color: var(--rpI) !important;
   border: none !important;
-  border-bottom: 1px dotted #a89a7a !important;
+  border-bottom: 1px dotted var(--rpL) !important;
   font:
     12px ui-monospace,
     Consolas,
@@ -2871,7 +2884,7 @@ body.noRep #o_rep > summary {
   width: 100%;
 }
 .rpPaper th {
-  color: #6b5d40 !important;
+  color: var(--rpI2) !important;
   font-weight: 400;
   text-align: left;
   padding: 1px 4px;
@@ -2903,7 +2916,7 @@ body:not(.rpFuel) .rpPaper .fuB {
 .rpPaper .note,
 .rpPaper .hint,
 .rpPaper summary {
-  color: #2b2418 !important;
+  color: var(--rpI) !important;
   background: transparent !important;
   box-shadow: none !important;
   transform: none !important;
@@ -2913,9 +2926,9 @@ body:not(.rpFuel) .rpPaper .fuB {
     11px ui-monospace,
     Consolas,
     monospace;
-  background: #e9e1c8;
-  color: #2b2418;
-  border: 1px solid #6b5d40;
+  background: var(--rpBtn);
+  color: var(--rpI);
+  border: 1px solid var(--rpBtnL);
   border-radius: 3px;
   padding: 1px 6px;
 }
@@ -2923,22 +2936,100 @@ body:not(.rpFuel) .rpPaper .fuB {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1.5px solid #2b2418;
+  border-bottom: 1.5px solid var(--rpI);
   padding-bottom: 3px;
   margin-bottom: 5px;
   font-weight: 700;
 }
 .rpSt {
-  border: 1.5px solid #a3302a;
-  color: #a3302a;
+  border: 1.5px solid var(--rpS);
+  color: var(--rpS);
   padding: 0 6px;
   transform: rotate(-3deg);
   font-size: 11px;
   font-weight: 400;
 }
 #o_warn div {
-  color: #a3302a;
+  color: var(--rpS, #a3302a);
   margin: 1px 0;
+}
+/* ===== v1.14.622 A NAPI JELENTÉS TÉMA-SZÍNEI (CFG.rpTheme = 1 → body.rpTheme). A világos téma = a krémszínű alap. ===== */
+:root[data-theme="white"] body.rpTheme .rpBoard {
+  --rpB: #9e9e9e;
+  --rpC: #d0d0d0;
+  --rpTab: #e6e6e6;
+  --rpTabI: #333;
+  --rpP: #fff;
+  --rpI: #202124;
+  --rpI2: #5f6368;
+  --rpL: #c8c8c8;
+  --rpBtn: #f1f1f1;
+  --rpBtnL: #888;
+  --rpS: #b3261e;
+}
+:root[data-orig="1"] body.rpTheme .rpBoard {
+  /* Eredeti (kék): világoskék lap */
+  --rpB: #12384f;
+  --rpC: #b4ccda;
+  --rpTab: #b4ccda;
+  --rpTabI: #12384f;
+  --rpP: #e3f1fa;
+  --rpI: #12384f;
+  --rpI2: #3c6a85;
+  --rpL: #9fbccc;
+  --rpBtn: #d2e6f2;
+  --rpBtnL: #12384f;
+  --rpS: #b3261e;
+}
+:root[data-theme="dark"] body.rpTheme .rpBoard {
+  /* sötét */
+  --rpB: #0c1117;
+  --rpC: #33414f;
+  --rpTab: #22303d;
+  --rpTabI: #c9d1da;
+  --rpP: #18212b;
+  --rpI: #e6e9ee;
+  --rpI2: #9aa7b4;
+  --rpL: #3a4a5a;
+  --rpBtn: #22303d;
+  --rpBtnL: #5a6b7c;
+  --rpS: #ff8a7a;
+}
+:root[data-orig="navy"] body.rpTheme .rpBoard {
+  /* Eredeti (sötétkék) */
+  --rpB: #07121e;
+  --rpC: #2a4a6a;
+  --rpTab: #16304a;
+  --rpTabI: #cfe0f2;
+  --rpP: #0f2236;
+  --rpI: #dce9f7;
+  --rpI2: #8fb0d4;
+  --rpL: rgba(120, 170, 230, 0.3);
+  --rpBtn: #16304a;
+  --rpBtnL: #5d86b3;
+  --rpS: #ffb24d;
+}
+:root[data-theme="dark"][data-skin="blue"] body.rpTheme .rpBoard {
+  /* Tervrajz */
+  --rpB: #082e57;
+  --rpC: rgba(255, 255, 255, 0.6);
+  --rpTab: #0b3c70;
+  --rpTabI: #eaf3ff;
+  --rpP: #0e467f;
+  --rpI: #eaf3ff;
+  --rpI2: #b9d6f5;
+  --rpL: rgba(255, 255, 255, 0.4);
+  --rpBtn: transparent;
+  --rpBtnL: rgba(255, 255, 255, 0.75);
+  --rpS: #ffd27a;
+}
+/* sötét papíron a „(N cella)” felirat világosabb (a színe a szinttől függ: zöld → piros) */
+:root[data-theme="dark"] body.rpTheme .rpPaper .fuN {
+  filter: brightness(2.2);
+}
+/* sötét papíron az üzemanyag-csík sávja világosabb, hogy látszódjon */
+:root[data-theme="dark"] body.rpTheme.rpFuel .rpPaper .fuB:not(.fuB .fuB) {
+  background: rgba(255, 255, 255, 0.22) !important;
 }
 #o_repI {
   font-weight: 400;
@@ -6278,6 +6369,7 @@ const CFG0 = {
   opRepOpen: 0,
   opRepTab: 0,
   rpFuel: 1 /* v1.14.620: üzemanyag-csík a Napi jelentés papírján */,
+  rpTheme: 1 /* v1.14.622: a Napi jelentés a téma színeit követi */,
   hitTip: 1,
   homePage: 1,
   compactBar: 1,
@@ -8065,6 +8157,10 @@ const SETUP = [
       [
         'opRep',
         'Napi jelentés (0/1; v1.14.592): az OP lap tetején csak a WEATHER sor, az üzenet és a lépés-jelzés; az állapot-táblázat, a Konvoj / TF kártya és a Hajónapló egy lenyitható „📋 Napi jelentés” sorban (a nyitott / zárt állapot megmarad). 0 = a régi elrendezés, minden mindig látszik. Bekapcsolva a cetlis megjelenítés (opNotes) nem érvényes. v1.14.598: csiptetős tábla öt lapfüllel (Összefoglaló, Konvoj, Kíséret, Ellenség, Hírek) – csak a saját hajók, konvoj és TF-ek'
+      ],
+      [
+        'rpTheme',
+        'Napi jelentés: a csiptetős lap a választott téma színeit követi (0/1; v1.14.622): világos = krémszínű papír, fehér, eredeti kék, sötét, eredeti sötétkék, tervrajz. 0 = mindig a krémszínű papír a barna táblán'
       ],
       [
         'rpFuel',
@@ -25486,6 +25582,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.622 (2026-11-28) – NAPI JELENTÉS A TÉMA SZÍNEIBEN (CFG.rpTheme, alap 1): a csiptetős lap színei változókban; fehér, eredeti kék, sötét, eredeti sötétkék és tervrajz téma; világos = a krémszínű papír
 //   v1.14.621 (2026-11-28) – KONVOJ ELENGEDÉSE (ECO.cvFree): ha a Flotta lapi leválasztás után egy kísérő sem marad, rákérdez, és a konvoj NPC-ként megy tovább (bármely útvonalon; konvojpont a mai napig, a következő Liverpoolból); NPC-csatlakozáskor kiírja, miért nem lett a tiéd a konvoj; „Új konvoj indítása innen” a szervizben álló hajók kikötőjéhez is (ECO.strandAny)
 //   v1.14.620 (2026-11-28) – NAPI JELENTÉS: az üzemanyag-csík a Kíséret lapon is látszik (eddig a papír szabálya átlátszóvá tette); kapcsoló: CFG.rpFuel (alap 1)
 //   v1.14.619 (2026-11-28) – A RENDRAKÁS LEZÁRVA. JAVÍTÁS: a hullámzásos ágyúlövés esélye most valóban a wxGunP beállítás (d100 ≤ wxGunP; eddig fix 50% volt); az esély-buborék is ezzel számol
@@ -25522,7 +25619,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.621';
+const VER = 'v1.14.622';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31389,7 +31486,7 @@ const CAMP = {
       fu +
       '/' +
       max +
-      ' <b style="color:hsl(' +
+      ' <b class="fuN" style="color:hsl(' +
       hue +
       ',70%,32%)" title="A tartalék (' +
       res +
@@ -33958,6 +34055,7 @@ function tblApply(v) {
   b.classList.toggle('tblOP', !!CFG.tblOp && th !== 'white' && !CFG.blue);
   b.classList.toggle('tblFont', !!CFG.tblFont && th !== 'white' && !CFG.blue);
   b.classList.toggle('rpFuel', !!+CFG.rpFuel); // v1.14.620: üzemanyag-csík a Napi jelentés papírján
+  b.classList.toggle('rpTheme', !!+CFG.rpTheme); // v1.14.622: a Napi jelentés a téma színeit követi
   const sl = document.getElementById('nDK');
   const orig = !!(CFG.origTh === 1 && th === 'light'),
     navy = !!(CFG.origTh === 2 && th === 'dark' && !CFG.blue),
@@ -41169,7 +41267,7 @@ const OPG = (() => {
     if (wb)
       wb.innerHTML =
         (OR.length
-          ? '<div style="color:#2b2418">📜 Parancs: ' +
+          ? '<div style="color:var(--rpI,#2b2418)">📜 Parancs: ' +
             OR.map(
               x =>
                 (x.ref ? x.ref + ' – ' : '') +
