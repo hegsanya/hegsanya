@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.622</title>
+<title>CEG – Konvoj kísérő kampány v1.14.623</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -2982,18 +2982,32 @@ body:not(.rpFuel) .rpPaper .fuB {
   --rpS: #b3261e;
 }
 :root[data-theme="dark"] body.rpTheme .rpBoard {
-  /* sötét */
-  --rpB: #0c1117;
-  --rpC: #33414f;
-  --rpTab: #22303d;
-  --rpTabI: #c9d1da;
-  --rpP: #18212b;
-  --rpI: #e6e9ee;
-  --rpI2: #9aa7b4;
-  --rpL: #3a4a5a;
-  --rpBtn: #22303d;
-  --rpBtnL: #5a6b7c;
+  /* sötét (térkép-asztal nélkül): semleges szürke, hogy ne keveredjen a sötétkék témával (v1.14.623) */
+  --rpB: #0f1012;
+  --rpC: #55595e;
+  --rpTab: #2b2d31;
+  --rpTabI: #d6d8db;
+  --rpP: #1f2124;
+  --rpI: #e8e8e8;
+  --rpI2: #a3a6aa;
+  --rpL: #4a4d52;
+  --rpBtn: #2b2d31;
+  --rpBtnL: #6e7277;
   --rpS: #ff8a7a;
+}
+:root[data-theme="dark"] body.rpTheme.tblOP .rpBoard {
+  /* v1.14.623: sötét téma térkép-asztallal (tblOp) – barna fa tábla, sötét papír, mint a többi sötét lap */
+  --rpB: #2a1c10;
+  --rpC: #6b5530;
+  --rpTab: #3a2f1e;
+  --rpTabI: #eadfc6;
+  --rpP: #2e2619;
+  --rpI: #eadfc6;
+  --rpI2: #b8a67e;
+  --rpL: #6b5530;
+  --rpBtn: #3a2f1e;
+  --rpBtnL: #8a6d3c;
+  --rpS: #e0705c;
 }
 :root[data-orig="navy"] body.rpTheme .rpBoard {
   /* Eredeti (sötétkék) */
@@ -25582,6 +25596,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.623 (2026-11-28) – JAVÍTÁS: a Napi jelentés sötét témában (térkép-asztallal) barna táblán, sötét papíron – eddig a sötétkékhez hasonló kékes színekben jelent meg; térkép-asztal nélkül semleges szürke
 //   v1.14.622 (2026-11-28) – NAPI JELENTÉS A TÉMA SZÍNEIBEN (CFG.rpTheme, alap 1): a csiptetős lap színei változókban; fehér, eredeti kék, sötét, eredeti sötétkék és tervrajz téma; világos = a krémszínű papír
 //   v1.14.621 (2026-11-28) – KONVOJ ELENGEDÉSE (ECO.cvFree): ha a Flotta lapi leválasztás után egy kísérő sem marad, rákérdez, és a konvoj NPC-ként megy tovább (bármely útvonalon; konvojpont a mai napig, a következő Liverpoolból); NPC-csatlakozáskor kiírja, miért nem lett a tiéd a konvoj; „Új konvoj indítása innen” a szervizben álló hajók kikötőjéhez is (ECO.strandAny)
 //   v1.14.620 (2026-11-28) – NAPI JELENTÉS: az üzemanyag-csík a Kíséret lapon is látszik (eddig a papír szabálya átlátszóvá tette); kapcsoló: CFG.rpFuel (alap 1)
@@ -25619,7 +25634,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.622';
+const VER = 'v1.14.623';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
