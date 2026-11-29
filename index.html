@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.625</title>
+<title>CEG – Konvoj kísérő kampány v1.14.626</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -25605,6 +25605,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.626 (2026-11-29) – KÍSÉRŐLISTA az NPC lapon (ECO.epList): minden WA-kísérő egyenként (hely, állapot, épség, sérülés, vízibomba, medál, kopás, átvezényelt-e), az állomány-terv és a mai létszám; az elveszett / kivont külön
 //   v1.14.625 (2026-11-29) – NPC-KÍSÉRŐK NYILVÁNTARTÁSA ALAPBÓL BE (ECO.ePool, mentett kampányban is) + ÁTVEZÉNYLÉS (ECO.epDraft): ha a kikötőben nincs elég kész kísérő, véletlen típusú / fejlesztésű / állapotú (1/3 új, megviselt, roncs), 0 medálos hajó érkezik más hadszíntérről – nincs kíséret nélküli NPC-konvoj; átvezénylés / elsüllyedés / kivonás a jelentésnaplóba (ECO.epNews)
 //   v1.14.624 (2026-11-29) – NPC-KÍSÉRŐ ÁTVÉTELE (CFG.npcTake): az AI pipával bármelyik NPC-kísérő / támogató átvehető és visszaadható – a saját TF NPC-konvojos csatájában és a megnézett AI-csatában is (a lejátszás megvárja az átvett hajókat; „🎮 Átveszem a kíséretet” / „↩ Mind AI-nak”)
 //   v1.14.623 (2026-11-28) – JAVÍTÁS: a Napi jelentés sötét témában (térkép-asztallal) barna táblán, sötét papíron – eddig a sötétkékhez hasonló kékes színekben jelent meg; térkép-asztal nélkül semleges szürke
@@ -25645,7 +25646,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.625';
+const VER = 'v1.14.626';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26064,6 +26065,7 @@ const ECO0 = {
   ePool: 1 /* v1.14.625: alapból be (a mentett kampányokban is) */,
   epDraft: 1 /* v1.14.625: átvezénylés, ha nincs elég kész kísérő */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
+  epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
   ePortShare: 'Liverpool:60,Halifax:20,Gibraltár:15,Reykjavík:5',
   midUntil: '',
   midCol: 'M',
@@ -26450,6 +26452,8 @@ const ECO_L = {
   ePortShare: 'Az új WA-kísérők elosztása a kikötők között (kikötő:arány, vesszővel)',
   epDraft:
     'Átvezénylés (0/1; v1.14.625, ePool mellett): ha az indulási kikötőben kevesebb a kész kísérő, mint amennyit a konvoj kap, a hiányt „más hadszíntérről átvezényelt” hajók töltik fel – így nincs kíséret nélküli NPC-konvoj. Az átvezényelt hajó típusa és fejlesztése (T / H átépítés) véletlen, az állapota 1/3–1/3–1/3: vadonatúj / megviselt (1–2 sérült modul) / roncs (3–4 sérült modul, de tengerre alkalmas); vízibomba 50–100 %, üzemanyag tele, 0 medál (újonc legénység). Utána a nyilvántartás része, mint a többi',
+  epList:
+    'Kísérőlista az NPC lapon (0/1; v1.14.626, ePool mellett): minden WA-kísérő egyenként – hely, állapot, épség, sérült modulok, vízibomba, medál, kopás, átvezényelt-e; az állomány-terv (waPool) és a mai létszám; külön lenyitható az elveszett / kivont hajóké',
   epNews:
     'NPC-kísérő események a jelentésnaplóba (0/1; v1.14.625): átvezénylés, elsüllyedés, kivonás – a Napi jelentés Hírek lapján is',
   midUntil:
@@ -32579,6 +32583,7 @@ const CAMP = {
           'ePool',
           'epDraft',
           'epNews',
+          'epList',
           'ePortShare',
           'midUntil',
           'midCol',
@@ -34362,6 +34367,7 @@ function npcView() {
         : '') +
       '</small></p>';
   }
+  if (EP && +ECO.ePool && +ECO.epList) epH += epListHTML(EP, N);
   let h =
     '<h2>NPC-konvojok</h2>' +
     epH +
@@ -34488,6 +34494,73 @@ function npcView() {
   document.getElementById('vNPC').innerHTML = '<div class="fleet">' + h + '</div>';
   tblSortable(document.getElementById('vNPC'));
   showView('NPC');
+}
+
+/* ===== v1.14.626 KÍSÉRŐLISTA (ECO.epList) – az NPC lapon, a „WA-kísérők kikötőnként” összesítő alatt =====
+   Minden nyilvántartott WA-kísérő egy sor (mint az U-flottilla lapon az U-boatok). Az állomány-terv (ECO.waPool, évenként)
+   és a mai létszám a táblázat fölött; az elveszett / kivont hajók külön, lenyitható táblázatban. A táblázatok rendezhetők. */
+function epListHTML(EP, N) {
+  const ST = { ready: 'kész', sea: 'konvojjal', repair: 'javítás', transit: 'úton a kikötőbe', lost: 'elsüllyedt', retired: 'kivonva' };
+  const nm = c => (D[c] || {}).n || c;
+  /* hol van: kikötő, vagy a konvoj kódja és cellája */
+  const where = x => {
+    if (x.st === 'sea') {
+      const u = (N || []).find(v => v.id === x.conv);
+      return u ? u.code + ' · ' + OPG.addr(u.r, u.c) : 'tengeren';
+    }
+    if (x.st === 'transit') return '→ ' + x.base;
+    return x.base || '–';
+  };
+  /* sérült modulok röviden */
+  const dmgTx = x => {
+    const M = (D[x.c] || { mod: [] }).mod;
+    return (
+      (x.dmg || [])
+        .map((v, k) => (v > 0 && M[k] ? M[k][0] + ' ' + v + '/' + M[k][1] : ''))
+        .filter(Boolean)
+        .join(', ') || '–'
+    );
+  };
+  const row = x => [
+    x.pid,
+    nm(x.c),
+    where(x),
+    ST[x.st] || x.st,
+    (x.hp | 0) + '%',
+    dmgTx(x),
+    (x.b | 0) + ' / ' + (x.b0 | 0),
+    x.med | 0 ? '🎖 ' + x.med : '–',
+    (x.mx == null ? 100 : x.mx) + '%',
+    x.tr ? '🔀 átvezényelt' : 'állomány'
+  ];
+  const H = ['Kísérő', 'Osztály', 'Hely', 'Állapot', 'Épség', 'Sérült modulok', 'Vízibomba', 'Medál', 'Kopás (felső határ)', 'Eredet'];
+  const live = EP.L.filter(x => !x.dead),
+    gone = EP.L.filter(x => x.dead);
+  /* az állomány-terv: év → létszám (a saját flottád ebből van levonva) */
+  const plan = String(ECO.waPool || '')
+    .split(',')
+    .map(x => x.split(':').map(Number))
+    .filter(a => a.length == 2 && isFinite(a[0]))
+    .sort((a, b) => a[0] - b[0]);
+  const own = CAMP.fleet.filter(f => f.loc !== 'lost').length,
+    want = Math.max(0, OPG.waPool() - own);
+  return (
+    '<details open><summary><b>Kísérőlista</b> – ' +
+    live.length +
+    ' élő kísérő (terv ma: ' +
+    want +
+    ' = ' +
+    OPG.waPool() +
+    ' WA-hajó − a te ' +
+    own +
+    ' hajód)</summary>' +
+    '<p><small>Állomány-terv (waPool): ' +
+    plan.map(([y, n]) => (y === new Date(OPG.dateMs()).getUTCFullYear() ? '<b>' + y + ': ' + n + '</b>' : y + ': ' + n)).join(' · ') +
+    '. Ha a létszám a terv alatt van, új (vadonatúj) kísérők jönnek; ha egy konvojnak nincs elég kész kísérője, átvezényelt hajók pótolják (ezek a terv fölé is mehetnek).</small></p>' +
+    TB(H, live.map(row)) +
+    '</details>' +
+    (gone.length ? '<details><summary>Elveszett és kivont kísérők (' + gone.length + ')</summary>' + TB(H, gone.map(row)) + '</details>' : '')
+  );
 }
 
 // ===== TENGELY LAP (v1.14.512) =====
