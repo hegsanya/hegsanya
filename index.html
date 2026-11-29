@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.623</title>
+<title>CEG – Konvoj kísérő kampány v1.14.624</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6071,6 +6071,7 @@ const CFG0 = {
   tblSort: 1,
   btlOrigin: 1,
   npcCmdAI: 1,
+  npcTake: 1 /* v1.14.624: NPC-kísérő átvétele az AI pipával */,
   wxSun12: 1,
   npcSimEmpty: 3,
   npcWAuto: 0,
@@ -8269,6 +8270,10 @@ const SETUP = [
       [
         'npcCmdAI',
         'NPC-konvoj csatája saját TF-fel (v1.14.535): 1 = csak a saját hajóidat irányítod, az ellenség és az NPC-kísérők AI-k és magától lépnek; 0 = a szokásos ellenség-beállítás (kézi / AI)'
+      ],
+      [
+        'npcTake',
+        'NPC-kísérő átvétele (0/1; v1.14.624): a hajókártya AI pipájával bármelyik NPC-kísérőt (és támogató hadihajót) átveheted, és visszaadhatod az AI-nak – a saját köteléked NPC-konvojos csatájában és a megnézett NPC AI-csatában is. Megnézett csatában a lejátszás megáll, amíg az átvett hajók nem léptek; a sávon „🎮 Átveszem a kíséretet” / „↩ Mind AI-nak”. 0 = az NPC-kísérők mindig AI-k (a régi mód)'
       ],
       [
         'npcSimEmpty',
@@ -13424,11 +13429,15 @@ function airBombCore(tid) {
    az ellenség (U-boat, repülő, német hadihajó) és az NPC-kísérők mindig AI-k, és magától lépnek (a kézi ellenség-beállítástól függetlenül) */
 const npcCmd = () =>
   +CFG.npcCmdAI === 1 && typeof CAMP !== 'undefined' && !!CAMP.battle && !!CAMP.ev && !!CAMP.ev.npc && !CAMP._sim;
+/* npcTaken (v1.14.624, CFG.npcTake): a játékos az AI pipával átvette ezt az NPC-kísérőt / támogató hadihajót – ilyenkor semmilyen
+   „mindig AI” szabály (megfigyelő, NPC-csata saját TF-fel) nem írja felül: a hajó kézi irányítású, amíg vissza nem adod az AI-nak. */
+const npcTaken = s => +CFG.npcTake === 1 && s.t == 'E' && !s.en && (s.npc || s.sup) && s.ai === false;
 const aiOn = s =>
-  (OBS.on && !s.practice && (s.t == 'U' || s.t == 'A' || s.t == 'E')) ||
+  !npcTaken(s) &&
+  ((OBS.on && !s.practice && (s.t == 'U' || s.t == 'A' || s.t == 'E')) ||
   (npcCmd() && !s.practice && (s.t == 'U' || s.t == 'A' || (s.t == 'E' && (s.en || s.npc)))) ||
   ((s.t == 'U' || s.t == 'A' || (s.t == 'E' && (s.en || s.sup || s.npc))) &&
-    (s.ai != null ? !!s.ai : !!(s.t == 'U' ? CFG.aiU : s.t == 'A' ? CFG.aiA : s.sup ? CFG.supAI : s.npc ? 1 : CFG.aiZ))); // az adott egységet az AI vezérli-e (hajónkénti kapcsoló, vagy az általános beállítás)
+    (s.ai != null ? !!s.ai : !!(s.t == 'U' ? CFG.aiU : s.t == 'A' ? CFG.aiA : s.sup ? CFG.supAI : s.npc ? 1 : CFG.aiZ)))); // az adott egységet az AI vezérli-e (hajónkénti kapcsoló, vagy az általános beállítás)
 let aiBusy = false;
 const aiAlliedPending = () =>
   ships.some(q => q.t == 'E' && !q.en && !q.done && !((q.sup || q.npc) && aiOn(q)) && (!$('fo').checked || q.sup || !q.zid)); // van-e még kézzel irányított kísérő, amelyik nem lépett (az AI addig vár)
@@ -25596,6 +25605,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.624 (2026-11-29) – NPC-KÍSÉRŐ ÁTVÉTELE (CFG.npcTake): az AI pipával bármelyik NPC-kísérő / támogató átvehető és visszaadható – a saját TF NPC-konvojos csatájában és a megnézett AI-csatában is (a lejátszás megvárja az átvett hajókat; „🎮 Átveszem a kíséretet” / „↩ Mind AI-nak”)
 //   v1.14.623 (2026-11-28) – JAVÍTÁS: a Napi jelentés sötét témában (térkép-asztallal) barna táblán, sötét papíron – eddig a sötétkékhez hasonló kékes színekben jelent meg; térkép-asztal nélkül semleges szürke
 //   v1.14.622 (2026-11-28) – NAPI JELENTÉS A TÉMA SZÍNEIBEN (CFG.rpTheme, alap 1): a csiptetős lap színei változókban; fehér, eredeti kék, sötét, eredeti sötétkék és tervrajz téma; világos = a krémszínű papír
 //   v1.14.621 (2026-11-28) – KONVOJ ELENGEDÉSE (ECO.cvFree): ha a Flotta lapi leválasztás után egy kísérő sem marad, rákérdez, és a konvoj NPC-ként megy tovább (bármely útvonalon; konvojpont a mai napig, a következő Liverpoolból); NPC-csatlakozáskor kiírja, miért nem lett a tiéd a konvoj; „Új konvoj indítása innen” a szervizben álló hajók kikötőjéhez is (ECO.strandAny)
@@ -25634,7 +25644,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.623';
+const VER = 'v1.14.624';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -30241,6 +30251,15 @@ const CAMP = {
     obsPrep();
     aiSupportRun();
     runAI();
+    /* v1.14.624 (CFG.npcTake): megnézett csatában az átvett (kézi) kísérők lépését megvárjuk – a kör addig nem lép tovább */
+    if (S.watch) {
+      const man = ships.filter(q => npcTaken(q) && !q.dead && !q.sink && !q.done);
+      S.wait = man.map(q => q.id);
+      if (man.length) {
+        S.why = '';
+        return false;
+      }
+    }
     /* v1.14.476: biztonsági háló – ha egy AI-egység (repülő, U-boat, kísérő) nem fejezte be a lépését, még egyszer lép; ha így sem, a lépése lezárul
        (különben a kör nem léptethető, és a megnézett csatában kézzel kellett „besegíteni”) */
     ships
@@ -30379,6 +30398,18 @@ const CAMP = {
       const r = this.simFinish();
       done && done(r);
     };
+    /* v1.14.624: kézi lépésre vár – a lejátszás megáll, a sáv kiírja, kik jönnek */
+    const waitShow = () => {
+      const w = (this._sim && this._sim.wait) || [];
+      const h = $('npcWhud');
+      if (w.length && h) h.textContent += ' · 🎮 TE JÖSSZ: ' + w.join(', ') + ' (lépj, majd ⏭ / ▶)';
+      if (w.length && W.run) {
+        W.run = false;
+        const b = $('npcWrun');
+        if (b) b.textContent = '▶ Lejátszás';
+      }
+      return w.length > 0;
+    };
     const one = () => {
       let over = false;
       try {
@@ -30394,6 +30425,7 @@ const CAMP = {
       draw();
       card();
       hud();
+      if (!over && waitShow()) return false;
       if (over) {
         W.run = false;
         const b = $('npcWrun');
@@ -30424,7 +30456,25 @@ const CAMP = {
     bar.innerHTML =
       '<b id="npcWhud"></b><button id="npcWrun">▶ Lejátszás</button><button id="npcWone">⏭ 1 kör</button>' +
       '<select id="npcWms"><option value="1500">lassú</option><option value="800" selected>normál</option><option value="300">gyors</option><option value="60">nagyon gyors</option></select>' +
-      '<button id="npcWend" title="A hátralévő körök azonnal, rajz nélkül">⏩ Végig</button>';
+      '<button id="npcWend" title="A hátralévő körök azonnal, rajz nélkül (az átvett hajókat is az AI viszi)">⏩ Végig</button>' +
+      (+CFG.npcTake === 1
+        ? '<button id="npcWtake" title="Az összes saját oldali kísérőt (NPC, támogató, a saját hajóid) átveszed – egyenként a hajókártya AI pipájával is">🎮 Átveszem a kíséretet</button>' +
+          '<button id="npcWgive" title="Minden átvett hajó vissza az AI-nak">↩ Mind AI-nak</button>'
+        : '');
+    /* v1.14.624: átvétel / visszaadás egyben (a pipa hajónként is működik) */
+    const setAll = v => {
+      ships.filter(q => q.t == 'E' && !q.en && !q.dead && (q.npc || q.sup)).forEach(q => (q.ai = v));
+      draw();
+      card();
+      hud();
+    };
+    if ($('npcWtake'))
+      $('npcWtake').onclick = () => {
+        W.run = false;
+        $('npcWrun').textContent = '▶ Lejátszás';
+        setAll(false);
+      };
+    if ($('npcWgive')) $('npcWgive').onclick = () => setAll(true);
     $('npcWms').onchange = e => {
       W.ms = +e.target.value || 800;
     };
@@ -30443,6 +30493,7 @@ const CAMP = {
     };
     $('npcWend').onclick = () => {
       W.run = false;
+      ships.filter(q => q.t == 'E' && !q.en && (q.npc || q.sup)).forEach(q => (q.ai = true)); // v1.14.624: végig az AI viszi
       const d = draw,
         c = card;
       draw = function () {};
