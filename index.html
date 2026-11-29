@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.626</title>
+<title>CEG – Konvoj kísérő kampány v1.14.627</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6072,6 +6072,7 @@ const CFG0 = {
   btlOrigin: 1,
   npcCmdAI: 1,
   npcTake: 1 /* v1.14.624: NPC-kísérő átvétele az AI pipával */,
+  npcTakeDice: 1 /* v1.14.627: az átvett hajóval kézi dobás */,
   wxSun12: 1,
   npcSimEmpty: 3,
   npcWAuto: 0,
@@ -8274,6 +8275,10 @@ const SETUP = [
       [
         'npcTake',
         'NPC-kísérő átvétele (0/1; v1.14.624): a hajókártya AI pipájával bármelyik NPC-kísérőt (és támogató hadihajót) átveheted, és visszaadhatod az AI-nak – a saját köteléked NPC-konvojos csatájában és a megnézett NPC AI-csatában is. Megnézett csatában a lejátszás megáll, amíg az átvett hajók nem léptek; a sávon „🎮 Átveszem a kíséretet” / „↩ Mind AI-nak”. 0 = az NPC-kísérők mindig AI-k (a régi mód)'
+      ],
+      [
+        'npcTakeDice',
+        'Átvett NPC-kísérő: kézi dobás (0/1; v1.14.627): ha a kézi dobás be van kapcsolva (manualDice), az átvett NPC-kísérők akcióinál te dobsz – a saját TF NPC-konvojos csatájában és a megnézett AI-csatában is (ott csak a saját oldal dobásai; az AI hajóké automatikus)'
       ],
       [
         'npcSimEmpty',
@@ -16615,7 +16620,8 @@ function dxMine(by) {
   if (by === 'mine') return true;
   if (by === 'foe') return false;
   const s = typeof by == 'string' ? find(by) : by;
-  return !!s && (s.t == 'M' || (s.t == 'E' && !s.en && !s.npc));
+  /* v1.14.627: az átvett NPC-kísérő (npcTaken) dobásai is a tieid – kézi dobásnál te dobsz velük */
+  return !!s && (s.t == 'M' || (s.t == 'E' && !s.en && (!s.npc || npcTaken(s))));
 }
 // dxR: az R() dobás az akció alatt: ismételt lejátszásnál a rögzített érték; új dobásnál kézi (megáll) vagy automatikus (rögzül)
 // ===== KOCKANAPLÓ (diceLog, v1.14.179) =====
@@ -25605,6 +25611,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.627 (2026-11-29) – ÁTVETT NPC-KÍSÉRŐ KÉZI DOBÁSSAL (CFG.npcTakeDice): kézi dobásnál az átvett hajók dobásai a tieid (megnézett AI-csatában is; a lejátszás megvárja a dobást)
 //   v1.14.626 (2026-11-29) – KÍSÉRŐLISTA az NPC lapon (ECO.epList): minden WA-kísérő egyenként (hely, állapot, épség, sérülés, vízibomba, medál, kopás, átvezényelt-e), az állomány-terv és a mai létszám; az elveszett / kivont külön
 //   v1.14.625 (2026-11-29) – NPC-KÍSÉRŐK NYILVÁNTARTÁSA ALAPBÓL BE (ECO.ePool, mentett kampányban is) + ÁTVEZÉNYLÉS (ECO.epDraft): ha a kikötőben nincs elég kész kísérő, véletlen típusú / fejlesztésű / állapotú (1/3 új, megviselt, roncs), 0 medálos hajó érkezik más hadszíntérről – nincs kíséret nélküli NPC-konvoj; átvezénylés / elsüllyedés / kivonás a jelentésnaplóba (ECO.epNews)
 //   v1.14.624 (2026-11-29) – NPC-KÍSÉRŐ ÁTVÉTELE (CFG.npcTake): az AI pipával bármelyik NPC-kísérő / támogató átvehető és visszaadható – a saját TF NPC-konvojos csatájában és a megnézett AI-csatában is (a lejátszás megvárja az átvett hajókat; „🎮 Átveszem a kíséretet” / „↩ Mind AI-nak”)
@@ -25646,7 +25653,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.626';
+const VER = 'v1.14.627';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -30237,7 +30244,9 @@ const CAMP = {
     Object.assign(
       CFG,
       { manualDice: 0, sinkAlert: 0, supOn: 0, msgEnd: 0, entAsk: 0, aiU: 1, aiZ: 1, aiA: 1 },
-      watch ? {} : { fxGun: 0 }
+      watch ? {} : { fxGun: 0 },
+      /* v1.14.627 (CFG.npcTakeDice): megnézett csatában a kézi dobás megmarad az átvett hajókra (csak a saját oldal: legfeljebb 1) */
+      watch && +CFG.npcTake === 1 && +CFG.npcTakeDice === 1 ? { manualDice: Math.min(1, +S.cfg.manualDice || 0) } : {}
     );
     if (!watch) {
       draw = function () {};
@@ -30258,6 +30267,11 @@ const CAMP = {
   simRound() {
     const S = this._sim;
     if (!S) return true;
+    /* v1.14.627: függő kézi kockadobás (átvett hajó akciója) – amíg nem dobtál, a kör nem lép tovább */
+    if (S.watch && typeof DX !== 'undefined' && DX.job && DX.job.pend) {
+      S.wait = ['kockadobás'];
+      return false;
+    }
     const t0 = turn;
     obsPrep();
     aiSupportRun();
