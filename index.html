@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.627</title>
+<title>CEG – Konvoj kísérő kampány v1.14.628</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6192,6 +6192,8 @@ const CFG0 = {
   sumFuel: 1,
   sinkRoll: 1,
   uDieOutPlus: 10,
+  uBreak: 1 /* v1.14.628: a kilépő kocka elszakadást jelent (nem eltűnést) */,
+  uBreakD: 10 /* v1.14.628: az elszakadó ennyi cellán túl kiléphet */,
   aiB2Mov: 1,
   aiB2Push: 1,
   aiB2EdgeW: 0.3,
@@ -7913,6 +7915,14 @@ const SETUP = [
       ['bmbHi', 'Bomba sebzése max (teherhajón: 1–n)'],
       ['zDie', 'Felszíni hajó belépés: kocka (a max dobás lépteti be)'],
       ['zLeave', 'Felszíni hajó kilép, ha a dobás kisebb mint'],
+      [
+        'uBreakD',
+        'Elszakadás: az elszakadó hajó kiléphet, ha egyetlen szövetséges hajó (kísérő, teherhajó) sincs ennyi cellán belül – kikerült a látótávolságból (alap 10; v1.14.628). A pálya szélén (≤ 2 cella) mindig kiléphet'
+      ],
+      [
+        'uBreak',
+        'Elszakadás (0/1; v1.14.628): a kilépő kocka (U-boat: d(uDie + uDieOutPlus), német felszíni hajó: zLeave) nem tünteti el azonnal a hajót, hanem ELSZAKAD: abbahagyja a támadást (nem lő, nem torpedóz), a legközelebbi pályaszél felé tart, és ott lép ki – közben látható és vadászható. A te irányításod alatt álló U-boat nem dob kilépő kockát (te döntesz). 0 = a régi mód: a kocka azonnal leveszi a pályáról'
+      ],
       ['gunMerchMul', 'Ágyú sebzése teherhajón: 1–kaliber × ez (a rakomány ponthoz mérve)'],
       ['gunShipMul', 'Ágyú sebzése hajón / U-boaton: 1–kaliber × ez (a modul sérülése)']
     ]
@@ -10042,6 +10052,7 @@ function uEnterDie(id) {
 }
 /* uExitMark (v1.14.464): a kilépő U-boat helye és köre – a visszalépés ehhez igazodik (uReNear) */
 function uExitMark(s) {
+  delete s.brk; // v1.14.628: ha visszajön, újra támad
   s.exT = turn;
   s.exX = s.x;
   s.exY = s.y;
@@ -13611,9 +13622,18 @@ function aiNow() {
 // canLeave / leaveMap: a pálya szélére került U-boat vagy ellenséges hadihajó kiléphet a pályáról (ha ez logikus: sérült, messze lemaradt), és kockáztatja, hogy visszalép-e még (d25 = 25); nem vár a kiléptetésre
 const canLeave = s => s.x <= eL() || s.x >= eH() || s.y <= eL() || s.y >= eH();
 // leaveOk: kiléphet-e a pályaszélről a gomb / az AI döntésével; uOutDie: szabad mozgásnál az U-boat csak a körönkénti kockával lép ki (lásd a kör eleji belépő / kilépő kockát)
-const leaveOk = s => canLeave(s) && !(s && s.t == 'U' && CFG.uOutDie && trOn(s));
+/* brkFar (v1.14.628, CFG.uBreak / uBreakD): az elszakadó hajó kiléphet, ha a pálya széléhez közel van (≤ 2 cella), vagy ha
+   egyetlen szövetséges hajó sincs uBreakD cellán belül (kikerült a látótávolságból) – nem kell a nagy pálya széléig hajóznia */
+const brkFar = s => {
+  if (!s || !s.brk || !+CFG.uBreak) return false;
+  const ed = Math.min(s.x - eL(), eH() - s.x, s.y - eL(), eH() - s.y);
+  if (ed <= 2) return true;
+  const R0 = +CFG.uBreakD || 10;
+  return !ships.some(q => q !== s && !q.dead && !q.sink && (q.t == 'M' || (q.t == 'E' && !q.en)) && cheb(q, s) < R0);
+};
+const leaveOk = s => (canLeave(s) || brkFar(s)) && !(s && s.t == 'U' && CFG.uOutDie && trOn(s) && !s.brk); // v1.14.628: az elszakadó kiléphet
 function leaveMap(s, why) {
-  if (!s || (!leaveOk(s) && s.t == 'U') || !canLeave(s) || (s.t != 'U' && !(s.t == 'E' && (s.en || s.sup)))) return;
+  if (!s || (!leaveOk(s) && s.t == 'U') || !(canLeave(s) || brkFar(s)) || (s.t != 'U' && !(s.t == 'E' && (s.en || s.sup)))) return;
   fxAdd('exit', s.x, s.y, 0, s.id + ' kilépett (nem süllyedt el)');
   ships = ships.filter(q => q !== s);
   if (s.t == 'U') {
@@ -13693,6 +13713,7 @@ function uSerious(u) {
 }
 /* aiLeaveWhy (v1.14.292): miért lép ki az AI U-boat (üres = marad); kötött mozgás + aiBound2: harcképtelen, belépéskor súlyosan sérült (és a konvoj nincs lőtávolságban), vagy lemaradt és kísérőt lát; egyébként a régi szabályok */
 function aiLeaveWhy(u) {
+  if (u.brk) return 'elszakad'; // v1.14.628
   if (CFG.aiBound2 && !trOn(u)) {
     if (u.enterHurt === undefined) u.enterHurt = uSerious(u);
     if (aiHurtU(u)) return u.tp < 1 || tpKO(u) ? 'harcképtelen' : 'belépéskor súlyosan sérült';
@@ -14175,7 +14196,7 @@ function aiScore(u, f, d) {
     /* v1.14.287 (uConvAhead): ha az U-boat a legközelebbi teherhajó ELŐTT van (a konvoj irányában), a konvoj irányába lépés távolodás: ilyenkor nincs jutalom, a közelítés (ap) viszi a konvoj felé */
     mnU = Ms.length ? Ms.reduce((a, q) => (cheb(u, q) < cheb(u, a) ? q : a), Ms[0]) : null,
     uAhead = !!(CFG.uConvAhead && mnU && (mnU.x - u.x) * cvD[0] + (mnU.y - u.y) * cvD[1] < 0),
-    edgeGo = (hurtU && (!CFG.uConv || !Ms.length || dieKO(u) || b2b)) || b2lag; // 4) sérülten / torpedó nélkül a legközelebbi szél felé
+    edgeGo = (hurtU && (!CFG.uConv || !Ms.length || dieKO(u) || b2b)) || b2lag || !!u.brk; // 4) sérülten / torpedó nélkül / elszakadva (v1.14.628) a legközelebbi szél felé
   /* v1.14.288 (uIcOn): ELFOGÁS – ha az U-boat messze van a konvojtól (uIcFar cellánál messzebb), nem a teherhajó mostani helye felé tart, hanem a Commodore útvonalának egy pontja felé (a saját hosszirányú helyén, kissé a Commodore előtt):
     a konvoj oldalszélein kívül a szél mellé (uIcSide cella), az oldalszélek között a saját oldalhelyén vár. A konvoj odaér hozzá, és lőtávolba kerül. A közvetlenül a konvoj mögött lévő (az oldalszélek között) nem elfogás, hanem felzárkózás (uConv), de csak ha nincs kísérő a biztonságos távolságon belül */
   let icAct = false,
@@ -14219,8 +14240,12 @@ function aiScore(u, f, d) {
             )
           ? 2
           : 0; // 5) más hajó mezőjére ne lépjen (ütközés)
+  /* v1.14.628 (uBreak): az elszakadó U-boat nem támad és nem közelít – a legközelebbi szövetséges hajótól minél messzebbre tart */
+  const brkAway = u.brk
+    ? Math.min(99, ...ships.filter(q => q.t == 'M' || (q.t == 'E' && !q.en)).map(q => Math.max(Math.abs(q.x - f.x), Math.abs(q.y - f.y))))
+    : 0;
   return (
-    A * (3 * at + (icAct ? icTerm : b2ap != null ? b2ap : ap)) -
+    (u.brk ? 1.5 * brkAway : A * (3 * at + (icAct ? icTerm : b2ap != null ? b2ap : ap))) -
     2.5 * (0.5 + cau) * aiNoise(u, f, d) -
     4 * (0.5 + cau) * bomb -
     0.6 * (0.5 + cau) * near * (slack <= 0 ? 1 : 0) -
@@ -14450,9 +14475,9 @@ function aiTurnZ(z) {
   sel = z;
   const Lz = D[z.c].mod.reduce((a, m) => a + m[1], 0),
     hz = z.dmg.reduce((a, b) => a + b, 0) / Lz > (zCautOn(z) ? +CFG.zCautHurt || 0.25 : 0.35) || z.dmg[mi(z, 'Legén')] >= 4,
-    wantOut = hz || behind(z); // sérülten vagy lemaradva a szél felé tart és ott kilép
-  if (!z.practice && canLeave(z) && wantOut) {
-    leaveMap(z, 'AI: ' + (hz ? 'sérült' : 'lemaradt'));
+    wantOut = hz || behind(z) || !!z.brk; // sérülten, lemaradva vagy elszakadva (v1.14.628) a szél felé tart és ott kilép
+  if (!z.practice && (canLeave(z) || brkFar(z)) && wantOut) {
+    leaveMap(z, 'AI: ' + (z.brk ? 'elszakad' : hz ? 'sérült' : 'lemaradt'));
     return;
   }
   const pool = ships.some(q => q.t == 'M' && aiK(z, q))
@@ -14538,6 +14563,7 @@ function aiTurnZ(z) {
       : pr(t, rg);
   const out = [];
   mounts(z.c).forEach(M => {
+    if (z.brk) return; // v1.14.628: az elszakadó tüzet szüntet
     const g0 = D[z.c].gun[M.idx[0]],
       rg = Math.min(g0[1], CFG.calCap),
       li = D[z.c].mod.findIndex(m => m[0] == M.mod);
@@ -14552,7 +14578,7 @@ function aiTurnZ(z) {
       if (m) out.push(m);
     });
   });
-  aiTorpZ(z);
+  if (!z.brk) aiTorpZ(z);
   if (out.length) say(out.join(' | '));
   say(
     z.id +
@@ -14563,8 +14589,8 @@ function aiTurnZ(z) {
       (out.length ? ', lövések: ' + out.length : '') +
       zNote
   );
-  if (!z.practice && canLeave(z) && wantOut) {
-    leaveMap(z, 'AI: ' + (hz ? 'sérült' : 'lemaradt'));
+  if (!z.practice && (canLeave(z) || brkFar(z)) && wantOut) {
+    leaveMap(z, 'AI: ' + (z.brk ? 'elszakad' : hz ? 'sérült' : 'lemaradt'));
     return;
   }
   fin();
@@ -14667,12 +14693,12 @@ function aiTurnU(u) {
     fix(fi);
     info.push('javít: ' + D.VIIC.mod[fi][0]);
   }
-  const gi_ = alive ? aiGun(u) : [];
+  const gi_ = alive && !u.brk ? aiGun(u) : []; // v1.14.628: az elszakadó nem lő
   if (gi_.length) {
     say(gi_.join(' | '));
     info.push('ágyú: ' + gi_.length + ' lövés');
   }
-  for (let n = 0; alive && n < 5; n++) {
+  for (let n = 0; alive && !u.brk && n < 5; n++) {
     const t = aiTorp(u, u, u.dep);
     if (t.v < (CFG.uHard ? 0.001 : (10 - CFG.aiAggr) * 0.15 + 0.15) || !torpOk(u, t.b))
       break; /* HARD AI: minden célpontra lő, ha van esély */
@@ -19513,6 +19539,7 @@ function step() {
     )
       return;
     const on = ships.find(q => q.id === id);
+    if (on && +CFG.uBreak && (on.brk || !aiOn(on))) return; /* v1.14.628: az elszakadó már úton van kifelé; a kézi U-boatról te döntesz */
     if (!on && dead[id]) return; /* v1.14.328: az elpusztult U-boat nem dob belépő kockát (felesleges zaj a naplóban) */
     const uD = on
       ? CFG.uDie + Math.max(0, +CFG.uDieOutPlus || 0)
@@ -19531,7 +19558,11 @@ function step() {
       ) != uD
     )
       return;
-    if (on) {
+    if (on && +CFG.uBreak) {
+      /* v1.14.628: elszakadás – nem tűnik el, hanem a szél felé tart, és ott lép ki */
+      on.brk = 1;
+      tm += ' ' + id + ' elszakad: abbahagyja a támadást, és a pálya széle felé tart (' + addr(on.x, on.y) + ').';
+    } else if (on) {
       fxAdd('exit', on.x, on.y, 0, on.id + ' kilépett (nem süllyedt el)');
       ships = ships.filter(q => q !== on);
       store[id] = on;
@@ -19647,10 +19678,17 @@ function step() {
         const o_ = raid[id].obj,
           ct =
             !CFG.zContact || ships.some(m => m.t == 'M' && Math.max(Math.abs(m.x - o_.x), Math.abs(m.y - o_.y)) <= CFG.zContactR);
-        if (
+        if (+CFG.uBreak && (o_.brk || !aiOn(o_))) {
+          /* v1.14.628: az elszakadó már úton van kifelé; a kézzel irányított hajóról te döntesz */
+        } else if (
           ct &&
           R(1, CFG.zDie, null, 'kilép, ha < ' + CFG.zLeave, null, null, id + ': kilépő kocka (d' + CFG.zDie + ')') < CFG.zLeave
         ) {
+          if (+CFG.uBreak) {
+            o_.brk = 1;
+                  tm += ' ' + id + ' elszakad: tüzet szüntet, és a pálya széle felé tart.';
+            return;
+          }
           fxAdd('exit', raid[id].obj.x, raid[id].obj.y, 0, id + ' kilépett (nem süllyedt el)');
           ships = ships.filter(q => q !== raid[id].obj);
           if (sel === raid[id].obj) sel = null;
@@ -25611,6 +25649,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.628 (2026-11-29) – ELSZAKADÁS (CFG.uBreak): a kilépő kocka nem tünteti el az U-boatot / német hadihajót, hanem elszakad (nem lő, a szél felé tart, ott lép ki; vadászható); a kézi U-boat nem dob kilépőt. Kísérőlista: az elveszett / kivont kísérőknél sors, mikor, hol, melyik konvoj
 //   v1.14.627 (2026-11-29) – ÁTVETT NPC-KÍSÉRŐ KÉZI DOBÁSSAL (CFG.npcTakeDice): kézi dobásnál az átvett hajók dobásai a tieid (megnézett AI-csatában is; a lejátszás megvárja a dobást)
 //   v1.14.626 (2026-11-29) – KÍSÉRŐLISTA az NPC lapon (ECO.epList): minden WA-kísérő egyenként (hely, állapot, épség, sérülés, vízibomba, medál, kopás, átvezényelt-e), az állomány-terv és a mai létszám; az elveszett / kivont külön
 //   v1.14.625 (2026-11-29) – NPC-KÍSÉRŐK NYILVÁNTARTÁSA ALAPBÓL BE (ECO.ePool, mentett kampányban is) + ÁTVEZÉNYLÉS (ECO.epDraft): ha a kikötőben nincs elég kész kísérő, véletlen típusú / fejlesztésű / állapotú (1/3 új, megviselt, roncs), 0 medálos hajó érkezik más hadszíntérről – nincs kíséret nélküli NPC-konvoj; átvezénylés / elsüllyedés / kivonás a jelentésnaplóba (ECO.epNews)
@@ -25653,7 +25692,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.627';
+const VER = 'v1.14.628';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -34573,7 +34612,29 @@ function epListHTML(EP, N) {
     '. Ha a létszám a terv alatt van, új (vadonatúj) kísérők jönnek; ha egy konvojnak nincs elég kész kísérője, átvezényelt hajók pótolják (ezek a terv fölé is mehetnek).</small></p>' +
     TB(H, live.map(row)) +
     '</details>' +
-    (gone.length ? '<details><summary>Elveszett és kivont kísérők (' + gone.length + ')</summary>' + TB(H, gone.map(row)) + '</details>' : '')
+    (gone.length
+      ? '<details><summary>Elveszett és kivont kísérők (' +
+        gone.length +
+        ')</summary>' +
+        /* v1.14.628: hogyan, mikor, hol, melyik konvojjal */
+        TB(
+          ['Kísérő', 'Osztály', 'Sors', 'Mikor', 'Hol', 'Konvoj', 'Medál', 'Eredet'],
+          gone.map(x => {
+            const L = x.lost || {};
+            return [
+              x.pid,
+              nm(x.c),
+              (x.retired ? '⚓ ' : '<b style="color:#b3261e">✝</b> ') + (L.how || (x.retired ? 'kivonták' : 'elsüllyedt')),
+              L.d || '–',
+              L.cell || '–',
+              L.conv || '–',
+              x.med | 0 ? '🎖 ' + x.med : '–',
+              x.tr ? '🔀 átvezényelt' : 'állomány'
+            ];
+          })
+        ) +
+        '</details>'
+      : '')
   );
 }
 
@@ -37801,6 +37862,7 @@ const OPG = (() => {
             x.mx +
             '%) – kivonták a szolgálatból.'
         );
+        x.lost = { d: new Date(dateMs()).toISOString().slice(0, 10), how: 'elhasználódott (' + x.mx + '%) – kivonták', cell: x.base || '', conv: '' };
         epNote(x, 'retire', 'Kivonták: ' + x.pid + ' ' + ((D[x.c] || {}).n || x.c) + ' elhasználódott (' + x.mx + '%).');
         return;
       }
@@ -37813,13 +37875,16 @@ const OPG = (() => {
     const x = EPOOL.L.find(y => y.pid === e.pid);
     if (x) x.med = (x.med | 0) + 1;
   }
-  function epLost(e) {
+  /* epLost: info (v1.14.628) = { how, cell, conv } – a kísérőlistában: hogyan, hol, melyik konvojjal, mikor */
+  function epLost(e, info) {
     if (!EPOOL || !e || !e.pid) return;
     const x = EPOOL.L.find(y => y.pid === e.pid);
     if (x) {
       x.dead = true;
       x.st = 'lost';
       x.conv = null;
+      info = info || {};
+      x.lost = { d: new Date(dateMs()).toISOString().slice(0, 10), how: info.how || '?', cell: info.cell || '', conv: info.conv || '' };
       epNote(x, 'lost', 'Elsüllyedt: ' + x.pid + ' ' + ((D[x.c] || {}).n || x.c) + (x.med ? ' (' + x.med + ' medál)' : '') + '.');
     }
   }
@@ -38021,7 +38086,7 @@ const OPG = (() => {
             if (Math.random() * 100 < (+ECO.etfAtk || 15)) {
               const e = x.esc[nrnd(0, x.esc.length - 1)];
               x.esc = x.esc.filter(z => z !== e);
-              epLost(e);
+              epLost(e, { how: 'U-boat támadás (kísérőcsoport úton)', cell: addr(x.r, x.c), conv: x.id });
               NPCSOS.push(
                 '⚓ ' +
                   x.id +
@@ -39024,7 +39089,7 @@ const OPG = (() => {
     return u;
   }
   function npcEscLose(u, e, how) {
-    epLost(e);
+    epLost(e, { how: how || '?', cell: addr(u.r, u.c), conv: u.code });
     npcNid(u);
     u.escLost.push({ nid: e.nid, c: e.c, d: day, y: year, cell: addr(u.r, u.c), how: how || '?' });
   }
@@ -39289,7 +39354,7 @@ const OPG = (() => {
       .forEach(f => {
         const e = { pid: f.id, hp: 100, dmg: f.dmg.slice(), b: f.b, fu: f.fu };
         if (!+ECO.ePool || !EPOOL) return; /* v1.14.586: nyilvántartás nélkül a kísérő egyszerűen kiválik */
-        if (f.loc === 'lost' || f.st === 'lost') epLost(e);
+        if (f.loc === 'lost' || f.st === 'lost') epLost(e, { how: 'elsüllyedt a csatában (saját vezetéssel)', cell: addr(sel[0], sel[1]) });
         else epBack(e, pt, dd);
         if (f.med)
           try {

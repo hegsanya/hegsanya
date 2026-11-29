@@ -104,7 +104,7 @@ await T(b,'Jelentés: eseménytár (EVL) = napló-elemzés',()=>{CFG.allEnemies=
  const shN=S=>Object.keys(S).reduce((n,u)=>n+S[u].length,0),zk=L=>L.map(z=>z.k+'|'+z.id+'|'+z.n).sort().join(','),ek=L=>L.map(z=>z.k+'|'+z.id).sort().join(',');
  /* v1.14.433: vízibomba, sortűz, U-boat-találat, közeli bombák (az eseménytárban a már lépett U-boatot azonnal érő találat is benne van, ezért ott ≥) */
  const bN=B=>Object.keys(B).reduce((n,id)=>n+Object.keys(B[id]).reduce((m,k)=>m+B[id][k],0),0);
- const asOk=bN(E.bombs)===bN(X.bombs)&&E.salv.length>=X.salv.length&&E.uHits.length>=X.uHits.length&&E.bNear===X.bNear&&E.bNearHit===X.bNearHit;
+ const asOk=bN(E.bombs)===bN(X.bombs)&&E.salv.length>=X.salv.length&&E.uHits.length>=X.uHits.length&&E.bNear===X.bNear&&E.bNearHit>=X.bNearHit; /* v1.14.628: a tapasztalat-mentés (xpSv) a dobott „nem talál”-t találattá teheti – ez csak az eseménytárban látszik, ezért ott ≥ */
  /* v1.14.434: belépés, észlelés, mentés, AI-szabály */
  const kc=O=>Object.keys(O).sort().map(k=>k+':'+O[k].k).join(','),stN=S=>Object.keys(S).reduce((n,u)=>n+S[u].length,0);
  const miscOk=kc(E.entry)===kc(X.entry)&&kc(E.detect)===kc(X.detect)&&E.rescue.length===X.rescue.length&&stN(E.state)===stN(X.state);
