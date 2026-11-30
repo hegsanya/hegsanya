@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.637</title>
+<title>CEG – Konvoj kísérő kampány v1.14.638</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -25973,6 +25973,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.638 (2026-11-30) – JAVÍTÁS: német oldalon a felső menü Flotta gombja sem látszik; a régi, oldalváltással keletkezett német mentésből a brit flotta betöltéskor kikerül
 //   v1.14.637 (2026-11-30) – JAVÍTÁS: német oldalon a brit konvoj csatájában nem ajánlja fel a brit kísérők vezénylését (mindig AI-csata / gyors számítás); a WAC-kölcsönkérés sem fut
 //   v1.14.636 (2026-11-30) – NÉMET CSATAVÉGI JELENTÉS: német oldalon a „JELENTÉS A TENGERI CSATÁRÓL” (WAC) helyett „HARCJELENTÉS – TÁMADÁS A KONVOJ ELLEN” a BdU-nak: U-boatonként érintkezés helye, torpedó, elsüllyesztett tonna, vízibomba-támadás, sérülés, javítás, sors; az ellenség vesztesége
 //   v1.14.635 (2026-11-30) – BdU-HARCJELENTÉS német oldalon (CFG.bduRep): az Összesítés elején U-boatonként belépés helye a Commodore-hoz képest, torpedó, támadás ellene, sérülés, javítás, sors. JAVÍTÁS: a találat-lap betűje a téma színe (sötét témában eddig olvashatatlan); német oldalon nincs a konvoj lépés-négyzete (Liverpool körül)
@@ -26025,7 +26026,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.637';
+const VER = 'v1.14.638';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -34217,6 +34218,13 @@ const CAMP = {
     if (!this.thr) this.thrInit();
     if (!this.medQ) this.medQ = [];
     if (o.eco) Object.assign(ECO, o.eco);
+    /* v1.14.638: német oldali kampányban nincs saját brit flotta – a régi (oldalváltással keletkezett) mentésből a hajók kikerülnek */
+    try {
+      if (ECO.side === 'X' && Array.isArray(this.fleet) && this.fleet.length) {
+        this.log.push('[Axis] A mentésben maradt brit flotta (' + this.fleet.map(f => f.id).join(', ') + ') a német kampányból kikerült.');
+        this.fleet = [];
+      }
+    } catch (e) {}
     /* v1.14.625: az NPC-kísérők nyilvántartása (ePool) és az átvezénylés a korábban mentett kampányokban is bekapcsol (egyszer, a betöltéskor) */
     try {
       const pv2 = +(/v1\.14\.(\d+)/.exec(o.v || '') || [0, 0])[1];
@@ -34463,7 +34471,9 @@ function navApply(v) {
     if (ax) ax.textContent = ECO.side === 'X' ? 'U-flottilla' : 'Tengely';
     /* v1.14.631: német oldalon nincs saját brit flotta – a Flotta fül nem látszik */
     const ft = document.getElementById('ftab');
-    if (ft) ft.style.display = ECO.side === 'X' && !this.mission ? 'none' : '';
+    if (ft) ft.style.display = ECO.side === 'X' && !CAMP.mission ? 'none' : '';
+    const nf = document.getElementById('nFLT'); // v1.14.638: a felső menü Flotta gombja is
+    if (nf) nf.style.display = ECO.side === 'X' && !CAMP.mission ? 'none' : '';
   } catch (e) {} /* v1.14.605: Axis oldalon a Tengely lap neve */ /* v1.14.594: a Napi jelentés (opRep) mellett nincs cetlis megjelenítés – egymás alatti sávok */
   /* v1.14.592: Napi jelentés – opRep = 0: mindig nyitva, sor nélkül; különben a megjegyzett állapot */
   try {
