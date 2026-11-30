@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.635</title>
+<title>CEG – Konvoj kísérő kampány v1.14.636</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8757,7 +8757,9 @@ function parancs(o) {
       ov = document.createElement('div');
     ov.id = 'ordOv';
     const stamp =
-      '<svg class="ordStamp" viewBox="0 0 120 120"><defs><path id="ordA" d="M60,60 m-42,0 a42,42 0 1,1 84,0 a42,42 0 1,1 -84,0"/></defs><g fill="none" stroke="#5a2a7a" stroke-width="3"><circle cx="60" cy="60" r="56"/><circle cx="60" cy="60" r="30" stroke-width="2"/></g><text font-family="Courier New,monospace" font-size="12.5" font-weight="bold" fill="#5a2a7a" letter-spacing="1"><textPath href="#ordA">★ WESTERN APPROACHES COMMAND ★ ' +
+      '<svg class="ordStamp" viewBox="0 0 120 120"><defs><path id="ordA" d="M60,60 m-42,0 a42,42 0 1,1 84,0 a42,42 0 1,1 -84,0"/></defs><g fill="none" stroke="#5a2a7a" stroke-width="3"><circle cx="60" cy="60" r="56"/><circle cx="60" cy="60" r="30" stroke-width="2"/></g><text font-family="Courier New,monospace" font-size="12.5" font-weight="bold" fill="#5a2a7a" letter-spacing="1"><textPath href="#ordA">★ ' +
+      (o.ring || 'WESTERN APPROACHES COMMAND') /* v1.14.636: a pecsét köriratja (német jelentésen: BdU) */ +
+      ' ★ ' +
       st +
       ' </textPath></text><text x="60" y="66" text-anchor="middle" font-family="Courier New,monospace" font-size="15" font-weight="bold" fill="#5a2a7a">' +
       st.slice(0, 9) +
@@ -16708,6 +16710,74 @@ function bduReport() {
     th(['U-boat', 'Belépés (a Commodore-hoz képest)', 'Torpedó', 'Támadás ellene', 'Sérülés most', 'Javítás', 'Sors']) +
     rows.map(td).join('') +
     '</table><p style="font-size:11px;opacity:.75;margin:2px 0 8px">A brit oldal adatai (konvoj, kíséret) lent – ezeket a BdU csak részben ismeri.</p>'
+  );
+}
+/* bduPaper (v1.14.636): a csatavégi jelentés szövege német oldalon – a BdU-nak, U-boatonként és a brit veszteség */
+function bduPaper(cell, tn) {
+  const E = typeof EVL !== 'undefined' ? EVL : [];
+  const ids = [
+    ...new Set(
+      ships
+        .filter(q => q.t == 'U')
+        .map(q => q.id)
+        .concat(KL.filter(k => k.t == 'U').map(k => k.id))
+        .concat(Object.keys(UBR))
+    )
+  ].sort((a, b) => +a.slice(1) - +b.slice(1));
+  /* U-boatonként egy bekezdés */
+  const uP = ids.map(id => {
+    const q = ships.find(x => x.id === id) || KL.find(x => x.id === id) || { id },
+      ent = (UBR[id] && UBR[id].ent) || [],
+      tp = E.filter(e => e.t === 'tpShot' && e.id === id).length,
+      kills = E.filter(e => e.t === 'kill' && e.by === id && e.id !== id),
+      tons = kills.reduce((a, e) => a + (+e.tons || 0), 0),
+      near = E.filter(e => e.t === 'bNear' && e.u === id).length,
+      rpOk = E.filter(e => e.t === 'repair' && e.id === id && e.ok).map(e => e.mod),
+      sunk = !!(q.dead || KL.some(k => k.id === id && k.t == 'U'));
+    const dm =
+      q.dmg && D[q.c || 'VIIC']
+        ? D[q.c || 'VIIC'].mod
+            .map((m, i) => (q.dmg[i] > 0 ? m[0] + ' ' + q.dmg[i] + '/' + m[1] : null))
+            .filter(Boolean)
+            .join(', ')
+        : '';
+    const e0 = ent[0];
+    const where = e0
+      ? 'a ' +
+        e0.k +
+        '. körben lépett érintkezésbe, a Commodore ' +
+        (e0.al > 0 ? 'előtt ' + e0.al : e0.al < 0 ? 'mögött ' + -e0.al : 'vonalában') +
+        (e0.la ? ', ' + (e0.la > 0 ? 'jobbra ' : 'balra ') + Math.abs(e0.la) : '') +
+        ' cellára'
+      : 'érintkezésbe lépett';
+    return (
+      '<b>' +
+      id +
+      '</b>: ' +
+      where +
+      '. ' +
+      (tp ? 'Torpedó kilőve: ' + tp + (kills.length ? ', elsüllyesztve ' + kills.length + ' hajó (' + tons + ' t).' : ', találat nem süllyesztett.') : 'Nem torpedózott.') +
+      (near ? ' Vízibomba-támadás érte (' + near + ' robbanás a közelben).' : '') +
+      (sunk ? ' <b>Elveszett.</b>' : dm ? ' Sérülés: ' + dm + '.' : ' Ép.') +
+      (rpOk.length ? ' Kijavítva: ' + rpOk.join(', ') + '.' : '') +
+      (!sunk && q.brk ? ' Elszakadt a konvojtól.' : '')
+    );
+  });
+  /* a brit veszteség (amit a flottilla látott) */
+  const mS = KL.filter(k => k.t == 'M'),
+    mT = mS.reduce((a, k) => a + (+k.tons || 0), 0),
+    eS = KL.filter(k => k.t == 'E' && !k.en);
+  return (
+    '<p>1. Helyszín: ' +
+    cell +
+    '. A támadás időtartama: ' +
+    tn +
+    ' kör.</p><p>2. A tengeralattjárók:</p><p class="k">' +
+    (uP.length ? uP.map(x => '– ' + x).join('<br>') : '– nem lépett érintkezésbe U-boat') +
+    '</p><p>3. Az ellenség vesztesége: ' +
+    (mS.length ? mS.length + ' teherhajó (' + mT + ' t)' : 'teherhajó nem süllyedt el') +
+    (eS.length ? ', ' + eS.length + ' kísérő (' + eS.map(k => k.id).join(', ') + ')' : '') +
+    '.</p><p>4. A flottilla a parancs szerint folytatja.</p>'
   );
 }
 function showSummary() {
@@ -25903,6 +25973,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.636 (2026-11-30) – NÉMET CSATAVÉGI JELENTÉS: német oldalon a „JELENTÉS A TENGERI CSATÁRÓL” (WAC) helyett „HARCJELENTÉS – TÁMADÁS A KONVOJ ELLEN” a BdU-nak: U-boatonként érintkezés helye, torpedó, elsüllyesztett tonna, vízibomba-támadás, sérülés, javítás, sors; az ellenség vesztesége
 //   v1.14.635 (2026-11-30) – BdU-HARCJELENTÉS német oldalon (CFG.bduRep): az Összesítés elején U-boatonként belépés helye a Commodore-hoz képest, torpedó, támadás ellene, sérülés, javítás, sors. JAVÍTÁS: a találat-lap betűje a téma színe (sötét témában eddig olvashatatlan); német oldalon nincs a konvoj lépés-négyzete (Liverpool körül)
 //   v1.14.634 (2026-11-30) – JAVÍTÁS: német oldalon az U-boat az AI pipával átvehető / visszaadható (az NPC-csata eddig mindig AI-ra kényszerítette); a megnézett csatában az „Átveszem” gomb az U-boatokra hat; a kézi U-boat dobásai a tieid
 //   v1.14.633 (2026-11-30) – JAVÍTÁS: német oldalon (és ki nem futott saját konvojnál) nincsenek a Methil / Southend konvoj kötelező celláinak számozott jelölői az OP térképen
@@ -25953,7 +26024,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.635';
+const VER = 'v1.14.636';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31886,7 +31957,20 @@ const CAMP = {
         OPG.runPend();
       } catch (e) {}
     }, 400);
-    if (CFG.msgEnd && CFG.msgOld && !this.mission)
+    /* v1.14.636: német oldalon a BdU-nak szóló harcjelentés (a brit WAC-jelentés helyett) */
+    if (CFG.msgEnd && CFG.msgOld && !this.mission && ECO.side === 'X' && +CFG.bduRep)
+      parancs({
+        date: window.opDateEn ? opDateEn() : '',
+        title: 'HARCJELENTÉS – TÁMADÁS A KONVOJ ELLEN',
+        to: 'BdU – Befehlshaber der U-Boote',
+        from: 'U-FLOTTILLA – KAMPFBERICHT',
+        stamp: 'GEHEIM',
+        sign: 'Flottillenchef',
+        ring: 'BEFEHLSHABER DER U-BOOTE',
+        issued: 'A jelentést összeállította a flottilla.',
+        body: bduPaper(evCell, turn)
+      });
+    else if (CFG.msgEnd && CFG.msgOld && !this.mission)
       parancs({
         date: window.opDateEn ? opDateEn() : '',
         title: 'JELENTÉS A TENGERI CSATÁRÓL',
