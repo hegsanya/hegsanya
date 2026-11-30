@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.631</title>
+<title>CEG – Konvoj kísérő kampány v1.14.632</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4778,8 +4778,9 @@ function sootPic(s, pic) {
     '<span style="position:relative;display:flow-root;' + (mw ? 'max-width:' + mw[1] + 'px' : '') + '">' + m[0] + ov + '</span>'
   );
 }
-function dmgGrid(s) {
-  if (!+CFG.dmgGrid || !s || !s.dmg || !s.st || !D[s.c] || s.t == 'M' || s.t == 'A') return '';
+/* dmgGrid(s, cmp) – cmp (v1.14.632, találat-lap): a korábbi sérülés-tömb; ilyenkor az új sérülés narancs, a régi piros */
+function dmgGrid(s, cmp) {
+  if ((!+CFG.dmgGrid && !cmp) || !s || !s.dmg || !s.st || !D[s.c] || s.t == 'M' || s.t == 'A') return '';
   const k = D[s.c],
     cls = k.base || s.c,
     u =
@@ -4817,10 +4818,12 @@ function dmgGrid(s) {
   });
   let g = '';
   boxes.forEach(b => {
-    const bad = !modOk(s, b.i),
-      st = s.st[b.i] || 0,
+    const st = s.st[b.i] || 0,
       dm = s.dmg[b.i] || 0,
-      life = k.mod[b.i][1];
+      life = k.mod[b.i][1],
+      nw = !!cmp && dm > (cmp[b.i] || 0), // v1.14.632: új sérülés
+      old = !!cmp && (cmp[b.i] || 0) > 0, // v1.14.632: korábbi sérülés
+      bad = cmp ? nw || old : !modOk(s, b.i);
     g +=
       '<g><title>' +
       b.n +
@@ -4840,9 +4843,9 @@ function dmgGrid(s) {
       '" height="' +
       bh +
       '" rx="1.5" fill="' +
-      (bad ? 'rgba(229,57,53,.85)' : 'rgba(10,30,60,.55)') +
+      (nw ? 'rgba(245,124,0,.95)' : bad ? 'rgba(229,57,53,.85)' : 'rgba(10,30,60,.55)') +
       '" stroke="' +
-      (bad ? '#ffcdd2' : '#cfe8ff') +
+      (nw ? '#ffe0b2' : bad ? '#ffcdd2' : '#cfe8ff') +
       '" stroke-width="1"/>' +
       '<text x="' +
       b.x +
@@ -6599,6 +6602,7 @@ const CFG0 = {
   wxBg: 1,
   manualDice: 0,
   diceAnim: 1,
+  hitCard: 1 /* v1.14.632: találat-lap akciónként */,
   uOrder: 1,
   colDie: 6,
   colHit: 1,
@@ -6821,6 +6825,10 @@ const SETUP = [
         'Kézi dobás előnézet (0/1; v1.14.190): amíg a dobás ablaka nyitva van, a pálya az akció addigi lépései utáni állást mutatja (az AI hajó előbb grafikusan is lép, és csak utána jönnek a lövés / torpedó / bomba dobásai). 0 = a pálya az akció előtti állást mutatja, amíg minden dobás meg nincs adva'
       ],
       ['manualDice', 'Kézi dobás: 0 = ki, 1 = csak a saját oldal akciói, 2 = mindenki (az ellenségé is)'],
+      [
+        'hitCard',
+        'Találat-lap (0/1; v1.14.632): kézi dobás helyett (állítsd a kézi dobást 0-ra) minden akció után – a te hajóid és az ellenség lövése, torpedója, vízibombája, a kör végi torpedó- és bombatalálatok – egy lap mutatja a célt a sérülés-rajzával: a régi sérülés piros, az új narancs; a mellé lövések egy sorban. OK → a következő lap. A repülők kimaradnak. Megnézett AI-csatában csak átvett hajó mellett'
+      ],
       ['diceAnim', 'Kocka-animáció (0/1)']
     ]
   ],
@@ -13467,8 +13475,13 @@ function aiMaybe() {
 const aiTurn0 = u => (u.t == 'U' ? aiTurnU(u) : u.t == 'A' ? aiTurnA(u) : u.sup ? aiTurnS(u) : u.npc ? aiTurnE(u) : aiTurnZ(u)),
   aiTurn = u => {
     AIKC = {};
-    aiTurn0(u);
-    aiRepair(u);
+    hcBegin(u, u.en || u.t == 'U' ? 'ellenség' : 'AI'); // v1.14.632: találat-lap
+    try {
+      aiTurn0(u);
+      aiRepair(u);
+    } finally {
+      hcEnd();
+    }
   }; // minden AI-lépés elején újraszámoljuk, mit ismer az AI
 // repOk: van-e javítható (sérült, de nem KO) modul; aiRepair: az AI hajó a köre végén javít egy modult (körönként egy), fontossági sorrendben: legénység, kormány, hajtómű, radar, szonár, ágyú, torpedó, DP, AA, a többi
 const repList = s => (s.dmg && D[s.c] ? s.dmg.map((v, i) => (v > 0 && v < D[s.c].mod[i][1] ? i : -1)).filter(i => i >= 0) : []),
@@ -19058,6 +19071,152 @@ fix = dxWrap('fix', fix);
 fs = dxWrap('fs', fs);
 ch = dxWrap('ch', ch);
 aaFire = dxWrap('aaFire', aaFire);
+/* v1.14.632 (CFG.hitCard): a játékos akciói és a kör vége (torpedó- és bombatalálatok) találat-lapot kapnak */
+shootMount = hcWrap(shootMount, 'tüzel');
+shoot = hcWrap(shoot, 'tüzel');
+fire = hcWrap(fire, 'torpedót lő');
+volley = hcWrap(volley, 'sorozat');
+bomb = hcWrap(bomb, 'vízibomba');
+step = hcWrap(step, 'kör vége', true);
+
+/* ===== v1.14.632 TALÁLAT-LAP (CFG.hitCard) =====
+   Minden akció (a játékos lövése / torpedója / vízibombája, egy AI-hajó lépése, a kör vége) előtt pillanatkép a hajók sérüléséről,
+   utána összevetés: akinek változott, az a lapra kerül a sérülés-rajzával (új = narancs, régi = piros); a mellé lövések egy sorban.
+   A lapok sorban jönnek (OK → a következő). Egymásba ágyazott akciónál (pl. AI-lépés a kör végén) a belső lap a sajátját viszi,
+   a külső csak a maradékot. A repülők kimaradnak. */
+const HC = { st: [], q: [] };
+function hcOn() {
+  if (!+CFG.hitCard || (typeof OBS !== 'undefined' && OBS.on)) return false;
+  if (typeof CAMP !== 'undefined' && CAMP._sim) {
+    const S = CAMP._sim;
+    return !!S.watch && ships.some(q => npcTaken(q) && !q.dead && !q.sink); // AI-csata: csak átvett hajó mellett
+  }
+  return true;
+}
+function hcSnap() {
+  const m = {};
+  ships.forEach(q => {
+    if (q.t == 'A') return;
+    m[q.id] = { o: q, dmg: q.dmg ? q.dmg.slice() : null, cd: q.cd | 0, sink: !!q.sink, dead: !!q.dead };
+  });
+  return m;
+}
+function hcBegin(actor, title, kv) {
+  if (!hcOn() || (actor && actor.t == 'A')) {
+    HC.st.push(null); // üres keret: a hcEnd párja
+    return;
+  }
+  HC.st.push({ actor, title, kv: !!kv, snap: hcSnap(), ev: EVL.length, skip: [] });
+}
+function hcEnd() {
+  const f = HC.st.pop();
+  if (!f) return;
+  const now = hcSnap(),
+    items = [];
+  Object.keys(f.snap).forEach(id => {
+    const a = f.snap[id],
+      b = now[id],
+      q = a.o;
+    if (!b && !q.dead && !q.sink) return; // kilépett a pályáról (nem süllyedt el) – nem találat
+    const sunkNow = b ? b.sink || b.dead : true;
+    const ch = !b || (a.dmg && b.dmg && b.dmg.some((v, i) => v !== a.dmg[i])) || b.cd !== a.cd || sunkNow !== (a.sink || a.dead);
+    if (ch) items.push({ q, before: a.dmg, after: b && b.dmg ? b.dmg.slice() : q.dmg ? q.dmg.slice() : null, cd0: a.cd, cd1: b ? b.cd : q.cd | 0, sunk: sunkNow && !(a.sink || a.dead) });
+  });
+  /* a kerethez tartozó események (a belső keretek eseményei nélkül) */
+  const E = EVL.slice(f.ev).filter((e, k) => !f.skip.some(r => f.ev + k >= r[0] && f.ev + k < r[1]));
+  const G = E.filter(e => e.t === 'gun' && e.by),
+    miss = G.filter(e => !e.hit).length + E.filter(e => e.t === 'tpMiss').length + E.filter(e => e.t === 'bNear' && !e.hit).length,
+    tp = E.filter(e => e.t === 'tpShot').length,
+    bombs = E.filter(e => e.t === 'bomb').length;
+  /* a külső keretek a belső változásait már nem mutatják */
+  HC.st.forEach(o => {
+    if (!o) return;
+    items.forEach(it => {
+      if (now[it.q.id]) o.snap[it.q.id] = now[it.q.id];
+      else delete o.snap[it.q.id];
+    });
+    o.skip.push([f.ev, EVL.length]);
+  });
+  if (items.length || G.length || tp || bombs || miss)
+    HC.q.push({ actor: f.actor, title: f.title, items, shots: G.length, miss, tp, bombs, turn: typeof turn !== 'undefined' ? turn : 0 });
+  if (!HC.st.some(x => x)) hcShow();
+}
+/* hcWrap: egy belépési pont becsomagolása (actor = a kijelölt hajó; kv = a kör vége: nincs szereplő) */
+function hcWrap(fn, title, kv) {
+  return function () {
+    /* egy AI-lépésen belüli lövés / torpedó nem kap külön lapot: az AI-hajó lapjára kerül */
+    const top = HC.st[HC.st.length - 1];
+    if (top && !top.kv) return fn.apply(this, arguments);
+    hcBegin(kv ? null : sel, title, kv);
+    try {
+      return fn.apply(this, arguments);
+    } finally {
+      hcEnd();
+    }
+  };
+}
+/* hcShow: a következő lap (ha nincs nyitva egy) */
+function hcShow() {
+  if (document.getElementById('hcBox') || !HC.q.length) return;
+  const c = HC.q.shift(),
+    nm = q => (q ? q.id + ' (' + ((D[q.c] || {}).n || q.c || '') + ')' : ''),
+    a = c.actor;
+  let h =
+    '<div style="font-weight:700;margin-bottom:4px">' +
+    (a ? nm(a) + ' – ' + c.title : '🕐 ' + (c.turn | 0) + '. kör vége – torpedók, vízibombák') +
+    '</div>';
+  c.items.forEach(it => {
+    const q = it.q;
+    if (q.t == 'M') {
+      const d = (it.cd1 | 0) - (it.cd0 | 0);
+      h +=
+        '<div style="margin:3px 0">🚢 <b>' +
+        q.id +
+        '</b> teherhajó: ' +
+        (it.sunk ? '<b style="color:#d32f2f">elsüllyedt</b>' : d > 0 ? 'rakomány-sérülés +' + d + (q.stopN ? ', megáll' : '') : 'találat') +
+        '</div>';
+      return;
+    }
+    h +=
+      '<div style="margin:6px 0 2px"><b>' +
+      nm(q) +
+      '</b>' +
+      (it.sunk ? ' – <b style="color:#d32f2f">' + (q.t == 'U' ? 'elsüllyedt' : 'elsüllyedt / kiesett') + '</b>' : '') +
+      '</div>' +
+      (it.before && it.after ? dmgGrid(Object.assign({}, q, { dmg: it.after, st: q.st || it.after.map(() => 0) }), it.before) : '');
+  });
+  const L = [];
+  if (c.shots) L.push('lövés ' + c.shots);
+  if (c.tp) L.push('torpedó kilőve ' + c.tp);
+  if (c.bombs) L.push('vízibomba ' + c.bombs);
+  if (c.miss) L.push('mellé / nem talált ' + c.miss);
+  if (!c.items.length) L.push('nincs találat');
+  h += '<div style="font-size:12px;opacity:.85;margin-top:4px">' + L.join(' · ') + '</div>';
+  h +=
+    '<div style="margin-top:8px;display:flex;gap:6px;justify-content:flex-end"><button id="hcAll">Mind OK (' +
+    (HC.q.length + 1) +
+    ')</button><button id="hcOk" style="font-weight:700">OK' +
+    (HC.q.length ? ' → következő (' + HC.q.length + ')' : '') +
+    '</button></div>';
+  const d = document.createElement('div');
+  d.id = 'hcBox';
+  d.style.cssText =
+    'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding-top:8vh';
+  d.innerHTML =
+    '<div style="width:min(460px,94vw);max-height:84vh;overflow:auto;background:var(--pn,#fff);color:var(--tx,#111);border:2px solid #345;border-radius:10px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.45)">' +
+    h +
+    '</div>';
+  document.body.appendChild(d);
+  const close = () => {
+    d.remove();
+    hcShow();
+  };
+  document.getElementById('hcOk').onclick = close;
+  document.getElementById('hcAll').onclick = () => {
+    HC.q.length = 0;
+    d.remove();
+  };
+}
 function pickId(id) {
   AIM = null;
   sel = find(id);
@@ -25642,6 +25801,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.632 (2026-11-30) – TALÁLAT-LAP (CFG.hitCard): minden akció (saját, ellenség, kör vége) után egy lap a célok sérülés-rajzával – új sérülés narancs, régi piros, a mellé lövések egy sorban; OK → következő; a repülők kimaradnak; AI-csatában csak átvett hajó mellett
 //   v1.14.631 (2026-11-30) – JAVÍTÁS: a megnézett AI-csata nem áll meg a dobásoknál (kézi dobás csak átvett hajó mellett). OLDALVÁLASZTÁS az új kampány indításakor (ECO.sideAsk; brit → kezdő romboló T / H), a gyorsbeállító „Oldal” csoport megszűnt; német oldalon nincs Flotta fül, és a ki nem futott konvoj nincs az egységválasztóban
 //   v1.14.630 (2026-11-30) – A WAC KÖLCSÖNKÉRI A TÉTLEN HAJÓT (ECO.idleOn, idleDays 1939:20 … évente +10, idleWarn 7): a kikötőben kész hajó tétlen napjai (javítás / szerviz / átépítés nem számít); visszaszámlálás a Flotta lapon; a küszöbnél egy onnan induló NPC-konvojhoz sorolja (a tiéd marad, átveheted, a célban visszakapod). HAJÓÁR ×2 (ECO.priceX)
 //   v1.14.629 (2026-11-30) – TARTALÉK (ECO.resOn, grpRes 1939:2 / 1941:3 / 1942:4): a flotta a kíséretnél nagyobb lehet, a konvojjal egyszerre a csoportlétszám megy; fenntartás resFee (2 EGp / nap / tartalékhajó); KIVONÁS a Flotta lapon – a legénység (Medál, TP) a szabad legénységhez kerül (ECO.crewRet)
@@ -25688,7 +25848,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.631';
+const VER = 'v1.14.632';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
