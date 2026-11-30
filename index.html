@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.628</title>
+<title>CEG – Konvoj kísérő kampány v1.14.629</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -25649,6 +25649,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.629 (2026-11-30) – TARTALÉK (ECO.resOn, grpRes 1939:2 / 1941:3 / 1942:4): a flotta a kíséretnél nagyobb lehet, a konvojjal egyszerre a csoportlétszám megy; fenntartás resFee (2 EGp / nap / tartalékhajó); KIVONÁS a Flotta lapon – a legénység (Medál, TP) a szabad legénységhez kerül (ECO.crewRet)
 //   v1.14.628 (2026-11-29) – ELSZAKADÁS (CFG.uBreak): a kilépő kocka nem tünteti el az U-boatot / német hadihajót, hanem elszakad (nem lő, a szél felé tart, ott lép ki; vadászható); a kézi U-boat nem dob kilépőt. Kísérőlista: az elveszett / kivont kísérőknél sors, mikor, hol, melyik konvoj
 //   v1.14.627 (2026-11-29) – ÁTVETT NPC-KÍSÉRŐ KÉZI DOBÁSSAL (CFG.npcTakeDice): kézi dobásnál az átvett hajók dobásai a tieid (megnézett AI-csatában is; a lejátszás megvárja a dobást)
 //   v1.14.626 (2026-11-29) – KÍSÉRŐLISTA az NPC lapon (ECO.epList): minden WA-kísérő egyenként (hely, állapot, épség, sérülés, vízibomba, medál, kopás, átvezényelt-e), az állomány-terv és a mai létszám; az elveszett / kivont külön
@@ -25692,7 +25693,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.628';
+const VER = 'v1.14.629';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26054,6 +26055,10 @@ const ECO0 = {
   grpOn: 1,
   grpCap: '1939:4,1941:5,1942:6',
   grpRepl: 1,
+  resOn: 1 /* v1.14.629: tartalékhelyek a kíséreten felül */,
+  grpRes: '1939:2,1941:3,1942:4' /* v1.14.629 */,
+  resFee: 2 /* v1.14.629: EGp / nap / tartalékhajó */,
+  crewRet: 1 /* v1.14.629: kivonáskor a legénység átszáll */,
   grpReplTab: '1:FL,2:FL,3:FM,4:RV,5:BS,6:H,7:T',
   grpFrom: 'FM:1940-06-01,RV:1942-01-01,BS:1942-01-01',
   grpReplEgp: 1000,
@@ -26403,6 +26408,14 @@ const ECO_L = {
     'Kísérőcsoport-létszám (0/1; v1.14.570): a csoportodban legfeljebb az évhez tartozó számú saját hajó lehet (grpCap); e felett nincs vásárlás',
   grpCap:
     'Csoportlétszám évenként (év:db, vesszővel; az utolsó, már elért év számít), pl. 1939:4,1941:5,1942:6 (a kezdő flotta 4 hajó)',
+  resOn:
+    'Tartalékhelyek (0/1; v1.14.629): a flottád nagyobb lehet a kíséretnél – a konvojjal egyszerre a csoportlétszám (grpCap) mehet, mellette tartalékhelyek (grpRes) a javításhoz, átépítéshez, cseréhez és kötelékekhez. A tartalékot EGp-ért veszed; az ingyenes WAC-pótlás csak a csoportlétszámig jár. 0 = a régi mód (a flotta = a kíséret)',
+  grpRes:
+    'Tartalékhelyek évenként (év:db, vesszővel; az utolsó, már elért év számít; v1.14.629), pl. 1939:2,1941:3,1942:4',
+  resFee:
+    'Tartalék fenntartási díja (EGp / nap / hajó; v1.14.629): naponta a csoportlétszám fölötti hajók után (alap 2)',
+  crewRet:
+    'Legénység átszállása kivonáskor (0/1; v1.14.629): a Flotta lapon a kikötőben álló hajót kivonhatod; a legénysége (Medál, TP, pályafutás) a szabad legénységhez kerül, és a következő vásárolt / pótló hajót kapja',
   grpRepl:
     'Ingyenes pótlás (0/1): ha a csoport a létszám alatt van, a WAC naponta egy pótló hajót küld Liverpoolba (a megmentett legénység medálja és TP-je átmegy)',
   grpReplTab:
@@ -27721,7 +27734,7 @@ const CAMP = {
     this.fleet
       .filter(f => this.canSail(f))
       .forEach(f => {
-        if (n < ECO.maxGroup) {
+        if (n < this.escCap()) {
           f.sel = true;
           n++;
         }
@@ -27811,8 +27824,8 @@ const CAMP = {
   escToggle(id) {
     const f = this.get(id);
     if (!f || !this.voy || this.voy.sailed || !this.canSail(f)) return;
-    if (!f.sel && this.selN() >= ECO.maxGroup) {
-      alert('Legfeljebb ' + ECO.maxGroup + ' kísérő mehet egyszerre.');
+    if (!f.sel && this.selN() >= this.escCap()) {
+      alert('Legfeljebb ' + this.escCap() + ' saját kísérő mehet egyszerre a konvojjal.');
       return;
     }
     f.sel = !f.sel;
@@ -27821,8 +27834,8 @@ const CAMP = {
   toggle(id) {
     const f = this.get(id);
     if (!f || !this.voy || this.voy.sailed || !this.canSail(f)) return;
-    if (!f.sel && this.selN() >= ECO.maxGroup) {
-      alert('Legfeljebb ' + ECO.maxGroup + ' kísérő mehet egyszerre.');
+    if (!f.sel && this.selN() >= this.escCap()) {
+      alert('Legfeljebb ' + this.escCap() + ' saját kísérő mehet egyszerre a konvojjal.');
       this.fleetView();
       return;
     }
@@ -27936,6 +27949,73 @@ const CAMP = {
     return n;
   },
 
+  /* resNow (v1.14.629, ECO.resOn): az évhez tartozó tartalékhelyek száma (ECO.grpRes) */
+  resNow() {
+    if (!+ECO.grpOn || !+ECO.resOn) return 0;
+    const y = this.rfYear();
+    let n = 0;
+    String(ECO.grpRes || '')
+      .split(',')
+      .forEach(x => {
+        const [yy, v] = x.split(':').map(Number);
+        if (yy && y >= yy) n = v | 0;
+      });
+    return n;
+  },
+  /* fleetCap (v1.14.629): a flotta felső létszáma = csoportlétszám + tartalék (0 = nincs korlát) */
+  fleetCap() {
+    const c = this.grpCapNow();
+    return c ? c + this.resNow() : 0;
+  },
+  /* escCap (v1.14.629): egyszerre ennyi SAJÁT hajó kísérheti a konvojt – tartalékkal a csoportlétszám, különben a maxGroup */
+  escCap() {
+    const c = this.grpCapNow();
+    return +ECO.resOn && c ? Math.min(+ECO.maxGroup || 6, c) : +ECO.maxGroup || 6;
+  },
+  /* resDay (v1.14.629): a tartalék napi fenntartási díja (a csoportlétszám fölötti hajók után) */
+  resDay() {
+    if (!+ECO.resOn || this.mission) return;
+    const c = this.grpCapNow();
+    if (!c) return;
+    const extra = Math.max(0, this.grpList().length - c),
+      fee = extra * (+ECO.resFee || 0);
+    if (!fee) return;
+    const paid = Math.min(this.egp | 0, fee);
+    this.egp -= paid;
+    this.resPaid = (this.resPaid | 0) + paid;
+    if (paid < fee) this.log.push('[Tartalék] A fenntartási díjat (' + fee + ' EGp) nem tudtad teljesen kifizetni (' + paid + ' EGp).');
+  },
+  /* retireShip (v1.14.629, ECO.crewRet): a kikötőben álló saját hajó kivonása – a legénysége a szabad legénységhez kerül */
+  retireShip(id) {
+    const f = this.get(id);
+    if (!f || !this.inPort(f) || f.st !== 'ready' || f.loc === 'convoy') {
+      alert('Csak a kikötőben álló, kész hajót vonhatod ki.');
+      return;
+    }
+    if (
+      !confirm(
+        f.id +
+          ' (' +
+          (D[vcls(f)] || {}).n +
+          ') kivonása a szolgálatból?\n\nA hajó kikerül a flottádból. A legénysége (Medál ' +
+          (f.med | 0) +
+          ', TP ' +
+          (f.tp | 0) +
+          ') a szabad legénységhez kerül, és a következő vásárolt vagy pótló hajót kapja.'
+      )
+    )
+      return;
+    this.crewQ = this.crewQ || [];
+    this.crewQ.push({ med: f.med | 0, tp: f.tp | 0, cr: f.cr ? JSON.parse(JSON.stringify(f.cr)) : null });
+    this.fleet = this.fleet.filter(x => x !== f);
+    this.log.push(
+      '[' + OPG.day() + '. nap] ' + f.id + ' kivonva (' + f.loc + '); a legénysége (Medál ' + (f.med | 0) + ', TP ' + (f.tp | 0) + ') a szabad legénységhez került.'
+    );
+    this.save();
+    this.refresh();
+    this.fleetView();
+  },
+
   // xpOf: a hajó tapasztalata a kockákhoz – a medál és a tapasztalati pont (TP)
   xpOf(f) {
     return (f.med | 0) + (+ECO.tpOn ? f.tp | 0 : 0);
@@ -27984,6 +28064,7 @@ const CAMP = {
 
   // grpDay: naponta – ha a csoport a létszám alatt van, a WAC pótló hajót küld Liverpoolba (naponta legfeljebb egyet)
   grpDay() {
+    this.resDay(); // v1.14.629: a tartalék fenntartási díja
     const cap = this.grpCapNow();
     if (!cap || !+ECO.grpRepl || this.mission) return;
     if (this.grpList().length >= cap) return;
@@ -28806,9 +28887,16 @@ const CAMP = {
   },
   buy(c) {
     {
-      const cap = this.grpCapNow();
+      const cap = this.fleetCap(); // v1.14.629: csoportlétszám + tartalék
       if (cap && this.grpList().length >= cap) {
-        alert('A csoportod létszáma teljes (' + this.grpList().length + ' / ' + cap + '). Új hajót a WAC küld, ha egy elvész.');
+        alert(
+          'A flottád létszáma teljes (' +
+            this.grpList().length +
+            ' / ' +
+            cap +
+            (this.resNow() ? ', ebből ' + this.resNow() + ' tartalékhely' : '') +
+            '). Új hajót a WAC küld, ha egy elvész – vagy vonj ki egyet.'
+        );
         return;
       }
     } /* v1.14.570 */
@@ -29496,8 +29584,8 @@ const CAMP = {
       alert(id + ' nincs a konvoj cellájában (' + OPG.convoyCell() + ').');
       return;
     }
-    if (this.group().length + u.ships.length > ECO.maxGroup) {
-      alert('Nincs elég szabad hely a konvoj kíséretében (max ' + ECO.maxGroup + ').');
+    if (this.group().length + u.ships.length > this.escCap()) {
+      alert('Nincs elég szabad hely a konvoj kíséretében (max ' + this.escCap() + ' saját hajó).');
       return;
     }
     let mt = '';
@@ -32243,7 +32331,23 @@ const CAMP = {
           this.rfYear() +
           ')' +
           (+ECO.grpRepl ? ' – az elveszett hajó helyére a WAC pótlást küld Liverpoolba' : '') +
-          '.</p>';
+          '.' +
+          (this.resNow()
+            ? ' <b>Tartalék:</b> +' +
+              this.resNow() +
+              ' hely (flotta legfeljebb ' +
+              this.fleetCap() +
+              '; a konvojjal egyszerre ' +
+              this.escCap() +
+              ' saját hajó mehet); fenntartás ' +
+              (+ECO.resFee || 0) +
+              ' EGp / nap a ' +
+              cap +
+              ' fölötti hajók után' +
+              (Math.max(0, this.grpList().length - cap) ? ' – most ' + Math.max(0, this.grpList().length - cap) * (+ECO.resFee || 0) + ' EGp / nap' : '') +
+              '.'
+            : '') +
+          '</p>';
     } /* v1.14.570 */
     h +=
       '<h3>Hajók</h3>' +
@@ -32280,6 +32384,12 @@ const CAMP = {
             ); /* v1.14.561 */
           if (here && fp.rep && f.st === 'ready' && dsum > 0)
             ops.push('<button onclick="CAMP.startRepair(\'' + f.id + '\')">Javítás (ingyenes)</button>');
+          if (+ECO.crewRet && +ECO.crewOn && this.inPort(f) && f.st === 'ready')
+            ops.push(
+              '<button title="A hajó kikerül a flottából, a legénysége (Medál, TP) a következő vásárolt / pótló hajóra száll át" onclick="CAMP.retireShip(\'' +
+                f.id +
+                '\')">Kivonás (legénység átszáll)</button>'
+            ); /* v1.14.629 */
           if (here && fp.rep && f.st === 'ready' && ECO.ageOn && (f.age == null ? 100 : f.age) < this.ageMx(f))
             ops.push(
               +ECO.svcFree
@@ -32566,6 +32676,10 @@ const CAMP = {
           'grpOn',
           'grpCap',
           'grpRepl',
+          'resOn',
+          'grpRes',
+          'resFee',
+          'crewRet',
           'grpReplTab',
           'grpReplEgp',
           'grpReplXp',
