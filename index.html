@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.630</title>
+<title>CEG – Konvoj kísérő kampány v1.14.631</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8880,14 +8880,7 @@ const QS = [
   /* v1.14.550: JÁTÉKSZINT – 1 = hajóparancsnok (egy hajó a kíséretből; az alapok fejlesztés alatt), 2 = kíséret-parancsnok (a mostani játék),
     3 = Western Approaches parancsnok – v1.14.551: MINDEN szinten a nyilvántartásos U-boat rendszer és az NPC-konvojok (a sorsolás a „U-boat rendszer” kapcsolóval még választható);
     a saját cirkálók külön kapcsolón (Támogatás) – csak tesztre */
-  /* v1.14.605: OLDAL – az új kampánytól érvényes (Axis: a német U-flottilla vezetése a 2-es szinten; saját brit flotta nincs) */
-  {
-    t: 'Oldal (új kampány)',
-    o: [
-      ['Allied (brit)', { side: 'A' }],
-      ['Axis (német)', { side: 'X' }]
-    ]
-  },
+  /* v1.14.605: OLDAL – v1.14.631 óta nem gyorsbeállító: az új kampány indításakor választod (CAMP.askSide), utána nem változik */
   {
     t: 'Játékszint',
     o: [
@@ -25649,6 +25642,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.631 (2026-11-30) – JAVÍTÁS: a megnézett AI-csata nem áll meg a dobásoknál (kézi dobás csak átvett hajó mellett). OLDALVÁLASZTÁS az új kampány indításakor (ECO.sideAsk; brit → kezdő romboló T / H), a gyorsbeállító „Oldal” csoport megszűnt; német oldalon nincs Flotta fül, és a ki nem futott konvoj nincs az egységválasztóban
 //   v1.14.630 (2026-11-30) – A WAC KÖLCSÖNKÉRI A TÉTLEN HAJÓT (ECO.idleOn, idleDays 1939:20 … évente +10, idleWarn 7): a kikötőben kész hajó tétlen napjai (javítás / szerviz / átépítés nem számít); visszaszámlálás a Flotta lapon; a küszöbnél egy onnan induló NPC-konvojhoz sorolja (a tiéd marad, átveheted, a célban visszakapod). HAJÓÁR ×2 (ECO.priceX)
 //   v1.14.629 (2026-11-30) – TARTALÉK (ECO.resOn, grpRes 1939:2 / 1941:3 / 1942:4): a flotta a kíséretnél nagyobb lehet, a konvojjal egyszerre a csoportlétszám megy; fenntartás resFee (2 EGp / nap / tartalékhajó); KIVONÁS a Flotta lapon – a legénység (Medál, TP) a szabad legénységhez kerül (ECO.crewRet)
 //   v1.14.628 (2026-11-29) – ELSZAKADÁS (CFG.uBreak): a kilépő kocka nem tünteti el az U-boatot / német hadihajót, hanem elszakad (nem lő, a szél felé tart, ott lép ki; vadászható); a kézi U-boat nem dob kilépőt. Kísérőlista: az elveszett / kivont kísérőknél sors, mikor, hol, melyik konvoj
@@ -25694,7 +25688,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.630';
+const VER = 'v1.14.631';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26225,6 +26219,7 @@ const ECO0 = {
   evSkipEGp: 0,
   startD1: 1,
   startAsk: 1,
+  sideAsk: 1 /* v1.14.631: új kampánynál az oldal választása */,
   misP: 25,
   misMax: 4,
   misDays: 10,
@@ -26673,6 +26668,8 @@ const ECO_L = {
   evSkipEGp: 'Esemény kikerülése (evDodge) költsége EGp-ben (alap 0; pl. 100)',
   startD1:
     'A kezdő romboló neve D1 (0/1; v1.14.251): 1 = a kampány D1-gyel indul, 0 = a régi (Excel-öröklött) D2. A tutorial mindig D2-vel megy; futó kampányt nem érint',
+  sideAsk:
+    'Oldalválasztás új kampánynál (0/1; v1.14.631): az új kampány előtt választasz – brit (Szövetséges: a kíséret, utána a kezdő romboló: T vagy H) vagy német (Tengely: az U-flottilla). A kampány utána végig azon az oldalon marad (nincs átjárás)',
   startAsk:
     'Új kampánynál választható a kezdő romboló (0/1; v1.14.250): T = Admiral 5x5″ (4680 üzemanyag) vagy H = Admiral 4x5″ (5500). A többi kezdő hajó (startFleet) változatlan; 0 = a startFleet szerint indul',
   misP: 'Küldetések (v1.14.249): új járőr-küldetés esélye naponta (%), amíg a kiírt küldetések száma a misMax alatt van',
@@ -30436,10 +30433,8 @@ const CAMP = {
     Object.assign(
       CFG,
       { manualDice: 0, sinkAlert: 0, supOn: 0, msgEnd: 0, entAsk: 0, aiU: 1, aiZ: 1, aiA: 1 },
-      watch ? {} : { fxGun: 0 },
-      /* v1.14.627 (CFG.npcTakeDice): megnézett csatában a kézi dobás megmarad az átvett hajókra (csak a saját oldal: legfeljebb 1) */
-      watch && +CFG.npcTake === 1 && +CFG.npcTakeDice === 1 ? { manualDice: Math.min(1, +S.cfg.manualDice || 0) } : {}
-    );
+      watch ? {} : { fxGun: 0 }
+    ); /* v1.14.631: a kézi dobást a simRound kapcsolja be körönként – csak ha van átvett hajó (különben az AI-csata megállt a dobásoknál) */
     if (!watch) {
       draw = function () {};
       card = function () {};
@@ -30464,6 +30459,12 @@ const CAMP = {
       S.wait = ['kockadobás'];
       return false;
     }
+    /* v1.14.631 (CFG.npcTakeDice): kézi dobás csak akkor, ha van átvett (kézi) hajó – a tiszta AI-csata automatikusan dob */
+    if (S.watch)
+      CFG.manualDice =
+        +CFG.npcTake === 1 && +CFG.npcTakeDice === 1 && ships.some(q => npcTaken(q) && !q.dead && !q.sink)
+          ? Math.min(1, +S.cfg.manualDice || 0)
+          : 0;
     const t0 = turn;
     obsPrep();
     aiSupportRun();
@@ -32723,7 +32724,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['startAsk', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
@@ -33950,10 +33951,47 @@ const CAMP = {
   newCamp() {
     // teljesen új kampány
     if (!confirm('Biztosan új kampányt kezdesz? A mostani állapot elvész (előbb mentsd fájlba).')) return;
+    if (+ECO.sideAsk) {
+      this.askSide();
+      return;
+    } /* v1.14.631: előbb az oldal */
     if (+ECO.startAsk) {
       this.askDestroyer();
       return;
     } /* v1.14.250: előbb a kezdő romboló kiválasztása */
+    this.newCampGo();
+  },
+  /* askSide (v1.14.631, ECO.sideAsk): az új kampány oldala – brit (utána a kezdő romboló) vagy német. A kampány végig ezen marad. */
+  askSide() {
+    const old = document.getElementById('ddAsk');
+    if (old) old.remove();
+    const d = document.createElement('div');
+    d.id = 'ddAsk';
+    d.style.cssText =
+      'position:fixed;left:50%;top:15%;transform:translateX(-50%);width:min(420px,92vw);background:#fff;color:#111;border:2px solid #345;border-radius:10px;padding:14px;z-index:9999;box-shadow:0 8px 30px rgba(0,0,0,.4)';
+    const bt = (v, t, sub) =>
+      '<button onclick="CAMP.pickSide(\'' +
+      v +
+      '\')" style="display:block;width:100%;margin:6px 0;padding:8px;text-align:left"><b>' +
+      t +
+      '</b><br><small>' +
+      sub +
+      '</small></button>';
+    d.innerHTML =
+      '<b>Új kampány – melyik oldalon játszol?</b><p style="margin:6px 0">A kampány végig ezen az oldalon marad.</p>' +
+      bt('A', '🇬🇧 Brit – Szövetséges', 'A kísérőcsoport parancsnoka: a saját flottád, konvojkíséret (Flotta lap). Utána a kezdő rombolót választod.') +
+      bt('X', '🇩🇪 Német – Tengely', 'A BdU U-flottillája: járőrterületek, érintkezés, támadás (U-flottilla lap). A brit konvojok és kísérők NPC-k.') +
+      '<button onclick="document.getElementById(\'ddAsk\').remove()">Mégse</button>';
+    document.body.appendChild(d);
+  },
+  pickSide(v) {
+    ECO.side = v === 'X' ? 'X' : 'A';
+    const d = document.getElementById('ddAsk');
+    if (d) d.remove();
+    if (ECO.side === 'A' && +ECO.startAsk) {
+      this.askDestroyer();
+      return;
+    }
     this.newCampGo();
   },
   // askDestroyer: a kezdő romboló választó ablaka (T vagy H); a kiválasztott osztály a startFleet első T / H eleme helyére kerül, a korvettek változatlanok
@@ -34070,6 +34108,9 @@ function navApply(v) {
   try {
     const ax = document.getElementById('nAX');
     if (ax) ax.textContent = ECO.side === 'X' ? 'U-flottilla' : 'Tengely';
+    /* v1.14.631: német oldalon nincs saját brit flotta – a Flotta fül nem látszik */
+    const ft = document.getElementById('ftab');
+    if (ft) ft.style.display = ECO.side === 'X' && !this.mission ? 'none' : '';
   } catch (e) {} /* v1.14.605: Axis oldalon a Tengely lap neve */ /* v1.14.594: a Napi jelentés (opRep) mellett nincs cetlis megjelenítés – egymás alatti sávok */
   /* v1.14.592: Napi jelentés – opRep = 0: mindig nyitva, sor nélkül; különben a megjegyzett állapot */
   try {
@@ -36455,7 +36496,7 @@ const OPG = (() => {
     const s = $('o_us');
     if (s) {
       s.innerHTML =
-        (tut ? '' : '<option value="C">' + conv.name + ' (konvoj)</option>') +
+        (tut || noOwnCv() ? '' : '<option value="C">' + conv.name + ' (konvoj)</option>') + /* v1.14.631: ki nem futott / német oldalon nincs saját konvoj */
         units
           .map(
             u =>
@@ -36470,6 +36511,8 @@ const OPG = (() => {
           )
           .join('');
       s.value = act;
+      /* v1.14.631: üres választó (pl. német oldal, nincs kötelék) – a címkéje sem látszik */
+      if (s.parentNode) s.parentNode.style.display = s.options.length ? '' : 'none';
     }
     const i = $('o_ui');
     if (i) {
