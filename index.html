@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.638</title>
+<title>CEG – Konvoj kísérő kampány v1.14.639</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -16597,6 +16597,30 @@ function buildSummary(final) {
           );
     }
   }
+  /* 3c) ágyútűz az U-boatokra (v1.14.639): az eseménytár ágyúlövései (gun), amelyeknek a célja U-boat – U-boatonként és lövőnként */
+  {
+    const E = typeof EVL !== 'undefined' ? EVL : [],
+      uIds = new Set(ub.map(q => q.id)),
+      G = E.filter(e => e.t === 'gun' && uIds.has(e.tg));
+    if (G.length) {
+      const per = {};
+      G.forEach(e => {
+        const k = e.tg + '|' + e.by,
+          o = (per[k] = per[k] || { u: e.tg, by: e.by, n: 0, h: 0, d: 0 });
+        o.n++;
+        if (e.hit) o.h++;
+        o.d += +e.dmg || 0;
+      });
+      h +=
+        hd('Ágyútűz az U-boatokra') +
+        tb(
+          ['U-boat', 'Lövő', 'Lövés', 'Találat', 'Sérülés (modulpont)'],
+          Object.values(per)
+            .sort((a, b) => (a.u > b.u ? 1 : a.u < b.u ? -1 : a.by > b.by ? 1 : -1))
+            .map(o => td([o.u, o.by, o.n, o.h, o.d]))
+        );
+    }
+  }
   // 4) repülők
   const air = ships
     .filter(q => q.t == 'A')
@@ -16667,6 +16691,8 @@ function bduReport() {
       wpn = [...new Set(uh.map(e => e.w).filter(Boolean))],
       rp = E.filter(e => e.t === 'repair' && e.id === id),
       rpOk = rp.filter(e => e.ok).map(e => e.mod),
+      gn = E.filter(e => e.t === 'gun' && e.tg === id), // v1.14.639: ágyútűz rá
+      gnH = gn.filter(e => e.hit),
       ex = E.some(e => e.t === 'exit' && e.id === id),
       sunk = !!(q.dead || KL.some(k => k.id === id && k.t == 'U'));
     const dm =
@@ -16693,8 +16719,23 @@ function bduReport() {
           tp +
           (kills.length ? ' · elsüllyesztve ' + kills.length + ' (' + kills.map(e => e.id).join(', ') + '; ' + tons + ' t)' : ' · nem süllyesztett el hajót')
         : 'nem torpedózott',
-      near.length || uh.length
-        ? 'vízibomba a közelben ' + near.length + (nearHit ? ', ebből talált ' + nearHit : '') + (wpn.length ? ' · fegyver: ' + wpn.join(', ') : '')
+      near.length || uh.length || gn.length
+        ? [
+            near.length || uh.length
+              ? 'vízibomba a közelben ' + near.length + (nearHit ? ', ebből talált ' + nearHit : '') + (wpn.length ? ' · fegyver: ' + wpn.join(', ') : '')
+              : '',
+            gn.length
+              ? 'ágyútűz: ' +
+                gn.length +
+                ' lövés, ' +
+                gnH.length +
+                ' találat (' +
+                [...new Set(gn.map(e => e.by))].join(', ') +
+                ')'
+              : ''
+          ]
+            .filter(Boolean)
+            .join('<br>')
         : 'nem érte támadás',
       dm,
       rp.length ? (rpOk.length ? 'kijavítva: ' + rpOk.join(', ') : '') + (rp.length - rpOk.length ? (rpOk.length ? ' · ' : '') + 'sikertelen ' + (rp.length - rpOk.length) : '') : '–',
@@ -16710,6 +16751,25 @@ function bduReport() {
     th(['U-boat', 'Belépés (a Commodore-hoz képest)', 'Torpedó', 'Támadás ellene', 'Sérülés most', 'Javítás', 'Sors']) +
     rows.map(td).join('') +
     '</table><p style="font-size:11px;opacity:.75;margin:2px 0 8px">A brit oldal adatai (konvoj, kíséret) lent – ezeket a BdU csak részben ismeri.</p>'
+  );
+}
+/* gunOnUTx (v1.14.639): a csatajelentésbe – a kísérők ágyútüze az U-boatokra (eseménytár), lövőnként */
+function gunOnUTx() {
+  const E = typeof EVL !== 'undefined' ? EVL : [],
+    G = E.filter(e => e.t === 'gun' && /^U\d+$/.test(e.tg || ''));
+  if (!G.length) return '';
+  const per = {};
+  G.forEach(e => {
+    const o = (per[e.by + '→' + e.tg] = per[e.by + '→' + e.tg] || { n: 0, h: 0 });
+    o.n++;
+    if (e.hit) o.h++;
+  });
+  return (
+    '<p class="k">Ágyútűz az U-boatokra: ' +
+    Object.entries(per)
+      .map(([k, o]) => k + ' ' + o.n + ' lövés / ' + o.h + ' találat')
+      .join('; ') +
+    '.</p>'
   );
 }
 /* bduPaper (v1.14.636): a csatavégi jelentés szövege német oldalon – a BdU-nak, U-boatonként és a brit veszteség */
@@ -16732,6 +16792,7 @@ function bduPaper(cell, tn) {
       kills = E.filter(e => e.t === 'kill' && e.by === id && e.id !== id),
       tons = kills.reduce((a, e) => a + (+e.tons || 0), 0),
       near = E.filter(e => e.t === 'bNear' && e.u === id).length,
+      gn = E.filter(e => e.t === 'gun' && e.tg === id), // v1.14.639: ágyútűz rá
       rpOk = E.filter(e => e.t === 'repair' && e.id === id && e.ok).map(e => e.mod),
       sunk = !!(q.dead || KL.some(k => k.id === id && k.t == 'U'));
     const dm =
@@ -16758,6 +16819,15 @@ function bduPaper(cell, tn) {
       '. ' +
       (tp ? 'Torpedó kilőve: ' + tp + (kills.length ? ', elsüllyesztve ' + kills.length + ' hajó (' + tons + ' t).' : ', találat nem süllyesztett.') : 'Nem torpedózott.') +
       (near ? ' Vízibomba-támadás érte (' + near + ' robbanás a közelben).' : '') +
+      (gn.length
+        ? ' Ágyútűz alá került (' +
+          [...new Set(gn.map(e => e.by))].join(', ') +
+          ': ' +
+          gn.length +
+          ' lövés, ' +
+          gn.filter(e => e.hit).length +
+          ' találat).'
+        : '') +
       (sunk ? ' <b>Elveszett.</b>' : dm ? ' Sérülés: ' + dm + '.' : ' Ép.') +
       (rpOk.length ? ' Kijavítva: ' + rpOk.join(', ') + '.' : '') +
       (!sunk && q.brk ? ' Elszakadt a konvojtól.' : '')
@@ -25973,6 +26043,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.639 (2026-11-30) – JELENTÉS: az Összesítésben új rész „Ágyútűz az U-boatokra” (U-boatonként és lövőnként: lövés, találat, sérülés); a BdU-táblázatban és a BdU-harcjelentésben is
 //   v1.14.638 (2026-11-30) – JAVÍTÁS: német oldalon a felső menü Flotta gombja sem látszik; a régi, oldalváltással keletkezett német mentésből a brit flotta betöltéskor kikerül
 //   v1.14.637 (2026-11-30) – JAVÍTÁS: német oldalon a brit konvoj csatájában nem ajánlja fel a brit kísérők vezénylését (mindig AI-csata / gyors számítás); a WAC-kölcsönkérés sem fut
 //   v1.14.636 (2026-11-30) – NÉMET CSATAVÉGI JELENTÉS: német oldalon a „JELENTÉS A TENGERI CSATÁRÓL” (WAC) helyett „HARCJELENTÉS – TÁMADÁS A KONVOJ ELLEN” a BdU-nak: U-boatonként érintkezés helye, torpedó, elsüllyesztett tonna, vízibomba-támadás, sérülés, javítás, sors; az ellenség vesztesége
@@ -26026,7 +26097,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.638';
+const VER = 'v1.14.639';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31991,6 +32062,7 @@ const CAMP = {
           (rep.length ? '' : 'nem volt veszteség.') +
           '</p>' +
           (rep.length ? '<p class="k">' + rep.map(x => '– ' + x).join('<br>') + '</p>' : '') +
+          gunOnUTx() /* v1.14.639: kísérők ágyútüze az U-boatokra */ +
           '<p>3. ' +
           (tf ? tf + ' ma kész.' : 'A konvoj halad tovább.') +
           '</p>'
