@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.629</title>
+<title>CEG – Konvoj kísérő kampány v1.14.630</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -25649,6 +25649,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.630 (2026-11-30) – A WAC KÖLCSÖNKÉRI A TÉTLEN HAJÓT (ECO.idleOn, idleDays 1939:20 … évente +10, idleWarn 7): a kikötőben kész hajó tétlen napjai (javítás / szerviz / átépítés nem számít); visszaszámlálás a Flotta lapon; a küszöbnél egy onnan induló NPC-konvojhoz sorolja (a tiéd marad, átveheted, a célban visszakapod). HAJÓÁR ×2 (ECO.priceX)
 //   v1.14.629 (2026-11-30) – TARTALÉK (ECO.resOn, grpRes 1939:2 / 1941:3 / 1942:4): a flotta a kíséretnél nagyobb lehet, a konvojjal egyszerre a csoportlétszám megy; fenntartás resFee (2 EGp / nap / tartalékhajó); KIVONÁS a Flotta lapon – a legénység (Medál, TP) a szabad legénységhez kerül (ECO.crewRet)
 //   v1.14.628 (2026-11-29) – ELSZAKADÁS (CFG.uBreak): a kilépő kocka nem tünteti el az U-boatot / német hadihajót, hanem elszakad (nem lő, a szél felé tart, ott lép ki; vadászható); a kézi U-boat nem dob kilépőt. Kísérőlista: az elveszett / kivont kísérőknél sors, mikor, hol, melyik konvoj
 //   v1.14.627 (2026-11-29) – ÁTVETT NPC-KÍSÉRŐ KÉZI DOBÁSSAL (CFG.npcTakeDice): kézi dobásnál az átvett hajók dobásai a tieid (megnézett AI-csatában is; a lejátszás megvárja a dobást)
@@ -25693,7 +25694,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.629';
+const VER = 'v1.14.630';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26059,6 +26060,10 @@ const ECO0 = {
   grpRes: '1939:2,1941:3,1942:4' /* v1.14.629 */,
   resFee: 2 /* v1.14.629: EGp / nap / tartalékhajó */,
   crewRet: 1 /* v1.14.629: kivonáskor a legénység átszáll */,
+  idleOn: 1 /* v1.14.630: a WAC kölcsönkéri a sokáig tétlen hajót */,
+  idleDays: '1939:20,1940:30,1941:40,1942:50,1943:60,1944:70,1945:80' /* v1.14.630 */,
+  idleWarn: 7 /* v1.14.630 */,
+  priceX: 2 /* v1.14.630: a hajóárak szorzója */,
   grpReplTab: '1:FL,2:FL,3:FM,4:RV,5:BS,6:H,7:T',
   grpFrom: 'FM:1940-06-01,RV:1942-01-01,BS:1942-01-01',
   grpReplEgp: 1000,
@@ -26414,6 +26419,14 @@ const ECO_L = {
     'Tartalékhelyek évenként (év:db, vesszővel; az utolsó, már elért év számít; v1.14.629), pl. 1939:2,1941:3,1942:4',
   resFee:
     'Tartalék fenntartási díja (EGp / nap / hajó; v1.14.629): naponta a csoportlétszám fölötti hajók után (alap 2)',
+  idleOn:
+    'A WAC kölcsönkéri a tétlen hajót (0/1; v1.14.630): a kikötőben KÉSZ állapotban álló hajó tétlenségi napokat gyűjt (a javítás, szerviz, átépítés napjai nem számítanak; kifutáskor nullázódik). Ha eléri az idleDays értéket, a WAC egy onnan induló NPC-konvojhoz sorolja: a hajó a tiéd marad, a csatában átveheted, a célkikötőben visszakapod',
+  idleDays:
+    'Tétlenségi küszöb évenként (év:nap, vesszővel; v1.14.630): eleinte 20 nap (a legénység szabadsága), utána évente +10',
+  idleWarn:
+    'Ennyi nappal a kölcsönkérés előtt figyelmeztet (napló, Napi jelentés Hírek; v1.14.630), és a Flotta lapon visszaszámol',
+  priceX:
+    'A vásárolt hajók árának szorzója (v1.14.630; alap 2 = a régi ár duplája, 1 = a régi ár)',
   crewRet:
     'Legénység átszállása kivonáskor (0/1; v1.14.629): a Flotta lapon a kikötőben álló hajót kivonhatod; a legénysége (Medál, TP, pályafutás) a szabad legénységhez kerül, és a következő vásárolt / pótló hajót kapja',
   grpRepl:
@@ -27985,6 +27998,57 @@ const CAMP = {
     this.resPaid = (this.resPaid | 0) + paid;
     if (paid < fee) this.log.push('[Tartalék] A fenntartási díjat (' + fee + ' EGp) nem tudtad teljesen kifizetni (' + paid + ' EGp).');
   },
+  /* idleLim (v1.14.630): az évhez tartozó tétlenségi küszöb (ECO.idleDays) */
+  idleLim() {
+    const y = this.rfYear();
+    let n = 0;
+    String(ECO.idleDays || '')
+      .split(',')
+      .forEach(x => {
+        const [yy, v] = x.split(':').map(Number);
+        if (yy && y >= yy) n = v | 0;
+      });
+    return n;
+  },
+  /* idleDay (v1.14.630, ECO.idleOn): a kikötőben kész állapotban álló hajó tétlenségi napjai; a küszöbnél a WAC egy NPC-konvojhoz sorolja */
+  idleDay(f) {
+    if (!+ECO.idleOn || this.mission || f.npcE || f.loc === 'lost' || f.st === 'retired') return;
+    if (!this.inPort(f)) {
+      f.idle = 0; // úton van (konvoj, kötelék, NPC-konvoj): nullázódik
+      delete f.wacReq;
+      return;
+    }
+    if (f.st !== 'ready') return; // javítás / szerviz / átépítés alatt nem számít
+    if (f.sel && this.voy && !this.voy.sailed && f.loc === this.voy.from) return; // a következő saját konvojod kíséretére kijelölve – nem tétlen
+    const lim = this.idleLim();
+    if (!lim) return;
+    f.idle = (f.idle | 0) + 1;
+    const left = lim - f.idle,
+      W = +ECO.idleWarn || 7;
+    if (left > 0 && (left === W || left === 3 || left === 1)) {
+      const t = f.id + ' ' + f.idle + ' napja tétlen ' + f.loc + ' kikötőben – ' + left + ' nap múlva a WAC kölcsönkéri egy NPC-konvojhoz.';
+      this.log.push('[' + OPG.day() + '. nap] ' + t);
+      try {
+        repAdd({ u: f.id, side: 'A', ev: 'idle', cell: f.loc, how: 'obs', kn: { A: 'sure' }, tx: t });
+      } catch (e) {}
+    }
+    if (left <= 0) {
+      f.wacReq = 1;
+      try {
+        OPG.npcLend(f.id);
+      } catch (e) {
+        console.error('[idle]', e);
+      }
+    }
+  },
+  /* idleTx (v1.14.630): a Flotta lap állapot-oszlopához – visszaszámlálás */
+  idleTx(f) {
+    if (!+ECO.idleOn || f.st !== 'ready' || !this.inPort(f)) return '';
+    const lim = this.idleLim();
+    if (!lim) return '';
+    const left = lim - (f.idle | 0);
+    return left <= 0 ? ' · ⚑ a WAC kölcsönkéri (vár egy NPC-konvojra)' : left <= (+ECO.idleWarn || 7) ? ' · ⏳ ' + left + ' nap' : ' · ' + left + ' nap';
+  },
   /* retireShip (v1.14.629, ECO.crewRet): a kikötőben álló saját hajó kivonása – a legénysége a szabad legénységhez kerül */
   retireShip(id) {
     const f = this.get(id);
@@ -28129,7 +28193,7 @@ const CAMP = {
     return !!f && OPG.dateMs() >= Date.parse(f + 'T00:00:00Z');
   } /* v1.14.559: freeOn = 0 → nincs ingyenes osztály */, // ingyenes-e az osztály a mai (OP) dátumon
   price(c) {
-    return this.isFree(c) ? 0 : D[c].price;
+    return this.isFree(c) ? 0 : Math.round(D[c].price * (+ECO.priceX || 1)); // v1.14.630: priceX
   }, // egy osztály ára (az ingyenes osztály 0)
   // rollShop: a kikötőben vásárolható osztályok sorsolása (Excel BM oszlop: R(0; ráta) = 1); az ingyenes osztály mindig elérhető
   rollShop(port) {
@@ -28606,6 +28670,7 @@ const CAMP = {
       this.fleet.slice().forEach(f => {
         this.svcDay(f);
         this.scrapDay(f);
+        this.idleDay(f); // v1.14.630
       });
     } catch (e) {
       console.error('[svc]', e);
@@ -32303,7 +32368,7 @@ const CAMP = {
     );
     const stx = f =>
       f.st === 'ready'
-        ? 'kész'
+        ? 'kész' + this.idleTx(f) /* v1.14.630: tétlenségi visszaszámlálás */
         : f.st === 'repair'
           ? 'javítás alatt' +
             (ECO.repMode === 'fixed'
@@ -32680,6 +32745,10 @@ const CAMP = {
           'grpRes',
           'resFee',
           'crewRet',
+          'idleOn',
+          'idleDays',
+          'idleWarn',
+          'priceX',
           'grpReplTab',
           'grpReplEgp',
           'grpReplXp',
@@ -40223,6 +40292,32 @@ const OPG = (() => {
     CAMP.save();
     draw();
   }
+  /* npcLend (v1.14.630, ECO.idleOn): a WAC a tétlen hajót (fid) egy, a kikötőjéből induló NPC-konvojhoz sorolja – a hajó a tiéd marad
+     (npc:… helyen, a csatában átveheted), a célkikötőben visszakapod. Ha ma nem indul onnan konvoj, holnap újra próbálja. */
+  function npcLend(fid) {
+    const f = CAMP.get(fid);
+    if (!f || f.st !== 'ready' || !PORTS[f.loc] || !+ECO.npcOn) return false;
+    const [pr, pc] = parse(PORTS[f.loc]);
+    /* az onnan induló konvoj, amely még a kikötő közelében jár (≤ 2 cella – a kikötőből utoléri) */
+    const C = NPC.filter(u => !u.pend && u.from === f.loc && u.to !== f.loc && Math.max(Math.abs(u.r - pr), Math.abs(u.c - pc)) <= 2);
+    if (!C.length) return false;
+    /* a legkevesebb kísérővel induló konvoj kapja */
+    C.sort((a, b) => a.esc.length + npcMine(a).length - (b.esc.length + npcMine(b).length));
+    const u = C[0];
+    if (!npcMakeRoom(u, 1, u.id)) return false;
+    f.loc = 'npc:' + u.id;
+    f.sel = false;
+    f.idle = 0;
+    delete f.wacReq;
+    u.mine = (u.mine || []).concat([fid]);
+    const m = 'A WAC kölcsönkérte ' + fid + ' hajódat: ' + u.code + ' (' + u.from + ' → ' + u.to + ') kíséretében halad, a célkikötőben visszakapod. A csatában átveheted.';
+    CAMP.log.push('[' + day + '. nap] ' + m);
+    u.log.push(day + '. nap: ' + m);
+    try {
+      repAdd({ u: fid, side: 'A', ev: 'lend', cell: addr(pr, pc), how: 'obs', kn: { A: 'sure' }, tx: m });
+    } catch (e) {}
+    return true;
+  }
   const npcPortOf = u =>
     Object.keys(PORTS).find(k => {
       const [r, c] = parse(PORTS[k]);
@@ -45499,6 +45594,7 @@ const OPG = (() => {
     uIn: (r, c) => uIn(r, c),
     thrNow: () => thrAt(dateMs()),
     npcPortJoin: (n, f) => npcPortJoin(n, f),
+    npcLend: f => npcLend(f),
     npcShow: id => npcShow(id),
     npcFromVoy: v => npcFromVoy(v),
     npcMer: id => npcMer(id),
