@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.634</title>
+<title>CEG – Konvoj kísérő kampány v1.14.635</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6603,6 +6603,7 @@ const CFG0 = {
   manualDice: 0,
   diceAnim: 1,
   hitCard: 1 /* v1.14.632: találat-lap akciónként */,
+  bduRep: 1 /* v1.14.635: BdU-harcjelentés német oldalon */,
   uOrder: 1,
   colDie: 6,
   colHit: 1,
@@ -6825,6 +6826,10 @@ const SETUP = [
         'Kézi dobás előnézet (0/1; v1.14.190): amíg a dobás ablaka nyitva van, a pálya az akció addigi lépései utáni állást mutatja (az AI hajó előbb grafikusan is lép, és csak utána jönnek a lövés / torpedó / bomba dobásai). 0 = a pálya az akció előtti állást mutatja, amíg minden dobás meg nincs adva'
       ],
       ['manualDice', 'Kézi dobás: 0 = ki, 1 = csak a saját oldal akciói, 2 = mindenki (az ellenségé is)'],
+      [
+        'bduRep',
+        'BdU-harcjelentés (0/1; v1.14.635): német oldalon az Összesítés elején U-boatonként: belépés helye a Commodore-hoz képest (előtte / mögötte, oldalt, távolság; visszatérés), torpedó (kilőve, elsüllyesztett hajók és tonna), támadás ellene (vízibomba a közelben, talált, fegyver), sérülés, javítás, sors'
+      ],
       [
         'hitCard',
         'Találat-lap (0/1; v1.14.632): kézi dobás helyett (állítsd a kézi dobást 0-ra) minden akció után – a te hajóid és az ellenség lövése, torpedója, vízibombája, a kör végi torpedó- és bombatalálatok – egy lap mutatja a célt a sérülés-rajzával: a régi sérülés piros, az új narancs; a mellé lövések egy sorban. OK → a következő lap. A repülők kimaradnak. Megnézett AI-csatában csak átvett hajó mellett'
@@ -9280,7 +9285,10 @@ function cvRelayout() {
   card();
   return true;
 }
+/* UBR (v1.14.635): a csata U-boat-adatai a BdU-harcjelentéshez (belépések helye); a reset() üríti */
+let UBR = {};
 function reset() {
+  UBR = {};
   LANDC.box = null;
   dxCancel();
   DLOG = [];
@@ -9811,6 +9819,13 @@ function uEnter(id) {
   s.dep = Math.min(s.dep, dMax()); /* a korábbi csatából mélyebben maradt U-boat is a sekély tengerhez igazodik */
   ships.push(s);
   turnFor(s);
+  /* v1.14.635 (BdU-harcjelentés): a belépés helye a Commodore-hoz képest (előtte / mögötte, oldalt), távolság */
+  try {
+    const ic = icInfo(s),
+      cm = ic.cm;
+    UBR[s.id] = UBR[s.id] || { ent: [] };
+    UBR[s.id].ent.push({ k: turn, back: !!back, al: Math.round(ic.al), la: Math.round(ic.la), d: Math.max(Math.abs(s.x - cm.x), Math.abs(s.y - cm.y)), cm: cm.id });
+  } catch (e) {}
   return s;
 }
 // newTurn: kör eleji elszámolás (késleltetett U-boat halál, 60% fölötti sérülés, legénység 6/6), majd az új körre sorsolás minden irányítható hajónak.
@@ -16410,6 +16425,8 @@ function buildSummary(final) {
     : '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">Csata-összesítés – ' +
       turn +
       '. kör</b><button onclick="document.getElementById(\'sumbox\').remove()">Bezár ✕</button></div>';
+  /* v1.14.635: német oldalon (ECO.side 'X') elöl a BdU-harcjelentés: U-boatonként belépés, torpedó, támadás ellene, sérülés, javítás, sors */
+  if (typeof ECO !== 'undefined' && ECO.side === 'X' && +CFG.bduRep) h += bduReport();
   h +=
     hd('Konvoj (' + mer.length + ' teherhajó)') +
     '<div>Ép: <b>' +
@@ -16615,6 +16632,83 @@ function buildSummary(final) {
     h +=
       '<p style="font-size:11px;opacity:.75;margin:8px 0 0">Megjegyzés: a legutolsó körben okozott sérülések (süllyedés, megállás) a „Csata vége → OP” gombnál érvényesülnek; a térképen a csata útvonalai láthatók. A kiírás a csata közbeni állapotot mutatja.</p>';
   return h;
+}
+/* bduReport (v1.14.635, CFG.bduRep): a BdU-harcjelentés – a német oldal szemszögéből, U-boatonként.
+   Forrás: az eseménytár (EVL: tpShot, kill, bNear, uHit, repair, exit) és a belépések helye (UBR). */
+function bduReport() {
+  const ids = [
+    ...new Set(
+      ships
+        .filter(q => q.t == 'U')
+        .map(q => q.id)
+        .concat(KL.filter(k => k.t == 'U').map(k => k.id))
+        .concat(Object.keys(UBR))
+    )
+  ].sort((a, b) => +a.slice(1) - +b.slice(1));
+  if (!ids.length) return '';
+  const E = typeof EVL !== 'undefined' ? EVL : [];
+  /* a belépés helye szövegesen: „a Commodore (M7) előtt 6, jobbra 3 cellára” */
+  const posTx = e => {
+    const a = e.al > 0 ? 'előtt ' + e.al : e.al < 0 ? 'mögött ' + -e.al : 'egy vonalban',
+      l = e.la > 0 ? ', jobbra ' + e.la : e.la < 0 ? ', balra ' + -e.la : '';
+    return e.k + '. kör: a Commodore (' + e.cm + ') ' + a + l + ' cellára (táv ' + e.d + ')' + (e.back ? ' – visszatért' : '');
+  };
+  const rows = ids.map(id => {
+    const q = ships.find(x => x.id === id) || KL.find(x => x.id === id) || { id };
+    const ent = (UBR[id] && UBR[id].ent) || [];
+    const tp = E.filter(e => e.t === 'tpShot' && e.id === id).length,
+      kills = E.filter(e => e.t === 'kill' && e.by === id && e.id !== id),
+      tons = kills.reduce((a, e) => a + (+e.tons || 0), 0),
+      near = E.filter(e => e.t === 'bNear' && e.u === id),
+      nearHit = near.filter(e => e.hit).length,
+      uh = E.filter(e => e.t === 'uHit' && e.u === id),
+      wpn = [...new Set(uh.map(e => e.w).filter(Boolean))],
+      rp = E.filter(e => e.t === 'repair' && e.id === id),
+      rpOk = rp.filter(e => e.ok).map(e => e.mod),
+      ex = E.some(e => e.t === 'exit' && e.id === id),
+      sunk = !!(q.dead || KL.some(k => k.id === id && k.t == 'U'));
+    const dm =
+      q.dmg && D[q.c || 'VIIC']
+        ? D[q.c || 'VIIC'].mod
+            .map((m, i) => (q.dmg[i] > 0 ? m[0] + ' ' + q.dmg[i] + '/' + m[1] : null))
+            .filter(Boolean)
+            .join(', ') || 'ép'
+        : '–';
+    const fate = sunk
+      ? '<b style="color:#d32f2f">elsüllyedt</b>'
+      : q.brk
+        ? 'elszakad (kifelé tart)'
+        : ships.includes(q)
+          ? 'a pályán'
+          : ex
+            ? 'kilépett'
+            : '–';
+    return [
+      '<b>' + id + '</b>',
+      ent.length ? ent.map(posTx).join('<br>') : '–',
+      tp
+        ? 'kilőve ' +
+          tp +
+          (kills.length ? ' · elsüllyesztve ' + kills.length + ' (' + kills.map(e => e.id).join(', ') + '; ' + tons + ' t)' : ' · nem süllyesztett el hajót')
+        : 'nem torpedózott',
+      near.length || uh.length
+        ? 'vízibomba a közelben ' + near.length + (nearHit ? ', ebből talált ' + nearHit : '') + (wpn.length ? ' · fegyver: ' + wpn.join(', ') : '')
+        : 'nem érte támadás',
+      dm,
+      rp.length ? (rpOk.length ? 'kijavítva: ' + rpOk.join(', ') : '') + (rp.length - rpOk.length ? (rpOk.length ? ' · ' : '') + 'sikertelen ' + (rp.length - rpOk.length) : '') : '–',
+      fate
+    ];
+  });
+  const th = a => '<tr>' + a.map(x => '<th>' + x + '</th>').join('') + '</tr>',
+    td = a => '<tr>' + a.map(x => '<td>' + x + '</td>').join('') + '</tr>';
+  return (
+    '<h3 style="margin:12px 0 2px">🇩🇪 BdU-harcjelentés (' +
+    ids.length +
+    ' U-boat)</h3><table class="m">' +
+    th(['U-boat', 'Belépés (a Commodore-hoz képest)', 'Torpedó', 'Támadás ellene', 'Sérülés most', 'Javítás', 'Sors']) +
+    rows.map(td).join('') +
+    '</table><p style="font-size:11px;opacity:.75;margin:2px 0 8px">A brit oldal adatai (konvoj, kíséret) lent – ezeket a BdU csak részben ismeri.</p>'
+  );
 }
 function showSummary() {
   const old = document.getElementById('sumbox');
@@ -19211,7 +19305,7 @@ function hcShow() {
   d.style.cssText =
     'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding-top:8vh';
   d.innerHTML =
-    '<div style="width:min(460px,94vw);max-height:84vh;overflow:auto;background:var(--pn,#fff);color:var(--tx,#111);border:2px solid #345;border-radius:10px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.45)">' +
+    '<div style="width:min(460px,94vw);max-height:84vh;overflow:auto;background:var(--pn,#fff);color:var(--fg,#111);border:2px solid #345;border-radius:10px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.45)">' +
     h +
     '</div>';
   document.body.appendChild(d);
@@ -25809,6 +25903,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.635 (2026-11-30) – BdU-HARCJELENTÉS német oldalon (CFG.bduRep): az Összesítés elején U-boatonként belépés helye a Commodore-hoz képest, torpedó, támadás ellene, sérülés, javítás, sors. JAVÍTÁS: a találat-lap betűje a téma színe (sötét témában eddig olvashatatlan); német oldalon nincs a konvoj lépés-négyzete (Liverpool körül)
 //   v1.14.634 (2026-11-30) – JAVÍTÁS: német oldalon az U-boat az AI pipával átvehető / visszaadható (az NPC-csata eddig mindig AI-ra kényszerítette); a megnézett csatában az „Átveszem” gomb az U-boatokra hat; a kézi U-boat dobásai a tieid
 //   v1.14.633 (2026-11-30) – JAVÍTÁS: német oldalon (és ki nem futott saját konvojnál) nincsenek a Methil / Southend konvoj kötelező celláinak számozott jelölői az OP térképen
 //   v1.14.632 (2026-11-30) – TALÁLAT-LAP (CFG.hitCard): minden akció (saját, ellenség, kör vége) után egy lap a célok sérülés-rajzával – új sérülés narancs, régi piros, a mellé lövések egy sorban; OK → következő; a repülők kimaradnak; AI-csatában csak átvett hajó mellett
@@ -25858,7 +25953,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.634';
+const VER = 'v1.14.635';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -37613,8 +37708,10 @@ const OPG = (() => {
     const K = cur(),
       sr = K.r,
       sc = K.c;
-    cells[sr * 42 + sc].classList.add('s'); // az aktív egység cellája és a megengedett lépések (az irány ±45°)
-    const sp = K.u ? tfSpan() : cvSpan(); // a konvoj többet fordulhat, mint a kötelék
+    /* v1.14.635: német oldalon nincs saját konvoj – nincs lépés-jelölés */
+    const noMark = !K.u && !tut && ECO.side === 'X' && noOwnCv();
+    if (!noMark) cells[sr * 42 + sc].classList.add('s'); // az aktív egység cellája és a megengedett lépések (az irány ±45°)
+    const sp = noMark ? -1 : K.u ? tfSpan() : cvSpan(); // a konvoj többet fordulhat, mint a kötelék
     for (let i = -sp; i <= sp; i++) {
       const [r, c] = dirCell(sr, sc, K.h + i);
       if (r >= 0 && r < 20 && c >= 0 && c < 42) cells[r * 42 + c].classList.add('d');
