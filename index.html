@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.633</title>
+<title>CEG – Konvoj kísérő kampány v1.14.634</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -13448,11 +13448,18 @@ const npcCmd = () =>
   +CFG.npcCmdAI === 1 && typeof CAMP !== 'undefined' && !!CAMP.battle && !!CAMP.ev && !!CAMP.ev.npc && !CAMP._sim;
 /* npcTaken (v1.14.624, CFG.npcTake): a játékos az AI pipával átvette ezt az NPC-kísérőt / támogató hadihajót – ilyenkor semmilyen
    „mindig AI” szabály (megfigyelő, NPC-csata saját TF-fel) nem írja felül: a hajó kézi irányítású, amíg vissza nem adod az AI-nak. */
-const npcTaken = s => +CFG.npcTake === 1 && s.t == 'E' && !s.en && (s.npc || s.sup) && s.ai === false;
+/* v1.14.634: oldalfüggő – brit oldalon az NPC-kísérő / támogató, német oldalon (ECO.side 'X') az U-boat vehető át */
+const npcTaken = s =>
+  +CFG.npcTake === 1 &&
+  s.ai === false &&
+  (typeof ECO !== 'undefined' && ECO.side === 'X' ? s.t == 'U' : s.t == 'E' && !s.en && (s.npc || s.sup));
 const aiOn = s =>
   !npcTaken(s) &&
   ((OBS.on && !s.practice && (s.t == 'U' || s.t == 'A' || s.t == 'E')) ||
-  (npcCmd() && !s.practice && (s.t == 'U' || s.t == 'A' || (s.t == 'E' && (s.en || s.npc)))) ||
+  /* v1.14.634: német oldalon az U-boatot nem kényszeríti AI-ra az NPC-csata (az aiU / a hajó pipája dönt) */
+  (npcCmd() &&
+    !s.practice &&
+    ((s.t == 'U' && !(typeof ECO !== 'undefined' && ECO.side === 'X')) || s.t == 'A' || (s.t == 'E' && (s.en || s.npc)))) ||
   ((s.t == 'U' || s.t == 'A' || (s.t == 'E' && (s.en || s.sup || s.npc))) &&
     (s.ai != null ? !!s.ai : !!(s.t == 'U' ? CFG.aiU : s.t == 'A' ? CFG.aiA : s.sup ? CFG.supAI : s.npc ? 1 : CFG.aiZ)))); // az adott egységet az AI vezérli-e (hajónkénti kapcsoló, vagy az általános beállítás)
 let aiBusy = false;
@@ -16653,6 +16660,7 @@ function dxMine(by) {
   if (by === 'foe') return false;
   const s = typeof by == 'string' ? find(by) : by;
   /* v1.14.627: az átvett NPC-kísérő (npcTaken) dobásai is a tieid – kézi dobásnál te dobsz velük */
+  if (s && typeof ECO !== 'undefined' && ECO.side === 'X') return s.t == 'U' && !aiOn(s); // v1.14.634: német oldalon a kézi U-boat dobásai a tieid
   return !!s && (s.t == 'M' || (s.t == 'E' && !s.en && (!s.npc || npcTaken(s))));
 }
 // dxR: az R() dobás az akció alatt: ismételt lejátszásnál a rögzített érték; új dobásnál kézi (megáll) vagy automatikus (rögzül)
@@ -25801,6 +25809,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.634 (2026-11-30) – JAVÍTÁS: német oldalon az U-boat az AI pipával átvehető / visszaadható (az NPC-csata eddig mindig AI-ra kényszerítette); a megnézett csatában az „Átveszem” gomb az U-boatokra hat; a kézi U-boat dobásai a tieid
 //   v1.14.633 (2026-11-30) – JAVÍTÁS: német oldalon (és ki nem futott saját konvojnál) nincsenek a Methil / Southend konvoj kötelező celláinak számozott jelölői az OP térképen
 //   v1.14.632 (2026-11-30) – TALÁLAT-LAP (CFG.hitCard): minden akció (saját, ellenség, kör vége) után egy lap a célok sérülés-rajzával – új sérülés narancs, régi piros, a mellé lövések egy sorban; OK → következő; a repülők kimaradnak; AI-csatában csak átvett hajó mellett
 //   v1.14.631 (2026-11-30) – JAVÍTÁS: a megnézett AI-csata nem áll meg a dobásoknál (kézi dobás csak átvett hajó mellett). OLDALVÁLASZTÁS az új kampány indításakor (ECO.sideAsk; brit → kezdő romboló T / H), a gyorsbeállító „Oldal” csoport megszűnt; német oldalon nincs Flotta fül, és a ki nem futott konvoj nincs az egységválasztóban
@@ -25849,7 +25858,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.633';
+const VER = 'v1.14.634';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -30842,7 +30851,9 @@ const CAMP = {
         : '');
     /* v1.14.624: átvétel / visszaadás egyben (a pipa hajónként is működik) */
     const setAll = v => {
-      ships.filter(q => q.t == 'E' && !q.en && !q.dead && (q.npc || q.sup)).forEach(q => (q.ai = v));
+      ships
+        .filter(q => !q.dead && (ECO.side === 'X' ? q.t == 'U' : q.t == 'E' && !q.en && (q.npc || q.sup))) // v1.14.634: német oldalon az U-boatok
+        .forEach(q => (q.ai = v));
       draw();
       card();
       hud();
@@ -30872,7 +30883,7 @@ const CAMP = {
     };
     $('npcWend').onclick = () => {
       W.run = false;
-      ships.filter(q => q.t == 'E' && !q.en && (q.npc || q.sup)).forEach(q => (q.ai = true)); // v1.14.624: végig az AI viszi
+      ships.filter(q => (ECO.side === 'X' ? q.t == 'U' : q.t == 'E' && !q.en && (q.npc || q.sup))).forEach(q => (q.ai = true)); // v1.14.624: végig az AI viszi
       const d = draw,
         c = card;
       draw = function () {};
