@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.641</title>
+<title>CEG – Konvoj kísérő kampány v1.14.642</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26060,6 +26060,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.642 (2026-12-01) – BIZTOS TALÁLKOZÁS (ECO.uSameSure): a konvoj cellájában járőröző U-boat mindig kapcsolatba lép → taktikai csata (eddig uConvDet 25 % ± időjárás)
 //   v1.14.641 (2026-12-01) – PART MENTI ELRENDEZÉS (CFG.cvCoast): a brit partoktól ≤ 1 cellára minden konvoj a hosszú, tömör elrendezésben, azon túl a 12 oszlopos óceániban
 //   v1.14.640 (2026-12-01) – U-FLOTTILLA LAP: a parancs-táblában Sérülés oszlop; alul a teljes nyilvántartás (ECO.ufFull), mint a brit Tengely lap – U-boatok sérüléssel, elsüllyedtek, német felszíni hajók, névsor, osztályok
 //   v1.14.639 (2026-11-30) – JELENTÉS: az Összesítésben új rész „Ágyútűz az U-boatokra” (U-boatonként és lövőnként: lövés, találat, sérülés); a BdU-táblázatban és a BdU-harcjelentésben is
@@ -26116,7 +26117,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.641';
+const VER = 'v1.14.642';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26612,6 +26613,7 @@ const ECO0 = {
   uWxMod: '10,0,-5,-10,-20',
   uBigConv: 10,
   uKeep: 70,
+  uSameSure: 1 /* v1.14.642 */,
   uRadioNear: 20,
   uHfdf: 20,
   uPackMax: 6,
@@ -27041,9 +27043,11 @@ const ECO_L = {
   uScuttle: 'Dízel 6/6: ennyi nap után a legénység elsüllyeszti, ha a napi 1/6-os vészjavítás nem sikerült (v1.14.512; alap 10)',
   uSurfDet: 'Csak a felszínen haladó U-boat (merülés / akku 6/6) felderítése (v1.14.512, % a normálhoz; alap 150)',
   uConvDet:
-    'Találkozás (v1.14.513, %): a konvoj cellájában járőröző U-boat felderítési esélye (alap 25 ≈ a konvoj 30–40 tmf-es sávja a 160 tmf-es cellában)',
+    '(uSameSure = 0 esetén) Találkozás (v1.14.513, %): a konvoj cellájában járőröző U-boat felderítési esélye (alap 25 ≈ a konvoj 30–40 tmf-es sávja a 160 tmf-es cellában)',
   uWxMod: 'Találkozás: időjárás módosító W0…W4 (v1.14.513; alap 10,0,-5,-10,-20)',
   uBigConv: 'Találkozás: nagy konvoj (30+ teherhajó) módosító (v1.14.513, %; alap +10)',
+  uSameSure:
+    'Biztos találkozás (0/1; v1.14.642): a konvoj cellájában járőröző U-boat mindig kapcsolatba lép a konvojjal → taktikai csata. 0 = a régi esély (uConvDet ± időjárás / nagy konvoj; tegnapi kapcsolatnál uKeep). A ki- és hazaúton lévő U-boat továbbra sem támad',
   uKeep: 'Kapcsolat tartása (v1.14.513, %): ha tegnap is kapcsolatban volt a konvojjal; kísérőnként 4 fölött −5 (alap 70)',
   uRadioNear:
     'Rádió (v1.14.513): a parancsnok-jellemhez (30–70 %) +ennyi, ha más U-boat odaérhet, −ennyi, ha egyedül van (1942-től még −10; alap 20)',
@@ -33375,6 +33379,7 @@ const CAMP = {
           'uConvDet',
           'uWxMod',
           'uBigConv',
+          'uSameSure',
           'uKeep',
           'uRadioNear',
           'uHfdf',
@@ -41865,6 +41870,7 @@ const OPG = (() => {
     const sh = at.filter(id => {
       const o = CAMP.ub[id].op,
         had = o.ct === key && o.ctD === UDAY() - 1;
+      if (+ECO.uSameSure) return true; // v1.14.642: a konvoj cellájában járőröző U-boat mindig kapcsolatba lép (taktikai csata)
       return Math.random() * 100 < (had ? keep : base);
     });
     if (!sh.length) return [];
