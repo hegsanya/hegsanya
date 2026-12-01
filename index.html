@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.651</title>
+<title>CEG – Konvoj kísérő kampány v1.14.652</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -10079,6 +10079,32 @@ function vcls(f) {
   const key = b + '~' + ks.map(s => s + f.rf[s]).join('.');
   if (!D[key]) buildVar(key, b, f.rf);
   return key;
+}
+/* varEnsure (v1.14.652): egy változat-kulcsból (pl. T~G1tw.G5bomb) a hajó-osztály (D[kulcs]) felépítése, ha még nincs meg –
+   a mentett kampány betöltése után a nyilvántartás (NPC-kísérők) átépített hajóinak osztálya különben hiányzik */
+function varEnsure(c) {
+  const k = String(c || '');
+  if (D[k] || k.indexOf('~') < 0) return D[k];
+  const b = k.split('~')[0];
+  if (!D[b] || !REFIT[b]) return undefined;
+  const rf = {},
+    re = /(G\d|Torp\d)([a-z0-9]+)/g;
+  let m;
+  while ((m = re.exec(k.split('~')[1]))) rf[m[1]] = m[2];
+  buildVar(k, b, rf);
+  return D[k];
+}
+/* clsName (v1.14.652): a hajó-osztály olvasható neve; az átépített változatnál az alaposztály + az átépítések listája */
+function clsName(c) {
+  const k = String(c || ''),
+    d = varEnsure(k) || D[k];
+  if (k.indexOf('~') < 0) return (d && d.n) || k;
+  const b = k.split('~')[0],
+    re = /(G\d|Torp\d)([a-z0-9]+)/g,
+    L = [];
+  let m;
+  while ((m = re.exec(k.split('~')[1]))) L.push(m[1] + ': ' + rfLab(m[1], m[2]));
+  return ((D[b] && D[b].n) || b) + (L.length ? ' – átépítve: ' + L.join(', ') : '');
 }
 function buildVar(key, b, rf) {
   const B = D[b],
@@ -26177,6 +26203,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.652 (2026-12-01) – KÍSÉRŐLISTA: az átépített (átvezényelt) kísérő osztálya olvasható néven (pl. „Admiral_5x5″ romboló – átépítve: G1: 2×4" DP, G5: +vízibomba”) a nyers kulcs (T~G1tw.G5bomb) helyett; a betöltéskor a változat-osztályok újraépülnek (varEnsure); a v1.14.628 előtt elveszett hajóknál „nincs adat”
 //   v1.14.651 (2026-12-01) – TALÁLAT-LAP A BOMBÁK KIÉRTÉKELÉSÉRŐL (CFG.hcBomb): az U-boat utolsó lépése után saját lap jön „U32 – vízibombák kiértékelése” címmel (sérülés-rajz vagy „mellé / nem talált”); eddig a kísérő lapja csak a ledobást mutatta, az eredmény sehol
 //   v1.14.650 (2026-12-01) – AI / NPC KÍSÉRŐK ÉSZLELÉSI KÖRE OLDALANKÉNT: német kampányban (ECO.side = X) a brit AI kísérő npcDetectX (alap 25) cellán belül fordul az U-boat felé – ahogy egy emberi brit játékos; brit oldalon marad az npcDetect (10). A csoport kikerült a Fejlesztői kapcsolók közül, új neve „AI / NPC kísérők: U-boat üldözés”
 //   v1.14.649 (2026-12-01) – U-BOAT TAPASZTALAT A TENGEREN: a járőrön (nem bázison, nem úton a bázisok között) töltött napok is TP-t adnak – tpSea naponként +1, mint a kísérőn (ECO.tpUSea)
@@ -26243,7 +26270,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.651';
+const VER = 'v1.14.652';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -35417,7 +35444,7 @@ function npcView() {
    és a mai létszám a táblázat fölött; az elveszett / kivont hajók külön, lenyitható táblázatban. A táblázatok rendezhetők. */
 function epListHTML(EP, N) {
   const ST = { ready: 'kész', sea: 'konvojjal', repair: 'javítás', transit: 'úton a kikötőbe', lost: 'elsüllyedt', retired: 'kivonva' };
-  const nm = c => (D[c] || {}).n || c;
+  const nm = c => clsName(c); /* v1.14.652: az átépített változat olvasható néven */
   /* hol van: kikötő, vagy a konvoj kódja és cellája */
   const where = x => {
     if (x.st === 'sea') {
@@ -35487,7 +35514,7 @@ function epListHTML(EP, N) {
             return [
               x.pid,
               nm(x.c),
-              (x.retired ? '⚓ ' : '<b style="color:#b3261e">✝</b> ') + (L.how || (x.retired ? 'kivonták' : 'elsüllyedt')),
+              (x.retired ? '⚓ ' : '<b style="color:#b3261e">✝</b> ') + (L.how || (x.retired ? 'kivonták' : 'elsüllyedt <small>(a v1.14.628 előtt – nincs adat)</small>')),
               L.d || '–',
               L.cell || '–',
               L.conv || '–',
@@ -46572,6 +46599,10 @@ const OPG = (() => {
       NPC = o.npc || [];
       npcN = o.npcN || 0;
       EPOOL = o.epool || null;
+      /* v1.14.652: az átépített nyilvántartott kísérők osztálya (D[változat]) újraépül */
+      try {
+        if (EPOOL && EPOOL.L) EPOOL.L.forEach(x => varEnsure(x.c));
+      } catch (e) {}
       WAC = o.wac || null;
       ETF = o.etf || [];
       etfN = o.etfN || 0;
