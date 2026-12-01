@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.656</title>
+<title>CEG – Konvoj kísérő kampány v1.14.657</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26218,6 +26218,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.657 (2026-12-01) – VESZTEGLŐ U-BOAT (dízel 6/6): a felderítés esélye ×uStuckDet (200 %), a légitámadásé ×uStuckAir (200 %) – az álló U-boat könnyű célpont; az első napon naplóbejegyzés; az U-flottilla lapon „áll: dízel 6/6 (n. nap)” / „félgőz”
 //   v1.14.656 (2026-12-01) – NPC-KÍSÉRŐK TP-JE A TENGEREN (ECO.npcSea): a konvojjal töltött napok is TP-t adnak – tpSea naponként +1, mint a saját kísérőn és az U-boaton
 //   v1.14.655 (2026-12-01) – NPC-KÍSÉRŐK: a csatában is a nyilvántartási nevükön (W62 – ECO.npcPid; eddig N1FL, ami a listán nem szerepelt); a csatában kapott MINDEN medál (U-boat, kormány, hadihajó) az NPC lapra és a kísérőlistára kerül (eddig csak az U-boat-elsüllyesztés); TAPASZTALAT (ECO.npcXp): a medál + TP a csatába is jön (ugyanaz az egységes szabály, mint a saját kísérőn), és a csata után TP-t kapnak (tpBtl, tpAir, tpUb); NPC lap és kísérőlista: TP oszlop
 //   v1.14.654 (2026-12-01) – LEMARADT TEHERHAJÓ AZ NPC-KONVOJBAN (ECO.npcStrag): ugyanaz a szabály, mint a saját konvojban – a megállt hajó sorsa sérülés + d(stragDie): ≥ rakomány → később elsüllyedt (a tonna az utoljára találó U-boaté, a jelentésben és a TP-ben is), különben bevontatták; eddig szó nélkül eltűnt
@@ -26289,7 +26290,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.656';
+const VER = 'v1.14.657';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26783,6 +26784,8 @@ const ECO0 = {
   uSink6: 10,
   uSinkMax: 50,
   uScuttle: 10,
+  uStuckDet: 200 /* v1.14.657: veszteglő U-boat felderítése (%) */,
+  uStuckAir: 200 /* v1.14.657: veszteglő U-boat elleni légitámadás esélye (%) */,
   uSurfDet: 150,
   uRep6: 3,
   uConvDet: 25,
@@ -27226,6 +27229,8 @@ const ECO_L = {
   uAirHi: 'Légitámadás sebzés-kerete (v1.14.512): d(1; ennyi) modulpont, véletlen modulokra (alap 12)',
   uSink6: 'Elsüllyedés felderítéskor (v1.14.512, %): 6/6-os modulonként ennyi (a merülés kétszer számít; alap 10)',
   uSinkMax: 'Elsüllyedés felderítéskor legfeljebb (v1.14.512, %; alap 50)',
+  uStuckDet: 'Veszteglő U-boat (dízel 6/6) felderítése (v1.14.657, %): a napi felderítési esély ennyi %-a (alap 200 = kétszeres; 100 = mint a haladóé)',
+  uStuckAir: 'Veszteglő U-boat (dízel 6/6) elleni légitámadás (v1.14.657, %): a felderítés utáni támadás esélye ennyi %-a (alap 200; legfeljebb 95 %)',
   uScuttle: 'Dízel 6/6: ennyi nap után a legénység elsüllyeszti, ha a napi 1/6-os vészjavítás nem sikerült (v1.14.512; alap 10)',
   uSurfDet: 'Csak a felszínen haladó U-boat (merülés / akku 6/6) felderítése (v1.14.512, % a normálhoz; alap 150)',
   uConvDet:
@@ -33652,6 +33657,8 @@ const CAMP = {
           'uSink6',
           'uSinkMax',
           'uScuttle',
+          'uStuckDet',
+          'uStuckAir',
           'uSurfDet',
           'uRep6',
           'uConvDet',
@@ -35655,6 +35662,10 @@ function uFlotView() {
           : od && od.kind === 'home'
             ? 'hazaúton'
             : 'úton' + (eta ? ' – ' + OPG.etaTx(eta) + ' (' + eta.tLo + '–' + eta.tHi + ' napos út)' : ' – ismeretlen');
+      /* v1.14.657: a veszteglő / félgőzzel haladó U-boat (a rádiójelentéséből a BdU tudja) */
+      if (o.stuck > 0)
+        st += ' – <b style="color:#b3261e">áll: dízel 6/6</b> (' + o.stuck + '. nap; elsüllyesztés a ' + (+ECO.uScuttle || 10) + '. napon)';
+      else if (o.slow) st += ' – félgőz';
     }
     if (!p.dead && o.st && o.st !== 'base' && o.st !== 'trn' && k)
       where = k.cell + ' <small>(' + (now - k.ud) + ' napja)</small>';
@@ -42120,7 +42131,11 @@ const OPG = (() => {
         o.sea = (o.sea | 0) + 1;
         p.seaTot = (p.seaTot | 0) + 1; /* v1.14.521: összes tengeri nap */
         const surf = ut66(p, 'Merül') || ut66(p, 'Akku'),
-          pd = utDetP(o.r, o.c) * (surf ? (+ECO.uSurfDet || 150) / 100 : 1);
+          stuck = ut66(p, 'Diesel') /* v1.14.657: a veszteglő U-boat könnyebben látszik */,
+          pd =
+            utDetP(o.r, o.c) *
+            (surf ? (+ECO.uSurfDet || 150) / 100 : 1) *
+            (stuck ? (ECO.uStuckDet != null && ECO.uStuckDet !== '' ? +ECO.uStuckDet : 200) / 100 : 1);
         if (Math.random() * 100 < pd) {
           o.vis = UDAY();
           knowSet('A', id, o.r, o.c, 'obs');
@@ -43740,6 +43755,8 @@ const OPG = (() => {
     AP.forEach(([y, v]) => {
       if (year >= y) ap = v;
     });
+    /* v1.14.657 (uStuckAir): a veszteglő (dízel 6/6) U-boat könnyű célpont – legfeljebb 95 % */
+    if (ut66(p, 'Diesel')) ap = Math.min(95, (ap * (ECO.uStuckAir != null && ECO.uStuckAir !== '' ? +ECO.uStuckAir : 200)) / 100);
     if (Math.random() * 100 >= ap) return;
     /* bomba-keret szétosztása a modulokra (mint a kísérőket ért bombatalálat) */
     const L = utMods().length,
@@ -43798,6 +43815,7 @@ const OPG = (() => {
     /* dízel 6/6: áll; vészjavítás vagy elsüllyesztés */
     if (ut66(p, 'Diesel')) {
       o.stuck = (o.stuck | 0) + 1;
+      if (o.stuck === 1) utLog(id + ': a dízel 6/6 – a hajó vesztegel (' + addr(o.r, o.c) + '), a legénység vészjavítással próbálkozik.'); /* v1.14.657 */
       if (nrnd(1, 6) == 1) {
         p.dmg[utMi('Diesel')] = utMods()[utMi('Diesel')][1] - 1;
         o.slow = 1;
