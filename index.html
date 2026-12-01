@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.655</title>
+<title>CEG – Konvoj kísérő kampány v1.14.656</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26218,6 +26218,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.656 (2026-12-01) – NPC-KÍSÉRŐK TP-JE A TENGEREN (ECO.npcSea): a konvojjal töltött napok is TP-t adnak – tpSea naponként +1, mint a saját kísérőn és az U-boaton
 //   v1.14.655 (2026-12-01) – NPC-KÍSÉRŐK: a csatában is a nyilvántartási nevükön (W62 – ECO.npcPid; eddig N1FL, ami a listán nem szerepelt); a csatában kapott MINDEN medál (U-boat, kormány, hadihajó) az NPC lapra és a kísérőlistára kerül (eddig csak az U-boat-elsüllyesztés); TAPASZTALAT (ECO.npcXp): a medál + TP a csatába is jön (ugyanaz az egységes szabály, mint a saját kísérőn), és a csata után TP-t kapnak (tpBtl, tpAir, tpUb); NPC lap és kísérőlista: TP oszlop
 //   v1.14.654 (2026-12-01) – LEMARADT TEHERHAJÓ AZ NPC-KONVOJBAN (ECO.npcStrag): ugyanaz a szabály, mint a saját konvojban – a megállt hajó sorsa sérülés + d(stragDie): ≥ rakomány → később elsüllyedt (a tonna az utoljára találó U-boaté, a jelentésben és a TP-ben is), különben bevontatták; eddig szó nélkül eltűnt
 //   v1.14.653 (2026-12-01) – Z-HAJÓ (Z1/Z2): 5 egycsövű löveg – mindegyik a saját moduljához tartozik (G1–G5); eddig a G1+G2 és a G3+G4 egy-egy közös modulon lőtt, a G3-2 / G4-2 modul sérülése semmire sem hatott. A modulok sorrendje és száma változatlan (a mentett sérülések érvényesek)
@@ -26288,7 +26289,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.655';
+const VER = 'v1.14.656';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26796,6 +26797,7 @@ const ECO0 = {
   npcEscType: 1,
   npcPid: 1 /* v1.14.655: NPC-kísérő a nyilvántartási nevén */,
   npcXp: 1 /* v1.14.655: NPC-kísérők tapasztalata (medál + TP) */,
+  npcSea: 1 /* v1.14.656: NPC-kísérő TP a tengeren töltött napokért */,
   npcAvoid: 60,
   uBases: 'W:Wilhelmshaven:AA12:1939-09-01,N:Narvik:AC5:1940-06-10,L:Lorient:W15:1940-08-01',
   uRangeOn: 1,
@@ -27244,6 +27246,8 @@ const ECO_L = {
     'NPC-kísérő neve a nyilvántartási azonosító (0/1; v1.14.655): a csatában, az NPC lapon és a kísérőlistán ugyanaz (W62); 0 = a konvojon belüli sorszám (N1, N2… a típussal)',
   npcXp:
     'NPC-kísérők tapasztalata (0/1; v1.14.655): a medál és a TP a csatába is jön (második esély a lövésre, javítás, felderítés – ugyanaz, mint a saját kísérőn), a csata után TP-t kapnak (tpBtl, tpAir, tpUb; legfeljebb tpMax); 0 = újoncként harcolnak',
+  npcSea:
+    'NPC-kísérő TP a tengeren (0/1; v1.14.656): a konvojjal töltött napok is TP-t adnak – tpSea naponként +1, mint a saját kísérőn és az U-boaton (a kikötőben nem); az npcXp-vel együtt hat',
   npcEscType:
     'NPC-kísérők neve a típussal (v1.14.507, 0/1): a taktikai csatában az NPC-konvoj kísérőinek neve mellett az osztálykód is (N2FL, N3T, N1H…); 0 = csak N1, N2…',
   npcAvoid:
@@ -29319,6 +29323,12 @@ const CAMP = {
           }
         });
     } catch (e) {}
+    /* v1.14.656 (npcSea): az NPC-kísérők is gyűjtenek TP-t a tengeren töltött napokért */
+    try {
+      OPG.epSeaDay();
+    } catch (e) {
+      console.error('[npcSea]', e);
+    }
     /* v1.14.649 (tpUOn + tpUSea): az U-boat is gyűjt TP-t a tengeren töltött napokért – ugyanaz a tpSea, mint a kísérőnél.
        Tengeren = van járőr-állapota, és az nem 'base' (bázison) és nem 'trn' (átvonulás a bázisok között). */
     try {
@@ -33579,6 +33589,7 @@ const CAMP = {
           'npcEscType',
           'npcPid',
           'npcXp',
+          'npcSea',
           'seaBlock',
           'noBattle',
           'waOn',
@@ -38891,6 +38902,22 @@ const OPG = (() => {
     if (!EPOOL || !e.pid) return;
     const x = EPOOL.L.find(y => y.pid === e.pid);
     if (x) x.tp = Math.min(mx, (x.tp | 0) + n);
+  }
+  /* epSeaDay (v1.14.656, ECO.npcSea): naponta – a tengeren lévő NPC-konvojok kísérői tpSea naponként +1 TP-t kapnak
+     (a számláló az NPC-kísérőn: e.tpD; a TP a konvoj listáján és a nyilvántartásban is – epTp) */
+  function epSeaDay() {
+    if (!+ECO.npcSea || !+ECO.npcXp || !+ECO.tpOn) return;
+    const per = +ECO.tpSea || 10;
+    NPC.forEach(u => {
+      if (!u || u.done || !u.esc) return;
+      u.esc.forEach(e => {
+        e.tpD = (e.tpD | 0) + 1;
+        if (e.tpD >= per) {
+          e.tpD = 0;
+          epTp(e, 1);
+        }
+      });
+    });
   }
   function epMed(e) {
     if (!EPOOL || !e || !e.pid) return;
@@ -46475,6 +46502,7 @@ const OPG = (() => {
     npcFromVoy: v => npcFromVoy(v),
     npcMer: id => npcMer(id),
     npcEscPF: id => npcEscPF(id),
+    epSeaDay: () => epSeaDay() /* v1.14.656 */,
     npcAfter: (i, a, b, c, d, mst) => npcAfter(i, a, b, c, d, mst),
     npcRunPend: () => npcRunPend(),
     npcCell: id => {
