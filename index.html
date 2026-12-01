@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.650</title>
+<title>CEG – Konvoj kísérő kampány v1.14.651</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6625,6 +6625,7 @@ const CFG0 = {
   manualDice: 0,
   diceAnim: 1,
   hitCard: 1 /* v1.14.632: találat-lap akciónként */,
+  hcBomb: 1 /* v1.14.651: lap a vízibombák kiértékeléséről az U-boat lépése után */,
   bduRep: 1 /* v1.14.635: BdU-harcjelentés német oldalon */,
   uOrder: 1,
   colDie: 6,
@@ -6856,6 +6857,10 @@ const SETUP = [
       [
         'hitCard',
         'Találat-lap (0/1; v1.14.632): kézi dobás helyett (állítsd a kézi dobást 0-ra) minden akció után – a te hajóid és az ellenség lövése, torpedója, vízibombája, a kör végi torpedó- és bombatalálatok – egy lap mutatja a célt a sérülés-rajzával: a régi sérülés piros, az új narancs; a mellé lövések egy sorban. OK → a következő lap. A repülők kimaradnak. Megnézett AI-csatában csak átvett hajó mellett'
+      ],
+      [
+        'hcBomb',
+        'Találat-lap a vízibombák kiértékeléséről (0/1; v1.14.651): az U-boat utolsó lépése után külön lap mutatja a körülötte lévő bombák eredményét (sérülés vagy „mellé”) – a kísérő lapja csak a ledobást jelzi, a robbanás az U-boat lépése után jön'
       ],
       ['diceAnim', 'Kocka-animáció (0/1)']
     ]
@@ -11072,7 +11077,20 @@ function aiHH(e) {
   if (!us.length) return;
   hfire(e);
 }
+/* uPost (v1.14.651, CFG.hcBomb): a kiértékelés saját találat-lapot kap, ha még nem fut egy akció lapja
+   (az AI U-boat lépésénél a bombák az AI-lap része maradnak; a kör végénél külön lapot kapnak) */
 function uPost(u) {
+  const top = typeof HC !== 'undefined' ? HC.st[HC.st.length - 1] : null;
+  if (!+CFG.hcBomb || !u || u.t != 'U' || u.bl || (top && !top.kv)) return uPost0(u);
+  hcBegin(u, 'vízibombák kiértékelése');
+  try {
+    return uPost0(u);
+  } finally {
+    hcEnd();
+  }
+}
+/* uPost0: a kiértékelés maga (a lap nélkül) */
+function uPost0(u) {
   if (!u || u.t != 'U') return true;
   ships.filter(q => q.t == 'E' && !q.bpend).forEach(decBlast);
   if (!u.bl) {
@@ -26159,6 +26177,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.651 (2026-12-01) – TALÁLAT-LAP A BOMBÁK KIÉRTÉKELÉSÉRŐL (CFG.hcBomb): az U-boat utolsó lépése után saját lap jön „U32 – vízibombák kiértékelése” címmel (sérülés-rajz vagy „mellé / nem talált”); eddig a kísérő lapja csak a ledobást mutatta, az eredmény sehol
 //   v1.14.650 (2026-12-01) – AI / NPC KÍSÉRŐK ÉSZLELÉSI KÖRE OLDALANKÉNT: német kampányban (ECO.side = X) a brit AI kísérő npcDetectX (alap 25) cellán belül fordul az U-boat felé – ahogy egy emberi brit játékos; brit oldalon marad az npcDetect (10). A csoport kikerült a Fejlesztői kapcsolók közül, új neve „AI / NPC kísérők: U-boat üldözés”
 //   v1.14.649 (2026-12-01) – U-BOAT TAPASZTALAT A TENGEREN: a járőrön (nem bázison, nem úton a bázisok között) töltött napok is TP-t adnak – tpSea naponként +1, mint a kísérőn (ECO.tpUSea)
 //   v1.14.648 (2026-12-01) – U-BOAT TAPASZTALAT (ECO.tpUOn): az U-boat is gyűjt TP-t (csata tpBtl, elsüllyesztett teherhajónként tpUm, elsüllyesztett kísérőnként + ha kísérőt sérített tpUe), a TP a nyilvántartásban marad (CAMP.ub[id].xp); ugyanaz az egységes szabály: második esély az elhibázott torpedóra / ágyúlövésre, javítás a medál + TP szerint; az U-flottilla lapon Medál / TP oszlop
@@ -26224,7 +26243,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.650';
+const VER = 'v1.14.651';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
