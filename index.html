@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.652</title>
+<title>CEG – Konvoj kísérő kampány v1.14.653</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3989,10 +3989,11 @@ MPDEF.RV = {
 };
 /* német romboló (Z): 556 × 115 → 519 × 107 */
 MPDEF.Z = {
-  'G1-2': [[95, 74]],
-  'G2-2': [[125, 77]],
-  'G3-2': [[387, 79]],
-  'G4-2': [[420, 84]],
+  /* v1.14.653: öt egycsövű löveg – elöl G1, G2; hátul G3, G4, G5 */
+  G1: [[95, 74]],
+  G2: [[125, 77]],
+  G3: [[387, 79]],
+  G4: [[420, 84]],
   G5: [[456, 90]],
   Legénység: [[159, 65]],
   Radar: [[175, 16]],
@@ -5326,8 +5327,8 @@ const D = {
       ['Torp. 1-2', 6],
       ['Torp. 3-5', 6],
       ['G5', 6],
-      ['G4-2', 6],
-      ['G3-2', 6],
+      ['G4', 6] /* v1.14.653: egycsövű (eddig G4-2) */,
+      ['G3', 6] /* v1.14.653: egycsövű (eddig G3-2) */,
       ['Legénység', 6],
       ['Engine1', 6],
       ['Engine2', 6],
@@ -5336,14 +5337,15 @@ const D = {
       ['AA1-AA2', 6],
       ['Radar', 6],
       ['Sonar', 6],
-      ['G2-2', 6],
-      ['G1-2', 6]
+      ['G2', 6] /* v1.14.653: egycsövű (eddig G2-2) */,
+      ['G1', 6] /* v1.14.653: egycsövű (eddig G1-2) */
     ],
+    /* v1.14.653: 5 × 1 cső – minden löveg a saját moduljával (a sérülése csak azt az egy löveget némítja el) */
     gun: [
-      ['G1-120', 5, 'G1-2'],
-      ['G2-120', 5, 'G1-2'],
-      ['G3-120', 5, 'G2-2'],
-      ['G4-120', 5, 'G2-2'],
+      ['G1-120', 5, 'G1'],
+      ['G2-120', 5, 'G2'],
+      ['G3-120', 5, 'G3'],
+      ['G4-120', 5, 'G4'],
       ['G5-120', 5, 'G5']
     ]
   },
@@ -26203,6 +26205,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.653 (2026-12-01) – Z-HAJÓ (Z1/Z2): 5 egycsövű löveg – mindegyik a saját moduljához tartozik (G1–G5); eddig a G1+G2 és a G3+G4 egy-egy közös modulon lőtt, a G3-2 / G4-2 modul sérülése semmire sem hatott. A modulok sorrendje és száma változatlan (a mentett sérülések érvényesek)
 //   v1.14.652 (2026-12-01) – KÍSÉRŐLISTA: az átépített (átvezényelt) kísérő osztálya olvasható néven (pl. „Admiral_5x5″ romboló – átépítve: G1: 2×4" DP, G5: +vízibomba”) a nyers kulcs (T~G1tw.G5bomb) helyett; a betöltéskor a változat-osztályok újraépülnek (varEnsure); a v1.14.628 előtt elveszett hajóknál „nincs adat”
 //   v1.14.651 (2026-12-01) – TALÁLAT-LAP A BOMBÁK KIÉRTÉKELÉSÉRŐL (CFG.hcBomb): az U-boat utolsó lépése után saját lap jön „U32 – vízibombák kiértékelése” címmel (sérülés-rajz vagy „mellé / nem talált”); eddig a kísérő lapja csak a ledobást mutatta, az eredmény sehol
 //   v1.14.650 (2026-12-01) – AI / NPC KÍSÉRŐK ÉSZLELÉSI KÖRE OLDALANKÉNT: német kampányban (ECO.side = X) a brit AI kísérő npcDetectX (alap 25) cellán belül fordul az U-boat felé – ahogy egy emberi brit játékos; brit oldalon marad az npcDetect (10). A csoport kikerült a Fejlesztői kapcsolók közül, új neve „AI / NPC kísérők: U-boat üldözés”
@@ -26270,7 +26273,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.652';
+const VER = 'v1.14.653';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
