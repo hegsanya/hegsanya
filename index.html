@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.653</title>
+<title>CEG – Konvoj kísérő kampány v1.14.654</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26205,6 +26205,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.654 (2026-12-01) – LEMARADT TEHERHAJÓ AZ NPC-KONVOJBAN (ECO.npcStrag): ugyanaz a szabály, mint a saját konvojban – a megállt hajó sorsa sérülés + d(stragDie): ≥ rakomány → később elsüllyedt (a tonna az utoljára találó U-boaté, a jelentésben és a TP-ben is), különben bevontatták; eddig szó nélkül eltűnt
 //   v1.14.653 (2026-12-01) – Z-HAJÓ (Z1/Z2): 5 egycsövű löveg – mindegyik a saját moduljához tartozik (G1–G5); eddig a G1+G2 és a G3+G4 egy-egy közös modulon lőtt, a G3-2 / G4-2 modul sérülése semmire sem hatott. A modulok sorrendje és száma változatlan (a mentett sérülések érvényesek)
 //   v1.14.652 (2026-12-01) – KÍSÉRŐLISTA: az átépített (átvezényelt) kísérő osztálya olvasható néven (pl. „Admiral_5x5″ romboló – átépítve: G1: 2×4" DP, G5: +vízibomba”) a nyers kulcs (T~G1tw.G5bomb) helyett; a betöltéskor a változat-osztályok újraépülnek (varEnsure); a v1.14.628 előtt elveszett hajóknál „nincs adat”
 //   v1.14.651 (2026-12-01) – TALÁLAT-LAP A BOMBÁK KIÉRTÉKELÉSÉRŐL (CFG.hcBomb): az U-boat utolsó lépése után saját lap jön „U32 – vízibombák kiértékelése” címmel (sérülés-rajz vagy „mellé / nem talált”); eddig a kísérő lapja csak a ledobást mutatta, az eredmény sehol
@@ -26273,7 +26274,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.653';
+const VER = 'v1.14.654';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26856,6 +26857,7 @@ const ECO0 = {
   decScale: 60,
   cvP: 100,
   stragDie: 30,
+  npcStrag: 1 /* v1.14.654: a lemaradt teherhajó sorsa az NPC-konvojban is */,
   sensFloor: '4,3,2,1,1',
   newLuck: 40,
   newWorse: 2,
@@ -27322,6 +27324,8 @@ const ECO_L = {
   decNew: 'Elutasítás után másnap új konvoj készül (0/1; 0 = ugyanaz a konvoj vár)',
   decScale:
     'Az elutasítás utáni új konvoj mérete a szokásos méret %-a (min. 1 hajó); NPC-konvojok mellett (npcOn = 1) nem érvényes (v1.14.466)',
+  npcStrag:
+    'Lemaradt teherhajó az NPC-konvojban (0/1; v1.14.654): a csata végén ugyanaz a stragDie-dobás, mint a saját konvojban – elsüllyed (a tonna az utoljára találó U-boaté, a német kampányban a te U-boatodé) vagy bevontatják; 0 = a megállt hajó jelzés nélkül kiesik a konvojból',
   stragDie:
     'Lemaradt (megállt) teherhajó a csata végén: d1–N dobás a sérüléshez adódik; ≥ rakomány: elsüllyed (az utoljára találó U-boaté), különben bevontatják (a megmaradt rakomány EGp)',
   sensFloor:
@@ -31821,6 +31825,30 @@ const CAMP = {
       OPG.npcMer(this.ev.npc).forEach(m => {
         const q = ships.find(x => x.t === 'M' && x.id === m.id);
         mst[m.id] = { gone: !q || !!q.stop, cd: q ? q.cd | 0 : 0 };
+        /* v1.14.654 (ECO.npcStrag): a megállt (lemaradt) teherhajó sorsa – ugyanaz a dobás, mint a saját konvojban */
+        if (q && q.stop && +ECO.npcStrag) {
+          const dd = Math.max(1, ECO.stragDie | 0),
+            roll = R(1, dd, null, 'elsüllyed, ha sérülés + dobás ≥ ' + q.cp, null, null, q.id + ': lemaradt teherhajó sorsa (d' + dd + ')'),
+            sum = (q.cd | 0) + roll;
+          if (sum >= (q.cp | 0)) {
+            /* később elsüllyedt: a tonnát az utoljára találó U-boat kapja (a csata végi U-boat visszaírás ezt viszi a nyilvántartásba) */
+            const u = q.lastU && (ships.find(x => x.id === q.lastU && x.t === 'U') || store[q.lastU]);
+            if (u) {
+              u.ton = (u.ton || 0) + (+q.tons || 0);
+              bst(u.id).ms++;
+              bst(u.id).mt += +q.tons || 0;
+            }
+            evAdd({ t: 'kill', id: q.id, ut: 'M', en: false, why: 'lemaradt, később elsüllyedt', by: q.lastU || null, tons: +q.tons || 0 });
+            mst[m.id].why = 'lemaradt, később elsüllyedt';
+            rep.push(
+              q.id + ' megállt, lemaradt és később elsüllyedt (sérülés ' + (q.cd | 0) + ' + d' + dd + ' = ' + sum + ' ≥ ' + q.cp + ')' +
+                (u ? '; ' + u.id + ' zsákmánya' : '')
+            );
+          } else {
+            mst[m.id].why = 'megállt, bevontatták';
+            rep.push(q.id + ' megállt, lemaradt, de bevontatták (sérülés ' + (q.cd | 0) + ' + d' + dd + ' = ' + sum + ' < ' + q.cp + ')');
+          }
+        }
       }); /* v1.14.524 */
       /* v1.14.558: az NPC-kísérő medálja – a csatában általa elsüllyesztett U-boatok (KL: by = a kísérő taktikai azonosítója) */
       const medBy = {};
@@ -33493,6 +33521,7 @@ const CAMP = {
           'decNew',
           'decScale',
           'stragDie',
+          'npcStrag',
           'shortP',
           'shortEgp',
           'vipOn',
@@ -40096,6 +40125,7 @@ const OPG = (() => {
         if (!z || m.gone) return;
         m.cd = z.cd | 0;
         if (z.gone) m.gone = true;
+        if (z.why) m.why = z.why; /* v1.14.654: a lemaradt hajó sorsa */
       });
     npcNid(u);
     const keep = [];
