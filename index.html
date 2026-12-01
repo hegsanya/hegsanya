@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.649</title>
+<title>CEG – Konvoj kísérő kampány v1.14.650</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -5962,6 +5962,11 @@ function xpNet(med, tp, crew) {
 
 /* xpSv: a második esély az elhibázott találatra.
    v1.14.590: a taktikai hajón a TP mezője s.xp (az s.tp a torpedók száma – a romboló torpedói eddig összekeveredtek vele) */
+/* npcDet (v1.14.650): az AI / NPC kísérő észlelési köre (cella) – német kampányban (ECO.side = X) az npcDetectX, egyébként az npcDetect */
+function npcDet() {
+  const x = typeof ECO !== 'undefined' && ECO.side === 'X' && CFG.npcDetectX != null;
+  return +(x ? CFG.npcDetectX : CFG.npcDetect) || 0;
+}
 /* xpUOn (v1.14.648): az U-boat tapasztalata be van-e kapcsolva (ECO.tpUOn) */
 function xpUOn() {
   return typeof ECO !== 'undefined' && !!+ECO.tpUOn && !!+ECO.tpOn;
@@ -6663,6 +6668,7 @@ const CFG0 = {
   evThr: 45,
   evHot: 5,
   npcDetect: 10,
+  npcDetectX: 25 /* v1.14.650: német kampányban a brit AI kísérő észlelési köre */,
   npcLeash: 12,
   npcChase: 15,
   supOn: 1,
@@ -7998,10 +8004,11 @@ const SETUP = [
     ]
   ],
   [
-    'NPC kísérők (tutorial, AI)',
+    'AI / NPC kísérők: U-boat üldözés',
     [
       ['npcClose', 'Önvédelem: az ennyi cellán belüli U-boatot a póráztól függetlenül is üldözi'],
-      ['npcDetect', 'Ennyi cellán belül veszi észre az U-boatot'],
+      ['npcDetect', 'Ennyi cellán belül veszi észre az U-boatot és fordul felé – brit oldalon (az NPC és a saját AI-ra bízott kísérő is)'],
+      ['npcDetectX', 'Ugyanez német kampányban (v1.14.650): a brit AI kísérő ennyi cellán belül fordul az U-boat felé – a nagyobb érték egy emberi brit játékos taktikáját utánozza (a köd / fogAI továbbra is korlátoz)'],
       ['npcLeash', 'Póráz: ennyi cellára távolodhat a zónájától üldözéskor'],
       ['npcChase', 'Legfeljebb ennyi körig üldöz egyfolytában']
     ]
@@ -8550,7 +8557,6 @@ const DEVG = new Set([
   'AI kísérő (szenzor + vadászat)',
   'AI kísérő: járőrözés a zónában (szabad mozgás)',
   'Ellenség AI (U-boat, felszíni hajó, repülő)',
-  'NPC kísérők (tutorial, AI)',
   'Kísérő hallása (szabad mozgás)',
   'Mozdulatlan kísérő (szabad mozgás)',
   'U-boat: csali',
@@ -13841,7 +13847,7 @@ function aiScanHtml(s) {
     const d = cheb(s, q),
       isU = q.t == 'U',
       dep = isU ? q.dep : '–',
-      det = d <= CFG.npcDetect,
+      det = d <= npcDet(),
       behind = (q.x - s.x) * v[0] + (q.y - s.y) * v[1] < 0;
     const gunOk = d <= maxRg && (!isU || q.dep == 0),
       gunTxt = gunOk
@@ -13864,8 +13870,8 @@ function aiScanHtml(s) {
       const cn = s.chaseN || 0;
       ch =
         q === nearest
-          ? d > CFG.npcDetect
-            ? 'nem: túl messze (' + d + ' > ' + CFG.npcDetect + ')'
+          ? d > npcDet()
+            ? 'nem: túl messze (' + d + ' > ' + npcDet() + ')'
             : cn >= CFG.npcChase
               ? 'nem: az üldözési limit lejárt (' + cn + '/' + CFG.npcChase + ')'
               : zdE <= CFG.npcLeash || d <= CFG.npcClose
@@ -13913,7 +13919,7 @@ function aiScanHtml(s) {
     ' · Commodore-tól: ' +
     cmD +
     ' · észlelési táv: ' +
-    CFG.npcDetect +
+    npcDet() +
     ' · ágyú-hatótáv: ' +
     maxRg +
     ' · vízibomba: ' +
@@ -15956,7 +15962,7 @@ function aiTurnE(e) {
   });
   const zdE = zd(e.x, e.y),
     near = tg && td <= CFG.npcClose,
-    chase = tg && td <= CFG.npcDetect && (e.chaseN || 0) < CFG.npcChase && (zdE <= CFG.npcLeash || near);
+    chase = tg && td <= npcDet() && (e.chaseN || 0) < CFG.npcChase && (zdE <= CFG.npcLeash || near);
   e.aiWhy = tg
     ? tg.id +
       ' ' +
@@ -15970,14 +15976,14 @@ function aiTurnE(e) {
       '); ' +
       (chase
         ? 'üldözi'
-        : td > CFG.npcDetect
+        : td > npcDet()
           ? 'érzékelési körön kívül'
           : (e.chaseN || 0) >= CFG.npcChase
             ? 'üldözési limit lejárt'
             : 'póráz miatt nem üldözi')
     : 'nincs U-boat';
   if (chase) e.chaseN = (e.chaseN || 0) + 1;
-  else if (!tg || td > CFG.npcDetect) e.chaseN = 0;
+  else if (!tg || td > npcDet()) e.chaseN = 0;
   if (CFG.aiEsc && CFG.fog && tg && e.sq > 0) e.emS = 1; // kontaktus: a szonár bekapcsolva marad
   // aiEsc: nincs aktuális kontaktus → az U-boat utolsó ismert helye felé tart (vadászat); a legfrissebb, fogMem körön belüli emlék
   let hunt = null;
@@ -16007,7 +16013,7 @@ function aiTurnE(e) {
   if (hunt) e.aiWhy = 'vadászat: ' + hunt.id + ' utolsó ismert helye ' + addr(hunt.x, hunt.y) + ' (' + hunt.age + ' köre)';
   e.det = null;
   e.detZ = false;
-  if (tg && td <= CFG.npcDetect) {
+  if (tg && td <= npcDet()) {
     e.det = tg.id;
     evAdd({ t: 'detect', by: e.id, u: tg.id });
     /* v1.14.434: észlelés-esemény (a jelentés az elsőt használja) */ say(
@@ -16035,7 +16041,7 @@ function aiTurnE(e) {
     );
     e.detSeen = tg.id;
   } else if (e.detSeen) {
-    say(e.id + ' (AI): az U-boat (' + e.detSeen + ') kikerült az érzékelési körből (' + CFG.npcDetect + ' cella).');
+    say(e.id + ' (AI): az U-boat (' + e.detSeen + ') kikerült az érzékelési körből (' + npcDet() + ' cella).');
     e.detSeen = null;
   }
   // hallgatózás: kontaktus nélkül (nem üldöz), a zónája közelében kevesebb lépés = jobb passzív hallás
@@ -25604,7 +25610,7 @@ function draw() {
           bu = u;
         }
       });
-      if (bu && bd <= (+CFG.npcDetect || 0)) {
+      if (bu && bd <= npcDet()) {
         g.save();
         g.strokeStyle = '#ff9800';
         g.lineWidth = 2;
@@ -26153,6 +26159,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.650 (2026-12-01) – AI / NPC KÍSÉRŐK ÉSZLELÉSI KÖRE OLDALANKÉNT: német kampányban (ECO.side = X) a brit AI kísérő npcDetectX (alap 25) cellán belül fordul az U-boat felé – ahogy egy emberi brit játékos; brit oldalon marad az npcDetect (10). A csoport kikerült a Fejlesztői kapcsolók közül, új neve „AI / NPC kísérők: U-boat üldözés”
 //   v1.14.649 (2026-12-01) – U-BOAT TAPASZTALAT A TENGEREN: a járőrön (nem bázison, nem úton a bázisok között) töltött napok is TP-t adnak – tpSea naponként +1, mint a kísérőn (ECO.tpUSea)
 //   v1.14.648 (2026-12-01) – U-BOAT TAPASZTALAT (ECO.tpUOn): az U-boat is gyűjt TP-t (csata tpBtl, elsüllyesztett teherhajónként tpUm, elsüllyesztett kísérőnként + ha kísérőt sérített tpUe), a TP a nyilvántartásban marad (CAMP.ub[id].xp); ugyanaz az egységes szabály: második esély az elhibázott torpedóra / ágyúlövésre, javítás a medál + TP szerint; az U-flottilla lapon Medál / TP oszlop
 //   v1.14.647 (2026-12-01) – BdU-JELENTÉSEK: az U-boat fedélzeti ágyútüze (lövés, találat, célok); NÉMET OLDAL: a farkasfalka-taktika előtt (axPackDate 1940-09-01) a felderítő U-boat kapitánya maga dönt a rádióról (axRadioP 50 %), a támadás / követés kérdése marad
@@ -26217,7 +26224,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.649';
+const VER = 'v1.14.650';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
