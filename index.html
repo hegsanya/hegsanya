@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.648</title>
+<title>CEG – Konvoj kísérő kampány v1.14.649</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26153,6 +26153,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.649 (2026-12-01) – U-BOAT TAPASZTALAT A TENGEREN: a járőrön (nem bázison, nem úton a bázisok között) töltött napok is TP-t adnak – tpSea naponként +1, mint a kísérőn (ECO.tpUSea)
 //   v1.14.648 (2026-12-01) – U-BOAT TAPASZTALAT (ECO.tpUOn): az U-boat is gyűjt TP-t (csata tpBtl, elsüllyesztett teherhajónként tpUm, elsüllyesztett kísérőnként + ha kísérőt sérített tpUe), a TP a nyilvántartásban marad (CAMP.ub[id].xp); ugyanaz az egységes szabály: második esély az elhibázott torpedóra / ágyúlövésre, javítás a medál + TP szerint; az U-flottilla lapon Medál / TP oszlop
 //   v1.14.647 (2026-12-01) – BdU-JELENTÉSEK: az U-boat fedélzeti ágyútüze (lövés, találat, célok); NÉMET OLDAL: a farkasfalka-taktika előtt (axPackDate 1940-09-01) a felderítő U-boat kapitánya maga dönt a rádióról (axRadioP 50 %), a támadás / követés kérdése marad
 //   v1.14.646 (2026-12-01) – U-BOAT BELÉPÉS: mélység 0–4 (CFG.uEntDep); a felderítő U-boat d15-tel lép be (CFG.uDieRecon, nyomkövetéssel); az elszakadó kocka d25 (uDieOutPlus 10 → 0)
@@ -26216,7 +26217,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.648';
+const VER = 'v1.14.649';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26598,6 +26599,7 @@ const ECO0 = {
   tpUOn: 1 /* v1.14.648: U-boat tapasztalat */,
   tpUm: 1,
   tpUe: 1,
+  tpUSea: 1 /* v1.14.649 */,
   tpResc: 1,
   tpMax: 20,
   tpLog: 1,
@@ -26974,6 +26976,7 @@ const ECO_L = {
     'U-boat tapasztalat (0/1; v1.14.648): az U-boat is gyűjt TP-t (csatánként tpBtl, teherhajónként tpUm, kísérőnként tpUe; legfeljebb tpMax) – ugyanaz az egységes szabály, mint a kísérőn: második esély az elhibázott torpedóra / ágyúlövésre (tpHit), a javítás esélye medál + TP szerint',
   tpUm: 'U-boat TP: elsüllyesztett teherhajónként',
   tpUe: 'U-boat TP: elsüllyesztett kísérőnként (+1, ha kísérőt megsérített)',
+  tpUSea: 'U-boat TP a tengeren (0/1; v1.14.649): a járőrön töltött napok is TP-t adnak – tpSea naponként +1, mint a kísérőn (a bázison és a bázisok közti átvonuláson nem)',
   tpResc: 'TP: mentésenként (a mentő hajónak)',
   tpMax: 'TP: legfeljebb ennyi',
   tpLog: 'TP: a növekedés a Kampánynaplóba (0/1)',
@@ -29236,6 +29239,23 @@ const CAMP = {
           }
         });
     } catch (e) {}
+    /* v1.14.649 (tpUOn + tpUSea): az U-boat is gyűjt TP-t a tengeren töltött napokért – ugyanaz a tpSea, mint a kísérőnél.
+       Tengeren = van járőr-állapota, és az nem 'base' (bázison) és nem 'trn' (átvonulás a bázisok között). */
+    try {
+      if (xpUOn() && +ECO.tpUSea)
+        Object.keys(this.ub || {}).forEach(id => {
+          const p = this.ub[id],
+            st = p && p.op && p.op.st;
+          if (!p || p.dead || !st || st === 'base' || st === 'trn') return;
+          p.tpD = (p.tpD | 0) + 1;
+          if (p.tpD >= (+ECO.tpSea || 10)) {
+            p.tpD = 0;
+            this.tpAddU(id, 1, 'tengeren töltött napok');
+          }
+        });
+    } catch (e) {
+      console.error('[tpUSea]', e);
+    }
     try {
       this.grpDay();
     } catch (e) {
@@ -33354,6 +33374,7 @@ const CAMP = {
           'tpUOn',
           'tpUm',
           'tpUe',
+          'tpUSea',
           'tpResc',
           'tpMax',
           'tpLog',
