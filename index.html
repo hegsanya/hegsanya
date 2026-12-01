@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.647</title>
+<title>CEG – Konvoj kísérő kampány v1.14.648</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -5962,8 +5962,16 @@ function xpNet(med, tp, crew) {
 
 /* xpSv: a második esély az elhibázott találatra.
    v1.14.590: a taktikai hajón a TP mezője s.xp (az s.tp a torpedók száma – a romboló torpedói eddig összekeveredtek vele) */
+/* xpUOn (v1.14.648): az U-boat tapasztalata be van-e kapcsolva (ECO.tpUOn) */
+function xpUOn() {
+  return typeof ECO !== 'undefined' && !!+ECO.tpUOn && !!+ECO.tpOn;
+}
+/* xpMine (v1.14.648): a hajóra érvényes-e a tapasztalat-szabály – a saját kísérő, illetve (tpUOn) az U-boat */
+function xpMine(s) {
+  return !!s && ((s.t == 'E' && !s.en) || (s.t == 'U' && xpUOn()));
+}
 function xpSv(s, what) {
-  if (!s || s.t != 'E' || s.en || !+((typeof ECO !== 'undefined' && ECO.tpHit) || 0)) return false;
+  if (!xpMine(s) || !+((typeof ECO !== 'undefined' && ECO.tpHit) || 0)) return false;
   const ch = xpUniOn() ? xpNet(s.med, s.xp, xpCrewOf(s.dmg, (D[s.c] || {}).mod)) : s.xp | 0; // esély % (v1.14.591: − legénység-sérülés)
   if (!(ch > 0)) return false;
   const ok = Math.random() * 100 < ch;
@@ -10684,7 +10692,9 @@ function seg(tp, k0) {
                 tp.o,
                 v => (v == 1 ? 'TALÁLAT' : 'mellé')
               ) == 1;
-      if (ok) {
+      /* v1.14.648 (tpUOn): az U-boat elhibázott torpedója – a tapasztalat második esélye (mint a kísérő elhibázott lövésénél) */
+      const okX = ok || (tp.o && tp.o.t == 'U' && xpSv(tp.o, 'torpedó'));
+      if (okX) {
         bst(tp.o.id).tph++;
         if (t.t == 'M') bst(tp.o.id).tphM++;
         else bst(tp.o.id).tphE++;
@@ -11157,7 +11167,7 @@ function fix(i) {
   s.rep = true;
   /* v1.14.590 (xpUni): a küszöb = repBase − (medál + TP bónusz) / 10 + legénység-sérülés;
     a kocka 0–10, egy pont rajta 10 % → medálonként −1, 10 TP-nként −1 (a saját kísérőn) */
-  const own = s.t == 'E' && !s.en,
+  const own = xpMine(s) /* v1.14.648: az U-boat is (tpUOn) */,
     c = mi(s, 'Legén'),
     cr = c >= 0 ? s.dmg[c] | 0 : 0;
   const th =
@@ -26143,6 +26153,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.648 (2026-12-01) – U-BOAT TAPASZTALAT (ECO.tpUOn): az U-boat is gyűjt TP-t (csata tpBtl, elsüllyesztett teherhajónként tpUm, elsüllyesztett kísérőnként + ha kísérőt sérített tpUe), a TP a nyilvántartásban marad (CAMP.ub[id].xp); ugyanaz az egységes szabály: második esély az elhibázott torpedóra / ágyúlövésre, javítás a medál + TP szerint; az U-flottilla lapon Medál / TP oszlop
 //   v1.14.647 (2026-12-01) – BdU-JELENTÉSEK: az U-boat fedélzeti ágyútüze (lövés, találat, célok); NÉMET OLDAL: a farkasfalka-taktika előtt (axPackDate 1940-09-01) a felderítő U-boat kapitánya maga dönt a rádióról (axRadioP 50 %), a támadás / követés kérdése marad
 //   v1.14.646 (2026-12-01) – U-BOAT BELÉPÉS: mélység 0–4 (CFG.uEntDep); a felderítő U-boat d15-tel lép be (CFG.uDieRecon, nyomkövetéssel); az elszakadó kocka d25 (uDieOutPlus 10 → 0)
 //   v1.14.645 (2026-12-01) – NÉMET FELSZÍNI HAJÓK: elszakadáskor a pályaszél felé tart, de mindenre lő (alkalmi torpedó ≤ 3 cella; zBrkFire); nincs visszalépés ugyanabba a csatába (zNoRe); A FÉLELEM: a kilépő küszöb nő sérüléssel (zFearDmg), brit cirkálóval (zFearCr), elsüllyedt társsal (zFearMate); német oldalon a felszíni hajók is átvehetők (AI pipa, „Átveszem”)
@@ -26205,7 +26216,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.647';
+const VER = 'v1.14.648';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26584,6 +26595,9 @@ const ECO0 = {
   tpBtl: 1,
   tpAir: 1,
   tpUb: 1,
+  tpUOn: 1 /* v1.14.648: U-boat tapasztalat */,
+  tpUm: 1,
+  tpUe: 1,
   tpResc: 1,
   tpMax: 20,
   tpLog: 1,
@@ -26956,6 +26970,10 @@ const ECO_L = {
   tpBtl: 'TP: csatánként (ha a hajó a pályán volt)',
   tpAir: 'TP: lelőtt repülőnként',
   tpUb: 'TP: elsüllyesztett / megsérült U-boatonként',
+  tpUOn:
+    'U-boat tapasztalat (0/1; v1.14.648): az U-boat is gyűjt TP-t (csatánként tpBtl, teherhajónként tpUm, kísérőnként tpUe; legfeljebb tpMax) – ugyanaz az egységes szabály, mint a kísérőn: második esély az elhibázott torpedóra / ágyúlövésre (tpHit), a javítás esélye medál + TP szerint',
+  tpUm: 'U-boat TP: elsüllyesztett teherhajónként',
+  tpUe: 'U-boat TP: elsüllyesztett kísérőnként (+1, ha kísérőt megsérített)',
   tpResc: 'TP: mentésenként (a mentő hajónak)',
   tpMax: 'TP: legfeljebb ennyi',
   tpLog: 'TP: a növekedés a Kampánynaplóba (0/1)',
@@ -28609,6 +28627,15 @@ const CAMP = {
   },
 
   // tpAdd: tapasztalati pont a hajónak (legfeljebb tpMax)
+  /* tpAddU (v1.14.648): az U-boat TP-je a nyilvántartásban (CAMP.ub[id].xp – a p.tp a torpedók száma!) */
+  tpAddU(id, n, why) {
+    const p = this.ub && this.ub[id];
+    if (!xpUOn() || !p || !n) return;
+    const mx = +ECO.tpMax || 20,
+      a = p.xp | 0;
+    p.xp = Math.min(mx, a + n);
+    if (p.xp > a && +ECO.tpLog) this.log.push(id + ' tapasztalat +' + (p.xp - a) + (why ? ' (' + why + ')' : '') + ' → ' + p.xp + ' TP.');
+  },
   tpAdd(f, n, why) {
     if (!+ECO.tpOn || !f || f.npcE || !n) return;
     const mx = +ECO.tpMax || 20,
@@ -31339,6 +31366,7 @@ const CAMP = {
         u = mkU(id);
       u.ton = p.ton;
       u.dmg = p.dmg.slice();
+      u.xp = xpUOn() ? p.xp | 0 : 0; /* v1.14.648: az U-boat tapasztalata (TP) a nyilvántartásból */
       if (!CFG.uTpNew || +ECO.uTrack) {
         u.tp = p.tp == null ? 14 : p.tp;
         u.tpS = u.tpG = u.tpF = null;
@@ -31997,6 +32025,15 @@ const CAMP = {
       } else if (o && !p.dead) {
         p.ton = o.ton || 0;
         p.dmg = +ECO.uTrack ? o.dmg.slice() : o.dmg.map((x, i) => (x >= D.VIIC.mod[i][1] ? x : 0));
+        /* v1.14.648 (tpUOn): az U-boat tapasztalata – csak ha belépett a csatába */
+        if (xpUOn() && UBR[id] && (UBR[id].ent || []).length) {
+          const b = BS[id] || {};
+          this.tpAddU(
+            id,
+            (+ECO.tpBtl || 0) + (b.ms | 0) * (+ECO.tpUm || 0) + ((b.es | 0) + ((b.dmgE | 0) > 0 ? 1 : 0)) * (+ECO.tpUe || 0),
+            'csata'
+          );
+        }
         p.tp = o.tp; // az U-boat nem 6/6 sérülései is másnapra kijavulnak (uTrack: minden sérülés megmarad, a tengeren javul)
         /* v1.14.513 (uTrack): 6/6 vagy legfeljebb 2 torpedó → hazaút a térképen; aki a csata végén mélyen a víz alatt van (> 5/8), elveszti a kapcsolatot */
         /* v1.14.595: ki sérítette meg (a csata) – a későbbi elsüllyedés okához */
@@ -33314,6 +33351,9 @@ const CAMP = {
           'tpBtl',
           'tpAir',
           'tpUb',
+          'tpUOn',
+          'tpUm',
+          'tpUe',
           'tpResc',
           'tpMax',
           'tpLog',
@@ -35489,7 +35529,10 @@ function uFlotView() {
               )
               .filter(Boolean)
               .join(', ') || 'ép';
-    return [id, bName(p.base || 'W'), st, ord, where, tp, dm, Math.round(p.ton || 0).toLocaleString('hu-HU')];
+    const r = [id, bName(p.base || 'W'), st, ord, where, tp, dm, Math.round(p.ton || 0).toLocaleString('hu-HU')];
+    /* v1.14.648 (tpUOn): medál (a süllyesztett tonnából) / TP */
+    if (xpUOn()) r.push(Math.floor((p.ton || 0) / CFG.medalT) + ' / ' + (p.xp | 0));
+    return r;
   };
   const live = ids.filter(id => !ub[id].dead || !lostKn(id)),
     ready = live.filter(id => {
@@ -35521,7 +35564,7 @@ function uFlotView() {
     B.map(b => '<option value="' + b.id + '">' + b.name + '</option>').join('') +
     '</select> <span id="ufMsg" class="hint"></span></div>';
   h += TB(
-    ['', 'U-boat', 'Bázis', 'Állapot', 'Parancs', 'Utolsó ismert hely', 'Torpedó', 'Sérülés', 'Süllyesztett (t)'],
+    ['', 'U-boat', 'Bázis', 'Állapot', 'Parancs', 'Utolsó ismert hely', 'Torpedó', 'Sérülés', 'Süllyesztett (t)'].concat(xpUOn() ? ['Medál / TP'] : []),
     ids.map(id => [ub[id].dead && lostKn(id) ? '' : '<input type="checkbox" class="ufSel" value="' + id + '">'].concat(row(id)))
   );
   /* v1.14.640 (ECO.ufFull): alatta a teljes nyilvántartás, mint a brit oldalon a Tengely lap – flottillák, havi összesítő,

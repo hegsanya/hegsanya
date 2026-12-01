@@ -670,3 +670,5 @@ v1.14.418 (2026-11-09) – kézi kísérő iránya (manDir: 0 ki / 1 minden kéz
 v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktikai pályán (korábban csak a keretben); az időjárás-effektek (felhő, eső, villám, napfény, csillogás) mind az egész pályán
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
+
+- v1.14.648 (2026-12-01) – U-boat tapasztalat (ECO.tpUOn, tpUm, tpUe): TP csatánként / teherhajónként / kísérőnként, CAMP.ub[id].xp; második esély az elhibázott torpedóra és ágyúlövésre, javítás medál + TP szerint; U-flottilla lapon Medál / TP oszlop.
