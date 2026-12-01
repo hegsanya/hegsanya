@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.643</title>
+<title>CEG – Konvoj kísérő kampány v1.14.644</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6197,6 +6197,8 @@ const CFG0 = {
   uDieOutPlus: 10,
   uBreak: 1 /* v1.14.628: a kilépő kocka elszakadást jelent (nem eltűnést) */,
   uBreakD: 10 /* v1.14.628: az elszakadó ennyi cellán túl kiléphet */,
+  zBrkFire: 1 /* v1.14.644: az elszakadó felszíni hajó visszalő a kísérőkre */,
+  zLagT: 6 /* v1.14.644 */,
   aiB2Mov: 1,
   aiB2Push: 1,
   aiB2EdgeW: 0.3,
@@ -7933,6 +7935,14 @@ const SETUP = [
       ['bmbHi', 'Bomba sebzése max (teherhajón: 1–n)'],
       ['zDie', 'Felszíni hajó belépés: kocka (a max dobás lépteti be)'],
       ['zLeave', 'Felszíni hajó kilép, ha a dobás kisebb mint'],
+      [
+        'zLagT',
+        'Német felszíni hajó: „lemaradt” (kilép), ha egymás után ennyi körben a konvoj mögött van, 12 cellán túl (v1.14.644; alap 6). 0 = a régi mód: azonnal – a konvoj mögött belépő hajó ugyanabban a körben kilépett'
+      ],
+      [
+        'zBrkFire',
+        'Elszakadás: a német felszíni hajó elszakadás közben is visszalő a kísérőkre (önvédelem), a teherhajókra nem; torpedót nem lő (0/1; v1.14.644). 0 = teljes tűzszünet (v1.14.628)'
+      ],
       [
         'uBreakD',
         'Elszakadás: az elszakadó hajó kiléphet, ha egyetlen szövetséges hajó (kísérő, teherhajó) sincs ennyi cellán belül – kikerült a látótávolságból (alap 10; v1.14.628). A pálya szélén (≤ 2 cella) mindig kiléphet'
@@ -14522,7 +14532,10 @@ function aiTurnZ(z) {
   sel = z;
   const Lz = D[z.c].mod.reduce((a, m) => a + m[1], 0),
     hz = z.dmg.reduce((a, b) => a + b, 0) / Lz > (zCautOn(z) ? +CFG.zCautHurt || 0.25 : 0.35) || z.dmg[mi(z, 'Legén')] >= 4,
-    wantOut = hz || behind(z) || !!z.brk; // sérülten, lemaradva vagy elszakadva (v1.14.628) a szél felé tart és ott kilép
+    /* v1.14.644 (CFG.zLagT): a „lemaradt” csak akkor, ha egymás után ennyi körben mögötte van (a gyors romboló felzárkózhat);
+       eddig azonnal – a konvoj mögött belépő Z-hajó ugyanabban a körben ki is lépett */
+    lagN = (z.lagN = behind(z) ? (z.lagN | 0) + 1 : 0),
+    wantOut = hz || (+CFG.zLagT ? lagN >= +CFG.zLagT : lagN > 0) || !!z.brk; // sérülten, lemaradva vagy elszakadva (v1.14.628) a szél felé tart és ott kilép
   if (!z.practice && (canLeave(z) || brkFar(z)) && wantOut) {
     leaveMap(z, 'AI: ' + (z.brk ? 'elszakad' : hz ? 'sérült' : 'lemaradt'));
     return;
@@ -14610,13 +14623,14 @@ function aiTurnZ(z) {
       : pr(t, rg);
   const out = [];
   mounts(z.c).forEach(M => {
-    if (z.brk) return; // v1.14.628: az elszakadó tüzet szüntet
+    /* v1.14.628: az elszakadó tüzet szüntet – v1.14.644 (CFG.zBrkFire): de a kísérőkre (üldözőkre) visszalő */
+    if (z.brk && !+CFG.zBrkFire) return;
     const g0 = D[z.c].gun[M.idx[0]],
       rg = Math.min(g0[1], CFG.calCap),
       li = D[z.c].mod.findIndex(m => m[0] == M.mod);
     if (li >= 0 && z.st[li] > 0) return;
     const t = ships
-      .filter(q => !q.en && (q.t == 'E' || q.t == 'M') && aiK(z, q) && cheb(z, q) <= rg)
+      .filter(q => !q.en && (q.t == 'E' || (q.t == 'M' && !z.brk)) && aiK(z, q) && cheb(z, q) <= rg)
       .sort((a, b) => prZ(b, rg) - prZ(a, rg))[0];
     if (!t) return;
     M.idx.forEach(gi => {
@@ -17467,6 +17481,9 @@ function rptFromEv(E) {
     } else if (e.t == 'exit') {
       E.uExit[e.id] = e.k;
     } // kilépett (ha később visszalép, az „enter” törli)
+    else if (e.t == 'brk') {
+      (E.brk = E.brk || {})[e.id] = e.k;
+    } // v1.14.644: elszakadt (a kilépő kocka)
     else if (e.t == 'enter') {
       delete E.uExit[e.id];
       if (e.ut == 'Z' && !E.zIn[e.id]) E.zIn[e.id] = { k: e.k, n: e.n || '' };
@@ -17776,6 +17793,7 @@ function rptBlocks(detail) {
     )
   ); // v1.14.484
   uids.forEach(u => {
+    if (E.brk && E.brk[u]) push(E.brk[u], 8.45, u + ' elszakadt: abbahagyja a támadást, a pálya széle felé tart.', 0, 1); // v1.14.644
     const x = E.uExit[u];
     if (x == null || E.uDead[u]) return;
     const d = E.detect[u];
@@ -17912,6 +17930,7 @@ function rptBlocks(detail) {
         0,
         1
       );
+    if (E.brk && E.brk[z]) push(E.brk[z], 8.55, z + ' elszakadt: a pálya széle felé tart' + (+CFG.zBrkFire ? ', csak a kísérőkre lő vissza.' : ', tüzet szüntetett.'), 0, 1); // v1.14.644
     if (E.uExit[z] && !E.zDead[z]) push(E.uExit[z], 8.6, z + ' kilépett a pályáról.', 0, 1);
   });
   /* fegyverhasználat: hajónként összefüggő körsávok (legfeljebb 1 kör szünettel) */
@@ -18138,6 +18157,7 @@ function rptBlocks(detail) {
         t += f.length ? 'Ágyútűz: ' + f.length + ' lövés, ' + fh.length + ' találat. ' : 'Ágyúval nem lőtt. ';
         if (tp) t += 'Torpedó: ' + tp + ' darab. ';
         if (df.length) t += 'A kíséret ' + df.length + ' lövést adott rá, ' + dh.length + ' találat. ';
+        if (E.brk && E.brk[z]) t += 'A ' + E.brk[z] + '. körben elszakadt (kilépő kocka). '; // v1.14.644
         t += E.zDead[z]
           ? 'Sorsa: megsemmisült ' +
             rptArt(E.zDead[z].k) +
@@ -19972,6 +19992,7 @@ function step() {
     if (on && +CFG.uBreak) {
       /* v1.14.628: elszakadás – nem tűnik el, hanem a szél felé tart, és ott lép ki */
       on.brk = 1;
+      evAdd({ t: 'brk', id }); // v1.14.644: a csatajelentésben
       tm += ' ' + id + ' elszakad: abbahagyja a támadást, és a pálya széle felé tart (' + addr(on.x, on.y) + ').';
     } else if (on) {
       fxAdd('exit', on.x, on.y, 0, on.id + ' kilépett (nem süllyedt el)');
@@ -20097,6 +20118,7 @@ function step() {
         ) {
           if (+CFG.uBreak) {
             o_.brk = 1;
+            evAdd({ t: 'brk', id }); // v1.14.644: a csatajelentésben
                   tm += ' ' + id + ' elszakad: tüzet szüntet, és a pálya széle felé tart.';
             return;
           }
@@ -26060,6 +26082,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.644 (2026-12-01) – ELSZAKADÁS: a német felszíni hajó elszakadás közben visszalő a kísérőkre (CFG.zBrkFire; eddig tűzszünet → védtelen volt); a csatajelentés kiírja az elszakadást (menet + ellenség-szakasz); a konvoj mögött belépő Z-hajó nem lép ki azonnal „lemaradt” címen, csak zLagT (6) kör után
 //   v1.14.643 (2026-12-01) – A v1.14.642 uSameSure kapcsoló kivéve (ugyanezt az uConvDet = 100 adja; a felhasználó döntése)
 //   v1.14.642 (2026-12-01) – BIZTOS TALÁLKOZÁS (ECO.uSameSure): a konvoj cellájában járőröző U-boat mindig kapcsolatba lép → taktikai csata (eddig uConvDet 25 % ± időjárás)
 //   v1.14.641 (2026-12-01) – PART MENTI ELRENDEZÉS (CFG.cvCoast): a brit partoktól ≤ 1 cellára minden konvoj a hosszú, tömör elrendezésben, azon túl a 12 oszlopos óceániban
@@ -26118,7 +26141,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.643';
+const VER = 'v1.14.644';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
