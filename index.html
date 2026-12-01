@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.646</title>
+<title>CEG – Konvoj kísérő kampány v1.14.647</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -16762,6 +16762,7 @@ function bduReport() {
       rpOk = rp.filter(e => e.ok).map(e => e.mod),
       gn = E.filter(e => e.t === 'gun' && e.tg === id), // v1.14.639: ágyútűz rá
       gnH = gn.filter(e => e.hit),
+      ug = E.filter(e => e.t === 'gun' && e.by === id), // v1.14.647: az U-boat saját ágyútüze
       ex = E.some(e => e.t === 'exit' && e.id === id),
       sunk = !!(q.dead || KL.some(k => k.id === id && k.t == 'U'));
     const dm =
@@ -16783,11 +16784,19 @@ function bduReport() {
     return [
       '<b>' + id + '</b>',
       ent.length ? ent.map(posTx).join('<br>') : '–',
-      tp
+      (tp
         ? 'kilőve ' +
           tp +
           (kills.length ? ' · elsüllyesztve ' + kills.length + ' (' + kills.map(e => e.id).join(', ') + '; ' + tons + ' t)' : ' · nem süllyesztett el hajót')
-        : 'nem torpedózott',
+        : 'nem torpedózott') +
+        (ug.length
+          ? '<br>ágyú: ' +
+            ug.length +
+            ' lövés, ' +
+            ug.filter(e => e.hit).length +
+            ' találat' +
+            (ug.some(e => e.hit) ? ' (' + [...new Set(ug.filter(e => e.hit).map(e => e.tg))].join(', ') + ')' : '')
+          : ''),
       near.length || uh.length || gn.length
         ? [
             near.length || uh.length
@@ -16817,7 +16826,7 @@ function bduReport() {
     '<h3 style="margin:12px 0 2px">🇩🇪 BdU-harcjelentés (' +
     ids.length +
     ' U-boat)</h3><table class="m">' +
-    th(['U-boat', 'Belépés (a Commodore-hoz képest)', 'Torpedó', 'Támadás ellene', 'Sérülés most', 'Javítás', 'Sors']) +
+    th(['U-boat', 'Belépés (a Commodore-hoz képest)', 'Torpedó / ágyú', 'Támadás ellene', 'Sérülés most', 'Javítás', 'Sors']) +
     rows.map(td).join('') +
     '</table><p style="font-size:11px;opacity:.75;margin:2px 0 8px">A brit oldal adatai (konvoj, kíséret) lent – ezeket a BdU csak részben ismeri.</p>'
   );
@@ -16862,6 +16871,7 @@ function bduPaper(cell, tn) {
       tons = kills.reduce((a, e) => a + (+e.tons || 0), 0),
       near = E.filter(e => e.t === 'bNear' && e.u === id).length,
       gn = E.filter(e => e.t === 'gun' && e.tg === id), // v1.14.639: ágyútűz rá
+      ug = E.filter(e => e.t === 'gun' && e.by === id), // v1.14.647: az U-boat saját ágyútüze
       rpOk = E.filter(e => e.t === 'repair' && e.id === id && e.ok).map(e => e.mod),
       sunk = !!(q.dead || KL.some(k => k.id === id && k.t == 'U'));
     const dm =
@@ -16887,6 +16897,15 @@ function bduPaper(cell, tn) {
       where +
       '. ' +
       (tp ? 'Torpedó kilőve: ' + tp + (kills.length ? ', elsüllyesztve ' + kills.length + ' hajó (' + tons + ' t).' : ', találat nem süllyesztett.') : 'Nem torpedózott.') +
+      (ug.length
+        ? ' Fedélzeti ágyú: ' +
+          ug.length +
+          ' lövés, ' +
+          ug.filter(e => e.hit).length +
+          ' találat' +
+          (ug.some(e => e.hit) ? ' (' + [...new Set(ug.filter(e => e.hit).map(e => e.tg))].join(', ') + ')' : '') +
+          '.'
+        : '') +
       (near ? ' Vízibomba-támadás érte (' + near + ' robbanás a közelben).' : '') +
       (gn.length
         ? ' Ágyútűz alá került (' +
@@ -26124,6 +26143,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.647 (2026-12-01) – BdU-JELENTÉSEK: az U-boat fedélzeti ágyútüze (lövés, találat, célok); NÉMET OLDAL: a farkasfalka-taktika előtt (axPackDate 1940-09-01) a felderítő U-boat kapitánya maga dönt a rádióról (axRadioP 50 %), a támadás / követés kérdése marad
 //   v1.14.646 (2026-12-01) – U-BOAT BELÉPÉS: mélység 0–4 (CFG.uEntDep); a felderítő U-boat d15-tel lép be (CFG.uDieRecon, nyomkövetéssel); az elszakadó kocka d25 (uDieOutPlus 10 → 0)
 //   v1.14.645 (2026-12-01) – NÉMET FELSZÍNI HAJÓK: elszakadáskor a pályaszél felé tart, de mindenre lő (alkalmi torpedó ≤ 3 cella; zBrkFire); nincs visszalépés ugyanabba a csatába (zNoRe); A FÉLELEM: a kilépő küszöb nő sérüléssel (zFearDmg), brit cirkálóval (zFearCr), elsüllyedt társsal (zFearMate); német oldalon a felszíni hajók is átvehetők (AI pipa, „Átveszem”)
 //   v1.14.644 (2026-12-01) – ELSZAKADÁS: a német felszíni hajó elszakadás közben visszalő a kísérőkre (CFG.zBrkFire; eddig tűzszünet → védtelen volt); a csatajelentés kiírja az elszakadást (menet + ellenség-szakasz); a konvoj mögött belépő Z-hajó nem lép ki azonnal „lemaradt” címen, csak zLagT (6) kör után
@@ -26185,7 +26205,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.646';
+const VER = 'v1.14.647';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26692,6 +26712,8 @@ const ECO0 = {
   uRangeOn: 1,
   uRange: '1939:11,1941:16,1942:35',
   uPackOn: 1,
+  axPackDate: '1940-09-01' /* v1.14.647 */,
+  axRadioP: 50 /* v1.14.647 */,
   uPackLo: 40,
   uPackHi: 90,
   uHomeOn: 1,
@@ -27133,6 +27155,9 @@ const ECO_L = {
     'U-boat hatótáv (v1.14.474, 0/1): U-boat-esemény csak a működő bázisoktól legfeljebb uRange cellára (tengeri úton); azon kívül üres terület (a térképen szürkítve); a kombinált esemény ott felszíni lesz',
   uRange:
     'U-boat hatótáv évenként (év:cella, vesszővel): az adott évtől érvényes legnagyobb tengeri távolság a legközelebbi bázistól',
+  axPackDate:
+    'Német oldal (v1.14.647): a farkasfalka-taktika kezdete (ÉÉÉÉ-HH-NN; alap 1940-09-01). Előtte a konvojt felderítő U-boat kapitánya maga dönt a rádióról (axRadioP %), a BdU nem kérdez; utána te döntöd el. Üres = mindig te döntöd el',
+  axRadioP: 'Német oldal (v1.14.647): a farkasfalka-taktika előtt ennyi eséllyel rádiózik a konvojt felderítő U-boat (%; alap 50)',
   uPackOn:
     'Csatánkénti U-boat-szám a görbéből (v1.14.474, 0/1): az operatív létszám (görbe − veszteség − hazaúton lévők) szerint 1–2 / 2–3 / 3–4 U-boat; 0 = mindig 3',
   uPackLo: 'Ennyi operatív U-boat alatt csatánként 1–2 U-boat',
@@ -33417,7 +33442,7 @@ const CAMP = {
       ['U-boat veszteség', ['uAttOn', 'uAttCut', 'uAttRec', 'uAttMin']],
       [
         'U-boat bázisok, hatótáv, flottillák',
-        ['uBases', 'uRangeOn', 'uRange', 'uPackOn', 'uPackLo', 'uPackHi', 'uHomeOn', 'uHomeSpd', 'uRepDays']
+        ['uBases', 'uRangeOn', 'uRange', 'axPackDate', 'axRadioP', 'uPackOn', 'uPackLo', 'uPackHi', 'uHomeOn', 'uHomeSpd', 'uRepDays']
       ],
       [
         'U-boat nyilvántartás az OP-térképen (próba)',
@@ -39582,7 +39607,11 @@ const OPG = (() => {
       o = p.op || {},
       od = ordOf(ub),
       where = o.st === 'pat' ? 'a járőrterületén' : 'úton' + (od && od.cell ? ' a kijelölt helyre (' + od.cell + ')' : '');
-    const radio = confirm(
+    /* v1.14.647 (ECO.axPackDate, axRadioP): a farkasfalka-taktika előtt a kapitány maga dönt a rádióról (axRadioP %), a BdU nem kérdez */
+    const preP = !!ECO.axPackDate && new Date(dateMs()).toISOString().slice(0, 10) < ECO.axPackDate && +ECO.axRadioP >= 0;
+    const radio = preP
+      ? Math.random() * 100 < +ECO.axRadioP
+      : confirm(
       '📡 BdU – ' +
         ub +
         (ids.length > 1 ? ' (és ' + (ids.length - 1) + ' másik U-boat)' : '') +
@@ -39622,6 +39651,7 @@ const OPG = (() => {
       }
     }
     const info =
+      (preP ? (radio ? 'a kapitány rádiózott – ' : 'a kapitány rádiócsendet tartott – ') : '') /* v1.14.647 */ +
       (radio
         ? 'konvoj ' + addr(u.r, u.c) + '-ben, ' + u.m + ' teherhajó, ' + u.esc.length + ' kísérő'
         : 'rádió nélkül: ismeretlen konvoj, ismeretlen hely') +
