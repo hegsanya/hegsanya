@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.640</title>
+<title>CEG – Konvoj kísérő kampány v1.14.641</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6325,6 +6325,7 @@ const CFG0 = {
   shOn: 1,
   shDep: 5,
   cvEastLong: 1,
+  cvCoast: 1 /* v1.14.641 */,
   cvLongW: 5,
   cvEastLo: 20,
   cvEastHi: 30,
@@ -7433,6 +7434,10 @@ const SETUP = [
         'Methil / Southend konvoj csatája: hosszú, keskeny elrendezés automatikusan (0/1; v1.14.335; ha a Taktikai lap Elrendezés választója „alap”-on áll)'
       ],
       ['cvLongW', 'Hosszú elrendezés: hány hajó áll egy sorban (3–12; alap 5)'],
+      [
+        'cvCoast',
+        'Part menti elrendezés (0/1; v1.14.641): ha a csata OP-cellája a brit partoktól (Nagy-Britannia, Írország) legfeljebb 1 cellára van, minden konvoj a hosszú, tömör elrendezésben áll (cvLongW oszlop), azon túl a 12 oszlopos óceáni elrendezésben. A Methil / Southend konvoj így mindig tömör, a HX / OG / ON / RL / PQ csak a kikötő előtt. 0 = a régi szabály (cvEastLong). A Taktikai lap Elrendezés választója felülírja'
+      ],
       [
         'shOn',
         'Sekély tenger (0/1; v1.14.337): az OP lapon sekélynek jelölt cellákon (Sekély cellák szerkesztése) kitört csatában a legnagyobb mélység shDep (nem 8)'
@@ -9189,6 +9194,14 @@ function find(id) {
 }
 // reset: új pálya. Felállítja a konvojt (soronként 12 hajó, 3 oszlop- és 2 sortávolság, a hátsó sor kívülről befelé töltődik), kijelöli a Commodore-t, a kísérőket a zónájukba teszi.
 // eastBattle: igaz, ha a mostani csata Methil / Southend konvojé (part menti, sekély tenger, hosszú elrendezés)
+/* coastBattle (v1.14.641): a mostani csata OP-cellája a brit partoktól legfeljebb 1 cellára van */
+function coastBattle() {
+  try {
+    return typeof CAMP !== 'undefined' && !!CAMP.battle && !!CAMP.ev && !!CAMP.ev.cell && OPG.brCoast(CAMP.ev.cell);
+  } catch (e) {
+    return false;
+  }
+}
 function eastBattle() {
   return (
     typeof CAMP !== 'undefined' &&
@@ -9220,8 +9233,12 @@ function cvWidth(n) {
       man = true;
     }
   } catch (e) {}
-  /* part menti (Methil / Southend) konvoj: ha a választó „alap”-on áll, automatikusan a hosszú elrendezés (cvEastLong) */
-  if (!man && +CFG.cvEastLong && eastBattle()) m = 3;
+  /* v1.14.641 (CFG.cvCoast): a brit partoktól 1 cellán belül minden konvoj a hosszú (tömör) elrendezésben, azon túl az óceáni (12 oszlop);
+     ha ki van kapcsolva: a régi szabály – a Methil / Southend konvoj mindig hosszú (cvEastLong) */
+  if (!man && +CFG.cvCoast) {
+    if (coastBattle()) m = 3;
+    else if (m == 3) m = 0;
+  } else if (!man && +CFG.cvEastLong && eastBattle()) m = 3;
   if (m == 3) return Math.max(3, Math.min(12, Math.round(+CFG.cvLongW || 5))); /* hosszú: fix, kis sorszélesség */
   if (m == 2) m = R(0, 1);
   if (m != 1) return 12;
@@ -26043,6 +26060,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.641 (2026-12-01) – PART MENTI ELRENDEZÉS (CFG.cvCoast): a brit partoktól ≤ 1 cellára minden konvoj a hosszú, tömör elrendezésben, azon túl a 12 oszlopos óceániban
 //   v1.14.640 (2026-12-01) – U-FLOTTILLA LAP: a parancs-táblában Sérülés oszlop; alul a teljes nyilvántartás (ECO.ufFull), mint a brit Tengely lap – U-boatok sérüléssel, elsüllyedtek, német felszíni hajók, névsor, osztályok
 //   v1.14.639 (2026-11-30) – JELENTÉS: az Összesítésben új rész „Ágyútűz az U-boatokra” (U-boatonként és lövőnként: lövés, találat, sérülés); a BdU-táblázatban és a BdU-harcjelentésben is
 //   v1.14.638 (2026-11-30) – JAVÍTÁS: német oldalon a felső menü Flotta gombja sem látszik; a régi, oldalváltással keletkezett német mentésből a brit flotta betöltéskor kikerül
@@ -26098,7 +26116,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.640';
+const VER = 'v1.14.641';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -45087,6 +45105,26 @@ const OPG = (() => {
     '....................######################'
   ];
   const landAt = (r, c) => !!(LANDM[r] && LANDM[r][c] == '#');
+  /* brCoast (v1.14.641): a Brit-szigetek partjától legfeljebb 1 cellára lévő tengeri cella. A brit szárazföld: a durva térkép-maszk
+     szárazföldi cellái a Brit-szigetek dobozában (9–14. cellasor, S–X oszlop: Nagy-Britannia és Írország; a Z-től keletre Norvégia / a kontinens), valamint a Liverpool,
+     Methil és Southend kikötő cellája (a part ott a valódi partvonallal látszik, a maszkban tenger lehet). */
+  let BRL = null;
+  function brLand() {
+    if (BRL) return BRL;
+    BRL = {};
+    for (let r = 8; r <= 13; r++) for (let c = 18; c <= 23; c++) if (landAt(r, c)) BRL[r + ',' + c] = 1;
+    ['Liverpool', 'Methil', 'Southend'].forEach(p => {
+      const [r, c] = parse(PORTS[p]);
+      BRL[r + ',' + c] = 1;
+    });
+    return BRL;
+  }
+  function brCoast(cell) {
+    const [r, c] = parse(cell),
+      L = brLand();
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (L[r + dr + ',' + (c + dc)]) return true;
+    return false;
+  }
   function genEv() {
     zAuto();
     evMulCalc();
@@ -46065,6 +46103,7 @@ const OPG = (() => {
     ufDist: (b, r, c) => ufDist(b, r, c),
     uRange: () => uRange(),
     landAt: (r, c) => landAt(r, c),
+    brCoast: cell => brCoast(cell),
     knowSet: (s, u, r, c, h, q) => knowSet(s, u, r, c, h, q),
     knowOf: (s, u) => knowOf(s, u),
     repKnown: (s, d) => repKnown(s, d),
