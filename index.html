@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.645</title>
+<title>CEG – Konvoj kísérő kampány v1.14.646</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6194,7 +6194,9 @@ const CFG0 = {
   cvMinW: 8,
   sumFuel: 1,
   sinkRoll: 1,
-  uDieOutPlus: 10,
+  uDieOutPlus: 0 /* v1.14.646: 10 → 0 – a kilépő (elszakadó) kocka d25 */,
+  uDieRecon: 15 /* v1.14.646 */,
+  uEntDep: 4 /* v1.14.646 */,
   uBreak: 1 /* v1.14.628: a kilépő kocka elszakadást jelent (nem eltűnést) */,
   uBreakD: 10 /* v1.14.628: az elszakadó ennyi cellán túl kiléphet */,
   zBrkFire: 1 /* v1.14.644: az elszakadó felszíni hajó visszalő a kísérőkre */,
@@ -7148,7 +7150,15 @@ const SETUP = [
       ],
       [
         'uDieOutPlus',
-        'Kilépő kocka pótlék (v1.14.293): a pályán lévő U-boat kilépő kockája d(uDie + ez), a belépő marad d(uDie); alap 10 (d25 belépés, d35 kilépés; 0 = ugyanaz mint a belépő). Ritkábban lép ki, ezzel gyakrabban marad a konvoj közelében'
+        'Kilépő kocka pótlék (v1.14.293): a pályán lévő U-boat kilépő (uBreak mellett: elszakadó) kockája d(uDie + ez); alap 0 (v1.14.646-tól; d25 – korábban 10 = d35). Nagyobb érték: ritkábban szakad el'
+      ],
+      [
+        'uDieRecon',
+        'Felderítő U-boat belépése (v1.14.646): a konvojt maga felderítő (a kapcsolatot felvevő) U-boat d(ez) kockával lép be a csatába a d(uDie) helyett – ez a felderítés haszna; a rádióval odahívott a d(uDie)-vel (alap 15; 0 = nincs kedvezmény; csak nyomkövetéssel, uTrack)'
+      ],
+      [
+        'uEntDep',
+        'U-boat belépési mélysége (v1.14.646): a belépő U-boat véletlen mélysége 0 és ez között (alap 4; a sekély tenger ennél is kisebbre korlátozhat)'
       ],
       [
         'aiB2Mov',
@@ -9786,7 +9796,7 @@ function mkU(id) {
     x: R(eL(), eH()),
     y: R(eL(), eH()),
     dir: R(1, 8),
-    dep: R(0, dMax()),
+    dep: R(0, Math.min(dMax(), +CFG.uEntDep >= 0 ? +CFG.uEntDep : dMax())), // v1.14.646 (CFG.uEntDep): belépési mélység 0–4
     dmg: D.VIIC.mod.map(() => 0),
     tp: 0,
     tub: [1, 1, 1, 1, 1],
@@ -10102,6 +10112,11 @@ function uEnterDie(id) {
   } catch (e) {
     d = CFG.uDie;
   }
+  /* v1.14.646 (CFG.uDieRecon): a konvojt felderítő (a kapcsolatot felvevő) U-boat kisebb kockával lép be – ez a felderítés haszna */
+  try {
+    const p = CAMP.ub && CAMP.ub[id];
+    if (+ECO.uTrack && +CFG.uDieRecon && p && p.op && p.op.recon) d = Math.min(d, +CFG.uDieRecon);
+  } catch (e) {}
   const s = store[id];
   if (s && s.exT != null) d += Math.max(0, +CFG.uDieRePlus || 0); // v1.14.464: a csatából kilépett U-boat nehezebben jön vissza (d25 + 35 = d60)
   return d;
@@ -26109,6 +26124,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.646 (2026-12-01) – U-BOAT BELÉPÉS: mélység 0–4 (CFG.uEntDep); a felderítő U-boat d15-tel lép be (CFG.uDieRecon, nyomkövetéssel); az elszakadó kocka d25 (uDieOutPlus 10 → 0)
 //   v1.14.645 (2026-12-01) – NÉMET FELSZÍNI HAJÓK: elszakadáskor a pályaszél felé tart, de mindenre lő (alkalmi torpedó ≤ 3 cella; zBrkFire); nincs visszalépés ugyanabba a csatába (zNoRe); A FÉLELEM: a kilépő küszöb nő sérüléssel (zFearDmg), brit cirkálóval (zFearCr), elsüllyedt társsal (zFearMate); német oldalon a felszíni hajók is átvehetők (AI pipa, „Átveszem”)
 //   v1.14.644 (2026-12-01) – ELSZAKADÁS: a német felszíni hajó elszakadás közben visszalő a kísérőkre (CFG.zBrkFire; eddig tűzszünet → védtelen volt); a csatajelentés kiírja az elszakadást (menet + ellenség-szakasz); a konvoj mögött belépő Z-hajó nem lép ki azonnal „lemaradt” címen, csak zLagT (6) kör után
 //   v1.14.643 (2026-12-01) – A v1.14.642 uSameSure kapcsoló kivéve (ugyanezt az uConvDet = 100 adja; a felhasználó döntése)
@@ -26169,7 +26185,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.645';
+const VER = 'v1.14.646';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -41958,6 +41974,9 @@ const OPG = (() => {
       const o = CAMP.ub[id].op;
       o.ct = key;
       o.ctD = UDAY();
+      /* v1.14.646: a felderítő (maga találta meg a konvojt) – a csatában kisebb belépő kockával (uDieRecon); a rádióval odahívott nem */
+      if (sh.includes(id)) o.recon = 1;
+      else delete o.recon;
     });
     const g = all.sort(() => Math.random() - 0.5).slice(0, Math.max(1, +ECO.uPackMax || 6));
     utLog(
