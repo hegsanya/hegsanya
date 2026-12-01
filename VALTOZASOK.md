@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.655 (2026-12-01) – NPC-kísérők: nyilvántartási név a csatában (npcPid), minden csatában kapott medál a listára, tapasztalat (npcXp: medál + TP a csatában, TP a csata után), TP oszlop.
 - v1.14.654 (2026-12-01) – Lemaradt teherhajó az NPC-konvojban (ECO.npcStrag): stragDie-dobás, elsüllyed (tonna az utoljára találó U-boaté) vagy bevontatják.
 - v1.14.653 (2026-12-01) – Z-hajó (Z1/Z2): 5 egycsövű löveg, mindegyik saját modullal (G1–G5); a modulok sorrendje változatlan.
 - v1.14.652 (2026-12-01) – Kísérőlista: az átépített kísérő osztálya olvasható néven (clsName), betöltéskor a változat-osztályok újraépülnek (varEnsure); a v1.14.628 előtti veszteségeknél „nincs adat”.

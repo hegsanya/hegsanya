@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.654</title>
+<title>CEG – Konvoj kísérő kampány v1.14.655</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -5968,6 +5968,19 @@ function xpNet(med, tp, crew) {
 function npcDet() {
   const x = typeof ECO !== 'undefined' && ECO.side === 'X' && CFG.npcDetectX != null;
   return +(x ? CFG.npcDetectX : CFG.npcDetect) || 0;
+}
+/* npcEscName (v1.14.655): az NPC-kísérő neve – a nyilvántartási azonosító (pid, pl. W62), ha van és az ECO.npcPid be van kapcsolva;
+   különben a konvojon belüli sorszám (N1, N2…) + a típus (ECO.npcEscType) */
+function npcEscName(e, i) {
+  if (!e) return '';
+  if (typeof ECO !== 'undefined' && +ECO.npcPid && e.pid) return String(e.pid);
+  const ty =
+    typeof ECO !== 'undefined' && +ECO.npcEscType
+      ? String(e.c || '')
+          .split('~')[0]
+          .replace(/[^A-Z]/g, '')
+      : '';
+  return (e.nid || 'N' + ((i | 0) + 1)) + ty;
 }
 /* xpUOn (v1.14.648): az U-boat tapasztalata be van-e kapcsolva (ECO.tpUOn) */
 function xpUOn() {
@@ -26205,6 +26218,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.655 (2026-12-01) – NPC-KÍSÉRŐK: a csatában is a nyilvántartási nevükön (W62 – ECO.npcPid; eddig N1FL, ami a listán nem szerepelt); a csatában kapott MINDEN medál (U-boat, kormány, hadihajó) az NPC lapra és a kísérőlistára kerül (eddig csak az U-boat-elsüllyesztés); TAPASZTALAT (ECO.npcXp): a medál + TP a csatába is jön (ugyanaz az egységes szabály, mint a saját kísérőn), és a csata után TP-t kapnak (tpBtl, tpAir, tpUb); NPC lap és kísérőlista: TP oszlop
 //   v1.14.654 (2026-12-01) – LEMARADT TEHERHAJÓ AZ NPC-KONVOJBAN (ECO.npcStrag): ugyanaz a szabály, mint a saját konvojban – a megállt hajó sorsa sérülés + d(stragDie): ≥ rakomány → később elsüllyedt (a tonna az utoljára találó U-boaté, a jelentésben és a TP-ben is), különben bevontatták; eddig szó nélkül eltűnt
 //   v1.14.653 (2026-12-01) – Z-HAJÓ (Z1/Z2): 5 egycsövű löveg – mindegyik a saját moduljához tartozik (G1–G5); eddig a G1+G2 és a G3+G4 egy-egy közös modulon lőtt, a G3-2 / G4-2 modul sérülése semmire sem hatott. A modulok sorrendje és száma változatlan (a mentett sérülések érvényesek)
 //   v1.14.652 (2026-12-01) – KÍSÉRŐLISTA: az átépített (átvezényelt) kísérő osztálya olvasható néven (pl. „Admiral_5x5″ romboló – átépítve: G1: 2×4" DP, G5: +vízibomba”) a nyers kulcs (T~G1tw.G5bomb) helyett; a betöltéskor a változat-osztályok újraépülnek (varEnsure); a v1.14.628 előtt elveszett hajóknál „nincs adat”
@@ -26274,7 +26288,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.654';
+const VER = 'v1.14.655';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26780,6 +26794,8 @@ const ECO0 = {
   uSweep: 5,
   seaBlock: 'V17,W17,X17',
   npcEscType: 1,
+  npcPid: 1 /* v1.14.655: NPC-kísérő a nyilvántartási nevén */,
+  npcXp: 1 /* v1.14.655: NPC-kísérők tapasztalata (medál + TP) */,
   npcAvoid: 60,
   uBases: 'W:Wilhelmshaven:AA12:1939-09-01,N:Narvik:AC5:1940-06-10,L:Lorient:W15:1940-08-01',
   uRangeOn: 1,
@@ -27224,6 +27240,10 @@ const ECO_L = {
   uDet: 'U-boat felderítése naponta a parttól mért távolság szerint (v1.14.510, „cella:%”, vesszővel; alap 2:30,5:15,99:5 = 0–2 cella 30 %, 3–5 cella 15 %, messzebb 5 % – az óceán közepén alig)',
   seaBlock:
     'Tengeri útvonal: tiltott szárazföldi cellák (v1.14.509, vesszővel): ezeken akkor sem halad át NPC-konvoj (és a tengeri távolság sem számol velük), ha kikötő mellett vannak – alap V17,W17,X17 (Spanyolország, Gibraltár fölött); üres = nincs tiltás',
+  npcPid:
+    'NPC-kísérő neve a nyilvántartási azonosító (0/1; v1.14.655): a csatában, az NPC lapon és a kísérőlistán ugyanaz (W62); 0 = a konvojon belüli sorszám (N1, N2… a típussal)',
+  npcXp:
+    'NPC-kísérők tapasztalata (0/1; v1.14.655): a medál és a TP a csatába is jön (második esély a lövésre, javítás, felderítés – ugyanaz, mint a saját kísérőn), a csata után TP-t kapnak (tpBtl, tpAir, tpUb; legfeljebb tpMax); 0 = újoncként harcolnak',
   npcEscType:
     'NPC-kísérők neve a típussal (v1.14.507, 0/1): a taktikai csatában az NPC-konvoj kísérőinek neve mellett az osztálykód is (N2FL, N3T, N1H…); 0 = csak N1, N2…',
   npcAvoid:
@@ -31871,9 +31891,18 @@ const CAMP = {
           crew = M.findIndex(m => /^Legén/.test(m[0]));
         const ko = M.map((m, k) => k).filter(k => s.dmg[k] >= M[k][1]); // v1.14.463: a 6/6 modulok maradnak, a többi kijavul
         const gn = d / L > CFG.sinkPct / 100 || (crew >= 0 && s.dmg[crew] >= 6);
+        /* v1.14.655: a csatában kapott összes medál (U-boat, kormány, hadihajó) = a csata végi medál − a csata eleji;
+           TP (ECO.npcXp): csatánként tpBtl + lelőtt repülőnként tpAir + elsüllyesztett / megsérült U-boatonként tpUb – mint a saját kísérőnél */
+        const medG = Math.max(medBy[f.id] | 0, (s.med | 0) - (f.med | 0)),
+          b_ = BS[s.id] || {},
+          tpG =
+            +ECO.npcXp && +ECO.tpOn
+              ? (+ECO.tpBtl || 0) + (b_.air | 0) * (+ECO.tpAir || 0) + ((b_.us | 0) + ((b_.dmgU | 0) > 0 ? 1 : 0)) * (+ECO.tpUb || 0)
+              : 0;
         return {
           i: f.npcI,
-          med: medBy[f.id] | 0,
+          med: medG,
+          tp: tpG,
           gone: gn,
           how: gn
             ? (this._sim ? 'AI-csata' : 'vezényelt csata') +
@@ -33548,6 +33577,8 @@ const CAMP = {
           'npcWatch',
           'npcAvoid',
           'npcEscType',
+          'npcPid',
+          'npcXp',
           'seaBlock',
           'noBattle',
           'waOn',
@@ -35390,21 +35421,15 @@ function npcView() {
       ' t' +
       (u.sos ? ' · <b style="color:#e53935">📡 SOS</b>' : '') +
       '</small></h3>';
-    /* kísérők */
-    const ty = e =>
-      +ECO.npcEscType
-        ? String(e.c || '')
-            .split('~')[0]
-            .replace(/[^A-Z]/g, '')
-        : '';
+    /* kísérők (v1.14.655: a név az npcEscName-ből) */
     h += TB(
-      ['Kísérő', 'Osztály', 'Épség', 'Sérült modulok', 'Vízibomba', 'Üzemanyag', 'Medál'],
+      ['Kísérő', 'Osztály', 'Épség', 'Sérült modulok', 'Vízibomba', 'Üzemanyag', 'Medál'].concat(+ECO.npcXp ? ['TP'] : []),
       u.esc.map((e, i) => {
         const M = (D[e.c] || { mod: [] }).mod,
           dm = e.dmg && e.dmg.length === M.length ? e.dmg : M.map((m, k) => ((e.ko || []).includes(k) ? m[1] : 0));
         return [
-          (e.nid || 'N' + (i + 1)) + ty(e),
-          (D[e.c] || {}).n || e.c,
+          npcEscName(e, i) /* v1.14.655: a nyilvántartási név */,
+          clsName(e.c),
           (e.hp | 0) + '%',
           dm
             .map((v, k) =>
@@ -35419,7 +35444,7 @@ function npcView() {
           (e.b | 0) + ' / ' + (e.b0 | 0),
           e.fu | 0,
           e.med | 0 ? '🎖 ' + e.med : '–'
-        ];
+        ].concat(+ECO.npcXp ? [e.tp | 0] : []);
       })
     );
     /* v1.14.538: az elsüllyedt kísérők, amíg a konvoj létezik */
@@ -35429,7 +35454,7 @@ function npcView() {
         TB(
           ['Kísérő', 'Osztály', 'Mikor', 'Hol', 'Hogyan / ki'],
           u.escLost.map(x => [
-            x.nid + ty(x),
+            npcEscName(x),
             (D[x.c] || {}).n || x.c,
             x.y ? new Date(Date.UTC(x.y, 0, x.d)).toISOString().slice(0, 10) : x.d + '. nap',
             x.cell,
@@ -35439,7 +35464,7 @@ function npcView() {
     if ((u.escHome || []).length)
       h +=
         '<p><small><b>Hazaküldött kísérő</b> (a helyét a te hajóid vették át): ' +
-        u.escHome.map(x => x.nid + ty(x) + ' (' + x.cell + ')').join(', ') +
+        u.escHome.map(x => npcEscName(x) + ' (' + x.cell + ')').join(', ') +
         '</small></p>'; /* v1.14.553 */
     const mine = CAMP.fleet.filter(f => f.loc === 'npc:' + u.id);
     if (mine.length)
@@ -35505,10 +35530,11 @@ function epListHTML(EP, N) {
     dmgTx(x),
     (x.b | 0) + ' / ' + (x.b0 | 0),
     x.med | 0 ? '🎖 ' + x.med : '–',
+    x.tp | 0 /* v1.14.655: TP */,
     (x.mx == null ? 100 : x.mx) + '%',
     x.tr ? '🔀 átvezényelt' : 'állomány'
   ];
-  const H = ['Kísérő', 'Osztály', 'Hely', 'Állapot', 'Épség', 'Sérült modulok', 'Vízibomba', 'Medál', 'Kopás (felső határ)', 'Eredet'];
+  const H = ['Kísérő', 'Osztály', 'Hely', 'Állapot', 'Épség', 'Sérült modulok', 'Vízibomba', 'Medál', 'TP', 'Kopás (felső határ)', 'Eredet'];
   const live = EP.L.filter(x => !x.dead),
     gone = EP.L.filter(x => x.dead);
   /* az állomány-terv: év → létszám (a saját flottád ebből van levonva) */
@@ -38799,7 +38825,7 @@ const OPG = (() => {
     return R0.map(x => {
       x.st = 'sea';
       x.conv = conv;
-      return { pid: x.pid, med: x.med | 0, c: x.c, hp: x.hp, dmg: x.dmg.slice(), ko: [], b: x.b, b0: x.b0, fu: x.fu, fu0: x.fu0 };
+      return { pid: x.pid, med: x.med | 0, tp: x.tp | 0, c: x.c, hp: x.hp, dmg: x.dmg.slice(), ko: [], b: x.b, b0: x.b0, fu: x.fu, fu0: x.fu0 }; /* v1.14.655: + TP */
     });
   }
   /* epBack: a konvoj kísérője kikötőbe ér / visszafordul / hazamegy – a rekord frissül a konvojbeli állapotból */
@@ -38857,6 +38883,15 @@ const OPG = (() => {
     x.st = x.dmg.some(v => v > 0) || x.hp < 100 ? 'repair' : 'ready';
   }
   /* v1.14.558: a medál a nyilvántartásba is (az NPC-kísérő rekordja) */
+  /* epTp (v1.14.655, ECO.npcXp): az NPC-kísérő TP-je (a konvoj listáján és a nyilvántartásban), legfeljebb tpMax */
+  function epTp(e, n) {
+    if (!e || !n) return;
+    const mx = +ECO.tpMax || 20;
+    e.tp = Math.min(mx, (e.tp | 0) + n);
+    if (!EPOOL || !e.pid) return;
+    const x = EPOOL.L.find(y => y.pid === e.pid);
+    if (x) x.tp = Math.min(mx, (x.tp | 0) + n);
+  }
   function epMed(e) {
     if (!EPOOL || !e || !e.pid) return;
     const x = EPOOL.L.find(y => y.pid === e.pid);
@@ -40092,7 +40127,7 @@ const OPG = (() => {
   function npcEscLose(u, e, how) {
     epLost(e, { how: how || '?', cell: addr(u.r, u.c), conv: u.code });
     npcNid(u);
-    u.escLost.push({ nid: e.nid, c: e.c, d: day, y: year, cell: addr(u.r, u.c), how: how || '?' });
+    u.escLost.push({ nid: e.nid, pid: e.pid, c: e.c, d: day, y: year, cell: addr(u.r, u.c), how: how || '?' });
   }
   function npcEscPF(id) {
     const u = NPC.find(x => x.id === id);
@@ -40104,13 +40139,10 @@ const OPG = (() => {
           +ECO.uTrack && e.dmg && e.dmg.length === M.length
             ? e.dmg.slice()
             : M.map((m, k) => ((e.ko || []).includes(k) ? m[1] : 0)); /* v1.14.520: a nyilvántartott sérüléssel */ // v1.14.463: a kiesett (6/6) modulok
-      /* v1.14.507: az NPC-kísérő neve mellett a típusa is: N2FL, N3T (ECO npcEscType) */
-      const ty = +ECO.npcEscType
-        ? String(e.c || '')
-            .split('~')[0]
-            .replace(/[^A-Z]/g, '')
-        : '';
-      return { id: e.nid + ty, cls: e.c, b: e.b, fu: e.fu, dmg, npcI: i };
+      /* v1.14.507: az NPC-kísérő neve mellett a típusa is: N2FL, N3T (ECO npcEscType);
+         v1.14.655: a nyilvántartási név (W62, ECO.npcPid), és a tapasztalat (medál + TP, ECO.npcXp) a csatába */
+      const xp = +ECO.npcXp;
+      return { id: npcEscName(e, i), cls: e.c, b: e.b, fu: e.fu, dmg, npcI: i, med: xp ? e.med | 0 : 0, tp: xp ? e.tp | 0 : 0 };
     });
   }
   function npcAfter(id, n0, alive, es, sim, mst) {
@@ -40136,6 +40168,7 @@ const OPG = (() => {
         e.med = (e.med | 0) + o.med;
         for (let k = 0; k < o.med; k++) epMed(e);
       }
+      if (o.tp && !o.gone) epTp(e, o.tp); /* v1.14.655: TP az NPC-kísérőnek és a nyilvántartásba */
       if (o.gone) {
         npcEscLose(u, e, o.how);
         return;
@@ -40190,7 +40223,7 @@ const OPG = (() => {
       const p = epNearPort(u.r, u.c);
       epBack(e, p, epDays(u.r, u.c, p));
     }); /* v1.14.554: úton a legközelebbi kikötőbe */
-    u.escHome = (u.escHome || []).concat(out.map(e => ({ nid: e.nid, c: e.c, d: day, y: year, cell: addr(u.r, u.c) })));
+    u.escHome = (u.escHome || []).concat(out.map(e => ({ nid: e.nid, pid: e.pid, c: e.c, d: day, y: year, cell: addr(u.r, u.c) })));
     const m =
       out.map(e => e.nid + ' (' + ((D[e.c] || {}).n || e.c) + ')').join(', ') +
       ' hazaindult – a helyét a te hajóid veszik át (' +
