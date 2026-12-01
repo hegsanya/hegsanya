@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.644</title>
+<title>CEG – Konvoj kísérő kampány v1.14.645</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6199,6 +6199,10 @@ const CFG0 = {
   uBreakD: 10 /* v1.14.628: az elszakadó ennyi cellán túl kiléphet */,
   zBrkFire: 1 /* v1.14.644: az elszakadó felszíni hajó visszalő a kísérőkre */,
   zLagT: 6 /* v1.14.644 */,
+  zNoRe: 1 /* v1.14.645 */,
+  zFearDmg: 2 /* v1.14.645 */,
+  zFearCr: 3 /* v1.14.645 */,
+  zFearMate: 3 /* v1.14.645 */,
   aiB2Mov: 1,
   aiB2Push: 1,
   aiB2EdgeW: 0.3,
@@ -7936,12 +7940,19 @@ const SETUP = [
       ['zDie', 'Felszíni hajó belépés: kocka (a max dobás lépteti be)'],
       ['zLeave', 'Felszíni hajó kilép, ha a dobás kisebb mint'],
       [
+        'zNoRe',
+        'Német felszíni hajó: a kilépett (elszakadt) hajó ugyanabba a csatába nem tér vissza – a nyilvántartásban él tovább (0/1; v1.14.645). 0 = a régi mód: újra beléphet a belépő kockával'
+      ],
+      ['zFearDmg', 'A félelem (v1.14.645): a kilépő küszöb (zLeave) ennyivel nő minden 25 % sérülésért (alap 2)'],
+      ['zFearCr', 'A félelem (v1.14.645): a kilépő küszöb ennyivel nő, ha brit cirkáló (Town, County) van a pályán (alap 3)'],
+      ['zFearMate', 'A félelem (v1.14.645): a kilépő küszöb ennyivel nő, ha egy német társa elsüllyedt ebben a csatában (alap 3)'],
+      [
         'zLagT',
         'Német felszíni hajó: „lemaradt” (kilép), ha egymás után ennyi körben a konvoj mögött van, 12 cellán túl (v1.14.644; alap 6). 0 = a régi mód: azonnal – a konvoj mögött belépő hajó ugyanabban a körben kilépett'
       ],
       [
         'zBrkFire',
-        'Elszakadás: a német felszíni hajó elszakadás közben is visszalő a kísérőkre (önvédelem), a teherhajókra nem; torpedót nem lő (0/1; v1.14.644). 0 = teljes tűzszünet (v1.14.628)'
+        'Elszakadás: a német felszíni hajó elszakadás közben a legközelebbi pályaszél felé tart, de mindenre lő, ami lőtávolba kerül (kísérő, teherhajó); torpedót csak a közvetlenül előtte (≤ 3 cella) álló hajóra (0/1; v1.14.645). 0 = teljes tűzszünet (v1.14.628)'
       ],
       [
         'uBreakD',
@@ -13496,7 +13507,7 @@ const npcCmd = () =>
 const npcTaken = s =>
   +CFG.npcTake === 1 &&
   s.ai === false &&
-  (typeof ECO !== 'undefined' && ECO.side === 'X' ? s.t == 'U' : s.t == 'E' && !s.en && (s.npc || s.sup));
+  (typeof ECO !== 'undefined' && ECO.side === 'X' ? s.t == 'U' || (s.t == 'E' && s.en) : s.t == 'E' && !s.en && (s.npc || s.sup)); // v1.14.645: német oldalon a felszíni hajók is
 const aiOn = s =>
   !npcTaken(s) &&
   ((OBS.on && !s.practice && (s.t == 'U' || s.t == 'A' || s.t == 'E')) ||
@@ -14623,14 +14634,14 @@ function aiTurnZ(z) {
       : pr(t, rg);
   const out = [];
   mounts(z.c).forEach(M => {
-    /* v1.14.628: az elszakadó tüzet szüntet – v1.14.644 (CFG.zBrkFire): de a kísérőkre (üldözőkre) visszalő */
+    /* v1.14.628: az elszakadó tüzet szüntet – v1.14.645 (CFG.zBrkFire): mindenre lő, ami a lőtávolába kerül (védekezik és támad), csak nem üldözi a konvojt */
     if (z.brk && !+CFG.zBrkFire) return;
     const g0 = D[z.c].gun[M.idx[0]],
       rg = Math.min(g0[1], CFG.calCap),
       li = D[z.c].mod.findIndex(m => m[0] == M.mod);
     if (li >= 0 && z.st[li] > 0) return;
     const t = ships
-      .filter(q => !q.en && (q.t == 'E' || (q.t == 'M' && !z.brk)) && aiK(z, q) && cheb(z, q) <= rg)
+      .filter(q => !q.en && (q.t == 'E' || q.t == 'M') && aiK(z, q) && cheb(z, q) <= rg)
       .sort((a, b) => prZ(b, rg) - prZ(a, rg))[0];
     if (!t) return;
     M.idx.forEach(gi => {
@@ -14639,7 +14650,7 @@ function aiTurnZ(z) {
       if (m) out.push(m);
     });
   });
-  if (!z.brk) aiTorpZ(z);
+  if (!z.brk || +CFG.zBrkFire) aiTorpZ(z); // v1.14.645: elszakadva csak alkalmi célra (≤ 3 cella, lásd aiTorpZ)
   if (out.length) say(out.join(' | '));
   say(
     z.id +
@@ -15359,6 +15370,17 @@ function twinUI(s) {
   );
 }
 // aiTorpZ: az AI-val vezérelt ellenséges hadihajó torpedózik, ha legalább 3 cső be van töltve, és a hajó irányában (6 mezőn belül) érdemi célpont van (a várható haszon a TDC szerinti esély × a rakomány / a hajó értéke)
+/* zLeaveNow (v1.14.645): a német felszíni hajó kilépő küszöbe (d zDie < küszöb → elszakad) – a félelem:
+   zLeave + zFearDmg minden 25 % sérülésért + zFearCr, ha brit cirkáló van a pályán + zFearMate, ha egy német társa elsüllyedt */
+function zLeaveNow(z) {
+  let t = +CFG.zLeave || 0;
+  const L = D[z.c].mod.reduce((a, m) => a + m[1], 0) || 1,
+    dm = (z.dmg || []).reduce((a, b) => a + b, 0) / L;
+  t += Math.floor(dm / 0.25) * (+CFG.zFearDmg || 0);
+  if (ships.some(q => q.t == 'E' && !q.en && !q.dead && /cirkáló/.test((D[q.c] || {}).n || ''))) t += +CFG.zFearCr || 0;
+  if (Object.keys(raidDead || {}).some(k => raidDead[k])) t += +CFG.zFearMate || 0;
+  return t;
+}
 function aiTorpZ(z) {
   const zh = !!(CFG.zHard && z.en);
   if (z.tp == null || z.tp < 1 || (z.tub || []).filter(Boolean).length < (zh ? Math.max(1, +CFG.zTpTub || 1) : 3)) return;
@@ -15367,7 +15389,8 @@ function aiTorpZ(z) {
     let v = 0,
       pen = 1;
     const vv = DV[d]; // minden megengedett irányt kiértékel (forgatható cső), a legnagyobb várható haszonnal rendelkezőt lövi
-    for (let k = 1; k <= 6; k++) {
+    for (let k = 1; k <= (z.brk ? 3 : 6); k++) {
+      /* v1.14.645: elszakadás közben csak a közvetlenül előtte (≤ 3 cella) álló hajóra */
       const x = z.x + vv[0] * k,
         y = z.y + vv[1] * k;
       ships.forEach(t => {
@@ -16925,7 +16948,7 @@ function dxMine(by) {
   if (by === 'foe') return false;
   const s = typeof by == 'string' ? find(by) : by;
   /* v1.14.627: az átvett NPC-kísérő (npcTaken) dobásai is a tieid – kézi dobásnál te dobsz velük */
-  if (s && typeof ECO !== 'undefined' && ECO.side === 'X') return s.t == 'U' && !aiOn(s); // v1.14.634: német oldalon a kézi U-boat dobásai a tieid
+  if (s && typeof ECO !== 'undefined' && ECO.side === 'X') return (s.t == 'U' || (s.t == 'E' && s.en)) && !aiOn(s); // v1.14.634 / 645: német oldalon a kézi U-boat és felszíni hajó dobásai a tieid
   return !!s && (s.t == 'M' || (s.t == 'E' && !s.en && (!s.npc || npcTaken(s))));
 }
 // dxR: az R() dobás az akció alatt: ismételt lejátszásnál a rögzített érték; új dobásnál kézi (megáll) vagy automatikus (rögzül)
@@ -17930,7 +17953,7 @@ function rptBlocks(detail) {
         0,
         1
       );
-    if (E.brk && E.brk[z]) push(E.brk[z], 8.55, z + ' elszakadt: a pálya széle felé tart' + (+CFG.zBrkFire ? ', csak a kísérőkre lő vissza.' : ', tüzet szüntetett.'), 0, 1); // v1.14.644
+    if (E.brk && E.brk[z]) push(E.brk[z], 8.55, z + ' elszakadt: a pálya széle felé tart' + (+CFG.zBrkFire ? ', de mindenre lő, ami útjába kerül.' : ', tüzet szüntetett.'), 0, 1); // v1.14.644
     if (E.uExit[z] && !E.zDead[z]) push(E.uExit[z], 8.6, z + ' kilépett a pályáról.', 0, 1);
   });
   /* fegyverhasználat: hajónként összefüggő körsávok (legfeljebb 1 kör szünettel) */
@@ -20110,16 +20133,18 @@ function step() {
         const o_ = raid[id].obj,
           ct =
             !CFG.zContact || ships.some(m => m.t == 'M' && Math.max(Math.abs(m.x - o_.x), Math.abs(m.y - o_.y)) <= CFG.zContactR);
+        /* v1.14.645: a félelem – a kilépő küszöb nő a sérüléssel, egy brit cirkáló megjelenésével és ha egy társa elsüllyedt */
+        const zLv = zLeaveNow(o_);
         if (+CFG.uBreak && (o_.brk || !aiOn(o_))) {
           /* v1.14.628: az elszakadó már úton van kifelé; a kézzel irányított hajóról te döntesz */
         } else if (
           ct &&
-          R(1, CFG.zDie, null, 'kilép, ha < ' + CFG.zLeave, null, null, id + ': kilépő kocka (d' + CFG.zDie + ')') < CFG.zLeave
+          R(1, CFG.zDie, null, 'kilép, ha < ' + zLv, null, null, id + ': kilépő kocka (d' + CFG.zDie + ')') < zLv
         ) {
           if (+CFG.uBreak) {
             o_.brk = 1;
             evAdd({ t: 'brk', id }); // v1.14.644: a csatajelentésben
-                  tm += ' ' + id + ' elszakad: tüzet szüntet, és a pálya széle felé tart.';
+                  tm += ' ' + id + ' elszakad: a pálya széle felé tart' + (+CFG.zBrkFire ? ', de mindenre lő, ami útjába kerül.' : ', tüzet szüntet.');
             return;
           }
           fxAdd('exit', raid[id].obj.x, raid[id].obj.y, 0, id + ' kilépett (nem süllyedt el)');
@@ -20128,6 +20153,8 @@ function step() {
           evAdd({ t: 'exit', id });
           tm += ' ' + id + ' elhagyta a pályát.';
         }
+      } else if (+CFG.zNoRe && raid[id] && raid[id].obj && !raidDead[id]) {
+        /* v1.14.645 (CFG.zNoRe): a kilépett (elszakadt) hajó ebbe a csatába nem tér vissza – a nyilvántartásban él tovább */
       } else if (
         R(1, CFG.zDie, null, 'belép, ha = ' + CFG.zDie, null, null, id + ': belépő kocka (d' + CFG.zDie + ')') == CFG.zDie
       ) {
@@ -26082,6 +26109,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.645 (2026-12-01) – NÉMET FELSZÍNI HAJÓK: elszakadáskor a pályaszél felé tart, de mindenre lő (alkalmi torpedó ≤ 3 cella; zBrkFire); nincs visszalépés ugyanabba a csatába (zNoRe); A FÉLELEM: a kilépő küszöb nő sérüléssel (zFearDmg), brit cirkálóval (zFearCr), elsüllyedt társsal (zFearMate); német oldalon a felszíni hajók is átvehetők (AI pipa, „Átveszem”)
 //   v1.14.644 (2026-12-01) – ELSZAKADÁS: a német felszíni hajó elszakadás közben visszalő a kísérőkre (CFG.zBrkFire; eddig tűzszünet → védtelen volt); a csatajelentés kiírja az elszakadást (menet + ellenség-szakasz); a konvoj mögött belépő Z-hajó nem lép ki azonnal „lemaradt” címen, csak zLagT (6) kör után
 //   v1.14.643 (2026-12-01) – A v1.14.642 uSameSure kapcsoló kivéve (ugyanezt az uConvDet = 100 adja; a felhasználó döntése)
 //   v1.14.642 (2026-12-01) – BIZTOS TALÁLKOZÁS (ECO.uSameSure): a konvoj cellájában járőröző U-boat mindig kapcsolatba lép → taktikai csata (eddig uConvDet 25 % ± időjárás)
@@ -26141,7 +26169,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.644';
+const VER = 'v1.14.645';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31139,7 +31167,7 @@ const CAMP = {
     /* v1.14.624: átvétel / visszaadás egyben (a pipa hajónként is működik) */
     const setAll = v => {
       ships
-        .filter(q => !q.dead && (ECO.side === 'X' ? q.t == 'U' : q.t == 'E' && !q.en && (q.npc || q.sup))) // v1.14.634: német oldalon az U-boatok
+        .filter(q => !q.dead && (ECO.side === 'X' ? q.t == 'U' || (q.t == 'E' && q.en) : q.t == 'E' && !q.en && (q.npc || q.sup))) // v1.14.634 / 645: német oldalon az U-boatok és a felszíni hajók
         .forEach(q => (q.ai = v));
       draw();
       card();
@@ -31170,7 +31198,7 @@ const CAMP = {
     };
     $('npcWend').onclick = () => {
       W.run = false;
-      ships.filter(q => (ECO.side === 'X' ? q.t == 'U' : q.t == 'E' && !q.en && (q.npc || q.sup))).forEach(q => (q.ai = true)); // v1.14.624: végig az AI viszi
+      ships.filter(q => (ECO.side === 'X' ? q.t == 'U' || (q.t == 'E' && q.en) : q.t == 'E' && !q.en && (q.npc || q.sup))).forEach(q => (q.ai = true)); // v1.14.624: végig az AI viszi
       const d = draw,
         c = card;
       draw = function () {};
