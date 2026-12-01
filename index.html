@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.639</title>
+<title>CEG – Konvoj kísérő kampány v1.14.640</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26043,6 +26043,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.640 (2026-12-01) – U-FLOTTILLA LAP: a parancs-táblában Sérülés oszlop; alul a teljes nyilvántartás (ECO.ufFull), mint a brit Tengely lap – U-boatok sérüléssel, elsüllyedtek, német felszíni hajók, névsor, osztályok
 //   v1.14.639 (2026-11-30) – JELENTÉS: az Összesítésben új rész „Ágyútűz az U-boatokra” (U-boatonként és lövőnként: lövés, találat, sérülés); a BdU-táblázatban és a BdU-harcjelentésben is
 //   v1.14.638 (2026-11-30) – JAVÍTÁS: német oldalon a felső menü Flotta gombja sem látszik; a régi, oldalváltással keletkezett német mentésből a brit flotta betöltéskor kikerül
 //   v1.14.637 (2026-11-30) – JAVÍTÁS: német oldalon a brit konvoj csatájában nem ajánlja fel a brit kísérők vezénylését (mindig AI-csata / gyors számítás); a WAC-kölcsönkérés sem fut
@@ -26097,7 +26098,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.639';
+const VER = 'v1.14.640';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -26525,6 +26526,7 @@ const ECO0 = {
   epDraft: 1 /* v1.14.625: átvezénylés, ha nincs elég kész kísérő */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
+  ufFull: 1 /* v1.14.640: teljes nyilvántartás az U-flottilla lapon */,
   ePortShare: 'Liverpool:60,Halifax:20,Gibraltár:15,Reykjavík:5',
   midUntil: '',
   midCol: 'M',
@@ -26928,6 +26930,8 @@ const ECO_L = {
   ePortShare: 'Az új WA-kísérők elosztása a kikötők között (kikötő:arány, vesszővel)',
   epDraft:
     'Átvezénylés (0/1; v1.14.625, ePool mellett): ha az indulási kikötőben kevesebb a kész kísérő, mint amennyit a konvoj kap, a hiányt „más hadszíntérről átvezényelt” hajók töltik fel – így nincs kíséret nélküli NPC-konvoj. Az átvezényelt hajó típusa és fejlesztése (T / H átépítés) véletlen, az állapota 1/3–1/3–1/3: vadonatúj / megviselt (1–2 sérült modul) / roncs (3–4 sérült modul, de tengerre alkalmas); vízibomba 50–100 %, üzemanyag tele, 0 medál (újonc legénység). Utána a nyilvántartás része, mint a többi',
+  ufFull:
+    'U-flottilla lap (német oldal): alul a teljes nyilvántartás, mint a brit oldalon a Tengely lap – flottillák, havi összesítő, U-boatok (sérülés, bevetés, tengeren töltött napok), elsüllyedt U-boatok, német felszíni hajók (állapot, hely, sérülés), névsor, hajóosztályok (0/1; v1.14.640)',
   epList:
     'Kísérőlista az NPC lapon (0/1; v1.14.626, ePool mellett): minden WA-kísérő egyenként – hely, állapot, épség, sérült modulok, vízibomba, medál, kopás, átvezényelt-e; az állomány-terv (waPool) és a mai létszám; külön lenyitható az elveszett / kivont hajóké',
   epNews:
@@ -33247,6 +33251,7 @@ const CAMP = {
           'epDraft',
           'epNews',
           'epList',
+          'ufFull',
           'ePortShare',
           'midUntil',
           'midCol',
@@ -35361,7 +35366,18 @@ function uFlotView() {
     const ord = od
       ? (KIND[od.kind] || od.kind) + (od.cell ? ' ' + od.cell : '') + (od.by === 'player' ? '' : ' <small>(AI)</small>')
       : '–';
-    return [id, bName(p.base || 'W'), st, ord, where, tp, Math.round(p.ton || 0).toLocaleString('hu-HU')];
+    /* v1.14.640: a sérülés (modulonként; a 6/6-os pirosan) – az elveszett / ismeretlen sorsúnál nem */
+    const M = (D[p.c || 'VIIC'] || D.VIIC).mod,
+      dm =
+        p.dead || !p.dmg
+          ? '–'
+          : p.dmg
+              .map((v, i) =>
+                v > 0 && M[i] ? (v >= M[i][1] ? '<b style="color:#b3261e">' + M[i][0] + ' ' + v + '/' + M[i][1] + '</b>' : M[i][0] + ' ' + v + '/' + M[i][1]) : ''
+              )
+              .filter(Boolean)
+              .join(', ') || 'ép';
+    return [id, bName(p.base || 'W'), st, ord, where, tp, dm, Math.round(p.ton || 0).toLocaleString('hu-HU')];
   };
   const live = ids.filter(id => !ub[id].dead || !lostKn(id)),
     ready = live.filter(id => {
@@ -35393,10 +35409,20 @@ function uFlotView() {
     B.map(b => '<option value="' + b.id + '">' + b.name + '</option>').join('') +
     '</select> <span id="ufMsg" class="hint"></span></div>';
   h += TB(
-    ['', 'U-boat', 'Bázis', 'Állapot', 'Parancs', 'Utolsó ismert hely', 'Torpedó', 'Süllyesztett (t)'],
+    ['', 'U-boat', 'Bázis', 'Állapot', 'Parancs', 'Utolsó ismert hely', 'Torpedó', 'Sérülés', 'Süllyesztett (t)'],
     ids.map(id => [ub[id].dead && lostKn(id) ? '' : '<input type="checkbox" class="ufSel" value="' + id + '">'].concat(row(id)))
   );
+  /* v1.14.640 (ECO.ufFull): alatta a teljes nyilvántartás, mint a brit oldalon a Tengely lap – flottillák, havi összesítő,
+     U-boatok (sérülés, bevetés, tengeren töltött napok), elsüllyedtek, német felszíni hajók, névsor, hajóosztályok */
+  if (+ECO.ufFull)
+    h +=
+      '<details open style="margin-top:12px"><summary><b>Nyilvántartás – U-boatok és német felszíni hajók</b></summary>' +
+      axisHTML().replace('<h2>Tengely – német egységek</h2>', '') +
+      '</details>';
   $('vAX').innerHTML = h;
+  try {
+    tblSortable($('vAX'));
+  } catch (e) {}
   showView('AX');
 }
 /* ufPick (v1.14.610): kis OP-térkép a célcella választásához (a lap elhagyása nélkül) – tenger / szárazföld, német bázisok,
@@ -35571,9 +35597,20 @@ function ufOrder(kind) {
 }
 function axisView() {
   if (ECO.side === 'X' && !CAMP.mission) return uFlotView(); // v1.14.605: Axis oldalon a Tengely lap = U-flottilla
+  document.getElementById('vAX').innerHTML = '<div class="fleet">' + axisHTML() + '</div>';
+  tblSortable(document.getElementById('vAX'));
+  showView('AX');
+}
+/* axisHTML (v1.14.640): a Tengely lap tartalma – a brit oldalon a Tengely lap, a német oldalon az U-flottilla lap alján (nyilvántartás) */
+function axisHTML() {
+  /* v1.14.640: német oldalon a BdU tudása számít – az elveszett U-boat, amelyről még nem tud, „élőnek” látszik (úton – ismeretlen),
+     a tengeren lévő helye az utolsó ismert (jelentett) cella */
+  const XS = ECO.side === 'X' && !CAMP.mission,
+    lostKnown = id => (CAMP.rep || []).some(r => r.u === id && r.ev === 'sunk' && r.kn && r.kn.X);
   const ub = CAMP.ub || {},
     ids = Object.keys(ub),
-    live = ids.filter(id => !ub[id].dead),
+    isDead = id => ub[id].dead && (!XS || lostKnown(id)),
+    live = ids.filter(id => !isDead(id)),
     dead = ids.length - live.length;
   const B = (() => {
       try {
@@ -35597,7 +35634,7 @@ function axisView() {
         )
         .filter(Boolean)
         .join(', ') || '–';
-  const stOf = p =>
+  const stOf0 = p =>
     p.away
       ? 'javítás (csata után)'
       : p.op
@@ -35704,11 +35741,15 @@ function axisView() {
         return [
           id,
           bName(p.base || 'W'),
-          stOf(p),
-          o ? OPG.addr(o.r, o.c) : '–',
+          XS && p.dead ? 'úton – ismeretlen' : XS && o && !['base', 'trn'].includes(o.st) ? 'a tengeren (lásd fent)' : stOf0(p),
+          XS && o && !['base', 'trn'].includes(o.st)
+            ? (k => (k ? k.cell + ' (ismert)' : 'ismeretlen'))(OPG.knowOf('X', id))
+            : o
+              ? OPG.addr(o.r, o.c)
+              : '–',
           o && o.pc ? o.pc.map(a => OPG.addr(a[0], a[1])).join('-') : '–',
-          p.tp == null ? '–' : p.tp,
-          dmgTxt(p),
+          XS && p.dead ? '?' : p.tp == null ? '–' : p.tp,
+          XS && p.dead ? '?' : dmgTxt(p),
           Math.round(p.ton || 0),
           p.sorties | 0,
           o && !['base', 'trn'].includes(o.st) ? o.sea | 0 : '–',
@@ -35719,7 +35760,7 @@ function axisView() {
     );
   /* v1.14.537: elsüllyedt U-boatok – mikor, hol, hogyan / ki (a régebben elsüllyedteknél az adat hiányozhat) */
   {
-    const DL = Object.keys(ub).filter(id => ub[id].dead);
+    const DL = Object.keys(ub).filter(id => isDead(id)); // v1.14.640: német oldalon csak amiről a BdU tud
     const dt = d => (d ? new Date(d * 864e5).toISOString().slice(0, 10) : '–');
     DL.sort((a, b) => ((ub[b].sunk || {}).d || 0) - ((ub[a].sunk || {}).d || 0));
     if (DL.length)
@@ -35744,6 +35785,29 @@ function axisView() {
             ];
           })
         );
+  }
+  /* v1.14.640: a régi (nem nyomkövetett, uTrack = 0) rendszer német felszíni hajói – a csatákban fellépő portyázók listája */
+  if (!CAMP.sf && CAMP.raid && Object.keys(CAMP.raid).length) {
+    h +=
+      '<h3>Felszíni hajók</h3><p><small>A nyomkövetés (uTrack) ki van kapcsolva: a portyázók csak a csatákban lépnek fel, helyük nincs nyilvántartva.</small></p>' +
+      TB(
+        ['Hajó', 'Osztály', 'Állapot', 'Sérülés', 'Süllyesztett (t)'],
+        Object.keys(CAMP.raid).map(id => {
+          const q = CAMP.raid[id],
+            k = D[q.c] || {},
+            M = k.mod || [];
+          return [
+            id,
+            k.n || q.c,
+            q.dead ? '<b style="color:#2e7d32">elsüllyedt</b>' : 'szolgálatban',
+            (q.dmg || [])
+              .map((v, i) => (v > 0 && M[i] ? M[i][0] + ' ' + v + '/' + M[i][1] : ''))
+              .filter(Boolean)
+              .join(', ') || (q.dead ? '–' : 'ép'),
+            Math.round(q.ton || 0)
+          ];
+        })
+      );
   }
   /* v1.14.516: felszíni portyázók (a nyilvántartásból) */
   if (CAMP.sf) {
@@ -35855,9 +35919,7 @@ function axisView() {
         D[o[0]].son
       ])
     );
-  document.getElementById('vAX').innerHTML = '<div class="fleet">' + h + '</div>';
-  tblSortable(document.getElementById('vAX'));
-  showView('AX');
+  return h;
 }
 
 // ===== JELMAGYARÁZAT LAP (v1.14.166) =====
