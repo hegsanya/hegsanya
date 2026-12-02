@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.666 (2026-12-02) – Német romboló csak pánikban lép ki (CFG.zDDPanic); „Hol a találat?” ágyúlövés a célhajó képén (CFG.gunPick).
 - v1.14.665 (2026-12-02) – Kísérőlista: a konvojjal úton lévő NPC-kísérő épsége, sérülése, vízibombája élőben a konvojból.
 - v1.14.664 (2026-12-02) – Találat-lap: a puszta vízibomba-ledobás nem ad lapot.
 - v1.14.663 (2026-12-02) – „Hol a repülő?” (CFG.aaPick): a saját légvédelmi lövés célkereszttel; azonos találati esély.

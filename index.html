@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.665</title>
+<title>CEG – Konvoj kísérő kampány v1.14.666</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6230,6 +6230,7 @@ const CFG0 = {
   uBreakD: 50 /* v1.14.628: az elszakadó ennyi cellán túl kiléphet; v1.14.662: 50 = csak a pálya szélén */,
   zBrkFire: 1 /* v1.14.644: az elszakadó felszíni hajó visszalő a kísérőkre */,
   zLagT: 6 /* v1.14.644 */,
+  zDDPanic: 1 /* v1.14.666: a német romboló csak pánikban lép ki */,
   zNoRe: 1 /* v1.14.645 */,
   zFearDmg: 2 /* v1.14.645 */,
   zFearCr: 3 /* v1.14.645 */,
@@ -6642,6 +6643,7 @@ const CFG0 = {
   manualDice: 0,
   diceAnim: 1,
   aaPick: 1 /* v1.14.663: légvédelmi lövés célkereszttel („hol a repülő?”) */,
+  gunPick: 1 /* v1.14.666: ágyúlövés a célhajó képén („hol a találat?”) */,
   hitCard: 1 /* v1.14.632: találat-lap akciónként */,
   hcBomb: 1 /* v1.14.651: lap a vízibombák kiértékeléséről az U-boat lépése után */,
   bduRep: 1 /* v1.14.635: BdU-harcjelentés német oldalon */,
@@ -6868,6 +6870,10 @@ const SETUP = [
         'Kézi dobás előnézet (0/1; v1.14.190): amíg a dobás ablaka nyitva van, a pálya az akció addigi lépései utáni állást mutatja (az AI hajó előbb grafikusan is lép, és csak utána jönnek a lövés / torpedó / bomba dobásai). 0 = a pálya az akció előtti állást mutatja, amíg minden dobás meg nincs adva'
       ],
       ['manualDice', 'Kézi dobás: 0 = ki, 1 = csak a saját oldal akciói, 2 = mindenki (az ellenségé is)'],
+      [
+        'gunPick',
+        '„Hol a találat?” (0/1; v1.14.666): a saját ágyúlövésnél hajóra a kocka helyett a célhajó képe, a kocka értékei szerint részekre osztva; a találatot jelentő részek rejtve (közelebbről több) – rámutatsz egyre. Az esély ugyanaz, mint a kockánál, csak játék'
+      ],
       [
         'aaPick',
         '„Hol a repülő?” (0/1; v1.14.663): a saját légvédelmi lövésnél (AA-modul, ágyú repülőre) a kocka helyett célkereszt – a gép a kör egyik cellájába rejti a repülőt, te rámutatsz; ha ott van, lelőtted. A találati esély ugyanaz, mint a kockánál (1 : a cellák száma), csak játék. Kézi dobás nélkül is működik'
@@ -7997,6 +8003,10 @@ const SETUP = [
       ['zFearDmg', 'A félelem (v1.14.645): a kilépő küszöb (zLeave) ennyivel nő minden 25 % sérülésért (alap 2)'],
       ['zFearCr', 'A félelem (v1.14.645): a kilépő küszöb ennyivel nő, ha brit cirkáló (Town, County) van a pályán (alap 3)'],
       ['zFearMate', 'A félelem (v1.14.645): a kilépő küszöb ennyivel nő, ha egy német társa elsüllyedt ebben a csatában (alap 3)'],
+      [
+        'zDDPanic',
+        'Német romboló csak pánikban lép ki (0/1; v1.14.666): a Z-romboló kilépő kockája csak a félelem küszöbével dob (zFearDmg sérülés, zFearCr brit cirkáló, zFearMate elsüllyedt társ – az alap zLeave nélkül), és lemaradva sem lép ki (gyors, a konvoj végéről is utolér bármit); a súlyos sérülés után továbbra is kifelé tart. A cirkálókra (Hipper) a régi szabály'
+      ],
       [
         'zLagT',
         'Német felszíni hajó: „lemaradt” (kilép), ha egymás után ennyi körben a konvoj mögött van, 12 cellán túl (v1.14.644; alap 6). 0 = a régi mód: azonnal – a konvoj mögött belépő hajó ugyanabban a körben kilépett'
@@ -14935,7 +14945,8 @@ function aiTurnZ(z) {
     /* v1.14.644 (CFG.zLagT): a „lemaradt” csak akkor, ha egymás után ennyi körben mögötte van (a gyors romboló felzárkózhat);
        eddig azonnal – a konvoj mögött belépő Z-hajó ugyanabban a körben ki is lépett */
     lagN = (z.lagN = behind(z) ? (z.lagN | 0) + 1 : 0),
-    wantOut = hz || (+CFG.zLagT ? lagN >= +CFG.zLagT : lagN > 0) || !!z.brk; // sérülten, lemaradva vagy elszakadva (v1.14.628) a szél felé tart és ott kilép
+    lagOut = +CFG.zDDPanic && zDD(z) ? false : +CFG.zLagT ? lagN >= +CFG.zLagT : lagN > 0 /* v1.14.666: a romboló lemaradva nem lép ki */,
+    wantOut = hz || lagOut || !!z.brk; // sérülten, lemaradva vagy elszakadva (v1.14.628) a szél felé tart és ott kilép
   if (!z.practice && (canLeave(z) || brkFar(z)) && wantOut) {
     leaveMap(z, 'AI: ' + (z.brk ? 'elszakad' : hz ? 'sérült' : 'lemaradt'));
     return;
@@ -15761,8 +15772,13 @@ function twinUI(s) {
 // aiTorpZ: az AI-val vezérelt ellenséges hadihajó torpedózik, ha legalább 3 cső be van töltve, és a hajó irányában (6 mezőn belül) érdemi célpont van (a várható haszon a TDC szerinti esély × a rakomány / a hajó értéke)
 /* zLeaveNow (v1.14.645): a német felszíni hajó kilépő küszöbe (d zDie < küszöb → elszakad) – a félelem:
    zLeave + zFearDmg minden 25 % sérülésért + zFearCr, ha brit cirkáló van a pályán + zFearMate, ha egy német társa elsüllyedt */
+/* zDD (v1.14.666): német romboló-e (a Z-osztályok) */
+function zDD(z) {
+  return !!z && /romboló/.test((D[z.c] || {}).n || '') && (z.en || z.t === 'E');
+}
 function zLeaveNow(z) {
-  let t = +CFG.zLeave || 0;
+  /* v1.14.666 (zDDPanic): a romboló csak pánikban – az alap kilépő küszöb (zLeave) nélkül, csak a félelem */
+  let t = +CFG.zDDPanic && zDD(z) ? 0 : +CFG.zLeave || 0;
   const L = D[z.c].mod.reduce((a, m) => a + m[1], 0) || 1,
     dm = (z.dmg || []).reduce((a, b) => a + b, 0) / L;
   t += Math.floor(dm / 0.25) * (+CFG.zFearDmg || 0);
@@ -19005,7 +19021,12 @@ function dxR(a, b, lab, hint, by, ev, ll) {
   if (DX.i < j.q.length) return j.q[DX.i++].v;
   const man = !!lab && a < b && !j.auto && CFG.manualDice > 0 && (CFG.manualDice == 2 || dxMine(by));
   /* v1.14.663 (aaPick): repülőre leadott saját lövés („lelövi / lelövés, ha = n”) – célkereszt a kocka helyett */
-  const pk = !!lab && a < b && !j.auto && +CFG.aaPick && /^lelöv/.test(hint || '') && dxMine(by);
+  const pk =
+    !!lab &&
+    a < b &&
+    !j.auto &&
+    dxMine(by) &&
+    ((+CFG.aaPick && /^lelöv/.test(hint || '')) || (+CFG.gunPick && /^találat, ha ≥/.test(hint || ''))); /* v1.14.666: ágyú hajóra */
   if (man || pk) {
     j.pend = { a, b, lab, hint, ev, pick: pk };
     throw DX_NEED;
@@ -19184,10 +19205,10 @@ function dxCancel() {
 // dxWrap: egy belépési pont becsomagolása: kikapcsolt kézi dobásnál vagy már futó akción belül közvetlenül fut
 /* aaPickJob (v1.14.663, CFG.aaPick): a saját, kézi hajó lövése repülőre – a „hol a repülő?” célkereszthez a dobás-munka kézi dobás nélkül is elindul */
 function aaPickJob(name, args) {
-  if (!+CFG.aaPick || !GUNJOB.test(name) || !sel || aiOn(sel) || !dxMine(sel)) return false;
+  if (!(+CFG.aaPick || +CFG.gunPick) || !GUNJOB.test(name) || !sel || aiOn(sel) || !dxMine(sel)) return false;
   if (name === 'aaFire') return true;
   const t = name === 'shootMount' ? find((sel.mt && sel.mt[+args[0]]) || sel.tgt) : find(sel.tgt);
-  return !!t && t.t === 'A';
+  return !!t && (t.t === 'A' || (+CFG.gunPick && !+CFG.gunMark)); /* v1.14.666: hajóra is („hol a találat?”) */
 }
 function dxWrap(name, fn) {
   return function () {
@@ -19469,6 +19490,11 @@ function aaPickUI() {
   const N = p.b - p.a + 1,
     need = +((/=\s*(\d+)/.exec(p.hint || '') || [])[1] || p.a),
     box = document.createElement('div');
+  /* v1.14.666: „hol a találat?” – ágyúlövés hajóra: a találat, ha a dobás ≥ a távolság */
+  if (/^találat, ha ≥/.test(p.hint || '')) {
+    gunPickUI(p, j, box);
+    return;
+  }
   box.id = 'aapick';
   box.dataset.k = p.lab + '|' + j.q.length;
   box.style.cssText =
@@ -19517,6 +19543,77 @@ function aaPickUI() {
         for (let k = p.a; k <= p.b; k++) if (k !== need) o.push(k);
         v = o.length ? o[R0(0, o.length - 1)] : need;
       }
+      setTimeout(() => {
+        box.remove();
+        dxSubmit(v);
+      }, 900);
+    })
+  );
+  $('aapickA').onclick = () => {
+    if (done) return;
+    done = true;
+    box.remove();
+    dxRoll();
+  };
+}
+/* gunPickUI (v1.14.666): a célhajó képe a kocka értékei szerint N részre osztva (balról jobbra a dobás p.a … p.b);
+   a találatot jelentő részek (≥ a távolság) rejtve – a sorrendjük véletlen, így bármelyik rész lehet találat. Rámutatsz egyre:
+   ha találat-rész, a kocka egy találati értéket kap, különben egy mellé-értéket – az esély pontosan a kockáé. */
+function gunPickUI(p, j, box) {
+  const N = p.b - p.a + 1,
+    need = +((/≥\s*(\d+)/.exec(p.hint || '') || [])[1] || p.b),
+    vals = [];
+  for (let k = p.a; k <= p.b; k++) vals.push(k);
+  const hitV = vals.filter(v => v >= need),
+    missV = vals.filter(v => v < need),
+    tid = ((/→\s*([^\s(]+)/.exec(p.lab || '') || [])[1] || '').trim(),
+    t = typeof find === 'function' ? find(tid) : null;
+  let img = '';
+  try {
+    img = t ? sideFor(t.c) || artFor(t.c, t.id) || '' : '';
+  } catch (e) {}
+  box.id = 'aapick';
+  box.dataset.k = p.lab + '|' + j.q.length;
+  box.style.cssText =
+    'position:fixed;z-index:10000;left:50%;top:50%;transform:translate(-50%,-50%);background:#14202b;color:#e8eef3;border:2px solid #b3261e;border-radius:10px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;width:min(560px,94vw)';
+  let cells = '';
+  for (let i = 0; i < N; i++)
+    cells +=
+      '<button data-i="' + i + '" style="flex:1;height:100%;border:2px solid rgba(20,20,20,.85);background:rgba(255,255,255,.04);color:#ffd400;font-size:26px;cursor:pointer;padding:0"></button>';
+  box.innerHTML =
+    '<div style="font-weight:bold;margin-bottom:2px">🎯 Hol a találat?</div>' +
+    '<div style="font-size:11px;opacity:.8;margin-bottom:6px">' + String(p.lab || '').replace(/</g, '&lt;') + ' · esély ' + hitV.length + ' : ' + N + '</div>' +
+    '<div style="position:relative;width:100%;height:110px;border-radius:6px;overflow:hidden;background:#3a4a57' +
+    (img ? ' url(' + img + ') center/contain no-repeat' : '') + '">' +
+    (img ? '' : '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:42px;opacity:.5">🚢</div>') +
+    '<div style="position:absolute;inset:0;display:flex">' + cells + '</div></div>' +
+    '<div id="aapickR" style="min-height:18px;font-weight:bold;margin:6px 0 4px"></div>' +
+    '<button id="aapickA" style="font-size:12px">Auto (a gép dob)</button>';
+  document.body.appendChild(box);
+  /* a rejtett találat-részek: véletlen helyen */
+  const idx = vals.map((v, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) {
+    const r = R0(0, i);
+    [idx[i], idx[r]] = [idx[r], idx[i]];
+  }
+  const hitSet = new Set(idx.slice(0, hitV.length));
+  let done = false;
+  box.querySelectorAll('button[data-i]').forEach(b =>
+    b.addEventListener('click', () => {
+      if (done) return;
+      done = true;
+      const pick = +b.dataset.i,
+        hit = hitSet.has(pick);
+      box.querySelectorAll('button[data-i]').forEach(c => {
+        const i = +c.dataset.i;
+        c.style.cursor = 'default';
+        if (hitSet.has(i)) c.textContent = '✦';
+        if (i === pick) c.style.boxShadow = 'inset 0 0 0 4px ' + (hit ? '#2e7d32' : '#e53935');
+        if (hitSet.has(i)) c.style.background = 'rgba(255,212,0,.18)';
+      });
+      $('aapickR').textContent = hit ? 'TALÁLAT!' : 'Mellé – a találat máshol volt.';
+      const L = hit ? hitV : missV,
+        v = L.length ? L[R0(0, L.length - 1)] : need;
       setTimeout(() => {
         box.remove();
         dxSubmit(v);
@@ -20638,6 +20735,7 @@ function step() {
           /* v1.14.628: az elszakadó már úton van kifelé; a kézzel irányított hajóról te döntesz */
         } else if (
           ct &&
+          zLv > 0 /* v1.14.666: pánik nélkül a romboló nem dob kilépő kockát */ &&
           R(1, CFG.zDie, null, 'kilép, ha < ' + zLv, null, null, id + ': kilépő kocka (d' + CFG.zDie + ')') < zLv
         ) {
           if (+CFG.uBreak) {
@@ -26608,6 +26706,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.666 (2026-12-02) – NÉMET ROMBOLÓ CSAK PÁNIKBAN LÉP KI (CFG.zDDPanic): a Z-romboló kilépő kockája csak a félelem (sérülés, brit cirkáló, elsüllyedt társ) küszöbével dob, és lemaradva nem lép ki – a konvoj végéről is utoléri. „HOL A TALÁLAT?” (CFG.gunPick): a saját ágyúlövésnél a célhajó képe a kocka értékei szerint részekre osztva, a találatot jelentő részek rejtve; rámutatsz – az esély ugyanaz, mint a kockánál
 //   v1.14.665 (2026-12-02) – KÍSÉRŐLISTA: a konvojjal úton lévő NPC-kísérő épsége, sérülése és vízibomba-készlete élőben, a konvoj kísérőjéből (eddig a kifutáskori érték látszott a nyilvántartásból, a csaták fogyása csak a hazaérkezéskor került át)
 //   v1.14.664 (2026-12-02) – TALÁLAT-LAP: a vízibomba LEDOBÁSA önmagában nem ad lapot (eddig „vízibomba 1 · nincs találat” – megtévesztő, a robbanás csak az U-boat lépése után jön, annak saját lapja van: hcBomb); ha az akcióban más is történt, a lapon a ledobott bombák száma továbbra is látszik
 //   v1.14.663 (2026-12-02) – „HOL A REPÜLŐ?” (CFG.aaPick): a saját légvédelmi lövésnél (AA-modul, ágyú repülőre) kocka helyett célkereszt: a gép a kör valamelyik cellájába rejti a repülőt, te rámutatsz – ha ott van, lelőtted. A találati esély ugyanaz (1 : a lehetőségek száma), csak játék; Auto gombbal a gép dob
@@ -26688,7 +26787,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.665';
+const VER = 'v1.14.666';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
