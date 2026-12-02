@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.658</title>
+<title>CEG – Konvoj kísérő kampány v1.14.659</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26329,6 +26329,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.659 (2026-12-02) – U-FLOTTILLA: a bázison „Bevetésre kész”, ha kipihent, megjavított és feltöltött (eddig „Kész”); a pihenő végén a torpedók 14-re töltődnek (eddig csak kifutáskor, így a bázison a maradék látszott); a bázison álló és az elveszett U-boat régi parancsa nem látszik
 //   v1.14.658 (2026-12-02) – ROMBOLÓ-ÁTÉPÍTÉS VÁLTOZATOKKAL (ECO.rfVar): nincs löveg-keverés. T: A = G5 helyett +vízibomba, B = Torp2 helyett +vízibomba (a kettő kizárja egymást); H: A = mind a 4 löveg 1×120 → 2×105 (csak együtt); hedgehog a G1 helyére (hhYear); a többi lehetőség (AA-pár, Squid, torpedóvető → üzemanyag) marad. Az átvezényelt hajó is csak szabályos változatot kap; a mentésben lévő kevert hajók szabályosra alakulnak (rfNorm). U-FLOTTILLA: a bázisra visszaért U-boat régi parancsa lezárul (eddig „Kész – járőr R10 (AI)” maradt)
 //   v1.14.657 (2026-12-01) – VESZTEGLŐ U-BOAT (dízel 6/6): a felderítés esélye ×uStuckDet (200 %), a légitámadásé ×uStuckAir (200 %) – az álló U-boat könnyű célpont; az első napon naplóbejegyzés; az U-flottilla lapon „áll: dízel 6/6 (n. nap)” / „félgőz”
 //   v1.14.656 (2026-12-01) – NPC-KÍSÉRŐK TP-JE A TENGEREN (ECO.npcSea): a konvojjal töltött napok is TP-t adnak – tpSea naponként +1, mint a saját kísérőn és az U-boaton
@@ -26402,7 +26403,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.658';
+const VER = 'v1.14.659';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -35773,7 +35774,14 @@ function uFlotView() {
     else if (p.away) st = 'javítás (csata után)';
     else if (o.st === 'trn') st = 'kiképzés (' + Math.max(0, (p.train || 0) - now) + ' nap)';
     else if (!o.st || o.st === 'base') {
-      st = now < (o.ready || 0) ? 'pihen / javul (' + ((o.ready || 0) - now) + ' nap)' : '<b>Kész</b>';
+      /* v1.14.659: „Bevetésre kész” = kipihent, megjavított (nincs sérült modul) és feltöltött; a sérült a bázison javul (basePts) */
+      const dmgN = (p.dmg || []).filter(v => v > 0).length;
+      st =
+        now < (o.ready || 0)
+          ? 'pihen / javul (' + ((o.ready || 0) - now) + ' nap)'
+          : dmgN && +ECO.basePts
+            ? 'javítás (' + dmgN + ' modul)'
+            : '<b>Bevetésre kész</b>';
       tp = (p.tp == null ? 14 : p.tp) + '';
       where = bName(p.base || 'W');
     } else {
@@ -35793,7 +35801,14 @@ function uFlotView() {
     }
     if (!p.dead && o.st && o.st !== 'base' && o.st !== 'trn' && k)
       where = k.cell + ' <small>(' + (now - k.ud) + ' napja)</small>';
-    const ord = od
+    /* v1.14.659: a bázison álló U-boat lezáratlan régi parancsa (haza, AI-parancs, a már végrehajtott járőr) és az elveszetté nem látszik */
+    const odShow =
+      od &&
+      !p.dead &&
+      !((!o.st || o.st === 'base') && (od.kind === 'home' || od.by !== 'player' || (od.kind === 'patrol' && o.ordId === od.id)))
+        ? od
+        : null;
+    const ord = odShow
       ? (KIND[od.kind] || od.kind) + (od.cell ? ' ' + od.cell : '') + (od.by === 'player' ? '' : ' <small>(AI)</small>')
       : '–';
     /* v1.14.640: a sérülés (modulonként; a 6/6-os pirosan) – az elveszett / ismeretlen sorsúnál nem */
@@ -42124,6 +42139,11 @@ const OPG = (() => {
       if (o.st == 'base') {
         o.r = br;
         o.c = bc;
+        /* v1.14.659: a pihenő végén a torpedók feltöltődnek (eddig csak kifutáskor – a bázison a maradék látszott) */
+        if (UDAY() >= (o.ready || 0) && p.tp !== 14) {
+          p.tp = 14;
+          p.tpLow = 14;
+        }
         /* v1.14.542 (ECO.basePts): a bázison naponta javítópont (repPts) a sérült modulokra – csak akkor fut ki, ha minden modul kijavult */
         const bp = +ECO.basePts && p.dmg && p.dmg.some(v => v > 0);
         if (bp) {
