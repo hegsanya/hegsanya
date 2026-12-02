@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.666</title>
+<title>CEG – Konvoj kísérő kampány v1.14.667</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6693,6 +6693,7 @@ const CFG0 = {
   npcLeash: 12,
   npcChase: 15,
   supOn: 1,
+  supNpcSim: 1 /* v1.14.667: támogatás az AI NPC-csatákban is */,
   supCA: 50,
   supAI: 1,
   supDie: 25,
@@ -8055,6 +8056,10 @@ const SETUP = [
     [
       ['supOn', 'Támogatás felszíni (R) és kombinált (K) csatánál (0/1); bizonytalan: a belépő / kilépő kocka dönti el'],
       ['supCA', 'Az esélye (%), hogy 2 CL helyett 1 CA a lehetséges támogatás'],
+      [
+        'supNpcSim',
+        'Támogatás az AI által lefuttatott NPC-konvoj-csatákban is (0/1; v1.14.667): felszíni (R) és kombinált (K) csatánál ugyanaz a d' + 25 + ' belépő kocka – a támogató hajót az AI vezeti, díj nélkül. 0 = az AI-csatában nincs támogatás'
+      ],
       [
         'hitTip',
         'Találati esély-buborék (0/1; v1.14.600, a kártyán „🎯 esélyek”): a kijelölt hajó esélyei a kurzor alatti felderített ellenfél ellen – ágyú (tört + %), torpedó (csak az első lépés; FAT / LUT = vaklövés), vízibomba / hedgehog (ha a cél helyben marad). Telefonon koppintásra'
@@ -26706,6 +26711,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.667 (2026-12-02) – TÁMOGATÁS AZ AI NPC-CSATÁKBAN IS (CFG.supNpcSim): ha német felszíni hajó is támad (R / K csata), az AI által lefuttatott NPC-konvoj-csatában is jöhet d25 szerint brit támogatás (Town / County, az AI vezeti, díj nélkül)
 //   v1.14.666 (2026-12-02) – NÉMET ROMBOLÓ CSAK PÁNIKBAN LÉP KI (CFG.zDDPanic): a Z-romboló kilépő kockája csak a félelem (sérülés, brit cirkáló, elsüllyedt társ) küszöbével dob, és lemaradva nem lép ki – a konvoj végéről is utoléri. „HOL A TALÁLAT?” (CFG.gunPick): a saját ágyúlövésnél a célhajó képe a kocka értékei szerint részekre osztva, a találatot jelentő részek rejtve; rámutatsz – az esély ugyanaz, mint a kockánál
 //   v1.14.665 (2026-12-02) – KÍSÉRŐLISTA: a konvojjal úton lévő NPC-kísérő épsége, sérülése és vízibomba-készlete élőben, a konvoj kísérőjéből (eddig a kifutáskori érték látszott a nyilvántartásból, a csaták fogyása csak a hazaérkezéskor került át)
 //   v1.14.664 (2026-12-02) – TALÁLAT-LAP: a vízibomba LEDOBÁSA önmagában nem ad lapot (eddig „vízibomba 1 · nincs találat” – megtévesztő, a robbanás csak az U-boat lépése után jön, annak saját lapja van: hcBomb); ha az akcióban más is történt, a lapon a ledobott bombák száma továbbra is látszik
@@ -26787,7 +26793,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.666';
+const VER = 'v1.14.667';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31596,6 +31602,7 @@ const CAMP = {
         fxGun: CFG.fxGun,
         sinkAlert: CFG.sinkAlert,
         supOn: CFG.supOn,
+        supAI: CFG.supAI,
         msgEnd: CFG.msgEnd,
         entAsk: CFG.entAsk,
         aiU: CFG.aiU,
@@ -31610,7 +31617,8 @@ const CAMP = {
     };
     Object.assign(
       CFG,
-      { manualDice: 0, sinkAlert: 0, supOn: 0, msgEnd: 0, entAsk: 0, aiU: 1, aiZ: 1, aiA: 1 },
+      /* v1.14.667 (supNpcSim): a támogatás az AI-csatában is (R / K csatánál; az AI vezeti) */
+      { manualDice: 0, sinkAlert: 0, supOn: +CFG.supNpcSim ? CFG.supOn : 0, supAI: 1, msgEnd: 0, entAsk: 0, aiU: 1, aiZ: 1, aiA: 1 },
       watch ? {} : { fxGun: 0 }
     ); /* v1.14.631: a kézi dobást a simRound kapcsolja be körönként – csak ha van átvett hajó (különben az AI-csata megállt a dobásoknál) */
     if (!watch) {
