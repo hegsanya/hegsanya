@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.661 (2026-12-02) – Elszakadás csak a pálya szélén (CFG.uBrkEdge): a „nincs szövetséges uBreakD cellán belül” kilépés kikapcsolva.
 - v1.14.660 (2026-12-02) – Napi jelentés „6 Történelem” lap (CFG.rpHist): U-boat tonna és veszteség grafikon, kék történelem (HIST_UB, havi), piros játék (CAMP.hist, napi).
 - v1.14.659 (2026-12-02) – U-flottilla: „Bevetésre kész” (kipihent, ép, feltöltött); a pihenő végén 14 torpedó; a bázison és az elveszettnél a régi parancs nem látszik.
 - v1.14.658 (2026-12-02) – Romboló-átépítés változatokkal (ECO.rfVar): T A/B (G5 vagy Torp2 → vízibomba, kizárják egymást), H A (4×1×120 → 4×2×105, csak együtt), hedgehog a G1 helyére; az átvezényelt hajók is; kevert mentett hajók szabályosra (rfNorm, rfVarMigrate). U-flottilla: a bázisra ért U-boat régi parancsa lezárul.

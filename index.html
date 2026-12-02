@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.660</title>
+<title>CEG – Konvoj kísérő kampány v1.14.661</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6228,6 +6228,7 @@ const CFG0 = {
   uEntDep: 4 /* v1.14.646 */,
   uBreak: 1 /* v1.14.628: a kilépő kocka elszakadást jelent (nem eltűnést) */,
   uBreakD: 10 /* v1.14.628: az elszakadó ennyi cellán túl kiléphet */,
+  uBrkEdge: 1 /* v1.14.661: az elszakadó csak a pálya szélén léphet ki */,
   zBrkFire: 1 /* v1.14.644: az elszakadó felszíni hajó visszalő a kísérőkre */,
   zLagT: 6 /* v1.14.644 */,
   zNoRe: 1 /* v1.14.645 */,
@@ -7999,6 +8000,10 @@ const SETUP = [
       [
         'zBrkFire',
         'Elszakadás: a német felszíni hajó elszakadás közben a legközelebbi pályaszél felé tart, de mindenre lő, ami lőtávolba kerül (kísérő, teherhajó); torpedót csak a közvetlenül előtte (≤ 3 cella) álló hajóra (0/1; v1.14.645). 0 = teljes tűzszünet (v1.14.628)'
+      ],
+      [
+        'uBrkEdge',
+        'Elszakadás csak a pálya szélén (0/1; v1.14.661): az elszakadó U-boat / német hadihajó csak a pálya szélén (≤ 2 cella) léphet ki – addig vadászható, a visszacsapást túl kell élni. 0 = az uBreakD szerint már akkor is kiléphet, ha egyetlen szövetséges hajó sincs ennyi cellán belül'
       ],
       [
         'uBreakD',
@@ -14066,6 +14071,7 @@ const brkFar = s => {
   if (!s || !s.brk || !+CFG.uBreak) return false;
   const ed = Math.min(s.x - eL(), eH() - s.x, s.y - eL(), eH() - s.y);
   if (ed <= 2) return true;
+  if (+CFG.uBrkEdge) return false; /* v1.14.661: csak a pálya szélén */
   const R0 = +CFG.uBreakD || 10;
   return !ships.some(q => q !== s && !q.dead && !q.sink && (q.t == 'M' || (q.t == 'E' && !q.en)) && cheb(q, s) < R0);
 };
@@ -26498,6 +26504,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.661 (2026-12-02) – ELSZAKADÁS CSAK A PÁLYA SZÉLÉN (CFG.uBrkEdge): az elszakadó U-boat / német hadihajó csak a pálya szélén (≤ 2 cella) léphet ki – a „nincs szövetséges uBreakD cellán belül” rövidítés kikapcsolva; a visszacsapást túl kell élni
 //   v1.14.660 (2026-12-02) – NAPI JELENTÉS „6 TÖRTÉNELEM” LAP (CFG.rpHist): grafikon az U-boatok süllyesztett tonnájáról és az elveszett U-boatokról a kampány kezdete óta – kék a történelmi tény (havi adatok, HIST_UB), piros a játék; naponta rögzül (CAMP.hist)
 //   v1.14.659 (2026-12-02) – U-FLOTTILLA: a bázison „Bevetésre kész”, ha kipihent, megjavított és feltöltött (eddig „Kész”); a pihenő végén a torpedók 14-re töltődnek (eddig csak kifutáskor, így a bázison a maradék látszott); a bázison álló és az elveszett U-boat régi parancsa nem látszik
 //   v1.14.658 (2026-12-02) – ROMBOLÓ-ÁTÉPÍTÉS VÁLTOZATOKKAL (ECO.rfVar): nincs löveg-keverés. T: A = G5 helyett +vízibomba, B = Torp2 helyett +vízibomba (a kettő kizárja egymást); H: A = mind a 4 löveg 1×120 → 2×105 (csak együtt); hedgehog a G1 helyére (hhYear); a többi lehetőség (AA-pár, Squid, torpedóvető → üzemanyag) marad. Az átvezényelt hajó is csak szabályos változatot kap; a mentésben lévő kevert hajók szabályosra alakulnak (rfNorm). U-FLOTTILLA: a bázisra visszaért U-boat régi parancsa lezárul (eddig „Kész – járőr R10 (AI)” maradt)
@@ -26573,7 +26580,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.660';
+const VER = 'v1.14.661';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
