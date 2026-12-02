@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.669 (2026-12-02) – „Hol a repülő?”: valódi célkereszt (két kör, szálkereszt), a helyek a körök között.
 - v1.14.668 (2026-12-02) – Az átvett NPC-kísérő és a kézi támogató hajó kártyáján is van légvédelem (AA-modul).
 - v1.14.667 (2026-12-02) – Támogatás az AI NPC-csatákban is (CFG.supNpcSim), R / K csatánál, AI vezeti.
 - v1.14.666 (2026-12-02) – Német romboló csak pánikban lép ki (CFG.zDDPanic); „Hol a találat?” ágyúlövés a célhajó képén (CFG.gunPick).
