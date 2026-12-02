@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.670</title>
+<title>CEG – Konvoj kísérő kampány v1.14.671</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26757,6 +26757,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.671 (2026-12-02) – HIBAJAVÍTÁS, „SZELLEM-VESZTESÉG”: az NPC-konvoj csatája után az a kísérő / teherhajó, amely nincs a pályán, de nem is süllyedt el (nincs róla elsüllyedés-bejegyzés), eddig ELVESZETTNEK számított („✝ vezényelt csata” ok nélkül) – most a konvojjal marad, a csata előtti állapotában; a naplóba figyelmeztetés kerül
 //   v1.14.670 (2026-12-02) – COMMODORE A KONVOJ ELSŐ SORÁNAK KÖZEPÉN (CFG.cmdMid): kampánycsatában, ha a kijelölt Commodore nem az első sor közepén áll (pl. a tömör, part menti elrendezésben az M7 a szélre került), az első sor középső teherhajója lesz – a kísérők zónái a konvojhoz igazodnak. TALÁLAT-LAP: a javított modul zöld
 //   v1.14.669 (2026-12-02) – „HOL A REPÜLŐ?”: valódi célkereszt (külső és belső kör, a közepén nyitott szálkereszt); a lehetséges helyek a két kör között, a szálak közé (átlósan) kerülnek
 //   v1.14.668 (2026-12-02) – AZ ÁTVETT NPC-KÍSÉRŐ (és a kézzel vezetett támogató hajó) KÁRTYÁJÁN IS VAN LÉGVÉDELEM: eddig az AA-sor az NPC- és támogató hajóknál mindig rejtve volt, átvétel után csak ágyúval lehetett repülőre lőni
@@ -26842,7 +26843,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.670';
+const VER = 'v1.14.671';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -32422,11 +32423,17 @@ const CAMP = {
     /* v1.14.462: vezényelt NPC-csata – a teherhajók és az NPC-kísérők eredménye az NPC-konvojba */
     if (this.ev.npc) {
       const n0 = OPG.npcMer(this.ev.npc).length,
-        alive = ships.filter(q => q.t === 'M' && !q.stop).length;
+        /* v1.14.671: a pályán nem lévő, de el nem süllyedt teherhajó is élőnek számít */
+        alive =
+          ships.filter(q => q.t === 'M' && !q.stop).length +
+          OPG.npcMer(this.ev.npc).filter(m => !ships.some(x => x.t === 'M' && x.id === m.id) && !KL.some(k => k.t === 'M' && k.id === m.id)).length;
       const mst = {};
       OPG.npcMer(this.ev.npc).forEach(m => {
         const q = ships.find(x => x.t === 'M' && x.id === m.id);
-        mst[m.id] = { gone: !q || !!q.stop, cd: q ? q.cd | 0 : 0 };
+        /* v1.14.671: a pályán nem lévő, de el nem süllyedt (nincs KL-bejegyzés) teherhajó nem veszett el – a konvojjal marad */
+        const ghost = !q && !KL.some(k => k.t === 'M' && k.id === m.id);
+        mst[m.id] = { gone: ghost ? false : !q || !!q.stop, cd: q ? q.cd | 0 : m.cd | 0 };
+        if (ghost) console.warn('[npc] ' + m.id + ': nincs a pályán, de nem süllyedt el – a konvojjal marad');
         /* v1.14.654 (ECO.npcStrag): a megállt (lemaradt) teherhajó sorsa – ugyanaz a dobás, mint a saját konvojban */
         if (q && q.stop && +ECO.npcStrag) {
           const dd = Math.max(1, ECO.stragDie | 0),
@@ -32460,7 +32467,14 @@ const CAMP = {
       const es = OPG.npcEscPF(this.ev.npc).map(f => {
         const s = ships.find(q => q.npcI === f.npcI && q.t === 'E');
         if (!s) {
-          const k = KL.filter(x => x.id === f.id).pop() || {};
+          const k = KL.filter(x => x.id === f.id).pop();
+          /* v1.14.671: nincs a pályán, de nincs róla elsüllyedés-bejegyzés sem – nem veszett el (a csata előtti állapotában marad a konvojjal) */
+          if (!k) {
+            try {
+              CAMP.log.push('[NPC] ' + f.id + ': a csata végén nem volt a pályán, de nem süllyedt el – a konvojjal marad.');
+            } catch (e) {}
+            return { i: f.npcI, keep: true };
+          }
           return {
             i: f.npcI,
             gone: true,
@@ -40805,6 +40819,11 @@ const OPG = (() => {
     es.forEach(o => {
       const e = u.esc[o.i];
       if (!e) return;
+      /* v1.14.671: nem volt a pályán, de nem süllyedt el – változatlanul marad */
+      if (o.keep) {
+        keep.push(e);
+        return;
+      }
       if (o.med) {
         e.med = (e.med | 0) + o.med;
         for (let k = 0; k < o.med; k++) epMed(e);
