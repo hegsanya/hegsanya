@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.662</title>
+<title>CEG – Konvoj kísérő kampány v1.14.663</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6641,6 +6641,7 @@ const CFG0 = {
   wxBg: 1,
   manualDice: 0,
   diceAnim: 1,
+  aaPick: 1 /* v1.14.663: légvédelmi lövés célkereszttel („hol a repülő?”) */,
   hitCard: 1 /* v1.14.632: találat-lap akciónként */,
   hcBomb: 1 /* v1.14.651: lap a vízibombák kiértékeléséről az U-boat lépése után */,
   bduRep: 1 /* v1.14.635: BdU-harcjelentés német oldalon */,
@@ -6867,6 +6868,10 @@ const SETUP = [
         'Kézi dobás előnézet (0/1; v1.14.190): amíg a dobás ablaka nyitva van, a pálya az akció addigi lépései utáni állást mutatja (az AI hajó előbb grafikusan is lép, és csak utána jönnek a lövés / torpedó / bomba dobásai). 0 = a pálya az akció előtti állást mutatja, amíg minden dobás meg nincs adva'
       ],
       ['manualDice', 'Kézi dobás: 0 = ki, 1 = csak a saját oldal akciói, 2 = mindenki (az ellenségé is)'],
+      [
+        'aaPick',
+        '„Hol a repülő?” (0/1; v1.14.663): a saját légvédelmi lövésnél (AA-modul, ágyú repülőre) a kocka helyett célkereszt – a gép a kör egyik cellájába rejti a repülőt, te rámutatsz; ha ott van, lelőtted. A találati esély ugyanaz, mint a kockánál (1 : a cellák száma), csak játék. Kézi dobás nélkül is működik'
+      ],
       [
         'bduRep',
         'BdU-harcjelentés (0/1; v1.14.635): német oldalon az Összesítés elején U-boatonként: belépés helye a Commodore-hoz képest (előtte / mögötte, oldalt, távolság; visszatérés), torpedó (kilőve, elsüllyesztett hajók és tonna), támadás ellene (vízibomba a közelben, talált, fegyver), sérülés, javítás, sors'
@@ -18999,8 +19004,10 @@ function dxR(a, b, lab, hint, by, ev, ll) {
   const j = DX.job;
   if (DX.i < j.q.length) return j.q[DX.i++].v;
   const man = !!lab && a < b && !j.auto && CFG.manualDice > 0 && (CFG.manualDice == 2 || dxMine(by));
-  if (man) {
-    j.pend = { a, b, lab, hint, ev };
+  /* v1.14.663 (aaPick): repülőre leadott saját lövés („lelövi / lelövés, ha = n”) – célkereszt a kocka helyett */
+  const pk = !!lab && a < b && !j.auto && +CFG.aaPick && /^lelöv/.test(hint || '') && dxMine(by);
+  if (man || pk) {
+    j.pend = { a, b, lab, hint, ev, pick: pk };
     throw DX_NEED;
   }
   const v = R0(a, b);
@@ -19175,9 +19182,16 @@ function dxCancel() {
   }
 }
 // dxWrap: egy belépési pont becsomagolása: kikapcsolt kézi dobásnál vagy már futó akción belül közvetlenül fut
+/* aaPickJob (v1.14.663, CFG.aaPick): a saját, kézi hajó lövése repülőre – a „hol a repülő?” célkereszthez a dobás-munka kézi dobás nélkül is elindul */
+function aaPickJob(name, args) {
+  if (!+CFG.aaPick || !GUNJOB.test(name) || !sel || aiOn(sel) || !dxMine(sel)) return false;
+  if (name === 'aaFire') return true;
+  const t = name === 'shootMount' ? find((sel.mt && sel.mt[+args[0]]) || sel.tgt) : find(sel.tgt);
+  return !!t && t.t === 'A';
+}
 function dxWrap(name, fn) {
   return function () {
-    if (DX.depth || !CFG.manualDice || OBS.on) return fn.apply(this, arguments);
+    if (DX.depth || OBS.on || (!CFG.manualDice && !aaPickJob(name, arguments))) return fn.apply(this, arguments);
     // függő dobás közben a Kör léptetése / ugyanaz az akció nem indul újra (az újraindítás újra lejátszaná a lépéseket): az ablak előtérbe kerül
     if (DX.job && DX.job.pend && (name == 'step' || DX.job.name == name)) {
       DX.closed = false;
@@ -19440,7 +19454,88 @@ function dxWhoTog() {
   } catch (e) {}
   dxUI();
 }
+/* aaPickUI (v1.14.663): „hol a repülő?” – a célkereszt körül a lehetőségek (a kocka értékei) egy-egy cellában; a gép az egyikbe rejti a repülőt,
+   te rámutatsz. Ha egyezik: a kocka a találati értéket kapja, különben egy másikat – az esély pontosan a kockáé. */
+function aaPickUI() {
+  const j = DX.job,
+    p = j && j.pend,
+    old = $('aapick');
+  if (!p || !p.pick) {
+    if (old) old.remove();
+    return;
+  }
+  if (old && old.dataset.k === p.lab + '|' + j.q.length) return;
+  if (old) old.remove();
+  const N = p.b - p.a + 1,
+    need = +((/=\s*(\d+)/.exec(p.hint || '') || [])[1] || p.a),
+    box = document.createElement('div');
+  box.id = 'aapick';
+  box.dataset.k = p.lab + '|' + j.q.length;
+  box.style.cssText =
+    'position:fixed;z-index:10000;left:50%;top:50%;transform:translate(-50%,-50%);background:#14202b;color:#e8eef3;border:2px solid #b3261e;border-radius:10px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;width:300px';
+  const R_ = 92,
+    C = 120;
+  let cells = '';
+  for (let i = 0; i < N; i++) {
+    const an = -Math.PI / 2 + (2 * Math.PI * i) / N,
+      x = C + R_ * Math.cos(an) - 22,
+      y = C + R_ * Math.sin(an) - 22;
+    cells +=
+      '<button data-i="' + i + '" style="position:absolute;left:' + x.toFixed(0) + 'px;top:' + y.toFixed(0) +
+      'px;width:44px;height:44px;border-radius:50%;border:2px solid #7fa3bf;background:#20384c;color:#e8eef3;font-size:20px;cursor:pointer">?</button>';
+  }
+  box.innerHTML =
+    '<div style="font-weight:bold;margin-bottom:2px">✈ Hol a repülő?</div>' +
+    '<div style="font-size:11px;opacity:.8;margin-bottom:6px">' + String(p.lab || '').replace(/</g, '&lt;') + ' · esély 1 : ' + N + '</div>' +
+    '<div style="position:relative;width:' + 2 * C + 'px;height:' + 2 * C + 'px;margin:0 auto">' +
+    '<div style="position:absolute;left:' + (C - 60) + 'px;top:' + (C - 60) + 'px;width:120px;height:120px;border:1px dashed #7fa3bf;border-radius:50%"></div>' +
+    '<div style="position:absolute;left:' + (C - 1) + 'px;top:' + (C - 30) + 'px;width:2px;height:60px;background:#b3261e"></div>' +
+    '<div style="position:absolute;left:' + (C - 30) + 'px;top:' + (C - 1) + 'px;width:60px;height:2px;background:#b3261e"></div>' +
+    cells +
+    '</div><div id="aapickR" style="min-height:18px;font-weight:bold;margin:4px 0"></div>' +
+    '<button id="aapickA" style="font-size:12px">Auto (a gép dob)</button>';
+  document.body.appendChild(box);
+  let done = false;
+  box.querySelectorAll('button[data-i]').forEach(b =>
+    b.addEventListener('click', () => {
+      if (done) return;
+      done = true;
+      const pick = +b.dataset.i,
+        hid = R0(0, N - 1),
+        hit = pick === hid;
+      box.querySelectorAll('button[data-i]').forEach(c => {
+        const i = +c.dataset.i;
+        c.textContent = i === hid ? '✈' : i === pick ? '✕' : '';
+        c.style.background = i === hid ? (hit ? '#2e7d32' : '#8a6d1f') : i === pick ? '#b3261e' : '#20384c';
+        c.style.cursor = 'default';
+      });
+      $('aapickR').textContent = hit ? 'TALÁLAT – lelőtted!' : 'Mellé – a repülő máshol volt.';
+      /* a kocka értéke: találatnál a szükséges szám, különben egy másik a tartományból */
+      let v = need;
+      if (!hit) {
+        const o = [];
+        for (let k = p.a; k <= p.b; k++) if (k !== need) o.push(k);
+        v = o.length ? o[R0(0, o.length - 1)] : need;
+      }
+      setTimeout(() => {
+        box.remove();
+        dxSubmit(v);
+      }, 900);
+    })
+  );
+  $('aapickA').onclick = () => {
+    if (done) return;
+    done = true;
+    box.remove();
+    dxRoll();
+  };
+}
 function dxUI(fin) {
+  try {
+    aaPickUI(); /* v1.14.663 */
+  } catch (e) {
+    console.error('[aaPick]', e);
+  }
   const w = $('dxw'),
     tab = $('dxtab');
   if (tab) tab.style.display = CFG.manualDice > 0 || DX.last ? 'block' : 'none';
@@ -26512,6 +26607,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.663 (2026-12-02) – „HOL A REPÜLŐ?” (CFG.aaPick): a saját légvédelmi lövésnél (AA-modul, ágyú repülőre) kocka helyett célkereszt: a gép a kör valamelyik cellájába rejti a repülőt, te rámutatsz – ha ott van, lelőtted. A találati esély ugyanaz (1 : a lehetőségek száma), csak játék; Auto gombbal a gép dob
 //   v1.14.662 (2026-12-02) – ELSZAKADÁS: az uBrkEdge kapcsoló kivéve – helyette uBreakD alap 50 (a 50×50-es pályán ez azt jelenti: csak a pálya szélén léphet ki); a mentett 10-es érték egyszer 50-re áll
 //   v1.14.661 (2026-12-02) – ELSZAKADÁS CSAK A PÁLYA SZÉLÉN (CFG.uBrkEdge): az elszakadó U-boat / német hadihajó csak a pálya szélén (≤ 2 cella) léphet ki – a „nincs szövetséges uBreakD cellán belül” rövidítés kikapcsolva; a visszacsapást túl kell élni
 //   v1.14.660 (2026-12-02) – NAPI JELENTÉS „6 TÖRTÉNELEM” LAP (CFG.rpHist): grafikon az U-boatok süllyesztett tonnájáról és az elveszett U-boatokról a kampány kezdete óta – kék a történelmi tény (havi adatok, HIST_UB), piros a játék; naponta rögzül (CAMP.hist)
@@ -26589,7 +26685,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.662';
+const VER = 'v1.14.663';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
