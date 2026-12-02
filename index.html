@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.659</title>
+<title>CEG – Konvoj kísérő kampány v1.14.660</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3305,13 +3305,14 @@ body.opN #vOP #o_notes > div:not(#zz):nth-child(2n)::before {
      Csak a SAJÁT hajók, konvoj és TF-ek; az NPC-konvojok a térképen kattintva nézhetők meg.
      A meglévő elemeket (o_ov, o_thrR, o_cvc, o_note, o_evc) a repLayout() teszi a lapokra; opRep = 0: vissza a régi helyükre. ===== -->
 <div id="o_rpB" class="rpBoard" style="display:none"><div class="rpClip"></div>
-<div class="rpTabs" id="o_rpT"><button data-p="0" onclick="repTab(0)">1 Összefoglaló</button><button data-p="1" onclick="repTab(1)">2 Konvoj</button><button data-p="2" onclick="repTab(2)">3 Kíséret</button><button data-p="3" onclick="repTab(3)">4 Ellenség</button><button data-p="4" onclick="repTab(4)" id="o_rpTn">5 Hírek</button></div>
+<div class="rpTabs" id="o_rpT"><button data-p="0" onclick="repTab(0)">1 Összefoglaló</button><button data-p="1" onclick="repTab(1)">2 Konvoj</button><button data-p="2" onclick="repTab(2)">3 Kíséret</button><button data-p="3" onclick="repTab(3)">4 Ellenség</button><button data-p="4" onclick="repTab(4)" id="o_rpTn">5 Hírek</button><button data-p="5" onclick="repTab(5)" id="o_rpTh">6 Történelem</button></div>
 <div class="rpPaper" id="o_rpP">
 <div class="rpPg" data-p="0"><div class="rpH"><span id="o_rpHd">JELENTÉS</span><span class="rpSt">TITKOS</span></div><div id="o_rp0"></div><table class="m" id="o_ov2"></table><div id="o_warn"></div></div>
 <div class="rpPg" data-p="1"><div class="rpH"><span id="o_rpCvH">KONVOJ</span><span id="o_rpCvP"></span></div><div id="o_rpCv"></div></div>
 <div class="rpPg" data-p="2"><div class="rpH"><span>KÍSÉRET</span><span>sérülés · javítópont</span></div><div id="o_rp2"></div></div>
 <div class="rpPg" data-p="3"><div class="rpH"><span>ELLENSÉG</span><span>forrás: Admiralitás</span></div><div id="o_rp3"></div></div>
 <div class="rpPg" data-p="4"><div class="rpH"><span>MAI HÍREK</span><span id="o_rpNn"></span></div><div id="o_ubn"></div></div>
+<div class="rpPg" data-p="5"><div class="rpH"><span>TÖRTÉNELEM</span><span>U-boat eredmények · kék: történelem · piros: játék</span></div><div id="o_rpHist"></div></div>
 </div></div>
 <div id="o_thrR" class="note"></div>   <!-- v1.14.593: ide kerül a műveleti sávból a U-boat / küldetés-sor (#o_thr), ha opRep = 1 -->
 <table class="m top" id="o_ov">
@@ -6426,6 +6427,7 @@ const CFG0 = {
   opRep: 1,
   opRepOpen: 0,
   opRepTab: 0,
+  rpHist: 1 /* v1.14.660: Napi jelentés – Történelem lap (grafikon) */,
   rpFuel: 1 /* v1.14.620: üzemanyag-csík a Napi jelentés papírján */,
   rpTheme: 1 /* v1.14.622: a Napi jelentés a téma színeit követi */,
   hitTip: 1,
@@ -8267,6 +8269,10 @@ const SETUP = [
       [
         'opRep',
         'Napi jelentés (0/1; v1.14.592): az OP lap tetején csak a WEATHER sor, az üzenet és a lépés-jelzés; az állapot-táblázat, a Konvoj / TF kártya és a Hajónapló egy lenyitható „📋 Napi jelentés” sorban (a nyitott / zárt állapot megmarad). 0 = a régi elrendezés, minden mindig látszik. Bekapcsolva a cetlis megjelenítés (opNotes) nem érvényes. v1.14.598: csiptetős tábla öt lapfüllel (Összefoglaló, Konvoj, Kíséret, Ellenség, Hírek) – csak a saját hajók, konvoj és TF-ek'
+      ],
+      [
+        'rpHist',
+        'Napi jelentés „6 Történelem” lap (0/1; v1.14.660): grafikon a kampány kezdete óta – az U-boatok süllyesztett tonnája és az elveszett U-boatok; kék = történelmi tény (havi adatok), piros = a játék. A játék adatai naponta rögzülnek (a régebbi mentésnél az addigi rész egyenes vonal)'
       ],
       [
         'rpTheme',
@@ -10121,6 +10127,169 @@ function vcls(f) {
   const key = b + '~' + ks.map(s => s + f.rf[s]).join('.');
   if (!D[key]) buildVar(key, b, f.rf);
   return key;
+}
+/* ===== TÖRTÉNELEM LAP (v1.14.660) =====
+   HIST_UB: havi adatok – az U-boatok által elsüllyesztett szövetséges / semleges kereskedelmi tonna (BRT) és az elveszett U-boatok száma.
+   Forrás: Wikipedia, „Losses during the Battle of the Atlantic” (a havi táblázat). Átírás: itt. */
+const HIST_UB = [
+  ['1939-09', 153879, 2], ['1939-10', 134807, 5], ['1939-11', 51589, 1], ['1939-12', 80881, 1],
+  ['1940-01', 111263, 1], ['1940-02', 169566, 6], ['1940-03', 62781, 1], ['1940-04', 32467, 5],
+  ['1940-05', 55580, 1], ['1940-06', 284113, 0], ['1940-07', 195825, 2], ['1940-08', 267618, 3],
+  ['1940-09', 295335, 1], ['1940-10', 352407, 1], ['1940-11', 146613, 2], ['1940-12', 212590, 0],
+  ['1941-01', 126782, 0], ['1941-02', 196783, 0], ['1941-03', 243020, 5], ['1941-04', 249375, 2],
+  ['1941-05', 325492, 1], ['1941-06', 310143, 4], ['1941-07', 94209, 0], ['1941-08', 80310, 4],
+  ['1941-09', 202820, 2], ['1941-10', 156554, 2], ['1941-11', 62196, 5], ['1941-12', 124070, 10],
+  ['1942-01', 327357, 3], ['1942-02', 476451, 2], ['1942-03', 537980, 6], ['1942-04', 431664, 3],
+  ['1942-05', 607247, 4], ['1942-06', 700235, 3], ['1942-07', 476065, 11], ['1942-08', 544410, 9],
+  ['1942-09', 485413, 10], ['1942-10', 619417, 16], ['1942-11', 729160, 13], ['1942-12', 330816, 4],
+  ['1943-01', 203128, 6], ['1943-02', 359328, 19], ['1943-03', 627377, 15], ['1943-04', 327943, 15],
+  ['1943-05', 264853, 41], ['1943-06', 97753, 17], ['1943-07', 242145, 37], ['1943-08', 86579, 25],
+  ['1943-09', 118841, 10], ['1943-10', 97407, 26], ['1943-11', 66585, 19], ['1943-12', 86967, 8],
+  ['1944-01', 92278, 16], ['1944-02', 92923, 20], ['1944-03', 142944, 25], ['1944-04', 62149, 21],
+  ['1944-05', 24424, 24], ['1944-06', 57875, 25], ['1944-07', 63351, 24], ['1944-08', 98729, 35],
+  ['1944-09', 43368, 22], ['1944-10', 7176, 13], ['1944-11', 29592, 8], ['1944-12', 58518, 15],
+  ['1945-01', 56988, 14], ['1945-02', 65233, 21], ['1945-03', 65077, 33], ['1945-04', 72439, 53],
+  ['1945-05', 11439, 35]
+];
+/* histCum: a történelmi összeg (tonna, elveszett U-boat) a háború kezdetétől egy időpontig – a hónapon belül napra arányosan */
+function histCum(ms) {
+  let t = 0,
+    l = 0;
+  for (const [ym, ton, lost] of HIST_UB) {
+    const y = +ym.slice(0, 4),
+      m = +ym.slice(5) - 1,
+      a = Date.UTC(y, m, 1),
+      b = Date.UTC(y, m + 1, 1);
+    if (ms >= b) {
+      t += ton;
+      l += lost;
+    } else {
+      if (ms > a) {
+        const f = (ms - a) / (b - a);
+        t += ton * f;
+        l += lost * f;
+      }
+      break;
+    }
+  }
+  return { t, l };
+}
+/* histNow: a játék állása – az U-boatok összes süllyesztett tonnája és az elveszett U-boatok száma */
+function histNow() {
+  const ub = (typeof CAMP !== 'undefined' && CAMP.ub) || {};
+  let t = 0,
+    l = 0;
+  Object.keys(ub).forEach(id => {
+    t += +ub[id].ton || 0;
+    if (ub[id].dead) l++;
+  });
+  return { t, l };
+}
+/* histRec: napi pillanatkép (CAMP.hist: {ms, t, l}); az első rögzítéskor a kampány kezdete (0) is bekerül */
+function histRec() {
+  if (!+CFG.rpHist || typeof OPG === 'undefined') return;
+  const ms = OPG.dateMs(),
+    H = CAMP.hist || (CAMP.hist = []);
+  if (!H.length) H.push({ ms: ms - Math.max(0, (CAMP.t | 0) - 1) * 864e5, t: 0, l: 0, s: 1 });
+  if (H[H.length - 1].ms === ms) H.pop();
+  const n = histNow();
+  H.push({ ms, t: Math.round(n.t), l: n.l });
+  if (H.length > 2500) H.splice(1, H.length - 2500);
+}
+/* histRender: a Napi jelentés „6 Történelem” lapja – két grafikon (tonna, elveszett U-boat) és egy összegző táblázat */
+function histRender() {
+  const box = document.getElementById('o_rpHist'),
+    tab = document.getElementById('o_rpTh');
+  if (tab) tab.style.display = +CFG.rpHist ? '' : 'none';
+  if (!box || !+CFG.rpHist || typeof OPG === 'undefined') return;
+  const now = OPG.dateMs(),
+    H = (CAMP.hist || []).slice(),
+    cur = histNow();
+  const start = H.length ? H[0].ms : now - Math.max(0, (CAMP.t | 0) - 1) * 864e5;
+  if (!H.length) H.push({ ms: start, t: 0, l: 0 });
+  if (H[H.length - 1].ms < now) H.push({ ms: now, t: Math.round(cur.t), l: cur.l });
+  const h0 = histCum(start),
+    hist = ms => {
+      const c = histCum(ms);
+      return { t: c.t - h0.t, l: c.l - h0.l };
+    };
+  /* a történelmi görbe pontjai: a kezdet, minden hónap eleje, a mai nap */
+  const hp = [start];
+  {
+    const d = new Date(start);
+    let y = d.getUTCFullYear(),
+      m = d.getUTCMonth() + 1;
+    for (;;) {
+      const a = Date.UTC(y, m, 1);
+      if (a >= now) break;
+      hp.push(a);
+      m++;
+      if (m > 11) {
+        m = 0;
+        y++;
+      }
+    }
+  }
+  hp.push(now);
+  const hn = hist(now),
+    fmt = v => Math.round(v).toLocaleString('hu-HU'),
+    dt = ms => new Date(ms).toISOString().slice(0, 10);
+  /* egy grafikon: x = idő, y = érték; kék a történelem, piros a játék */
+  const chart = (title, key, unit, div) => {
+    const W = 520,
+      Hh = 170,
+      L = 54,
+      R = 10,
+      T = 18,
+      B = 26,
+      x1 = Math.max(now, start + 864e5),
+      ymax = Math.max(1, ...hp.map(ms => hist(ms)[key]), ...H.map(p => p[key])) * 1.08,
+      X = ms => L + ((ms - start) / (x1 - start)) * (W - L - R),
+      Y = v => T + (1 - v / ymax) * (Hh - T - B),
+      path = pts => pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+    let g = '';
+    for (let i = 0; i <= 4; i++) {
+      const v = (ymax / 4) * i,
+        y = Y(v);
+      g +=
+        '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="currentColor" stroke-opacity=".15"/>' +
+        '<text x="' + (L - 4) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="10" fill="currentColor">' + fmt(v / div) + '</text>';
+    }
+    /* hónap-jelölők az x tengelyen (legfeljebb ~8 felirat) */
+    const step = Math.max(1, Math.ceil((hp.length - 2) / 8));
+    hp.slice(1, -1).forEach((ms, i) => {
+      if (i % step) return;
+      g +=
+        '<line x1="' + X(ms).toFixed(1) + '" x2="' + X(ms).toFixed(1) + '" y1="' + T + '" y2="' + (Hh - B) + '" stroke="currentColor" stroke-opacity=".08"/>' +
+        '<text x="' + X(ms).toFixed(1) + '" y="' + (Hh - B + 12) + '" text-anchor="middle" font-size="9" fill="currentColor">' + dt(ms).slice(0, 7) + '</text>';
+    });
+    const hl = path(hp.map(ms => [ms, hist(ms)[key]])),
+      pl = path(H.map(p => [p.ms, p[key]]));
+    return (
+      '<div style="margin:6px 0"><b>' + title + '</b> <small>(' + unit + ')</small>' +
+      '<svg viewBox="0 0 ' + W + ' ' + Hh + '" style="width:100%;max-width:640px;display:block">' + g +
+      '<line x1="' + L + '" x2="' + L + '" y1="' + T + '" y2="' + (Hh - B) + '" stroke="currentColor" stroke-opacity=".4"/>' +
+      '<path d="' + hl + '" fill="none" stroke="#1f5fbf" stroke-width="2.2"/>' +
+      '<path d="' + pl + '" fill="none" stroke="#b3261e" stroke-width="2.2"/>' +
+      '</svg></div>'
+    );
+  };
+  const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) + '%' : '–');
+  box.innerHTML =
+    '<div style="font-size:12px">Időszak: <b>' + dt(start) + ' – ' + dt(now) + '</b> · ' +
+    '<span style="color:#1f5fbf">■ történelem</span> · <span style="color:#b3261e">■ játék</span></div>' +
+    chart('Elsüllyesztett kereskedelmi tonna (U-boatok)', 't', 'ezer BRT', 1000) +
+    chart('Elveszett U-boatok', 'l', 'db', 1) +
+    TB(
+      ['', 'Történelem', 'Játék', 'Játék / történelem'],
+      [
+        ['Elsüllyesztett tonna', fmt(hn.t), fmt(cur.t), pct(cur.t, hn.t)],
+        ['Elveszett U-boat', Math.round(hn.l), cur.l, pct(cur.l, hn.l)],
+        ['Tonna / elveszett U-boat', hn.l ? fmt(hn.t / hn.l) : '–', cur.l ? fmt(cur.t / cur.l) : '–', '']
+      ]
+    ) +
+    '<div style="font-size:11px;opacity:.75;margin-top:4px">A történelmi adat havi összeg (a hónapon belül napra arányosítva); forrás: Wikipedia – Losses during the Battle of the Atlantic. ' +
+    'A játék adatai naponta rögzülnek' + (H.length && H[0].s && H.length <= 3 ? ' – a rögzítés előtti időszak egyenes vonal' : '') + '.</div>';
 }
 /* rfOfKey (v1.14.658): egy változat-kulcs (T~G1tw.G5bomb) átépítései objektumként ({G1:'tw', G5:'bomb'}) */
 function rfOfKey(k) {
@@ -26329,6 +26498,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.660 (2026-12-02) – NAPI JELENTÉS „6 TÖRTÉNELEM” LAP (CFG.rpHist): grafikon az U-boatok süllyesztett tonnájáról és az elveszett U-boatokról a kampány kezdete óta – kék a történelmi tény (havi adatok, HIST_UB), piros a játék; naponta rögzül (CAMP.hist)
 //   v1.14.659 (2026-12-02) – U-FLOTTILLA: a bázison „Bevetésre kész”, ha kipihent, megjavított és feltöltött (eddig „Kész”); a pihenő végén a torpedók 14-re töltődnek (eddig csak kifutáskor, így a bázison a maradék látszott); a bázison álló és az elveszett U-boat régi parancsa nem látszik
 //   v1.14.658 (2026-12-02) – ROMBOLÓ-ÁTÉPÍTÉS VÁLTOZATOKKAL (ECO.rfVar): nincs löveg-keverés. T: A = G5 helyett +vízibomba, B = Torp2 helyett +vízibomba (a kettő kizárja egymást); H: A = mind a 4 löveg 1×120 → 2×105 (csak együtt); hedgehog a G1 helyére (hhYear); a többi lehetőség (AA-pár, Squid, torpedóvető → üzemanyag) marad. Az átvezényelt hajó is csak szabályos változatot kap; a mentésben lévő kevert hajók szabályosra alakulnak (rfNorm). U-FLOTTILLA: a bázisra visszaért U-boat régi parancsa lezárul (eddig „Kész – járőr R10 (AI)” maradt)
 //   v1.14.657 (2026-12-01) – VESZTEGLŐ U-BOAT (dízel 6/6): a felderítés esélye ×uStuckDet (200 %), a légitámadásé ×uStuckAir (200 %) – az álló U-boat könnyű célpont; az első napon naplóbejegyzés; az U-flottilla lapon „áll: dízel 6/6 (n. nap)” / „félgőz”
@@ -26403,7 +26573,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.659';
+const VER = 'v1.14.660';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -29420,6 +29590,9 @@ const CAMP = {
   },
   newDay() {
     this.t++;
+    try {
+      histRec(); /* v1.14.660: napi pillanatkép a Történelem laphoz */
+    } catch (e) {}
     try {
       this.supDay();
     } catch (e) {} /* v1.14.562: Véletlen támogatásnál a hazaért saját cirkálók kivétele */
@@ -42926,6 +43099,11 @@ const OPG = (() => {
     if (t) t.textContent = '5 Hírek' + (L.length ? ' (' + L.length + ')' : '');
     const n = $('o_rpNn');
     if (n) n.textContent = L.length + ' db';
+    try {
+      histRender(); /* v1.14.660: a Történelem lap */
+    } catch (e) {
+      console.error('[histRender]', e);
+    }
   }
 
   /* ===== v1.14.516: NÉMET FELSZÍNI HAJÓK NYILVÁNTARTÁSA (az uTrack-kel) =====
