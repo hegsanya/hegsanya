@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.669</title>
+<title>CEG – Konvoj kísérő kampány v1.14.670</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4824,13 +4824,14 @@ function dmgGrid(s, cmp) {
       dm = s.dmg[b.i] || 0,
       life = k.mod[b.i][1],
       nw = !!cmp && dm > (cmp[b.i] || 0), // v1.14.632: új sérülés
-      old = !!cmp && (cmp[b.i] || 0) > 0, // v1.14.632: korábbi sérülés
+      fx = !!cmp && dm < (cmp[b.i] || 0), // v1.14.670: javított modul (zöld)
+      old = !!cmp && !fx && (cmp[b.i] || 0) > 0, // v1.14.632: korábbi sérülés
       bad = cmp ? nw || old : !modOk(s, b.i);
     g +=
       '<g><title>' +
       b.n +
       ': ' +
-      (bad ? (dm >= life ? 'elpusztult' : 'nem működik (Stand ' + st + ')') : 'működik') +
+      (fx ? 'javítva (' + (cmp[b.i] || 0) + ' → ' + dm + ')' : bad ? (dm >= life ? 'elpusztult' : 'nem működik (Stand ' + st + ')') : 'működik') +
       ' · sérülés ' +
       dm +
       '/' +
@@ -4845,16 +4846,16 @@ function dmgGrid(s, cmp) {
       '" height="' +
       bh +
       '" rx="1.5" fill="' +
-      (nw ? 'rgba(245,124,0,.95)' : bad ? 'rgba(229,57,53,.85)' : 'rgba(10,30,60,.55)') +
+      (nw ? 'rgba(245,124,0,.95)' : fx ? 'rgba(46,125,50,.95)' : bad ? 'rgba(229,57,53,.85)' : 'rgba(10,30,60,.55)') +
       '" stroke="' +
-      (nw ? '#ffe0b2' : bad ? '#ffcdd2' : '#cfe8ff') +
+      (nw ? '#ffe0b2' : fx ? '#c8e6c9' : bad ? '#ffcdd2' : '#cfe8ff') +
       '" stroke-width="1"/>' +
       '<text x="' +
       b.x +
       '" y="' +
       (b.y + 3) +
       '" text-anchor="middle" font-size="7.5" font-family="monospace" fill="' +
-      (bad ? '#fff' : '#cfe8ff') +
+      (bad || fx ? '#fff' : '#cfe8ff') +
       '">' +
       b.n
         .replace('Engine', 'Eng')
@@ -6642,6 +6643,7 @@ const CFG0 = {
   wxBg: 1,
   manualDice: 0,
   diceAnim: 1,
+  cmdMid: 1 /* v1.14.670: a Commodore az első sor közepén */,
   aaPick: 1 /* v1.14.663: légvédelmi lövés célkereszttel („hol a repülő?”) */,
   gunPick: 1 /* v1.14.666: ágyúlövés a célhajó képén („hol a találat?”) */,
   hitCard: 1 /* v1.14.632: találat-lap akciónként */,
@@ -6871,6 +6873,10 @@ const SETUP = [
         'Kézi dobás előnézet (0/1; v1.14.190): amíg a dobás ablaka nyitva van, a pálya az akció addigi lépései utáni állást mutatja (az AI hajó előbb grafikusan is lép, és csak utána jönnek a lövés / torpedó / bomba dobásai). 0 = a pálya az akció előtti állást mutatja, amíg minden dobás meg nincs adva'
       ],
       ['manualDice', 'Kézi dobás: 0 = ki, 1 = csak a saját oldal akciói, 2 = mindenki (az ellenségé is)'],
+      [
+        'cmdMid',
+        'Commodore az első sor közepén (0/1; v1.14.670): kampánycsatában, ha a kijelölt Commodore nem az első sor közepén áll (pl. a tömör, part menti elrendezésben), az első sor középső teherhajója lesz – a kísérők zónái a Commodore-hoz igazodnak. A gyakorló csatában a beírt Commodore marad'
+      ],
       [
         'gunPick',
         '„Hol a találat?” (0/1; v1.14.666): a saját ágyúlövésnél hajóra a kocka helyett a célhajó képe, a kocka értékei szerint részekre osztva; a találatot jelentő részek rejtve (közelebbről több) – rámutatsz egyre. Az esély ugyanaz, mint a kockánál, csak játék'
@@ -9489,6 +9495,26 @@ function reset() {
     }
   }
   placeConvoy(); // az alakzat elforgatása a konvoj irányába és elhelyezése a pályán
+  /* v1.14.670 (cmdMid): kampányban a Commodore az első sor közepén – ha a kijelölt nem ott áll (pl. tömör elrendezésben a szélen / a 2. sorban),
+     az első sor középhez legközelebbi teherhajója lesz (döntetlennél a jobb oldali, mint a 12-es sorban az M7) */
+  if (cmp && +CFG.cmdMid && n > 0) {
+    const F = Math.min(P.W, n),
+      colOf = i => (P.rows == 1 && P.rem > 0 ? P.ord[i % P.W] : i % P.W),
+      mid = (P.W - 1) / 2;
+    const cur = ships.findIndex(q => q.t == 'M' && q.id === $('cm').value.trim().toUpperCase());
+    if (!(cur >= 0 && cur < F && Math.abs(colOf(cur) - mid) <= 1)) {
+      let bi = 0,
+        bd = 1e9;
+      for (let i = 0; i < F; i++) {
+        const d = Math.abs(colOf(i) - mid) - (colOf(i) > mid ? 0.01 : 0);
+        if (d < bd) {
+          bd = d;
+          bi = i;
+        }
+      }
+      if (ships[bi]) $('cm').value = ships[bi].id;
+    }
+  }
   const cm = find($('cm').value.trim().toUpperCase()) ||
     find('M7') ||
     ships[0] || { x: Math.round((LO + HI) / 2), y: Math.round((LO + HI) / 2), id: '-' };
@@ -26731,6 +26757,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.670 (2026-12-02) – COMMODORE A KONVOJ ELSŐ SORÁNAK KÖZEPÉN (CFG.cmdMid): kampánycsatában, ha a kijelölt Commodore nem az első sor közepén áll (pl. a tömör, part menti elrendezésben az M7 a szélre került), az első sor középső teherhajója lesz – a kísérők zónái a konvojhoz igazodnak. TALÁLAT-LAP: a javított modul zöld
 //   v1.14.669 (2026-12-02) – „HOL A REPÜLŐ?”: valódi célkereszt (külső és belső kör, a közepén nyitott szálkereszt); a lehetséges helyek a két kör között, a szálak közé (átlósan) kerülnek
 //   v1.14.668 (2026-12-02) – AZ ÁTVETT NPC-KÍSÉRŐ (és a kézzel vezetett támogató hajó) KÁRTYÁJÁN IS VAN LÉGVÉDELEM: eddig az AA-sor az NPC- és támogató hajóknál mindig rejtve volt, átvétel után csak ágyúval lehetett repülőre lőni
 //   v1.14.667 (2026-12-02) – TÁMOGATÁS AZ AI NPC-CSATÁKBAN IS (CFG.supNpcSim): ha német felszíni hajó is támad (R / K csata), az AI által lefuttatott NPC-konvoj-csatában is jöhet d25 szerint brit támogatás (Town / County, az AI vezeti, díj nélkül)
@@ -26815,7 +26842,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.669';
+const VER = 'v1.14.670';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
