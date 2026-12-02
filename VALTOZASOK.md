@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.658 (2026-12-02) – Romboló-átépítés változatokkal (ECO.rfVar): T A/B (G5 vagy Torp2 → vízibomba, kizárják egymást), H A (4×1×120 → 4×2×105, csak együtt), hedgehog a G1 helyére; az átvezényelt hajók is; kevert mentett hajók szabályosra (rfNorm, rfVarMigrate). U-flottilla: a bázisra ért U-boat régi parancsa lezárul.
 - v1.14.657 (2026-12-01) – Veszteglő U-boat (dízel 6/6): felderítés ×uStuckDet, légitámadás ×uStuckAir (200 %), naplóbejegyzés, „áll: dízel 6/6” az U-flottilla lapon.
 - v1.14.656 (2026-12-01) – NPC-kísérők TP-je a tengeren töltött napokért (ECO.npcSea, tpSea naponként +1).
 - v1.14.655 (2026-12-01) – NPC-kísérők: nyilvántartási név a csatában (npcPid), minden csatában kapott medál a listára, tapasztalat (npcXp: medál + TP a csatában, TP a csata után), TP oszlop.
