@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.663</title>
+<title>CEG – Konvoj kísérő kampány v1.14.664</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -19937,7 +19937,8 @@ function hcEnd() {
     });
     o.skip.push([f.ev, EVL.length]);
   });
-  if (items.length || G.length || tp || bombs || miss)
+  /* v1.14.664: a puszta vízibomba-ledobás nem ad lapot (a kiértékelés az U-boat lépése után jön – hcBomb) */
+  if (items.length || G.length || tp || miss)
     HC.q.push({ actor: f.actor, title: f.title, items, shots: G.length, miss, tp, bombs, turn: typeof turn !== 'undefined' ? turn : 0 });
   if (!HC.st.some(x => x)) hcShow();
 }
@@ -26607,6 +26608,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.664 (2026-12-02) – TALÁLAT-LAP: a vízibomba LEDOBÁSA önmagában nem ad lapot (eddig „vízibomba 1 · nincs találat” – megtévesztő, a robbanás csak az U-boat lépése után jön, annak saját lapja van: hcBomb); ha az akcióban más is történt, a lapon a ledobott bombák száma továbbra is látszik
 //   v1.14.663 (2026-12-02) – „HOL A REPÜLŐ?” (CFG.aaPick): a saját légvédelmi lövésnél (AA-modul, ágyú repülőre) kocka helyett célkereszt: a gép a kör valamelyik cellájába rejti a repülőt, te rámutatsz – ha ott van, lelőtted. A találati esély ugyanaz (1 : a lehetőségek száma), csak játék; Auto gombbal a gép dob
 //   v1.14.662 (2026-12-02) – ELSZAKADÁS: az uBrkEdge kapcsoló kivéve – helyette uBreakD alap 50 (a 50×50-es pályán ez azt jelenti: csak a pálya szélén léphet ki); a mentett 10-es érték egyszer 50-re áll
 //   v1.14.661 (2026-12-02) – ELSZAKADÁS CSAK A PÁLYA SZÉLÉN (CFG.uBrkEdge): az elszakadó U-boat / német hadihajó csak a pálya szélén (≤ 2 cella) léphet ki – a „nincs szövetséges uBreakD cellán belül” rövidítés kikapcsolva; a visszacsapást túl kell élni
@@ -26685,7 +26687,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.663';
+const VER = 'v1.14.664';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
