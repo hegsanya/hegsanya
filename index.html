@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.667</title>
+<title>CEG – Konvoj kísérő kampány v1.14.668</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -13520,7 +13520,9 @@ function airUI(s) {
 }
 // aaUI (v1.14.381, aaManual): a kísérő kártyáján a légvédelmi (AA) modulok: modulonként egy sor – hátralévő lövés, Stand, gombok a hatótávon belüli repülőkre
 function aaUI(s) {
-  if (!+CFG.aaManual || !CFG.aaMod || s.t != 'E' || s.en || s.sup || s.npc || !D[s.c] || !D[s.c].mod) return '';
+  /* v1.14.668: az átvett NPC-kísérő és a kézzel vezetett (supAI = 0) támogató hajó is lőhet az AA-modullal */
+  const ext = (s.sup && +CFG.supAI !== 0) || (s.npc && !npcTaken(s));
+  if (!+CFG.aaManual || !CFG.aaMod || s.t != 'E' || s.en || ext || !D[s.c] || !D[s.c].mod) return '';
   const rg = Math.max(1, +CFG.aaRng || 2),
     air = ships.filter(q => q.t == 'A' && cheb(s, q) <= rg && !(CFG.fog && FOGH.has(q)));
   let rows = '';
@@ -26711,6 +26713,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.668 (2026-12-02) – AZ ÁTVETT NPC-KÍSÉRŐ (és a kézzel vezetett támogató hajó) KÁRTYÁJÁN IS VAN LÉGVÉDELEM: eddig az AA-sor az NPC- és támogató hajóknál mindig rejtve volt, átvétel után csak ágyúval lehetett repülőre lőni
 //   v1.14.667 (2026-12-02) – TÁMOGATÁS AZ AI NPC-CSATÁKBAN IS (CFG.supNpcSim): ha német felszíni hajó is támad (R / K csata), az AI által lefuttatott NPC-konvoj-csatában is jöhet d25 szerint brit támogatás (Town / County, az AI vezeti, díj nélkül)
 //   v1.14.666 (2026-12-02) – NÉMET ROMBOLÓ CSAK PÁNIKBAN LÉP KI (CFG.zDDPanic): a Z-romboló kilépő kockája csak a félelem (sérülés, brit cirkáló, elsüllyedt társ) küszöbével dob, és lemaradva nem lép ki – a konvoj végéről is utoléri. „HOL A TALÁLAT?” (CFG.gunPick): a saját ágyúlövésnél a célhajó képe a kocka értékei szerint részekre osztva, a találatot jelentő részek rejtve; rámutatsz – az esély ugyanaz, mint a kockánál
 //   v1.14.665 (2026-12-02) – KÍSÉRŐLISTA: a konvojjal úton lévő NPC-kísérő épsége, sérülése és vízibomba-készlete élőben, a konvoj kísérőjéből (eddig a kifutáskori érték látszott a nyilvántartásból, a csaták fogyása csak a hazaérkezéskor került át)
@@ -26793,7 +26796,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.667';
+const VER = 'v1.14.668';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
