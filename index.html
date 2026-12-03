@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.678</title>
+<title>CEG – Konvoj kísérő kampány v1.14.679</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6655,6 +6655,7 @@ const CFG0 = {
   manualDice: 0,
   diceAnim: 1,
   cmdMid: 1 /* v1.14.670: a Commodore az első sor közepén */,
+  tpAnim: 1 /* v1.14.679: torpedó-animáció a találat-lapon */,
   cardDmgPct: 1 /* v1.14.678: sérülés % a Hajókártyán */,
   dcAnim: 1 /* v1.14.672: vízibomba-szőnyeg a találat-lapon */,
   aaPick: 1 /* v1.14.663: légvédelmi lövés célkereszttel („hol a repülő?”) */,
@@ -6886,6 +6887,10 @@ const SETUP = [
         'Kézi dobás előnézet (0/1; v1.14.190): amíg a dobás ablaka nyitva van, a pálya az akció addigi lépései utáni állást mutatja (az AI hajó előbb grafikusan is lép, és csak utána jönnek a lövés / torpedó / bomba dobásai). 0 = a pálya az akció előtti állást mutatja, amíg minden dobás meg nincs adva'
       ],
       ['manualDice', 'Kézi dobás: 0 = ki, 1 = csak a saját oldal akciói, 2 = mindenki (az ellenségé is)'],
+      [
+        'tpAnim',
+        'Torpedó-animáció a találat-lapon (0/1; v1.14.679): torpedónként a célhajó képe; a torpedó nyoma a hajó felé fut, találatnál a hajó közepén, a vízvonalon nagy lángoszlop, mellé lövésnél a nyom elhalad. Minden célra (teherhajó, kísérő, hadihajó), mindkét oldalon'
+      ],
       [
         'cardDmgPct',
         'Hajókártya: „sérülés %” jelölő (0/1; v1.14.678) – a modulok összes sérülése az összes életükhöz képest. A kísérő e fölött süllyed el: sinkPct (alap 60 %); sárga 1 %-tól, piros a határ 3/4-étől. A tüzérségi harcban a saját és az ellenség állapota egy pillantással'
@@ -19657,7 +19662,7 @@ function gunPickUI(p, j, box) {
     t = typeof find === 'function' ? find(tid) : null;
   let img = '';
   try {
-    img = t ? sideFor(t.c) || artFor(t.c, t.id) || '' : '';
+    img = t ? (t.t == 'M' ? artFor('M', t.id) : sideFor(t.c) || artFor(t.c, t.id)) || '' : ''; /* v1.14.679: a teherhajó képe is */
   } catch (e) {}
   box.id = 'aapick';
   box.dataset.k = p.lab + '|' + j.q.length;
@@ -20124,8 +20129,14 @@ function hcEnd() {
     o.skip.push([f.ev, EVL.length]);
   });
   /* v1.14.664: a puszta vízibomba-ledobás nem ad lapot (a kiértékelés az U-boat lépése után jön – hcBomb) */
-  if (items.length || G.length || tp || miss || (f.bv && f.bv.length))
-    HC.q.push({ actor: f.actor, title: f.title, items, shots: G.length, miss, tp, bombs, bv: f.bv || null, turn: typeof turn !== 'undefined' ? turn : 0 });
+  /* v1.14.679 (tpAnim): a keret torpedó-eseményei (találat / mellé) – a célhajó a pályáról vagy a pillanatképből (ha közben elsüllyedt) */
+  const tv = +CFG.tpAnim
+    ? E.filter(e => e.t === 'tpHit' || e.t === 'tpMiss')
+        .map(e => ({ hit: e.t === 'tpHit', by: e.o, q: find(e.ship) || (f.snap[e.ship] && f.snap[e.ship].o) || null, id: e.ship, res: e.res || '' }))
+        .filter(x => x.q)
+    : [];
+  if (items.length || G.length || tp || miss || (f.bv && f.bv.length) || tv.length)
+    HC.q.push({ actor: f.actor, title: f.title, items, shots: G.length, miss, tp, bombs, bv: f.bv || null, tv, turn: typeof turn !== 'undefined' ? turn : 0 });
   if (!HC.st.some(x => x)) hcShow();
 }
 /* hcWrap: egy belépési pont becsomagolása (actor = a kijelölt hajó; kv = a kör vége: nincs szereplő) */
@@ -20182,7 +20193,7 @@ function dcCarpet(g) {
     const dy = y(Math.min(bot, Math.max(top, x.v | 0)));
     cells +=
       '<div class="dcB" style="position:absolute;left:' + pc(LW + j * CW) + ';top:' + dy + 'px;width:' + pc(CW) + ';height:' + RH +
-      'px;display:flex;align-items:center;justify-content:center;font-size:' + (RH - 4) + 'px;animation:dcDrop .45s ease-in ' + (j * 0.18).toFixed(2) +
+      'px;display:flex;align-items:center;justify-content:center;font-size:' + (RH - 4) + 'px;animation:dcDrop .9s ease-in ' + (j * 0.36).toFixed(2) + /* v1.14.679: fele olyan gyors */
       's both;--dy:-' + (dy + RH) + 'px" title="' +
       (x.by || '') + ': robbanás mélysége ' + x.v + (x.hit ? ' – TALÁLAT' + (x.mod ? ' (' + x.mod + ')' : '') : ' – nem talál') + '">' +
       (x.hit ? '💥' : '🛢️') + '</div>';
@@ -20205,6 +20216,49 @@ function dcCarpet(g) {
     '<div style="display:flex;padding-left:' + pc(LW) + '">' + foot + '</div></div>'
   );
 }
+/* tpScene (v1.14.679): torpedó-jelenet – a célhajó képe; a torpedó nyoma balról a hajó közepe felé fut (1,2 s),
+   találatnál a hajó közepén, a vízvonalon nagy lángoszlop (lángnyelvek, füst, vízcsóva), mellé lövésnél a nyom a hajó előtt elhalad.
+   k: a jelenet sorszáma a lapon – a jelenetek egymás után indulnak */
+function tpScene(t, k) {
+  const q = t.q,
+    d0 = ((k | 0) * 1.4).toFixed(2),
+    d1 = ((k | 0) * 1.4 + 1.15).toFixed(2);
+  let img = '';
+  try {
+    img = q.t == 'M' ? artFor('M', q.id) : sideFor(q.c) || artFor(q.c, q.id) || ''; /* a teherhajónak nincs osztálya – a teherhajó-kép */
+  } catch (e) {}
+  const nm = q.id + ' (' + (q.t == 'M' ? 'teherhajó' + (q.tons ? ', ' + Math.round(q.tons).toLocaleString('hu-HU') + ' t' : '') : (D[q.c] || {}).n || q.c || '') + ')',
+    WL = 84 /* a vízvonal a jelenet magasságának %-ában */;
+  /* a lángoszlop: lángnyelvek (sárga → narancs → vörös), füst, vízcsóva a tövénél – a találat pillanatában nő ki */
+  const flame = t.hit
+    ? '<div style="position:absolute;left:50%;bottom:' + (100 - WL) + '%;width:0;height:0;animation:tpBoom .5s ease-out ' + d1 + 's both">' +
+      '<div style="position:absolute;left:-34px;bottom:-6px;width:68px;height:16px;border-radius:50%;background:radial-gradient(#9fd3ff,#2f6db5 70%,transparent 72%)"></div>' +
+      '<div style="position:absolute;left:-22px;bottom:30px;width:44px;height:88px;border-radius:50% 50% 40% 40%;background:radial-gradient(ellipse at 50% 80%,#9a9a9a,#555 60%,transparent 70%);opacity:.8;animation:tpSmoke 1.6s ease-in-out infinite alternate"></div>' +
+      [[-14, 70, 18, '#ff8f00'], [-4, 96, 22, '#ffb300'], [8, 78, 18, '#ff6f00'], [-8, 54, 30, '#ffd54f'], [2, 40, 20, '#fff59d']]
+        .map(
+          ([x, hh, w, c], i) =>
+            '<div style="position:absolute;left:' + (x - w / 2) + 'px;bottom:0;width:' + w + 'px;height:' + hh + 'px;border-radius:50% 50% 20% 20% / 70% 70% 30% 30%;background:linear-gradient(to top,' +
+            c + ',' + c + 'cc 60%,transparent);transform-origin:50% 100%;animation:tpFlick ' + (0.35 + i * 0.07).toFixed(2) + 's ease-in-out infinite alternate"></div>'
+        )
+        .join('') +
+      '</div>'
+    : '';
+  return (
+    '<style>@keyframes tpRun{0%{width:0}100%{width:var(--tw)}}@keyframes tpBoom{0%{transform:scale(.1);opacity:0}100%{transform:scale(1);opacity:1}}' +
+    '@keyframes tpFlick{0%{transform:scaleY(.85) skewX(-4deg)}100%{transform:scaleY(1.1) skewX(4deg)}}@keyframes tpSmoke{0%{transform:translateY(0) scale(1)}100%{transform:translateY(-10px) scale(1.15)}}</style>' +
+    '<div style="margin:4px 0 6px"><div style="font-size:12px;margin-bottom:2px">🚀 torpedó' + (t.by ? ' (' + t.by + ')' : '') + ' → <b>' + nm + '</b>: ' +
+    (t.hit ? '<b style="color:#e53935">TALÁLAT' + (t.res ? ' – ' + t.res : '') + '</b>' : 'mellé') + '</div>' +
+    '<div style="position:relative;width:100%;height:120px;overflow:hidden;border:1px solid rgba(127,163,191,.5);border-radius:4px;background:linear-gradient(#5d7f99 0%,#8fb0c8 ' + (WL - 2) + '%,#24496b ' + WL + '%,#173450 100%)">' +
+    (img
+      ? '<img src="' + img + '" style="position:absolute;left:8%;width:84%;bottom:' + (100 - WL - 3) + '%;height:72%;object-fit:contain;object-position:50% 100%;pointer-events:none">'
+      : '<div style="position:absolute;left:0;right:0;bottom:' + (100 - WL) + '%;text-align:center;font-size:48px">🚢</div>') +
+    /* a torpedó nyoma: balról a hajó közepéig (találat) vagy végig, a hajó előtt (mellé) */
+    '<div style="position:absolute;left:0;top:' + (WL + 5) + '%;height:3px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85));border-radius:2px;--tw:' +
+    (t.hit ? '50%' : '100%') + ';animation:tpRun 1.15s linear ' + d0 + 's both"></div>' +
+    flame +
+    '</div></div>'
+  );
+}
 /* hcShow: a következő lap (ha nincs nyitva egy) */
 function hcShow() {
   if (document.getElementById('hcBox') || !HC.q.length) return;
@@ -20215,6 +20269,8 @@ function hcShow() {
     '<div style="font-weight:700;margin-bottom:4px">' +
     (a ? nm(a) + ' – ' + c.title : '🕐 ' + (c.turn | 0) + '. kör vége – torpedók, vízibombák') +
     '</div>';
+  /* v1.14.679 (tpAnim): torpedónként egy jelenet a célhajó képével */
+  (c.tv || []).forEach((t, k) => (h += tpScene(t, k)));
   /* v1.14.672 (dcAnim): vízibomba-szőnyeg – U-boatonként egy mélység-tábla */
   (c.bv || []).forEach(g => (h += dcCarpet(g)));
   c.items.forEach(it => {
@@ -26860,6 +26916,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.679 (2026-12-03) – TORPEDÓ-ANIMÁCIÓ A TALÁLAT-LAPON (CFG.tpAnim): torpedónként a célhajó képe, a torpedó nyomvonala a hajó felé fut; találatnál a hajó közepén, a vízvonalon nagy lángoszlop füsttel és vízcsóvával, mellé lövésnél a nyom elhalad – teherhajóra, kísérőre, minden célra, mindkét oldalon. A vízibomba-szőnyegen a bombák fele olyan gyorsan süllyednek
 //   v1.14.678 (2026-12-03) – HAJÓKÁRTYA: „sérülés %” jelölő (CFG.cardDmgPct) – a modulok összes sérülése az összes élethez képest; sárga 1 %-tól, piros a süllyedési határ (sinkPct) 3/4-étől – a tüzérségi harcban látszik, hol jár a saját hajó és az ellenség
 //   v1.14.677 (2026-12-03) – NPC-KÍSÉRŐ ÜZEMANYAG-TARTALÉKON (ECO.npcFuHome): az a kísérő, amelynek az üzemanyaga a tartalék (fuelReserve) + egy nap fölé már nem ér, levál és hazaindul a legközelebbi kikötőbe (a nyilvántartásban úton) – eddig a konvojjal maradt, és a csatában mozgásképtelen volt (a sebesség 0: tartalékon a hajó nem mozog); a konvojnál legalább egy kísérő marad
 //   v1.14.676 (2026-12-03) – VÍZIBOMBA-SZŐNYEG: a 0 (felszín) sor mindig látszik – periszkóp-mélységben a torony és a periszkóp kiemelkedik
@@ -26953,7 +27010,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.678';
+const VER = 'v1.14.679';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
