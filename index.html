@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.671</title>
+<title>CEG – Konvoj kísérő kampány v1.14.672</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6644,6 +6644,7 @@ const CFG0 = {
   manualDice: 0,
   diceAnim: 1,
   cmdMid: 1 /* v1.14.670: a Commodore az első sor közepén */,
+  dcAnim: 1 /* v1.14.672: vízibomba-szőnyeg a találat-lapon */,
   aaPick: 1 /* v1.14.663: légvédelmi lövés célkereszttel („hol a repülő?”) */,
   gunPick: 1 /* v1.14.666: ágyúlövés a célhajó képén („hol a találat?”) */,
   hitCard: 1 /* v1.14.632: találat-lap akciónként */,
@@ -6873,6 +6874,10 @@ const SETUP = [
         'Kézi dobás előnézet (0/1; v1.14.190): amíg a dobás ablaka nyitva van, a pálya az akció addigi lépései utáni állást mutatja (az AI hajó előbb grafikusan is lép, és csak utána jönnek a lövés / torpedó / bomba dobásai). 0 = a pálya az akció előtti állást mutatja, amíg minden dobás meg nincs adva'
       ],
       ['manualDice', 'Kézi dobás: 0 = ki, 1 = csak a saját oldal akciói, 2 = mindenki (az ellenségé is)'],
+      [
+        'dcAnim',
+        'Vízibomba-szőnyeg a találat-lapon (0/1; v1.14.672): a bombák kiértékelésekor mélység-tábla – minden közeli bomba egy oszlop, a hordó a dobott robbanási mélységen (találatnál szétesett hordó, alatta a sérült modul), az U-boat a saját mélységén. A dobás és az esély ugyanaz, csak a kocka-szám helyett ez látszik'
+      ],
       [
         'cmdMid',
         'Commodore az első sor közepén (0/1; v1.14.670): kampánycsatában, ha a kijelölt Commodore nem az első sor közepén áll (pl. a tömör, part menti elrendezésben), az első sor középső teherhajója lesz – a kísérők zónái a Commodore-hoz igazodnak. A gyakorló csatában a beírt Commodore marad'
@@ -11461,13 +11466,21 @@ function aiHH(e) {
 /* uPost (v1.14.651, CFG.hcBomb): a kiértékelés saját találat-lapot kap, ha még nem fut egy akció lapja
    (az AI U-boat lépésénél a bombák az AI-lap része maradnak; a kör végénél külön lapot kapnak) */
 function uPost(u) {
-  const top = typeof HC !== 'undefined' ? HC.st[HC.st.length - 1] : null;
-  if (!+CFG.hcBomb || !u || u.t != 'U' || u.bl || (top && !top.kv)) return uPost0(u);
-  hcBegin(u, 'vízibombák kiértékelése');
+  const top = typeof HC !== 'undefined' ? HC.st[HC.st.length - 1] : null,
+    own = !!(+CFG.hcBomb && u && u.t == 'U' && !u.bl && !(top && !top.kv));
+  if (own) hcBegin(u, 'vízibombák kiértékelése');
+  /* v1.14.672 (dcAnim): a közeli bombák gyűjtése a szőnyeghez – a futó lap keretéhez kerül */
+  const prev = BV;
+  BV = [];
   try {
     return uPost0(u);
   } finally {
-    hcEnd();
+    const got = BV;
+    BV = prev;
+    const fr = typeof HC !== 'undefined' ? HC.st[HC.st.length - 1] : null;
+    if (fr && got.length && +CFG.dcAnim)
+      fr.bv = (fr.bv || []).concat([{ u: u.id, c: u.c, dep: u.dep, dpt: dpT(u), L: got }]);
+    if (own) hcEnd();
   }
 }
 /* uPost0: a kiértékelés maga (a lap nélkül) */
@@ -12442,6 +12455,9 @@ function blast(u, b) {
     );
   let t = ' (robbanás mélysége ' + bd + ')';
   const H = bdHit(dx, dy, bd, u.dep) || (near && xpSv(find(b[3]), 'vízibomba')); /* v1.14.571: tapasztalat */
+  /* v1.14.672 (dcAnim): a közeli bomba rögzítése a vízibomba-szőnyeghez (BV – csak a kiértékelés alatt gyűjt) */
+  const bvRec = near && Array.isArray(BV) ? { v: bd, dep: u.dep, hit: !!H, mod: null, by: b[3] } : null;
+  if (bvRec) BV.push(bvRec);
   if (near) evAdd({ t: 'bNear', id: b[3], u: u.id, hit: H }); // v1.14.433: közeli bomba-kiértékelés (a jelentés találati arányához)
   if (H) {
     bst(b[3]).bhit++;
@@ -12457,14 +12473,18 @@ function blast(u, b) {
         'bomb',
         hurt(
           u,
-          R(
-            0,
-            u.dmg.length - 1,
-            u.id + ': melyik modul sérül (bomba)',
-            '0–' + (u.dmg.length - 1) + ' = a modul sorszáma',
-            b[3],
-            v => D[u.c].mod[v][0]
-          ),
+          (() => {
+            const mi_ = R(
+              0,
+              u.dmg.length - 1,
+              u.id + ': melyik modul sérül (bomba)',
+              '0–' + (u.dmg.length - 1) + ' = a modul sorszáma',
+              b[3],
+              v => D[u.c].mod[v][0]
+            );
+            if (bvRec) bvRec.mod = D[u.c].mod[mi_][0]; /* v1.14.672: a sérült modul a szőnyeg-oszlop aljára */
+            return mi_;
+          })(),
           R(1, CFG.bdDmg, u.id + ': a sérülés mértéke (bomba)', '1–' + CFG.bdDmg, b[3], v => '+' + v),
           b[3]
         )
@@ -20033,6 +20053,8 @@ step = hcWrap(step, 'kör vége', true);
    A lapok sorban jönnek (OK → a következő). Egymásba ágyazott akciónál (pl. AI-lépés a kör végén) a belső lap a sajátját viszi,
    a külső csak a maradékot. A repülők kimaradnak. */
 const HC = { st: [], q: [] };
+/* BV (v1.14.672): a vízibomba-kiértékelés alatt a közeli bombák rekordjai (blast tölti; null = nem gyűjt) */
+var BV = null;
 function hcOn() {
   if (!+CFG.hitCard || (typeof OBS !== 'undefined' && OBS.on)) return false;
   if (typeof CAMP !== 'undefined' && CAMP._sim) {
@@ -20086,8 +20108,8 @@ function hcEnd() {
     o.skip.push([f.ev, EVL.length]);
   });
   /* v1.14.664: a puszta vízibomba-ledobás nem ad lapot (a kiértékelés az U-boat lépése után jön – hcBomb) */
-  if (items.length || G.length || tp || miss)
-    HC.q.push({ actor: f.actor, title: f.title, items, shots: G.length, miss, tp, bombs, turn: typeof turn !== 'undefined' ? turn : 0 });
+  if (items.length || G.length || tp || miss || (f.bv && f.bv.length))
+    HC.q.push({ actor: f.actor, title: f.title, items, shots: G.length, miss, tp, bombs, bv: f.bv || null, turn: typeof turn !== 'undefined' ? turn : 0 });
   if (!HC.st.some(x => x)) hcShow();
 }
 /* hcWrap: egy belépési pont becsomagolása (actor = a kijelölt hajó; kv = a kör vége: nincs szereplő) */
@@ -20104,6 +20126,65 @@ function hcWrap(fn, title, kv) {
     }
   };
 }
+/* dcCarpet (v1.14.672): a vízibomba-szőnyeg – sorok: a mélységek (1 … dMax; felszínen a 0 is), oszlopok: a közeli bombák.
+   A hordó a dobott robbanási mélységen (lesüllyed – animáció), találatnál szétesett hordó; az oszlop alján a sérült modul.
+   Az U-boat sziluettje a saját mélységén – ha a nézőpontból nem látható a mélysége (uDepHide), csak a sorában „?” jel nincs, a sziluett elmarad. */
+function dcCarpet(g) {
+  const L = g.L || [],
+    hid = g.dpt === '?',
+    top = g.dep == 0 ? 0 : 1,
+    bot = Math.max(dMax(), ...L.map(x => x.v | 0)),
+    rows = [];
+  for (let d = top; d <= bot; d++) rows.push(d);
+  const RH = 18,
+    CW = Math.max(22, Math.min(40, Math.floor(330 / Math.max(1, L.length)))),
+    LW = 34,
+    W = LW + CW * L.length,
+    H = RH * rows.length,
+    y = d => (d - top) * RH;
+  let cells = '';
+  /* rács: a mélység-sorok */
+  rows.forEach(d => {
+    cells +=
+      '<div style="position:absolute;left:0;top:' + y(d) + 'px;width:' + W + 'px;height:' + RH + 'px;border-top:1px solid rgba(127,163,191,.25);background:' +
+      (d === 0 ? 'rgba(127,163,191,.18)' : 'rgba(20,60,100,' + (0.12 + 0.05 * d) + ')') + '"></div>' +
+      '<div style="position:absolute;left:2px;top:' + (y(d) + 2) + 'px;font-size:10px;opacity:.8">' + (d === 0 ? 'felszín' : d) + '</div>';
+  });
+  /* az U-boat sziluettje a saját mélységén (a teljes szélességben, halványan) */
+  if (!hid) {
+    const uy = y(g.dep) + 3;
+    cells +=
+      '<svg style="position:absolute;left:' + LW + 'px;top:' + uy + 'px" width="' + (W - LW) + '" height="' + (RH - 6) + '" viewBox="0 0 100 12" preserveAspectRatio="none">' +
+      '<path d="M2 7 Q6 3 18 3 L82 3 Q95 4 98 7 Q95 10 82 10 L18 10 Q6 10 2 7 Z" fill="rgba(200,210,220,.35)" stroke="rgba(230,240,250,.7)" stroke-width=".5"/>' +
+      '<rect x="44" y="0" width="9" height="4" fill="rgba(200,210,220,.45)"/></svg>';
+  }
+  /* oszloponként a hordó a robbanás mélységén */
+  L.forEach((x, j) => {
+    const cx = LW + j * CW,
+      dy = y(Math.min(bot, Math.max(top, x.v | 0)));
+    cells +=
+      '<div class="dcB" style="position:absolute;left:' + cx + 'px;top:' + dy + 'px;width:' + CW + 'px;height:' + RH + 'px;display:flex;align-items:center;justify-content:center;font-size:' +
+      (RH - 3) + 'px;animation:dcDrop .45s ease-in ' + (j * 0.18).toFixed(2) + 's both;--dy:-' + (dy + RH) + 'px" title="' +
+      (x.by || '') + ': robbanás mélysége ' + x.v + (x.hit ? ' – TALÁLAT' + (x.mod ? ' (' + x.mod + ')' : '') : ' – nem talál') + '">' +
+      (x.hit ? '💥' : '🛢️') + '</div>';
+  });
+  /* alsó sor: a sérült modulok */
+  let foot = '';
+  L.forEach((x, j) => {
+    foot +=
+      '<div style="width:' + CW + 'px;text-align:center;font-size:9px;line-height:1.1;overflow:hidden;color:' + (x.hit ? '#e53935' : 'inherit') + ';opacity:' + (x.hit ? 1 : 0.5) + '">' +
+      (x.hit ? String(x.mod || 'találat').replace('Akkumulátor', 'Akku').replace('Legénység', 'Legén').replace('Emelkedés', 'Emelk').replace('Kormány', 'Korm').slice(0, 7) : '–') +
+      '</div>';
+  });
+  const nh = L.filter(x => x.hit).length;
+  return (
+    '<style>@keyframes dcDrop{0%{transform:translateY(var(--dy));opacity:.2}80%{opacity:1}100%{transform:translateY(0)}}</style>' +
+    '<div style="margin:4px 0 6px"><div style="font-size:12px;margin-bottom:2px"><b>' + g.u + '</b> – vízibomba-szőnyeg: ' + L.length + ' bomba, ' +
+    (nh ? '<b style="color:#e53935">' + nh + ' találat</b>' : 'nincs találat') + (hid ? ' <small>(a mélysége nem látható)</small>' : '') + '</div>' +
+    '<div style="position:relative;width:' + W + 'px;height:' + H + 'px;max-width:100%;overflow:hidden;border:1px solid rgba(127,163,191,.5);border-radius:4px;background:#0d2236;color:#cfe8ff">' + cells + '</div>' +
+    '<div style="display:flex;padding-left:' + LW + 'px">' + foot + '</div></div>'
+  );
+}
 /* hcShow: a következő lap (ha nincs nyitva egy) */
 function hcShow() {
   if (document.getElementById('hcBox') || !HC.q.length) return;
@@ -20114,6 +20195,8 @@ function hcShow() {
     '<div style="font-weight:700;margin-bottom:4px">' +
     (a ? nm(a) + ' – ' + c.title : '🕐 ' + (c.turn | 0) + '. kör vége – torpedók, vízibombák') +
     '</div>';
+  /* v1.14.672 (dcAnim): vízibomba-szőnyeg – U-boatonként egy mélység-tábla */
+  (c.bv || []).forEach(g => (h += dcCarpet(g)));
   c.items.forEach(it => {
     const q = it.q;
     if (q.t == 'M') {
@@ -26757,6 +26840,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.672 (2026-12-03) – VÍZIBOMBA-SZŐNYEG A TALÁLAT-LAPON (CFG.dcAnim): a bombák kiértékelésekor a lapon egy mélység-tábla – soronként a mélységek, minden közeli bomba egy oszlop; a hordó a dobott robbanási mélységen jelenik meg (lesüllyed), találatnál szétesett hordó, alatta a sérült modul; az U-boat sziluettje a saját mélységén (ha látható). A dobás és az esély a régi, csak a kocka-szám helyett ez látszik
 //   v1.14.671 (2026-12-02) – HIBAJAVÍTÁS, „SZELLEM-VESZTESÉG”: az NPC-konvoj csatája után az a kísérő / teherhajó, amely nincs a pályán, de nem is süllyedt el (nincs róla elsüllyedés-bejegyzés), eddig ELVESZETTNEK számított („✝ vezényelt csata” ok nélkül) – most a konvojjal marad, a csata előtti állapotában; a naplóba figyelmeztetés kerül
 //   v1.14.670 (2026-12-02) – COMMODORE A KONVOJ ELSŐ SORÁNAK KÖZEPÉN (CFG.cmdMid): kampánycsatában, ha a kijelölt Commodore nem az első sor közepén áll (pl. a tömör, part menti elrendezésben az M7 a szélre került), az első sor középső teherhajója lesz – a kísérők zónái a konvojhoz igazodnak. TALÁLAT-LAP: a javított modul zöld
 //   v1.14.669 (2026-12-02) – „HOL A REPÜLŐ?”: valódi célkereszt (külső és belső kör, a közepén nyitott szálkereszt); a lehetséges helyek a két kör között, a szálak közé (átlósan) kerülnek
@@ -26843,7 +26927,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.671';
+const VER = 'v1.14.672';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
