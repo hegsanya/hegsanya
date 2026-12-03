@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.675</title>
+<title>CEG – Konvoj kísérő kampány v1.14.676</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -20135,7 +20135,7 @@ function dcCarpet(g) {
   /* v1.14.675: kártya-széles – a vízszintes méretek százalékban (a lap szélességéhez igazodik), a magasság pixelben */
   const L = g.L || [],
     hid = g.dpt === '?',
-    top = g.dep == 0 ? 0 : 1,
+    top = 0 /* v1.14.676: a felszín sora mindig (periszkóp-mélységben a torony kilátszik) */,
     bot = Math.max(dMax(), ...L.map(x => x.v | 0)),
     rows = [];
   for (let d = top; d <= bot; d++) rows.push(d);
@@ -26844,6 +26844,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.676 (2026-12-03) – VÍZIBOMBA-SZŐNYEG: a 0 (felszín) sor mindig látszik – periszkóp-mélységben a torony és a periszkóp kiemelkedik
 //   v1.14.675 (2026-12-03) – VÍZIBOMBA-SZŐNYEG KÁRTYA-SZÉLES: a tábla a lap teljes szélességét kitölti (százalékos oszlopok), a sávok magasabbak, az U-boat rajza nagyobb
 //   v1.14.674 (2026-12-03) – VÍZIBOMBA-SZŐNYEG: a felhasználó egész alakos VIIC rajza (UIMG_FULL, átlátszó háttérrel) az U-boat helyén, arányosan, a mélysége sorára igazítva
 //   v1.14.673 (2026-12-03) – VÍZIBOMBA-SZŐNYEG: az U-boat sziluettje nem nyújtott – arányos, kb. 2,5 sáv magas, a mélysége sorára középre igazítva (a hajó képe, ha van)
@@ -26934,7 +26935,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.675';
+const VER = 'v1.14.676';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
