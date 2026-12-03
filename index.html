@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.681</title>
+<title>CEG – Konvoj kísérő kampány v1.14.682</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26916,6 +26916,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.682 (2026-12-03) – BÉRLETI DÍJ (ECO.lendFee): a bérbe adott hajó után naponta EGp jár, amíg az NPC-konvojjal halad; hazaérkezéskor a naplóba kerül az összeg
 //   v1.14.681 (2026-12-03) – BÉRBEADÁS A FLOTTA LAPON (ECO.lendOn): a kikötőben kész hajónál „📤 Bérbe a következő NPC-konvojhoz” gomb – a hajó a kikötőjéből induló legközelebbi NPC-konvoj kíséretébe áll (ma, ha van ilyen, különben az első induló konvojjal); a tiéd marad, a csatában átveheted, a célkikötőben visszakapod (mint a WAC-kölcsönnél)
 //   v1.14.680 (2026-12-03) – NPC-KÍSÉRŐ ROZSDÁJA: a nyilvántartás kopás-értéke (mx, a felső határ %) a csatában az NPC-kísérő állapota (age) – a Hajókártyán ugyanúgy rozsdásodik, mint a saját hajó (cardRust, rustAt)
 //   v1.14.679 (2026-12-03) – TORPEDÓ-ANIMÁCIÓ A TALÁLAT-LAPON (CFG.tpAnim): torpedónként a célhajó képe, a torpedó nyomvonala a hajó felé fut; találatnál a hajó közepén, a vízvonalon nagy lángoszlop füsttel és vízcsóvával, mellé lövésnél a nyom elhalad – teherhajóra, kísérőre, minden célra, mindkét oldalon. A vízibomba-szőnyegen a bombák fele olyan gyorsan süllyednek
@@ -27012,7 +27013,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.681';
+const VER = 'v1.14.682';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -27380,6 +27381,7 @@ const ECO0 = {
   crewRet: 1 /* v1.14.629: kivonáskor a legénység átszáll */,
   idleOn: 1 /* v1.14.630: a WAC kölcsönkéri a sokáig tétlen hajót */,
   lendOn: 1 /* v1.14.681: bérbeadás a Flotta lapon */,
+  lendFee: 2 /* v1.14.682: bérleti díj, EGp / nap */,
   idleDays: '1939:20,1940:30,1941:40,1942:50,1943:60,1944:70,1945:80' /* v1.14.630 */,
   idleWarn: 7 /* v1.14.630 */,
   priceX: 2 /* v1.14.630: a hajóárak szorzója */,
@@ -27754,6 +27756,7 @@ const ECO_L = {
     'Tartalékhelyek évenként (év:db, vesszővel; az utolsó, már elért év számít; v1.14.629), pl. 1939:2,1941:3,1942:4',
   resFee:
     'Tartalék fenntartási díja (EGp / nap / hajó; v1.14.629): naponta a csoportlétszám fölötti hajók után (alap 2)',
+  lendFee: 'Bérleti díj (EGp / nap; v1.14.682): a bérbe adott hajó után naponta ennyi EGp jár, amíg az NPC-konvojjal halad (a WAC-kölcsönért nem jár); 0 = ingyen',
   lendOn:
     'Bérbeadás a Flotta lapon (0/1; v1.14.681): a kikötőben kész hajó „📤 Bérbe” gombbal a kikötőjéből induló következő NPC-konvoj kíséretébe áll – a tiéd marad, a csatában átveheted, a célkikötőben visszakapod',
   idleOn:
@@ -29376,6 +29379,21 @@ const CAMP = {
   /* idleDay (v1.14.630, ECO.idleOn): a kikötőben kész állapotban álló hajó tétlenségi napjai; a küszöbnél a WAC egy NPC-konvojhoz sorolja */
   idleDay(f) {
     if (ECO.side === 'X') return; // v1.14.637: német oldalon nincs saját brit flotta
+    /* v1.14.682 (lendFee): a bérbe adott hajó után napi bérleti díj, amíg az NPC-konvojjal halad; hazaérkezéskor összesítés */
+    if (f.lendOwn) {
+      if (String(f.loc || '').startsWith('npc:')) {
+        const fee = +ECO.lendFee || 0;
+        if (fee > 0) {
+          this.egp += fee;
+          this.earned += fee;
+          f.lendEarn = (f.lendEarn | 0) + fee;
+        }
+      } else {
+        this.log.push('[' + OPG.day() + '. nap] ' + f.id + ' visszatért a bérletből (' + f.loc + ') – bérleti díj összesen ' + (f.lendEarn | 0) + ' EGp.');
+        delete f.lendOwn;
+        delete f.lendEarn;
+      }
+    }
     /* v1.14.681 (lendOn): bérbe kijelölt hajó – amíg a kikötőben kész, naponta megpróbál beállni egy onnan induló NPC-konvojba */
     if (f.lend) {
       if (!+ECO.lendOn || !this.inPort(f) || f.st !== 'ready') {
@@ -33973,7 +33991,7 @@ const CAMP = {
               '<button title="A hajó a kikötőjéből induló következő NPC-konvoj kíséretébe áll; a tiéd marad, a csatában átveheted, a célkikötőben visszakapod" onclick="CAMP.lendToggle(\'' +
                 f.id +
                 '\')">' +
-                (f.lend ? '📤 Bérbe kijelölve – mégse' : '📤 Bérbe a következő NPC-konvojhoz') +
+                (f.lend ? '📤 Bérbe kijelölve – mégse' : '📤 Bérbe a következő NPC-konvojhoz' + (+ECO.lendFee ? ' (' + ECO.lendFee + ' EGp / nap)' : '')) +
                 '</button>'
             );
           if (+ECO.crewRet && +ECO.crewOn && this.inPort(f) && f.st === 'ready')
@@ -34274,6 +34292,7 @@ const CAMP = {
           'crewRet',
           'idleOn',
           'lendOn',
+          'lendFee',
           'idleDays',
           'idleWarn',
           'priceX',
@@ -42064,6 +42083,10 @@ const OPG = (() => {
     f.loc = 'npc:' + u.id;
     f.sel = false;
     f.idle = 0;
+    if (own) {
+      f.lendOwn = 1; /* v1.14.682: a saját bérbeadás – napi bérleti díj (lendFee) */
+      f.lendEarn = 0;
+    }
     delete f.wacReq;
     u.mine = (u.mine || []).concat([fid]);
     /* v1.14.681: a saját bérbeadásnál (own) más a szöveg */

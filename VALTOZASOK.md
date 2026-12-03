@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.682 (2026-12-03) – Bérleti díj (ECO.lendFee, 2 EGp / nap) a bérbe adott hajó után.
 - v1.14.681 (2026-12-03) – Bérbeadás a Flotta lapon (ECO.lendOn): a kész hajó a következő NPC-konvojhoz.
 - v1.14.680 (2026-12-03) – NPC-kísérő rozsdája: a nyilvántartás kopás-értéke a csatában az állapota.
 - v1.14.679 (2026-12-03) – Torpedó-animáció a találat-lapon (CFG.tpAnim): a célhajó képe, nyomvonal, találatnál lángoszlop; a vízibomba-szőnyeg fele olyan gyors.
