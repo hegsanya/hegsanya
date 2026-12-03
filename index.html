@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.679</title>
+<title>CEG – Konvoj kísérő kampány v1.14.680</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9576,7 +9576,7 @@ function reset() {
       const e = mkE(f, SLOT_ORDER[(grp.length + k) % 6], cm);
       e.npc = true;
       e.npcI = f.npcI;
-      e.age = null;
+      e.age = f.age != null ? f.age : null; /* v1.14.680: a kopás az állapot (rozsda a Hajókártyán) – az elöregedés-szabálytól (ageOn) függetlenül, csak megjelenítés */
       ships.push(e);
     });
   rent =
@@ -26916,6 +26916,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.680 (2026-12-03) – NPC-KÍSÉRŐ ROZSDÁJA: a nyilvántartás kopás-értéke (mx, a felső határ %) a csatában az NPC-kísérő állapota (age) – a Hajókártyán ugyanúgy rozsdásodik, mint a saját hajó (cardRust, rustAt)
 //   v1.14.679 (2026-12-03) – TORPEDÓ-ANIMÁCIÓ A TALÁLAT-LAPON (CFG.tpAnim): torpedónként a célhajó képe, a torpedó nyomvonala a hajó felé fut; találatnál a hajó közepén, a vízvonalon nagy lángoszlop füsttel és vízcsóvával, mellé lövésnél a nyom elhalad – teherhajóra, kísérőre, minden célra, mindkét oldalon. A vízibomba-szőnyegen a bombák fele olyan gyorsan süllyednek
 //   v1.14.678 (2026-12-03) – HAJÓKÁRTYA: „sérülés %” jelölő (CFG.cardDmgPct) – a modulok összes sérülése az összes élethez képest; sárga 1 %-tól, piros a süllyedési határ (sinkPct) 3/4-étől – a tüzérségi harcban látszik, hol jár a saját hajó és az ellenség
 //   v1.14.677 (2026-12-03) – NPC-KÍSÉRŐ ÜZEMANYAG-TARTALÉKON (ECO.npcFuHome): az a kísérő, amelynek az üzemanyaga a tartalék (fuelReserve) + egy nap fölé már nem ér, levál és hazaindul a legközelebbi kikötőbe (a nyilvántartásban úton) – eddig a konvojjal maradt, és a csatában mozgásképtelen volt (a sebesség 0: tartalékon a hajó nem mozog); a konvojnál legalább egy kísérő marad
@@ -27010,7 +27011,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.679';
+const VER = 'v1.14.680';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -39635,7 +39636,7 @@ const OPG = (() => {
     return R0.map(x => {
       x.st = 'sea';
       x.conv = conv;
-      return { pid: x.pid, med: x.med | 0, tp: x.tp | 0, c: x.c, hp: x.hp, dmg: x.dmg.slice(), ko: [], b: x.b, b0: x.b0, fu: x.fu, fu0: x.fu0 }; /* v1.14.655: + TP */
+      return { pid: x.pid, med: x.med | 0, tp: x.tp | 0, mx: x.mx, c: x.c, hp: x.hp, dmg: x.dmg.slice(), ko: [], b: x.b, b0: x.b0, fu: x.fu, fu0: x.fu0 }; /* v1.14.655: + TP; v1.14.680: + kopás (rozsda) */
     });
   }
   /* epBack: a konvoj kísérője kikötőbe ér / visszafordul / hazamegy – a rekord frissül a konvojbeli állapotból */
@@ -40986,7 +40987,13 @@ const OPG = (() => {
       /* v1.14.507: az NPC-kísérő neve mellett a típusa is: N2FL, N3T (ECO npcEscType);
          v1.14.655: a nyilvántartási név (W62, ECO.npcPid), és a tapasztalat (medál + TP, ECO.npcXp) a csatába */
       const xp = +ECO.npcXp;
-      return { id: npcEscName(e, i), cls: e.c, b: e.b, fu: e.fu, dmg, npcI: i, med: xp ? e.med | 0 : 0, tp: xp ? e.tp | 0 : 0 };
+      /* v1.14.680: a kopás (a nyilvántartás felső határa, %) az NPC-kísérő állapota a csatában – rozsda a Hajókártyán */
+      let mx = e.mx;
+      if (mx == null && EPOOL && e.pid) {
+        const x = EPOOL.L.find(y => y.pid === e.pid);
+        if (x) mx = x.mx;
+      }
+      return { id: npcEscName(e, i), cls: e.c, b: e.b, fu: e.fu, dmg, npcI: i, med: xp ? e.med | 0 : 0, tp: xp ? e.tp | 0 : 0, age: mx == null ? 100 : mx };
     });
   }
   function npcAfter(id, n0, alive, es, sim, mst) {
