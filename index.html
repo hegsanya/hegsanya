@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.676</title>
+<title>CEG – Konvoj kísérő kampány v1.14.677</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26844,6 +26844,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.677 (2026-12-03) – NPC-KÍSÉRŐ ÜZEMANYAG-TARTALÉKON (ECO.npcFuHome): az a kísérő, amelynek az üzemanyaga a tartalék (fuelReserve) + egy nap fölé már nem ér, levál és hazaindul a legközelebbi kikötőbe (a nyilvántartásban úton) – eddig a konvojjal maradt, és a csatában mozgásképtelen volt (a sebesség 0: tartalékon a hajó nem mozog); a konvojnál legalább egy kísérő marad
 //   v1.14.676 (2026-12-03) – VÍZIBOMBA-SZŐNYEG: a 0 (felszín) sor mindig látszik – periszkóp-mélységben a torony és a periszkóp kiemelkedik
 //   v1.14.675 (2026-12-03) – VÍZIBOMBA-SZŐNYEG KÁRTYA-SZÉLES: a tábla a lap teljes szélességét kitölti (százalékos oszlopok), a sávok magasabbak, az U-boat rajza nagyobb
 //   v1.14.674 (2026-12-03) – VÍZIBOMBA-SZŐNYEG: a felhasználó egész alakos VIIC rajza (UIMG_FULL, átlátszó háttérrel) az U-boat helyén, arányosan, a mélysége sorára igazítva
@@ -26935,7 +26936,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.676';
+const VER = 'v1.14.677';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -27444,6 +27445,7 @@ const ECO0 = {
   seaBlock: 'V17,W17,X17',
   npcEscType: 1,
   npcPid: 1 /* v1.14.655: NPC-kísérő a nyilvántartási nevén */,
+  npcFuHome: 1 /* v1.14.677: a tartalékra fogyott NPC-kísérő hazaindul */,
   npcXp: 1 /* v1.14.655: NPC-kísérők tapasztalata (medál + TP) */,
   npcSea: 1 /* v1.14.656: NPC-kísérő TP a tengeren töltött napokért */,
   npcAvoid: 60,
@@ -27893,6 +27895,8 @@ const ECO_L = {
   uDet: 'U-boat felderítése naponta a parttól mért távolság szerint (v1.14.510, „cella:%”, vesszővel; alap 2:30,5:15,99:5 = 0–2 cella 30 %, 3–5 cella 15 %, messzebb 5 % – az óceán közepén alig)',
   seaBlock:
     'Tengeri útvonal: tiltott szárazföldi cellák (v1.14.509, vesszővel): ezeken akkor sem halad át NPC-konvoj (és a tengeri távolság sem számol velük), ha kikötő mellett vannak – alap V17,W17,X17 (Spanyolország, Gibraltár fölött); üres = nincs tiltás',
+  npcFuHome:
+    'NPC-kísérő üzemanyag-tartalékon hazaindul (0/1; v1.14.677): ha a kísérő üzemanyaga már nem ér a tartalék (fuelReserve) + egy nap fölé, levál a konvojról, és a legközelebbi kikötőbe indul – különben a csatában mozgásképtelen lenne (tartalékon a hajó nem mozog). A konvojnál legalább egy kísérő marad',
   npcPid:
     'NPC-kísérő neve a nyilvántartási azonosító (0/1; v1.14.655): a csatában, az NPC lapon és a kísérőlistán ugyanaz (W62); 0 = a konvojon belüli sorszám (N1, N2… a típussal)',
   npcXp:
@@ -34266,6 +34270,7 @@ const CAMP = {
           'npcAvoid',
           'npcEscType',
           'npcPid',
+          'npcFuHome',
           'npcXp',
           'npcSea',
           'seaBlock',
@@ -40347,6 +40352,24 @@ const OPG = (() => {
       u.esc.forEach(e => {
         e.fu = Math.max(0, e.fu - (+CFG.opFuel || 160));
       });
+      /* v1.14.677 (npcFuHome): a tartalékra fogyott kísérő levál és hazaindul (különben a csatában mozgásképtelen) – legalább egy marad */
+      if (+ECO.npcFuHome && u.esc.length > 1) {
+        const lim = (+CFG.fuelReserve || 0) + (+CFG.opFuel || 160);
+        let low = u.esc.filter(e => (e.fu | 0) <= lim);
+        if (low.length >= u.esc.length) low = low.sort((a, b) => (a.fu | 0) - (b.fu | 0)).slice(0, u.esc.length - 1);
+        if (low.length) {
+          npcNid(u);
+          u.esc = u.esc.filter(e => !low.includes(e));
+          low.forEach(e => {
+            const p = epNearPort(u.r, u.c);
+            epBack(e, p, epDays(u.r, u.c, p));
+          });
+          u.escHome = (u.escHome || []).concat(low.map(e => ({ nid: e.nid, pid: e.pid, c: e.c, d: day, y: year, cell: addr(u.r, u.c) })));
+          const t = low.map(e => npcEscName(e) + ' (' + ((D[e.c] || {}).n || e.c) + ', ' + (e.fu | 0) + ' t)').join(', ') + ' üzemanyag-tartalékon – levált, hazaindult.';
+          u.log.push(day + '. nap: ' + t);
+          CAMP.log.push('[NPC ' + u.code + '] ' + t);
+        }
+      }
       npcMine(u).forEach(f => {
         f.fu = Math.max(0, (f.fu | 0) - (+CFG.opFuel || 160));
       });
