@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.672</title>
+<title>CEG – Konvoj kísérő kampány v1.14.673</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -20151,12 +20151,21 @@ function dcCarpet(g) {
       '<div style="position:absolute;left:2px;top:' + (y(d) + 2) + 'px;font-size:10px;opacity:.8">' + (d === 0 ? 'felszín' : d) + '</div>';
   });
   /* az U-boat sziluettje a saját mélységén (a teljes szélességben, halványan) */
+  /* v1.14.673: arányos sziluett – kb. 2,5 sáv magas, a mélysége sorának közepére igazítva, vízszintesen középen (több sávot is átfedhet) */
   if (!hid) {
-    const uy = y(g.dep) + 3;
-    cells +=
-      '<svg style="position:absolute;left:' + LW + 'px;top:' + uy + 'px" width="' + (W - LW) + '" height="' + (RH - 6) + '" viewBox="0 0 100 12" preserveAspectRatio="none">' +
-      '<path d="M2 7 Q6 3 18 3 L82 3 Q95 4 98 7 Q95 10 82 10 L18 10 Q6 10 2 7 Z" fill="rgba(200,210,220,.35)" stroke="rgba(230,240,250,.7)" stroke-width=".5"/>' +
-      '<rect x="44" y="0" width="9" height="4" fill="rgba(200,210,220,.45)"/></svg>';
+    const SH = Math.round(RH * 2.5),
+      SW = Math.min(W - LW - 4, SH * 5),
+      sx = LW + Math.round((W - LW - SW) / 2),
+      sy = y(g.dep) + RH / 2 - SH / 2;
+    let img = '';
+    try {
+      img = sideFor(g.c) || '';
+    } catch (e) {}
+    cells += img
+      ? '<img src="' + img + '" style="position:absolute;left:' + sx + 'px;top:' + sy + 'px;width:' + SW + 'px;height:' + SH + 'px;object-fit:contain;opacity:.55;filter:grayscale(1) brightness(1.6);pointer-events:none">'
+      : '<svg style="position:absolute;left:' + sx + 'px;top:' + sy + 'px;pointer-events:none" width="' + SW + '" height="' + SH + '" viewBox="0 0 100 20">' +
+        '<path d="M2 13 Q6 9 18 9 L82 9 Q95 10 98 13 Q95 16 82 16 L18 16 Q6 16 2 13 Z" fill="rgba(200,210,220,.35)" stroke="rgba(230,240,250,.7)" stroke-width=".6"/>' +
+        '<path d="M42 9 L44 3 L54 3 L56 9 Z" fill="rgba(200,210,220,.45)"/></svg>';
   }
   /* oszloponként a hordó a robbanás mélységén */
   L.forEach((x, j) => {
@@ -26840,6 +26849,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.673 (2026-12-03) – VÍZIBOMBA-SZŐNYEG: az U-boat sziluettje nem nyújtott – arányos, kb. 2,5 sáv magas, a mélysége sorára középre igazítva (a hajó képe, ha van)
 //   v1.14.672 (2026-12-03) – VÍZIBOMBA-SZŐNYEG A TALÁLAT-LAPON (CFG.dcAnim): a bombák kiértékelésekor a lapon egy mélység-tábla – soronként a mélységek, minden közeli bomba egy oszlop; a hordó a dobott robbanási mélységen jelenik meg (lesüllyed), találatnál szétesett hordó, alatta a sérült modul; az U-boat sziluettje a saját mélységén (ha látható). A dobás és az esély a régi, csak a kocka-szám helyett ez látszik
 //   v1.14.671 (2026-12-02) – HIBAJAVÍTÁS, „SZELLEM-VESZTESÉG”: az NPC-konvoj csatája után az a kísérő / teherhajó, amely nincs a pályán, de nem is süllyedt el (nincs róla elsüllyedés-bejegyzés), eddig ELVESZETTNEK számított („✝ vezényelt csata” ok nélkül) – most a konvojjal marad, a csata előtti állapotában; a naplóba figyelmeztetés kerül
 //   v1.14.670 (2026-12-02) – COMMODORE A KONVOJ ELSŐ SORÁNAK KÖZEPÉN (CFG.cmdMid): kampánycsatában, ha a kijelölt Commodore nem az első sor közepén áll (pl. a tömör, part menti elrendezésben az M7 a szélre került), az első sor középső teherhajója lesz – a kísérők zónái a konvojhoz igazodnak. TALÁLAT-LAP: a javított modul zöld
@@ -26927,7 +26937,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.672';
+const VER = 'v1.14.673';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

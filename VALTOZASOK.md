@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.673 (2026-12-03) – Vízibomba-szőnyeg: arányos U-boat sziluett (nem nyújtott), több sávot átfedhet.
 - v1.14.672 (2026-12-03) – Vízibomba-szőnyeg a találat-lapon (CFG.dcAnim): mélység-tábla, bombánként oszlop, hordó a robbanási mélységen, találatnál szétesett hordó + sérült modul, U-boat sziluett a mélységén.
 - v1.14.671 (2026-12-02) – Hibajavítás: az NPC-csata után a pályán nem lévő, de el nem süllyedt kísérő / teherhajó nem számít elveszettnek.
 - v1.14.670 (2026-12-02) – Commodore az első sor közepén kampányban (CFG.cmdMid); találat-lap: a javított modul zöld.
