@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.680</title>
+<title>CEG – Konvoj kísérő kampány v1.14.681</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26916,6 +26916,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.681 (2026-12-03) – BÉRBEADÁS A FLOTTA LAPON (ECO.lendOn): a kikötőben kész hajónál „📤 Bérbe a következő NPC-konvojhoz” gomb – a hajó a kikötőjéből induló legközelebbi NPC-konvoj kíséretébe áll (ma, ha van ilyen, különben az első induló konvojjal); a tiéd marad, a csatában átveheted, a célkikötőben visszakapod (mint a WAC-kölcsönnél)
 //   v1.14.680 (2026-12-03) – NPC-KÍSÉRŐ ROZSDÁJA: a nyilvántartás kopás-értéke (mx, a felső határ %) a csatában az NPC-kísérő állapota (age) – a Hajókártyán ugyanúgy rozsdásodik, mint a saját hajó (cardRust, rustAt)
 //   v1.14.679 (2026-12-03) – TORPEDÓ-ANIMÁCIÓ A TALÁLAT-LAPON (CFG.tpAnim): torpedónként a célhajó képe, a torpedó nyomvonala a hajó felé fut; találatnál a hajó közepén, a vízvonalon nagy lángoszlop füsttel és vízcsóvával, mellé lövésnél a nyom elhalad – teherhajóra, kísérőre, minden célra, mindkét oldalon. A vízibomba-szőnyegen a bombák fele olyan gyorsan süllyednek
 //   v1.14.678 (2026-12-03) – HAJÓKÁRTYA: „sérülés %” jelölő (CFG.cardDmgPct) – a modulok összes sérülése az összes élethez képest; sárga 1 %-tól, piros a süllyedési határ (sinkPct) 3/4-étől – a tüzérségi harcban látszik, hol jár a saját hajó és az ellenség
@@ -27011,7 +27012,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.680';
+const VER = 'v1.14.681';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -27378,6 +27379,7 @@ const ECO0 = {
   resFee: 2 /* v1.14.629: EGp / nap / tartalékhajó */,
   crewRet: 1 /* v1.14.629: kivonáskor a legénység átszáll */,
   idleOn: 1 /* v1.14.630: a WAC kölcsönkéri a sokáig tétlen hajót */,
+  lendOn: 1 /* v1.14.681: bérbeadás a Flotta lapon */,
   idleDays: '1939:20,1940:30,1941:40,1942:50,1943:60,1944:70,1945:80' /* v1.14.630 */,
   idleWarn: 7 /* v1.14.630 */,
   priceX: 2 /* v1.14.630: a hajóárak szorzója */,
@@ -27752,6 +27754,8 @@ const ECO_L = {
     'Tartalékhelyek évenként (év:db, vesszővel; az utolsó, már elért év számít; v1.14.629), pl. 1939:2,1941:3,1942:4',
   resFee:
     'Tartalék fenntartási díja (EGp / nap / hajó; v1.14.629): naponta a csoportlétszám fölötti hajók után (alap 2)',
+  lendOn:
+    'Bérbeadás a Flotta lapon (0/1; v1.14.681): a kikötőben kész hajó „📤 Bérbe” gombbal a kikötőjéből induló következő NPC-konvoj kíséretébe áll – a tiéd marad, a csatában átveheted, a célkikötőben visszakapod',
   idleOn:
     'A WAC kölcsönkéri a tétlen hajót (0/1; v1.14.630): a kikötőben KÉSZ állapotban álló hajó tétlenségi napokat gyűjt (a javítás, szerviz, átépítés napjai nem számítanak; kifutáskor nullázódik). Ha eléri az idleDays értéket, a WAC egy onnan induló NPC-konvojhoz sorolja: a hajó a tiéd marad, a csatában átveheted, a célkikötőben visszakapod',
   idleDays:
@@ -29372,6 +29376,20 @@ const CAMP = {
   /* idleDay (v1.14.630, ECO.idleOn): a kikötőben kész állapotban álló hajó tétlenségi napjai; a küszöbnél a WAC egy NPC-konvojhoz sorolja */
   idleDay(f) {
     if (ECO.side === 'X') return; // v1.14.637: német oldalon nincs saját brit flotta
+    /* v1.14.681 (lendOn): bérbe kijelölt hajó – amíg a kikötőben kész, naponta megpróbál beállni egy onnan induló NPC-konvojba */
+    if (f.lend) {
+      if (!+ECO.lendOn || !this.inPort(f) || f.st !== 'ready') {
+        if (!this.inPort(f)) delete f.lend;
+      } else
+        try {
+          if (OPG.npcLend(f.id, true)) {
+            delete f.lend;
+            return;
+          }
+        } catch (e) {
+          console.error('[lend]', e);
+        }
+    }
     if (!+ECO.idleOn || this.mission || f.npcE || f.loc === 'lost' || f.st === 'retired') return;
     if (!this.inPort(f)) {
       f.idle = 0; // úton van (konvoj, kötelék, NPC-konvoj): nullázódik
@@ -29400,6 +29418,26 @@ const CAMP = {
         console.error('[idle]', e);
       }
     }
+  },
+  /* lendToggle (v1.14.681): bérbeadás be / ki – bekapcsoláskor azonnal megpróbálja (ha ma indul NPC-konvoj a kikötőből) */
+  lendToggle(id) {
+    const f = this.get(id);
+    if (!f) return;
+    if (f.lend) {
+      delete f.lend;
+      say(id + ': a bérbeadás visszavonva.');
+    } else {
+      f.lend = 1;
+      f.sel = false;
+      let ok = false;
+      try {
+        ok = OPG.npcLend(id, true);
+      } catch (e) {}
+      if (ok) delete f.lend;
+      say(id + (ok ? ': bérbe adva – az NPC-konvoj kíséretében halad, a célkikötőben visszakapod.' : ': bérbe kijelölve – a kikötőből induló következő NPC-konvojjal megy.'));
+    }
+    this.save();
+    this.refresh();
   },
   /* idleTx (v1.14.630): a Flotta lap állapot-oszlopához – visszaszámlálás */
   idleTx(f) {
@@ -33929,6 +33967,15 @@ const CAMP = {
             ); /* v1.14.561 */
           if (here && fp.rep && f.st === 'ready' && dsum > 0)
             ops.push('<button onclick="CAMP.startRepair(\'' + f.id + '\')">Javítás (ingyenes)</button>');
+          /* v1.14.681 (lendOn): bérbeadás a következő NPC-konvojhoz */
+          if (+ECO.lendOn && +ECO.npcOn && here && f.st === 'ready' && !f.npcE)
+            ops.push(
+              '<button title="A hajó a kikötőjéből induló következő NPC-konvoj kíséretébe áll; a tiéd marad, a csatában átveheted, a célkikötőben visszakapod" onclick="CAMP.lendToggle(\'' +
+                f.id +
+                '\')">' +
+                (f.lend ? '📤 Bérbe kijelölve – mégse' : '📤 Bérbe a következő NPC-konvojhoz') +
+                '</button>'
+            );
           if (+ECO.crewRet && +ECO.crewOn && this.inPort(f) && f.st === 'ready')
             ops.push(
               '<button title="A hajó kikerül a flottából, a legénysége (Medál, TP) a következő vásárolt / pótló hajóra száll át" onclick="CAMP.retireShip(\'' +
@@ -34226,6 +34273,7 @@ const CAMP = {
           'resFee',
           'crewRet',
           'idleOn',
+          'lendOn',
           'idleDays',
           'idleWarn',
           'priceX',
@@ -42002,7 +42050,7 @@ const OPG = (() => {
   }
   /* npcLend (v1.14.630, ECO.idleOn): a WAC a tétlen hajót (fid) egy, a kikötőjéből induló NPC-konvojhoz sorolja – a hajó a tiéd marad
      (npc:… helyen, a csatában átveheted), a célkikötőben visszakapod. Ha ma nem indul onnan konvoj, holnap újra próbálja. */
-  function npcLend(fid) {
+  function npcLend(fid, own) {
     const f = CAMP.get(fid);
     if (!f || f.st !== 'ready' || !PORTS[f.loc] || !+ECO.npcOn) return false;
     const [pr, pc] = parse(PORTS[f.loc]);
@@ -42018,7 +42066,10 @@ const OPG = (() => {
     f.idle = 0;
     delete f.wacReq;
     u.mine = (u.mine || []).concat([fid]);
-    const m = 'A WAC kölcsönkérte ' + fid + ' hajódat: ' + u.code + ' (' + u.from + ' → ' + u.to + ') kíséretében halad, a célkikötőben visszakapod. A csatában átveheted.';
+    /* v1.14.681: a saját bérbeadásnál (own) más a szöveg */
+    const m =
+      (own ? 'Bérbe adtad ' + fid + ' hajódat: ' : 'A WAC kölcsönkérte ' + fid + ' hajódat: ') +
+      u.code + ' (' + u.from + ' → ' + u.to + ') kíséretében halad, a célkikötőben visszakapod. A csatában átveheted.';
     CAMP.log.push('[' + day + '. nap] ' + m);
     u.log.push(day + '. nap: ' + m);
     try {
@@ -47352,7 +47403,7 @@ const OPG = (() => {
     uIn: (r, c) => uIn(r, c),
     thrNow: () => thrAt(dateMs()),
     npcPortJoin: (n, f) => npcPortJoin(n, f),
-    npcLend: f => npcLend(f),
+    npcLend: (f, own) => npcLend(f, own),
     npcShow: id => npcShow(id),
     npcFromVoy: v => npcFromVoy(v),
     npcMer: id => npcMer(id),
