@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.677</title>
+<title>CEG – Konvoj kísérő kampány v1.14.678</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -5089,6 +5089,17 @@ function chipHtml(s, k) {
   const aa = k.mod.map((m, i) => (m[0].startsWith('AA') ? i : -1)).filter(i => i >= 0),
     aaOk = aa.filter(i => modOk(s, i)).length;
   let h = '<div class="chip" style="margin:2px 0 6px">';
+  /* v1.14.678 (cardDmgPct): az összes sérülés %-ban (a modulok sérülése / az összes életük) – a süllyedési határhoz (sinkPct) mérve színezve */
+  if (+CFG.cardDmgPct && s.dmg && k.mod && k.mod.length) {
+    const L = k.mod.reduce((a, m) => a + (m[1] | 0), 0),
+      dd = s.dmg.reduce((a, b) => a + (b | 0), 0),
+      p = L ? Math.round((100 * dd) / L) : 0,
+      sp = +CFG.sinkPct || 60,
+      col = p >= sp * 0.75 ? 'rgba(211,47,47,.35)' : p > 0 ? 'rgba(245,180,0,.28)' : 'rgba(128,128,128,.12)';
+    h +=
+      '<span title="összes sérülés: ' + dd + ' / ' + L + ' (a kísérő ' + sp + '% fölött elsüllyed)" style="display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border:1px solid rgba(128,128,128,.6);border-radius:4px;background:' +
+      col + '"><small>💥 sérülés</small> <b>' + p + '%</b></span>';
+  }
   {
     const mx = s.mxs != null ? s.mxs : k.sp;
     h += box(
@@ -6644,6 +6655,7 @@ const CFG0 = {
   manualDice: 0,
   diceAnim: 1,
   cmdMid: 1 /* v1.14.670: a Commodore az első sor közepén */,
+  cardDmgPct: 1 /* v1.14.678: sérülés % a Hajókártyán */,
   dcAnim: 1 /* v1.14.672: vízibomba-szőnyeg a találat-lapon */,
   aaPick: 1 /* v1.14.663: légvédelmi lövés célkereszttel („hol a repülő?”) */,
   gunPick: 1 /* v1.14.666: ágyúlövés a célhajó képén („hol a találat?”) */,
@@ -6874,6 +6886,10 @@ const SETUP = [
         'Kézi dobás előnézet (0/1; v1.14.190): amíg a dobás ablaka nyitva van, a pálya az akció addigi lépései utáni állást mutatja (az AI hajó előbb grafikusan is lép, és csak utána jönnek a lövés / torpedó / bomba dobásai). 0 = a pálya az akció előtti állást mutatja, amíg minden dobás meg nincs adva'
       ],
       ['manualDice', 'Kézi dobás: 0 = ki, 1 = csak a saját oldal akciói, 2 = mindenki (az ellenségé is)'],
+      [
+        'cardDmgPct',
+        'Hajókártya: „sérülés %” jelölő (0/1; v1.14.678) – a modulok összes sérülése az összes életükhöz képest. A kísérő e fölött süllyed el: sinkPct (alap 60 %); sárga 1 %-tól, piros a határ 3/4-étől. A tüzérségi harcban a saját és az ellenség állapota egy pillantással'
+      ],
       [
         'dcAnim',
         'Vízibomba-szőnyeg a találat-lapon (0/1; v1.14.672): a bombák kiértékelésekor mélység-tábla – minden közeli bomba egy oszlop, a hordó a dobott robbanási mélységen (találatnál szétesett hordó, alatta a sérült modul), az U-boat a saját mélységén. A dobás és az esély ugyanaz, csak a kocka-szám helyett ez látszik'
@@ -26844,6 +26860,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.678 (2026-12-03) – HAJÓKÁRTYA: „sérülés %” jelölő (CFG.cardDmgPct) – a modulok összes sérülése az összes élethez képest; sárga 1 %-tól, piros a süllyedési határ (sinkPct) 3/4-étől – a tüzérségi harcban látszik, hol jár a saját hajó és az ellenség
 //   v1.14.677 (2026-12-03) – NPC-KÍSÉRŐ ÜZEMANYAG-TARTALÉKON (ECO.npcFuHome): az a kísérő, amelynek az üzemanyaga a tartalék (fuelReserve) + egy nap fölé már nem ér, levál és hazaindul a legközelebbi kikötőbe (a nyilvántartásban úton) – eddig a konvojjal maradt, és a csatában mozgásképtelen volt (a sebesség 0: tartalékon a hajó nem mozog); a konvojnál legalább egy kísérő marad
 //   v1.14.676 (2026-12-03) – VÍZIBOMBA-SZŐNYEG: a 0 (felszín) sor mindig látszik – periszkóp-mélységben a torony és a periszkóp kiemelkedik
 //   v1.14.675 (2026-12-03) – VÍZIBOMBA-SZŐNYEG KÁRTYA-SZÉLES: a tábla a lap teljes szélességét kitölti (százalékos oszlopok), a sávok magasabbak, az U-boat rajza nagyobb
@@ -26936,7 +26953,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.677';
+const VER = 'v1.14.678';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

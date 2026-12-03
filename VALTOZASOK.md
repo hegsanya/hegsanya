@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.678 (2026-12-03) – Hajókártya: „sérülés %” jelölő (CFG.cardDmgPct).
 - v1.14.677 (2026-12-03) – NPC-kísérő üzemanyag-tartalékon levál és hazaindul (ECO.npcFuHome) – eddig a csatában mozgásképtelen volt.
 - v1.14.676 (2026-12-03) – Vízibomba-szőnyeg: a felszín (0) sor mindig látszik.
 - v1.14.675 (2026-12-03) – Vízibomba-szőnyeg kártya-széles (százalékos oszlopok), nagyobb sávok és U-boat rajz.
