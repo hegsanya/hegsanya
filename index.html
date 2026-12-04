@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.687</title>
+<title>CEG – Konvoj kísérő kampány v1.14.688</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26950,6 +26950,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.688 (2026-12-04) – JAVÍTÁS: az NPC-konvoj taktikai csatája (vezényelt és AI-csata) az OP lap időjárását kapja a konvoj cellájából (CAMP.npcWx) – eddig fixen W1
 //   v1.14.687 (2026-12-04) – HAJÓKÁRTYA: az össz-sérülés (💥 sérülés %, pont/élet) a Sérülések lapon is (dmgPctChip, CFG.cardDmgPct)
 //   v1.14.686 (2026-12-04) – JAVÍTÁS: a leválás / elengedés után NPC-vé vált konvoj nem fordul vissza az npcVia kötelező celláiért (ON: O8–O11); ha a konvoj már túl van rajtuk, a szabály teljesült
 //   v1.14.685 (2026-12-04) – OP JAVÍTÓ KÁRTYA (ECO.rcOn): naponta 8 javító dobás (rcN) a taktikai szabály szerint, dobásonként új legénység-Stand; siker = 1 modul −1 (a sajátoknál te választod); +1 dobás 1 TP-ért (rcTp); az AI-egységek automatikusan, rcAiKeep TP-tartalékkal; a napi javítópontokat (dcOn) váltja
@@ -27052,7 +27053,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.687';
+const VER = 'v1.14.688';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31890,10 +31891,17 @@ const CAMP = {
       this.event0(type, cell, w, hd, unitId, again);
     });
   },
+  /* npcWx (v1.14.688): az NPC-konvoj csatájának időjárása = az OP lap időjárása a konvoj cellájában (mint a saját konvojnál);
+     eddig fixen W1 volt. Ha a cella kívül esik a rácson: W1. */
+  npcWx(r, c) {
+    const G = OPG.W;
+    const w = G && G[r] ? G[r][c] : null;
+    return w != null && !isNaN(w) ? +w : 1;
+  },
   /* npcBattle (v1.14.462): vezényelt csata egy NPC-konvojban (a saját hajók: f.loc = 'npc:' + id) – a kötelék-csata útján, a konvoj teherhajóival és NPC-kísérőivel */
   npcBattle(u, type) {
     const [r, c] = OPG.npcCell(u.id) || [0, 0];
-    this.event(type, OPG.addr(r, c), 1, 5, 'npc:' + u.id);
+    this.event(type, OPG.addr(r, c), this.npcWx(r, c), 5, 'npc:' + u.id); // v1.14.688: az OP időjárása a konvoj cellájában
   },
 
   /* ===== npcSim (v1.14.469): AI–AI csata egy NPC-konvojnál, a háttérben =====
@@ -31947,7 +31955,7 @@ const CAMP = {
     this.save = function () {};
     this._sim = S;
     const [r, c] = OPG.npcCell(u.id) || [0, 0];
-    this.event0(type, OPG.addr(r, c), 1, 5, 'npc:' + u.id);
+    this.event0(type, OPG.addr(r, c), this.npcWx(r, c), 5, 'npc:' + u.id); // v1.14.688: az OP időjárása a konvoj cellájában
     if (!watch) FFQ = [];
     SUMSHOWN = true; // a csata-összesítő ablak nem ugrik fel (a Naplóba kerül)
     obsPrep(); // a kísérők (a saját hajóid is) NPC-AI-ként
