@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.688</title>
+<title>CEG – Konvoj kísérő kampány v1.14.689</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -20338,13 +20338,28 @@ function hcShow() {
     ')</button><button id="hcOk" style="font-weight:700">OK' +
     (HC.q.length ? ' → következő (' + HC.q.length + ')' : '') +
     '</button></div>';
+  /* v1.14.689: a kártya a képernyő tetejéhez közelebb, és a magassága a lap alján lévő csata-sávot (npcWbar) is kihagyja;
+     a gombsor (OK / Mind OK) a kártya alján rögzített – hosszú tartalomnál is mindig látszik */
+  const bar = document.getElementById('npcWbar'),
+    bh = bar && bar.offsetHeight > 0 ? bar.offsetHeight + 24 : 16; // (a fix elhelyezésű elemnek nincs offsetParent-je – a magasság dönt)
   const d = document.createElement('div');
   d.id = 'hcBox';
   d.style.cssText =
-    'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding-top:8vh';
+    'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.18);display:flex;align-items:flex-start;justify-content:center;padding-top:2vh';
+  /* a gombsor leválasztása a tartalomról: a tartalom görgethető, a gombsor alul marad */
+  const k = h.lastIndexOf('<div style="margin-top:8px;display:flex;gap:6px;justify-content:flex-end">'),
+    body = k >= 0 ? h.slice(0, k) : h,
+    foot = k >= 0 ? h.slice(k) : '';
   d.innerHTML =
-    '<div style="width:min(460px,94vw);max-height:84vh;overflow:auto;background:var(--pn,#fff);color:var(--fg,#111);border:2px solid #345;border-radius:10px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.45)">' +
-    h +
+    '<div style="width:min(460px,94vw);max-height:calc(98vh - ' +
+    bh +
+    'px);display:flex;flex-direction:column;background:var(--pn,#fff);color:var(--fg,#111);border:2px solid #345;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.45)">' +
+    '<div style="overflow:auto;padding:12px 12px 0">' +
+    body +
+    '</div>' +
+    '<div style="padding:0 12px 10px;border-top:1px solid rgba(128,128,128,.35)">' +
+    foot +
+    '</div>' +
     '</div>';
   document.body.appendChild(d);
   const close = () => {
@@ -26950,6 +26965,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.689 (2026-12-04) – NPC-CSATA KEZDŐ IRÁNYA a cél-kikötő felé (CAMP.npcHd; eddig fixen dél); TALÁLATI KÁRTYA: a gombsor alul rögzítve, a kártya a csata-sáv (npcWbar) fölött ér véget, és a sáv fölé kerül
 //   v1.14.688 (2026-12-04) – JAVÍTÁS: az NPC-konvoj taktikai csatája (vezényelt és AI-csata) az OP lap időjárását kapja a konvoj cellájából (CAMP.npcWx) – eddig fixen W1
 //   v1.14.687 (2026-12-04) – HAJÓKÁRTYA: az össz-sérülés (💥 sérülés %, pont/élet) a Sérülések lapon is (dmgPctChip, CFG.cardDmgPct)
 //   v1.14.686 (2026-12-04) – JAVÍTÁS: a leválás / elengedés után NPC-vé vált konvoj nem fordul vissza az npcVia kötelező celláiért (ON: O8–O11); ha a konvoj már túl van rajtuk, a szabály teljesült
@@ -27053,7 +27069,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.688';
+const VER = 'v1.14.689';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31898,10 +31914,28 @@ const CAMP = {
     const w = G && G[r] ? G[r][c] : null;
     return w != null && !isNaN(w) ? +w : 1;
   },
+  /* npcHd (v1.14.689): az NPC-konvoj csatájának kezdő iránya = a cél-kikötő fő iránya (1 = É, 3 = K, 5 = D, 7 = Ny),
+     mint a saját konvojnál; eddig fixen 5 (dél). A cím (pl. „W12”): betű = oszlop, szám = sor. */
+  npcHd(u, r, c) {
+    const pa = a => {
+      const m = /^([A-Z]+)(\d+)$/.exec(String(a || ''));
+      if (!m) return null;
+      let col = 0;
+      for (const ch of m[1]) col = col * 26 + ch.charCodeAt(0) - 64;
+      return [+m[2] - 1, col - 1];
+    };
+    const P = OPG.ports() || {},
+      t = u && pa(P[u.to]);
+    if (!t) return 5;
+    const dr = t[0] - r,
+      dc = t[1] - c;
+    if (!dr && !dc) return 5;
+    return Math.abs(dc) >= Math.abs(dr) ? (dc > 0 ? 3 : 7) : dr > 0 ? 5 : 1;
+  },
   /* npcBattle (v1.14.462): vezényelt csata egy NPC-konvojban (a saját hajók: f.loc = 'npc:' + id) – a kötelék-csata útján, a konvoj teherhajóival és NPC-kísérőivel */
   npcBattle(u, type) {
     const [r, c] = OPG.npcCell(u.id) || [0, 0];
-    this.event(type, OPG.addr(r, c), this.npcWx(r, c), 5, 'npc:' + u.id); // v1.14.688: az OP időjárása a konvoj cellájában
+    this.event(type, OPG.addr(r, c), this.npcWx(r, c), this.npcHd(u, r, c), 'npc:' + u.id); // v1.14.688: az OP időjárása a konvoj cellájában
   },
 
   /* ===== npcSim (v1.14.469): AI–AI csata egy NPC-konvojnál, a háttérben =====
@@ -31955,7 +31989,7 @@ const CAMP = {
     this.save = function () {};
     this._sim = S;
     const [r, c] = OPG.npcCell(u.id) || [0, 0];
-    this.event0(type, OPG.addr(r, c), this.npcWx(r, c), 5, 'npc:' + u.id); // v1.14.688: az OP időjárása a konvoj cellájában
+    this.event0(type, OPG.addr(r, c), this.npcWx(r, c), this.npcHd(u, r, c), 'npc:' + u.id); // v1.14.688: az OP időjárása a konvoj cellájában
     if (!watch) FFQ = [];
     SUMSHOWN = true; // a csata-összesítő ablak nem ugrik fel (a Naplóba kerül)
     obsPrep(); // a kísérők (a saját hajóid is) NPC-AI-ként
