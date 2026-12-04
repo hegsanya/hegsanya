@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.689</title>
+<title>CEG – Konvoj kísérő kampány v1.14.690</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26965,6 +26965,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.690 (2026-12-04) – JAVÍTÁS: a Methil / Southend NPC-konvojok a saját konvoj kötelező celláin (VIA) haladnak, nem vágnak át a brit szigeten (CFG.cvVia)
 //   v1.14.689 (2026-12-04) – NPC-CSATA KEZDŐ IRÁNYA a cél-kikötő felé (CAMP.npcHd; eddig fixen dél); TALÁLATI KÁRTYA: a gombsor alul rögzítve, a kártya a csata-sáv (npcWbar) fölött ér véget, és a sáv fölé kerül
 //   v1.14.688 (2026-12-04) – JAVÍTÁS: az NPC-konvoj taktikai csatája (vezényelt és AI-csata) az OP lap időjárását kapja a konvoj cellájából (CAMP.npcWx) – eddig fixen W1
 //   v1.14.687 (2026-12-04) – HAJÓKÁRTYA: az össz-sérülés (💥 sérülés %, pont/élet) a Sérülések lapon is (dmgPctChip, CFG.cardDmgPct)
@@ -27069,7 +27070,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.689';
+const VER = 'v1.14.690';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -39417,6 +39418,16 @@ const OPG = (() => {
     return null;
   }
   function npcPathOf(u) {
+    /* v1.14.690: a kelet-parti (Methil, Southend) NPC-konvojok a saját konvoj kötelező celláin (VIA) haladnak –
+       a Liverpool és a két kikötő körüli „járható gyűrű” miatt eddig átvágtak a brit szigeten. Kapcsoló: CFG.cvVia (mint a saját konvojnál). */
+    if (+CFG.cvVia !== 0)
+      for (const pt of ['Methil', 'Southend']) {
+        if (!VIA[pt]) continue;
+        /* a VIA-listában a kikötők cellája is szerepelhet (Methil: W12, Southend: Y13) – kiszűrjük, különben a konvoj egy helyben állna */
+        const vl = VIA[pt].filter(q => q !== PORTS.Liverpool && q !== PORTS[pt]);
+        if (u.from === 'Liverpool' && u.to === pt) return [PORTS.Liverpool].concat(vl, [PORTS[pt]]);
+        if (u.from === pt && u.to === 'Liverpool') return [PORTS[pt]].concat(vl.slice().reverse(), [PORTS.Liverpool]);
+      }
     for (const it of String(ECO.npcPath || '').split(';')) {
       const m = it.split(':');
       if (m.length < 2) continue;
