@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.683</title>
+<title>CEG – Konvoj kísérő kampány v1.14.684</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -5970,6 +5970,20 @@ function xpCrewOf(dmg, M) {
   const c = M.findIndex(m => String(m[0]).startsWith('Legén'));
   return c >= 0 ? dmg[c] | 0 : 0;
 }
+/* crewNow (v1.14.684): a legénység PILLANATNYI levonása a taktikai hajón.
+   A taktikai lapon minden sérült modul (a Legénység is) körönként új Standot kap (0 … sérülés, turnFor);
+   a levonás ez a köri Stand, nem a teljes sérülés – így a sérült legénység is lehet pillanatnyilag ép.
+   Ha nincs köri Stand (s.st), vagy az ECO.crewSt ki van kapcsolva: a teljes sérülés (régi szabály). */
+function crewNow(s) {
+  if (!s || !s.dmg) return 0;
+  const M = (D[s.c] || {}).mod;
+  if (!M) return 0;
+  const c = M.findIndex(m => String(m[0]).startsWith('Legén'));
+  if (c < 0) return 0;
+  const on = typeof ECO === 'undefined' || +ECO.crewSt !== 0;
+  if (on && s.st && s.st[c] != null) return s.st[c] | 0; // köri Stand
+  return s.dmg[c] | 0; // teljes sérülés
+}
 /* xpNet (v1.14.591): az egységes bónusz a legénység sérülésével csökkentve – pontonként −xpCrewP % (10 = egy medálnyi) */
 function xpNet(med, tp, crew) {
   return xpPct(med, tp) - (crew | 0) * (typeof ECO !== 'undefined' ? +ECO.xpCrewP || 0 : 0);
@@ -6005,7 +6019,7 @@ function xpMine(s) {
 }
 function xpSv(s, what) {
   if (!xpMine(s) || !+((typeof ECO !== 'undefined' && ECO.tpHit) || 0)) return false;
-  const ch = xpUniOn() ? xpNet(s.med, s.xp, xpCrewOf(s.dmg, (D[s.c] || {}).mod)) : s.xp | 0; // esély % (v1.14.591: − legénység-sérülés)
+  const ch = xpUniOn() ? xpNet(s.med, s.xp, crewNow(s)) : s.xp | 0; // esély % (v1.14.591: − legénység; v1.14.684: a köri Stand)
   if (!(ch > 0)) return false;
   const ok = Math.random() * 100 < ch;
   if (ok) {
@@ -6024,7 +6038,7 @@ function xpR(o, w) {
   if (!xpUniOn()) return Math.floor((o.xp | 0) / Math.max(1, +ECO.tpDetDiv || 5)); // régi szabály
   const eq = (o.xp | 0) + ((o.med | 0) * (+ECO.xpMedP || 0)) / Math.max(1, +ECO.xpTpP || 1); // egy medál = 10 TP
   const bon = Math.min(Math.max(0, w | 0), Math.floor(eq / Math.max(1, +ECO.tpDetDiv || 5))); // csak az időjárást kompenzálja
-  return bon - xpCrewOf(o.dmg, (D[o.c] || {}).mod);
+  return bon - crewNow(o); // v1.14.684: a legénység köri Standja
 }
 /* v1.14.570 supXpB: a támogatás belépő bónusza – a csatában részt vevő saját hajók medál + TP összege / supXpDiv (legfeljebb d − 1) */
 function supXpB(dd) {
@@ -11607,8 +11621,7 @@ function fix(i) {
   /* v1.14.590 (xpUni): a küszöb = repBase − (medál + TP bónusz) / 10 + legénység-sérülés;
     a kocka 0–10, egy pont rajta 10 % → medálonként −1, 10 TP-nként −1 (a saját kísérőn) */
   const own = xpMine(s) /* v1.14.648: az U-boat is (tpUOn) */,
-    c = mi(s, 'Legén'),
-    cr = c >= 0 ? s.dmg[c] | 0 : 0;
+    cr = crewNow(s); // v1.14.684: a legénység köri Standja (nem a teljes sérülés)
   const th =
       xpUniOn() && own ? Math.round((CFG.repBase - xpNet(s.med, s.xp, cr) / 10) * 10) / 10 : CFG.repBase - (s.med || 0) + cr,
     ok =
@@ -12892,7 +12905,7 @@ function htGun(s, gi, t) {
   let p = k / n,
     ex = [];
   if (s.t == 'E' && !s.en && +((typeof ECO !== 'undefined' && ECO.tpHit) || 0)) {
-    const ch = xpUniOn() ? xpNet(s.med, s.xp, xpCrewOf(s.dmg, D[s.c].mod)) : s.xp | 0;
+    const ch = xpUniOn() ? xpNet(s.med, s.xp, crewNow(s)) : s.xp | 0; // v1.14.684: köri Stand
     if (ch > 0) {
       p = p + ((1 - p) * ch) / 100;
       ex.push('tapasztalat');
@@ -13003,7 +13016,7 @@ function htDC(s, t) {
       if (bdHit(dx, dy, v, t.dep)) k++;
     }
     let p = n ? k / n : 0;
-    const ch = xpUniOn() ? xpNet(s.med, s.xp, xpCrewOf(s.dmg, D[s.c].mod)) : s.xp | 0;
+    const ch = xpUniOn() ? xpNet(s.med, s.xp, crewNow(s)) : s.xp | 0; // v1.14.684: köri Stand
     if (+((typeof ECO !== 'undefined' && ECO.tpHit) || 0) && ch > 0) p = p + ((1 - p) * ch) / 100;
     if (!best || p > best.p) best = { d, k, n, p, on: dx == 0 && dy == 0 };
   }
@@ -26916,6 +26929,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.684 (2026-12-04) – EGYSÉGES LEGÉNYSÉG-STAND (ECO.crewSt): a taktikai lapon a legénység levonása a köri Stand (0 … sérülés), nem a teljes sérülés – javítás, második esély, szenzor-táv, AI találat-becslés
 //   v1.14.683 (2026-12-03) – BÉRLETI DÍJ A KONVOJ ÉRTÉKÉBŐL, NAPONTA: a bérbe adott hajó ugyanazt kapja, mint a saját kísérésed – a konvoj rakomány-értéke (a teherhajók száma szerint) / a becsült út napjai / a kísérők száma, naponta jóváírva (a WAC-parancs napi elszámolásával azonos); a fix lendFee megszűnt. A bérbe adott hajó-napok a célba éréskor nem fizetnek még egyszer
 //   v1.14.682 (2026-12-03) – BÉRLETI DÍJ (ECO.lendFee): a bérbe adott hajó után naponta EGp jár, amíg az NPC-konvojjal halad; hazaérkezéskor a naplóba kerül az összeg
 //   v1.14.681 (2026-12-03) – BÉRBEADÁS A FLOTTA LAPON (ECO.lendOn): a kikötőben kész hajónál „📤 Bérbe a következő NPC-konvojhoz” gomb – a hajó a kikötőjéből induló legközelebbi NPC-konvoj kíséretébe áll (ma, ha van ilyen, különben az első induló konvojjal); a tiéd marad, a csatában átveheted, a célkikötőben visszakapod (mint a WAC-kölcsönnél)
@@ -27014,7 +27028,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.683';
+const VER = 'v1.14.684';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -27362,6 +27376,7 @@ const ECO0 = {
   xpTpP: 1,
   xpCrewP: 10,
   dcOn: 1,
+  crewSt: 1,
   dcDie: 10,
   dcDiv: 1,
   cpDaily: 1,
@@ -27804,6 +27819,7 @@ const ECO_L = {
   xpCrewP:
     'Egységes szabály: − ennyi % a legénység sérülésének pontjaiként (javítás, találat, felújítás, javítópont; a felderítésben −1 cella / pont); a felderítési bónusz csak az időjárás levonását kompenzálja',
   dcOn: 'Napi javítópontok (0/1; v1.14.590): a nem 6/6 sérülés javítása hajónként napi d10 + medál + TP/10 − legénység-sérülés pontból; a sajátokét az OP lapon te osztod szét (a maradékot napváltáskor a gép); 0 = a régi seaRepP % szabály',
+  crewSt: 'Legénység köri Standja (0/1; v1.14.684): a taktikai lapon a sérült Legénység körönként új állapotot kap (0 … sérülés), és a javítás, a tapasztalat-esély és a szenzor-táv ezt vonja le, nem a teljes sérülést; 0 = a teljes sérülés (régi szabály)',
   dcDie: 'Javítópontok: a kocka (d10)',
   dcDiv: 'Javítópontok: a pontok osztója (2 = feleannyi javítás)',
   tpHit:
@@ -34301,6 +34317,7 @@ const CAMP = {
           'xpMedP',
           'xpTpP',
           'xpCrewP',
+          'crewSt',
           'dcOn',
           'dcDie',
           'dcDiv',
