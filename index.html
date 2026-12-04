@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.685</title>
+<title>CEG – Konvoj kísérő kampány v1.14.686</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26929,6 +26929,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.686 (2026-12-04) – JAVÍTÁS: a leválás / elengedés után NPC-vé vált konvoj nem fordul vissza az npcVia kötelező celláiért (ON: O8–O11); ha a konvoj már túl van rajtuk, a szabály teljesült
 //   v1.14.685 (2026-12-04) – OP JAVÍTÓ KÁRTYA (ECO.rcOn): naponta 8 javító dobás (rcN) a taktikai szabály szerint, dobásonként új legénység-Stand; siker = 1 modul −1 (a sajátoknál te választod); +1 dobás 1 TP-ért (rcTp); az AI-egységek automatikusan, rcAiKeep TP-tartalékkal; a napi javítópontokat (dcOn) váltja
 //   v1.14.684 (2026-12-04) – EGYSÉGES LEGÉNYSÉG-STAND (ECO.crewSt): a taktikai lapon a legénység levonása a köri Stand (0 … sérülés), nem a teljes sérülés – javítás, második esély, szenzor-táv, AI találat-becslés
 //   v1.14.683 (2026-12-03) – BÉRLETI DÍJ A KONVOJ ÉRTÉKÉBŐL, NAPONTA: a bérbe adott hajó ugyanazt kapja, mint a saját kísérésed – a konvoj rakomány-értéke (a teherhajók száma szerint) / a becsült út napjai / a kísérők száma, naponta jóváírva (a WAC-parancs napi elszámolásával azonos); a fix lendFee megszűnt. A bérbe adott hajó-napok a célba éréskor nem fizetnek még egyszer
@@ -27029,7 +27030,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.685';
+const VER = 'v1.14.686';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -39371,7 +39372,16 @@ const OPG = (() => {
     {
       const V = npcViaOf(u);
       if (V && !u.viaOk) {
-        if (V.some(p => p[0] === u.r && p[1] === u.c)) u.viaOk = 1;
+        /* v1.14.686: ha a konvoj már a kötelező cellákon TÚL van (közelebb a célhoz, mint bármelyik), nem fordul vissza értük –
+           pl. a félúton leválás / elengedés után NPC-vé vált saját konvoj */
+        const DM = seaMap(tr, tc, fr, fc),
+          dHere = DM[u.r][u.c],
+          dVia = Math.min.apply(
+            null,
+            V.map(p => (DM[p[0]][p[1]] < 0 ? 1e9 : DM[p[0]][p[1]]))
+          );
+        if (dHere >= 0 && dHere < dVia) u.viaOk = 1;
+        else if (V.some(p => p[0] === u.r && p[1] === u.c)) u.viaOk = 1;
         else {
           let best = null,
             bd = 1e9;
@@ -41423,6 +41433,7 @@ const OPG = (() => {
         cpv,
         esc: [],
         d0: day,
+        viaOk: 1 /* v1.14.686: a saját konvoj már úton van – a kötelező átmenő cellák (npcVia) nem húzzák vissza */,
         log: [logTxt]
       };
       NPC.push(u);
