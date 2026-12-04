@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.684</title>
+<title>CEG – Konvoj kísérő kampány v1.14.685</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26929,6 +26929,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.685 (2026-12-04) – OP JAVÍTÓ KÁRTYA (ECO.rcOn): naponta 8 javító dobás (rcN) a taktikai szabály szerint, dobásonként új legénység-Stand; siker = 1 modul −1 (a sajátoknál te választod); +1 dobás 1 TP-ért (rcTp); az AI-egységek automatikusan, rcAiKeep TP-tartalékkal; a napi javítópontokat (dcOn) váltja
 //   v1.14.684 (2026-12-04) – EGYSÉGES LEGÉNYSÉG-STAND (ECO.crewSt): a taktikai lapon a legénység levonása a köri Stand (0 … sérülés), nem a teljes sérülés – javítás, második esély, szenzor-táv, AI találat-becslés
 //   v1.14.683 (2026-12-03) – BÉRLETI DÍJ A KONVOJ ÉRTÉKÉBŐL, NAPONTA: a bérbe adott hajó ugyanazt kapja, mint a saját kísérésed – a konvoj rakomány-értéke (a teherhajók száma szerint) / a becsült út napjai / a kísérők száma, naponta jóváírva (a WAC-parancs napi elszámolásával azonos); a fix lendFee megszűnt. A bérbe adott hajó-napok a célba éréskor nem fizetnek még egyszer
 //   v1.14.682 (2026-12-03) – BÉRLETI DÍJ (ECO.lendFee): a bérbe adott hajó után naponta EGp jár, amíg az NPC-konvojjal halad; hazaérkezéskor a naplóba kerül az összeg
@@ -27028,7 +27029,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.684';
+const VER = 'v1.14.685';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -27377,6 +27378,10 @@ const ECO0 = {
   xpCrewP: 10,
   dcOn: 1,
   crewSt: 1,
+  rcOn: 1,
+  rcN: 8,
+  rcTp: 1,
+  rcAiKeep: 5,
   dcDie: 10,
   dcDiv: 1,
   cpDaily: 1,
@@ -27820,6 +27825,10 @@ const ECO_L = {
     'Egységes szabály: − ennyi % a legénység sérülésének pontjaiként (javítás, találat, felújítás, javítópont; a felderítésben −1 cella / pont); a felderítési bónusz csak az időjárás levonását kompenzálja',
   dcOn: 'Napi javítópontok (0/1; v1.14.590): a nem 6/6 sérülés javítása hajónként napi d10 + medál + TP/10 − legénység-sérülés pontból; a sajátokét az OP lapon te osztod szét (a maradékot napváltáskor a gép); 0 = a régi seaRepP % szabály',
   crewSt: 'Legénység köri Standja (0/1; v1.14.684): a taktikai lapon a sérült Legénység körönként új állapotot kap (0 … sérülés), és a javítás, a tapasztalat-esély és a szenzor-táv ezt vonja le, nem a teljes sérülést; 0 = a teljes sérülés (régi szabály)',
+  rcOn: 'OP javító kártya (0/1; v1.14.685): a tengeri / kikötői (nem szerviz) javítás naponta rcN javító dobás a taktikai szabály szerint (0–10 > 5 − medál/TP + a legénység pillanatnyi Standja, dobásonként új Stand); siker = 1 modul −1, a sajátoknál te választod a modult a javító kártyán; a 6/6 csak kikötői szervizben. Mindenkire (NPC-kísérő, U-boat, német hajó) automatikusan. 0 = a régi napi javítópontok (dcOn)',
+  rcN: 'OP javító kártya: napi javító dobások száma (8 = 3 óránként egy)',
+  rcTp: 'OP javító kártya: extra dobás TP-ért (0/1) – 1 TP = 1 dobás; az AI addig vesz, amíg van javítható modulja és a TP-je rcAiKeep fölött van',
+  rcAiKeep: 'OP javító kártya: az AI-egységek (NPC-kísérő, U-boat, német hajó) ennyi TP-t megtartanak, csak a fölötte lévőt költik extra dobásra',
   dcDie: 'Javítópontok: a kocka (d10)',
   dcDiv: 'Javítópontok: a pontok osztója (2 = feleannyi javítás)',
   tpHit:
@@ -34318,6 +34327,10 @@ const CAMP = {
           'xpTpP',
           'xpCrewP',
           'crewSt',
+          'rcOn',
+          'rcN',
+          'rcTp',
+          'rcAiKeep',
           'dcOn',
           'dcDie',
           'dcDiv',
@@ -43263,9 +43276,11 @@ const OPG = (() => {
   function dcCan(dmg, M) {
     return M.some((m, i) => (dmg[i] | 0) > 0 && (dmg[i] | 0) < m[1]);
   }
-  function seaFix(dmg, M) {
+  function seaFix(dmg, M, o, key) {
     const L = [];
     if (!dmg) return L;
+    /* v1.14.685: OP javító kártya – az AI-egységek automatikusan (alapdobások + TP-ért vett extra dobások) */
+    if (+ECO.rcOn) return rcAiDay(dmg, M, o, key || 'tp');
     if (+ECO.dcOn) {
       if (!dcCan(dmg, M)) return L;
       return dcAuto(dmg, M, dcPts(dmg, M, 0, 0));
@@ -43311,6 +43326,7 @@ const OPG = (() => {
   }
   /* dcHTML: a kártyák alatti 🔧 sor – hajónként a napi pont és a javítható modulok gombjai */
   function dcHTML(ids) {
+    if (+ECO.rcOn) return rcHTML(ids); // v1.14.685: OP javító kártya
     if (!+ECO.dcOn) return '';
     const h = [];
     ids
@@ -43363,6 +43379,332 @@ const OPG = (() => {
       ? '<div style="margin-top:4px"><b>Javítópontok</b> <span class="hint">(naponta d10 + medál + TP/10 − legénység-sérülés; a ki nem osztottat napváltáskor a gép osztja szét)</span></div>' +
           TB(['Hajó', 'Pont', 'Javítható modulok (kattintás = 1 pont)', 'Vissza'], h)
       : '';
+  }
+
+  /* ===================================================================================
+     v1.14.685: OP JAVÍTÓ KÁRTYA (ECO.rcOn)
+     -----------------------------------------------------------------------------------
+     Elv: a taktikai lapon rögtönzött javítás folyik (fix, körönként egy dobás); ami a csata
+     után sérült marad, azt az OP lapon a legénység „profi” munkával, lassabban javítja.
+     – Naponta hajónként rcN (8) javító dobás = 24 óra / 8 = 3 óránként egy.
+     – Minden dobás előtt a Legénység pillanatnyi állapota (Stand) új: véletlen 0 … sérülés
+       (a 6/6-os legénység mindig a teljes sérülés).
+     – Küszöb (a taktikai fix szabálya): repBase − (medál + TP bónusz)/10 + Stand
+       (régi szabály, xpUni = 0: repBase − medál + Stand). Siker: a dobás (0–10) > küszöb.
+     – Siker = 1 javító pont: egy nem 6/6 modul −1. A sajátoknál a játékos választ (javító kártya),
+       a maradék dobások már az új állapottal mennek tovább.
+     – Extra dobás: 1 TP = 1 dobás (rcTp). Az AI addig vesz, amíg a TP-je rcAiKeep fölött van.
+     – A 6/6 modul csak kikötői szervizben javul.
+     =================================================================================== */
+
+  /* rcRoll: egy javító dobás a hajó PILLANATNYI állapotából */
+  function rcRoll(dmg, M, med, tp) {
+    const ci = M.findIndex(m => String(m[0]).startsWith('Legén')),
+      cm = ci >= 0 ? dmg[ci] | 0 : 0, // a legénység sérülése (a lehetséges legrosszabb)
+      life = ci >= 0 ? M[ci][1] : 6;
+    // a legénység pillanatnyi állapota: 0 … sérülés (a 6/6 nem ingadozik)
+    const st = cm >= life ? cm : nrnd(0, cm);
+    const base = +CFG.repBase || 5;
+    const th = xpUniOn() ? Math.round((base - xpNet(med, tp, st) / 10) * 10) / 10 : base - (med | 0) + st;
+    const v = nrnd(0, 10);
+    return { v, th, st, cm, ok: v > th };
+  }
+
+  /* rcAutoN: n dobás automatikusan (TP nélkül); a pontot mindig a legsúlyosabb javítható modul kapja.
+     Vissza: a javított modulok listája (dcAuto formátum). */
+  function rcAutoN(dmg, M, med, tp, n) {
+    const L = [];
+    for (let k = 0; k < n && dcCan(dmg, M); k++) {
+      const r = rcRoll(dmg, M, med, tp);
+      if (r.ok) L.push.apply(L, dcAuto(dmg, M, 1));
+    }
+    return L;
+  }
+
+  /* rcAiDay: az AI-egység napja – rcN alapdobás, utána TP-ért extra dobások (a tartalék fölött).
+     o = az egység (med és a TP-mező: key = 'tp' vagy U-boatnál 'xp'); TP-költés az NPC-kísérőnél
+     a nyilvántartásba is (epTp negatív értékkel). */
+  function rcAiDay(dmg, M, o, key) {
+    const L = [];
+    if (!dcCan(dmg, M)) return L;
+    const med = o ? o.med | 0 : 0,
+      keep = Math.max(0, +ECO.rcAiKeep || 0);
+    let n = Math.max(0, +ECO.rcN || 0),
+      spent = 0;
+    while (dcCan(dmg, M)) {
+      if (n > 0) n--;
+      else if (o && +ECO.rcTp && (o[key] | 0) > keep) {
+        // 1 TP = 1 extra dobás
+        if (key === 'tp' && o.pid) epTp(o, -1);
+        else o[key] = (o[key] | 0) - 1;
+        spent++;
+      } else break;
+      const r = rcRoll(dmg, M, med, o ? o[key] | 0 : 0);
+      if (r.ok) L.push.apply(L, dcAuto(dmg, M, 1));
+    }
+    if (spent) L.push(spent + ' TP extra dobásra');
+    return L;
+  }
+
+  /* rcHTML: a kártyák alatti 🔧 sor – hajónként a hátralévő dobások, a legénység és a javító kártya gombja */
+  function rcHTML(ids) {
+    const h = [];
+    ids
+      .map(id => CAMP.get(id))
+      .filter(Boolean)
+      .forEach(f => {
+        const M = D[vcls(f)].mod;
+        if (!dcCan(f.dmg, M) && !(f.rcFx && f.rcFx.length)) return;
+        const ci = M.findIndex(m => String(m[0]).startsWith('Legén')),
+          cm = ci >= 0 ? f.dmg[ci] | 0 : 0;
+        h.push([
+          '🔧 <b>' + f.id + '</b>',
+          (f.rcN | 0) + ' / ' + (+ECO.rcN || 0),
+          cm ? 'sérült (max ' + cm + ')' : 'ép',
+          f.tp | 0,
+          '<button onclick="OPG.rcOpen(\'' + f.id + '\')">🔧 Javító kártya</button>' + (f.rcA ? ' <span class="hint">(mindig auto)</span>' : '')
+        ]);
+      });
+    return h.length
+      ? '<div style="margin-top:4px"><b>Javítás (OP javító kártya)</b> <span class="hint">(naponta ' +
+          (+ECO.rcN || 0) +
+          ' dobás, 0–10 &gt; 5 − medál/TP + a legénység pillanatnyi állapota; siker = 1 modul −1; 1 TP = +1 dobás; a 6/6 csak szervizben)</span></div>' +
+          TB(['Hajó', 'Dobás hátra', 'Legénység', 'TP', ''], h)
+      : '';
+  }
+
+  /* ---- a javító kártya (felugró ablak) ----
+     RC: az ablak állapota – id: a hajó; pick: siker után modul-választásra vár; tm: a pörgetés időzítője;
+     last: az utolsó dobás; log: a mai dobások rövid sora */
+  const RC = { id: null, pick: false, tm: null, last: null, log: [] };
+
+  function rcShip() {
+    const f = RC.id ? CAMP.get(RC.id) : null;
+    return f ? { f, M: D[vcls(f)].mod } : null;
+  }
+  function rcSave() {
+    try {
+      CAMP.save();
+    } catch (e) {}
+  }
+  function rcOpen(id) {
+    rcStop();
+    RC.id = id;
+    RC.pick = false;
+    RC.last = null;
+    RC.log = [];
+    let b = document.getElementById('rcBox');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'rcBox';
+      b.style.cssText =
+        'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:flex;align-items:center;justify-content:center;padding:12px';
+      document.body.appendChild(b);
+    }
+    b.style.display = 'flex';
+    rcDraw();
+  }
+  function rcClose() {
+    rcStop();
+    // ha választásra várt: a pont nem veszhet el – a gép teszi a legsúlyosabbra
+    const x = rcShip();
+    if (x && RC.pick) {
+      dcAuto(x.f.dmg, x.M, 1);
+      RC.pick = false;
+    }
+    rcSave();
+    const b = document.getElementById('rcBox');
+    if (b) b.style.display = 'none';
+    RC.id = null;
+    try {
+      renderCV();
+    } catch (e) {}
+  }
+  function rcStop() {
+    if (RC.tm) clearTimeout(RC.tm);
+    RC.tm = null;
+  }
+
+  /* rcStep: egy dobás a pörgetésben; sikernél megáll (modul-választás) */
+  function rcStep() {
+    RC.tm = null;
+    const x = rcShip();
+    if (!x || RC.pick) return rcDraw();
+    const { f, M } = x;
+    if (!(f.rcN > 0) || !dcCan(f.dmg, M)) return rcDraw();
+    f.rcN--;
+    const r = rcRoll(f.dmg, M, f.med, f.tp);
+    RC.last = r;
+    RC.log.push(r.ok ? '✔' : '·');
+    if (r.ok) RC.pick = true; // megáll: a játékos választ modult
+    rcSave();
+    rcDraw();
+    if (!RC.pick && f.rcN > 0 && dcCan(f.dmg, M)) RC.tm = setTimeout(rcStep, 220);
+  }
+  function rcGo() {
+    if (!RC.tm && !RC.pick) rcStep();
+  }
+  /* rcPick: a sikeres dobás pontja a kiválasztott modulra; utána a pörgetés folytatódik */
+  function rcPick(i) {
+    const x = rcShip();
+    if (!x || !RC.pick) return;
+    const v = x.f.dmg[i] | 0;
+    if (v <= 0 || v >= x.M[i][1]) return;
+    x.f.dmg[i] = v - 1;
+    (x.f.rcFx = x.f.rcFx || []).push(i);
+    RC.pick = false;
+    rcSave();
+    rcDraw();
+    if (x.f.rcN > 0 && dcCan(x.f.dmg, x.M)) RC.tm = setTimeout(rcStep, 350);
+  }
+  /* rcAuto: a maradék dobások azonnal, a gép választ (a függő sikerrel együtt) */
+  function rcAutoAll() {
+    rcStop();
+    const x = rcShip();
+    if (!x) return;
+    const { f, M } = x;
+    const fx = i => (f.rcFx = f.rcFx || []).push(i);
+    const one = () => {
+      // a legsúlyosabb javítható modul indexe (mint a dcAuto)
+      let bi = -1;
+      M.forEach((m, i) => {
+        const v = f.dmg[i] | 0;
+        if (v > 0 && v < m[1] && (bi < 0 || v > (f.dmg[bi] | 0))) bi = i;
+      });
+      if (bi >= 0) {
+        f.dmg[bi]--;
+        fx(bi);
+      }
+    };
+    if (RC.pick) {
+      one();
+      RC.pick = false;
+    }
+    while (f.rcN > 0 && dcCan(f.dmg, M)) {
+      f.rcN--;
+      const r = rcRoll(f.dmg, M, f.med, f.tp);
+      RC.last = r;
+      RC.log.push(r.ok ? '✔' : '·');
+      if (r.ok) one();
+    }
+    rcSave();
+    rcDraw();
+  }
+  /* rcTpBuy: +1 dobás 1 TP-ért */
+  function rcTpBuy() {
+    const x = rcShip();
+    if (!x || !+ECO.rcTp || !((x.f.tp | 0) > 0) || !dcCan(x.f.dmg, x.M)) return;
+    x.f.tp = (x.f.tp | 0) - 1;
+    x.f.rcN = (x.f.rcN | 0) + 1;
+    rcSave();
+    rcGo();
+  }
+  /* rcAlways: ennél a hajónál mindig auto (napváltáskor a gép dobja le) */
+  function rcAlways(on) {
+    const x = rcShip();
+    if (!x) return;
+    x.f.rcA = on ? 1 : 0;
+    rcSave();
+    if (on) rcAutoAll();
+    else rcDraw();
+  }
+
+  /* rcDraw: a kártya tartalma – modul-sorok (sérülés-cellák), a dobás, a gombok */
+  function rcDraw() {
+    const b = document.getElementById('rcBox'),
+      x = rcShip();
+    if (!b || !x) return;
+    const { f, M } = x,
+      run = !!RC.tm,
+      fxs = f.rcFx || [];
+    /* modul-sorok: piros = sérült, zöld = ma javítva, sötét = 6/6 (csak szerviz) */
+    /* csak a sérült és a ma javított modulok sora (a teljesen ép modulok nem kellenek a kártyára) */
+    const rows = M.map((m, i) => {
+      const v = f.dmg[i] | 0,
+        life = m[1],
+        nf = fxs.filter(j => j === i).length,
+        dead = v >= life;
+      if (!v && !nf) return '';
+      let cells = '';
+      for (let k = 0; k < life; k++) {
+        const col = k < v ? (dead ? '#3a1c1c' : '#c0392b') : k < v + nf ? '#27ae60' : '#d9d4c7';
+        cells += '<span style="display:inline-block;width:12px;height:12px;margin-right:2px;border:1px solid #777;background:' + col + '"></span>';
+      }
+      const can = RC.pick && v > 0 && !dead;
+      return (
+        '<tr><td>' +
+        m[0] +
+        '</td><td>' +
+        cells +
+        '</td><td>' +
+        v +
+        '/' +
+        life +
+        (dead ? ' <span class="hint">szerviz</span>' : '') +
+        '</td><td>' +
+        (can ? '<button onclick="OPG.rcPick(' + i + ')">+1 javítás</button>' : '') +
+        '</td></tr>'
+      );
+    }).join('');
+    const r = RC.last,
+      ci = M.findIndex(m => String(m[0]).startsWith('Legén')),
+      cm = ci >= 0 ? f.dmg[ci] | 0 : 0;
+    const roll = r
+      ? 'Legénység most: <b>' +
+        r.st +
+        '</b> (max ' +
+        r.cm +
+        ') · küszöb ' +
+        r.th +
+        ' · dobás <b>' +
+        r.v +
+        '</b> → ' +
+        (r.ok ? '<b style="color:#27ae60">SIKER – válassz modult!</b>' : 'nem sikerült')
+      : 'Legénység sérülése: ' + (cm ? 'max ' + cm + ' (dobásonként új állapot)' : 'ép');
+    const can = dcCan(f.dmg, M),
+      left = f.rcN | 0;
+    const btn = (t, on, js, tip) =>
+      '<button ' + (on ? '' : 'disabled ') + 'onclick="' + js + '"' + (tip ? ' title="' + tip + '"' : '') + '>' + t + '</button> ';
+    b.innerHTML =
+      '<style>@keyframes rcBl{50%{opacity:.15}}</style>' +
+      '<div style="background:var(--card,#f6f1e4);color:#222;border:2px solid #555;border-radius:8px;max-width:460px;width:100%;max-height:92vh;overflow:auto;padding:10px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center"><b>🔧 Javító kártya – ' +
+      f.id +
+      ' (' +
+      clsName(vcls(f)) +
+      ')</b>' +
+      '<span style="font-size:22px;' +
+      (run ? 'animation:rcBl .5s infinite' : 'opacity:.35') +
+      '">🔧</span></div>' +
+      '<div class="hint">Dobás hátra: <b>' +
+      left +
+      '</b> · TP: ' +
+      (f.tp | 0) +
+      ' · medál: ' +
+      (f.med | 0) +
+      '</div>' +
+      '<table class="m" style="margin:6px 0">' +
+      rows +
+      '</table>' +
+      '<div style="min-height:2.6em">' +
+      roll +
+      '</div>' +
+      '<div style="margin:4px 0;letter-spacing:2px">' +
+      RC.log.join('') +
+      '</div>' +
+      '<div>' +
+      btn('▶ Dobások', !run && !RC.pick && left > 0 && can, 'OPG.rcGo()') +
+      btn('Auto', !run && (left > 0 || RC.pick) && can, 'OPG.rcAuto()', 'A maradék dobások azonnal; a pontokat a gép osztja (a legsúlyosabb modul)') +
+      (+ECO.rcTp
+        ? btn('+1 dobás (1 TP)', !run && !RC.pick && (f.tp | 0) > 0 && can, 'OPG.rcTp()', 'Extra javító dobás: a hajó TP-jéből 1')
+        : '') +
+      btn('Bezár', true, 'OPG.rcClose()') +
+      '</div>' +
+      '<label style="display:block;margin-top:6px"><input type="checkbox" ' +
+      (f.rcA ? 'checked ' : '') +
+      'onchange="OPG.rcAlways(this.checked)"> Ennél a hajónál mindig auto</label>' +
+      (can ? '' : '<div class="hint">Nincs tengeren javítható sérülés (a 6/6 csak kikötői szervizben javul).</div>') +
+      '</div>';
   }
   /* repRender (v1.14.598): a csiptetős jelentés tartalma – csak a saját konvoj, hajók és TF-ek */
   /* v1.14.611 repRenderAx: a csiptetős jelentés Axis tartalommal – 1 Összefoglaló, 2 Parancsok, 3 U-flottilla, 4 Ellenség (felderített konvojok), 5 Hírek */
@@ -43584,7 +43926,9 @@ const OPG = (() => {
         const K = D[vcls(f)].mod,
           ko = K.filter((m, i) => (f.dmg[i] | 0) >= m[1]).map(m => m[0]);
         if (ko.length) W.push('⚠ ' + f.id + ': ' + ko.join(', ') + ' 6/6 (kikötő kell)');
-        if (+ECO.dcOn && f.dcP > 0 && dcCan(f.dmg, K)) W.push('🔧 ' + f.id + ': ' + f.dcP + ' javítópont kiosztatlan');
+        if (+ECO.rcOn) {
+          if (f.rcN > 0 && dcCan(f.dmg, K)) W.push('🔧 ' + f.id + ': ' + f.rcN + ' javító dobás hátra (javító kártya)');
+        } else if (+ECO.dcOn && f.dcP > 0 && dcCan(f.dmg, K)) W.push('🔧 ' + f.id + ': ' + f.dcP + ' javítópont kiosztatlan');
       });
     const wb = $('o_warn');
     /* v1.14.603: a saját oldal élő parancsai (közös parancs-szerkezet) */
@@ -43626,7 +43970,7 @@ const OPG = (() => {
     NPC.forEach(u =>
       (u.esc || []).forEach(e => {
         const M = (D[e.c] || { mod: [] }).mod;
-        if (e.dmg && e.dmg.length === M.length) seaFix(e.dmg, M);
+        if (e.dmg && e.dmg.length === M.length) seaFix(e.dmg, M, e, 'tp'); // v1.14.685: az NPC-kísérő TP-je
       })
     );
     /* saját hajók a tengeren: konvoj (ha már kifutott), kötelék, NPC-konvoj mellett */
@@ -43635,6 +43979,21 @@ const OPG = (() => {
     const out = [];
     (CAMP.fleet || []).filter(sea).forEach(f => {
       const M = D[vcls(f)].mod;
+      if (+ECO.rcOn) {
+        /* v1.14.685: OP javító kártya – a tegnap el nem használt dobásokat a gép dobja le (TP nélkül),
+           a „mindig auto” hajónál a mai dobásokat is; utána a mai napi keret */
+        const L = f.rcN > 0 ? rcAutoN(f.dmg, M, f.med, f.tp, f.rcN) : [];
+        if (L.length) out.push(f.id + ' (a tegnapi dobásokból automatikusan: ' + L.join(', ') + ')');
+        f.rcN = dcCan(f.dmg, M) ? Math.max(0, +ECO.rcN || 0) : 0;
+        f.rcFx = [];
+        f.dcP = 0;
+        if (f.rcA && f.rcN > 0) {
+          const A = rcAutoN(f.dmg, M, f.med, f.tp, f.rcN);
+          f.rcN = 0;
+          if (A.length) out.push(f.id + ' (mindig auto: ' + A.join(', ') + ')');
+        }
+        return;
+      }
       if (+ECO.dcOn) {
         /* v1.14.590: a tegnapi, ki nem osztott pontok automatikusan; utána az új napi pontok */
         const L = f.dcP > 0 ? dcAuto(f.dmg, M, f.dcP) : [];
@@ -44333,7 +44692,7 @@ const OPG = (() => {
       }
       q.days++;
       q.seaTot = (q.seaTot | 0) + 1; /* v1.14.521 */
-      seaFix(q.dmg, D[q.c].mod); /* v1.14.522: a közös tengeri javítás (seaRepP) – a 6/6 csak kikötőben */
+      seaFix(q.dmg, D[q.c].mod, q, 'tp'); /* v1.14.685: a német hajó (TP-je, ha van); v1.14.522: a közös tengeri javítás (seaRepP) – a 6/6 csak kikötőben */
       const maxD = q.c == 'HIPPER' ? +ECO.sfDays || 0 : 3;
       if (maxD > 0 && q.days > maxD && q.st != 'home') {
         q.st = 'home';
@@ -44741,7 +45100,7 @@ const OPG = (() => {
   }
 
   function utSeaRepair(id, p, o) {
-    seaFix(p.dmg, utMods()); // v1.14.522: a közös tengeri javítás (seaRepP) – nem 6/6: véletlen mértékű javulás
+    seaFix(p.dmg, utMods(), p, 'xp'); // v1.14.685: az U-boat TP-je a p.xp (a p.tp a torpedó!); v1.14.522: a közös tengeri javítás (seaRepP) – nem 6/6: véletlen mértékű javulás
     if (utN66(p) && (o.st == 'out' || o.st == 'pat')) {
       o.st = 'home';
       utLog(id + ' 6/6-os sérüléssel hazaindul (' + addr(o.r, o.c) + ').');
@@ -47378,6 +47737,16 @@ const OPG = (() => {
     utHitBy: (id, by) => utHitBy(CAMP.ub[id], by),
     dcSpend: (id, i) => dcSpend(id, i),
     dcUndo: id => dcUndo(id),
+    /* v1.14.685: OP javító kártya */
+    rcOpen: id => rcOpen(id),
+    rcGo: () => rcGo(),
+    rcPick: i => rcPick(i),
+    rcAuto: () => rcAutoAll(),
+    rcTp: () => rcTpBuy(),
+    rcAlways: on => rcAlways(on),
+    rcClose: () => rcClose(),
+    rcRoll: (dmg, M, med, tp) => rcRoll(dmg, M, med, tp),
+    rcAiDay: (dmg, M, o, key) => rcAiDay(dmg, M, o, key),
     W,
     landMaskW,
     rh: () => rh(),

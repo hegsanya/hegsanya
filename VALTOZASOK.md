@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.685 (2026-12-04) – OP javító kártya (ECO.rcOn, rcN 8, rcTp, rcAiKeep 5): napi 8 javító dobás dobásonként új legénység-Standdal, siker = 1 modul −1 (a sajátoknál a játékos választ), +1 dobás 1 TP-ért, AI automatikusan; a dcOn napi javítópontokat váltja
 - v1.14.684 (2026-12-04) – Egységes legénység-Stand a taktikai lapon (ECO.crewSt)
 - v1.14.683 (2026-12-03) – Bérleti díj a konvoj értékéből, naponta (mint a WAC-parancs napi elszámolása); a fix lendFee megszűnt.
 - v1.14.682 (2026-12-03) – Bérleti díj (ECO.lendFee, 2 EGp / nap) a bérbe adott hajó után.
