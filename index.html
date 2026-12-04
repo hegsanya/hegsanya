@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.686</title>
+<title>CEG – Konvoj kísérő kampány v1.14.687</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -5060,6 +5060,34 @@ function mpBar(s, noBtn) {
 /* imgW (v1.14.314, cardImgW): a Hajókártya grafikájának egységes szélessége (px; alap 519 = a romboló képe); 0 = régi, osztályonként eltérő szélesség. A kisebb képek nagyítva, a nagyobbak zsugorítva töltik ki. */
 /* chipHtml (v1.14.315, cardChip): a Hajókártya „jelölő-sávja”, mint a társasjáték hajó-jelölőjén: egy sorban a mozgás, az ágyúk három száma (nagy · közepes · kicsi kaliber),
    a légvédelem (AA), a torpedó és a vízibomba. Minden ágyú lőhet hajóra és repülőre is (DP). A sérült / kiesett modul miatt kevesebb ágyú pirosan, „működő/összes” alakban látszik. */
+/* dmgPctChip (v1.14.678 → v1.14.687 külön függvény; CFG.cardDmgPct): a hajó össz-sérülése %-ban
+   (a modulok sérülése / az összes életük), a süllyedési határhoz (sinkPct) mérve színezve:
+   szürke = ép, sárga = sérült, piros = a határ 3/4-étől. A jelölő-sávban és a Hajókártya Sérülések lapján is. */
+function dmgPctChip(s, k) {
+  if (!+CFG.cardDmgPct || !s || !s.dmg || !k || !k.mod || !k.mod.length) return '';
+  const L = k.mod.reduce((a, m) => a + (m[1] | 0), 0),
+    dd = s.dmg.reduce((a, b) => a + (b | 0), 0),
+    p = L ? Math.round((100 * dd) / L) : 0,
+    sp = +CFG.sinkPct || 60,
+    col = p >= sp * 0.75 ? 'rgba(211,47,47,.35)' : p > 0 ? 'rgba(245,180,0,.28)' : 'rgba(128,128,128,.12)';
+  return (
+    '<span title="összes sérülés: ' +
+    dd +
+    ' / ' +
+    L +
+    ' (a kísérő ' +
+    sp +
+    '% fölött elsüllyed)" style="display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border:1px solid rgba(128,128,128,.6);border-radius:4px;background:' +
+    col +
+    '"><small>💥 sérülés</small> <b>' +
+    p +
+    '%</b> <small>(' +
+    dd +
+    '/' +
+    L +
+    ')</small></span>'
+  );
+}
 function chipHtml(s, k) {
   /* chipBox: egy színes négyzet (cím + érték); bad = piros, ha a készlet / a működő darabszám kisebb a teljesnél */
   const box = (t, v, bad, tip) =>
@@ -5089,17 +5117,8 @@ function chipHtml(s, k) {
   const aa = k.mod.map((m, i) => (m[0].startsWith('AA') ? i : -1)).filter(i => i >= 0),
     aaOk = aa.filter(i => modOk(s, i)).length;
   let h = '<div class="chip" style="margin:2px 0 6px">';
-  /* v1.14.678 (cardDmgPct): az összes sérülés %-ban (a modulok sérülése / az összes életük) – a süllyedési határhoz (sinkPct) mérve színezve */
-  if (+CFG.cardDmgPct && s.dmg && k.mod && k.mod.length) {
-    const L = k.mod.reduce((a, m) => a + (m[1] | 0), 0),
-      dd = s.dmg.reduce((a, b) => a + (b | 0), 0),
-      p = L ? Math.round((100 * dd) / L) : 0,
-      sp = +CFG.sinkPct || 60,
-      col = p >= sp * 0.75 ? 'rgba(211,47,47,.35)' : p > 0 ? 'rgba(245,180,0,.28)' : 'rgba(128,128,128,.12)';
-    h +=
-      '<span title="összes sérülés: ' + dd + ' / ' + L + ' (a kísérő ' + sp + '% fölött elsüllyed)" style="display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border:1px solid rgba(128,128,128,.6);border-radius:4px;background:' +
-      col + '"><small>💥 sérülés</small> <b>' + p + '%</b></span>';
-  }
+  /* v1.14.678 (cardDmgPct): az összes sérülés %-ban – v1.14.687: a dmgPctChip függvényben (a Sérülések lapon is) */
+  h += dmgPctChip(s, k);
   {
     const mx = s.mxs != null ? s.mxs : k.sp;
     h += box(
@@ -22739,7 +22758,9 @@ function card() {
     /* összeállítás: kétoldalas kártya (cardSides) – fejléc + fülek + az aktuális oldal; egyébként a régi egyoldalas elrendezés */
     if (sidesOn) {
       const side = +CFG.cardSide ? 1 : 0;
-      c.innerHTML = hHead + cardTabs(side, s, k) + (side ? dmgGrid(s) + hR + hMods : h);
+      /* v1.14.687: a Sérülések lapon is látszik az össz-sérülés (a tervrajz fölött) */
+      const pc = side ? dmgPctChip(s, k) : '';
+      c.innerHTML = hHead + cardTabs(side, s, k) + (side ? (pc ? '<div style="margin:2px 0">' + pc + '</div>' : '') + dmgGrid(s) + hR + hMods : h);
     } else c.innerHTML = hHead + h + hR + hMods;
     cardOpenRestore(c);
   }
@@ -26929,6 +26950,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.687 (2026-12-04) – HAJÓKÁRTYA: az össz-sérülés (💥 sérülés %, pont/élet) a Sérülések lapon is (dmgPctChip, CFG.cardDmgPct)
 //   v1.14.686 (2026-12-04) – JAVÍTÁS: a leválás / elengedés után NPC-vé vált konvoj nem fordul vissza az npcVia kötelező celláiért (ON: O8–O11); ha a konvoj már túl van rajtuk, a szabály teljesült
 //   v1.14.685 (2026-12-04) – OP JAVÍTÓ KÁRTYA (ECO.rcOn): naponta 8 javító dobás (rcN) a taktikai szabály szerint, dobásonként új legénység-Stand; siker = 1 modul −1 (a sajátoknál te választod); +1 dobás 1 TP-ért (rcTp); az AI-egységek automatikusan, rcAiKeep TP-tartalékkal; a napi javítópontokat (dcOn) váltja
 //   v1.14.684 (2026-12-04) – EGYSÉGES LEGÉNYSÉG-STAND (ECO.crewSt): a taktikai lapon a legénység levonása a köri Stand (0 … sérülés), nem a teljes sérülés – javítás, második esély, szenzor-táv, AI találat-becslés
@@ -27030,7 +27052,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.686';
+const VER = 'v1.14.687';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

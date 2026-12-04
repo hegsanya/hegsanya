@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.687 (2026-12-04) – Hajókártya: az össz-sérülés (💥 %, pont/élet) a Sérülések lapon is (dmgPctChip)
 - v1.14.686 (2026-12-04) – Javítás: a leválás / elengedés után NPC-vé vált konvoj nem fordul vissza az npcVia kötelező celláiért (ON: O8–O11), ha már túl van rajtuk
 - v1.14.685 (2026-12-04) – OP javító kártya (ECO.rcOn, rcN 8, rcTp, rcAiKeep 5): napi 8 javító dobás dobásonként új legénység-Standdal, siker = 1 modul −1 (a sajátoknál a játékos választ), +1 dobás 1 TP-ért, AI automatikusan; a dcOn napi javítópontokat váltja
 - v1.14.684 (2026-12-04) – Egységes legénység-Stand a taktikai lapon (ECO.crewSt)
