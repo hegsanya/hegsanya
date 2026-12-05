@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.691</title>
+<title>CEG – Konvoj kísérő kampány v1.14.692</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -25928,39 +25928,56 @@ const wxFx = (() => {
       return [fxc.width / 2, fxc.height / 2];
     }
   }
-  /* rainTopDraw: n csepp a (x, y, w, h) téglalapban, (cx, cy) felé; t = idő (s), A = átlátszóság-szorzó */
+  /* rainTopDraw (v1.14.692): n csepp a (x, y, w, h) téglalapban. Minden cseppnek saját becsapódási pontja van, egyenletesen
+     szórva a teljes területen; a csepp onnan kifelé (a középponttól, cx, cy, elfelé) 8–10 cellányiról indul, a becsapódási pont felé
+     „esik” (rövidül, halványul, lassul), és ott csobban. A középpont közelében a csepp útja rövidebb (onnan nézve szinte felülről esik).
+     t = idő (s), A = átlátszóság-szorzó */
   function rainTopDraw(x, y, w, h, cx, cy, n, t, A) {
-    // a középtől a legtávolabbi sarokig: innen indulnak a cseppek
-    const R = Math.max(Math.hypot(x - cx, y - cy), Math.hypot(x + w - cx, y - cy), Math.hypot(x - cx, y + h - cy), Math.hypot(x + w - cx, y + h - cy), 40);
+    const R = Math.max(Math.hypot(w, h) / 2, 40); // a terület „sugara”: a középhez közeli cseppek útja ehhez mérve rövidül
     fg.save();
     fg.beginPath();
     fg.rect(x, y, w, h);
     fg.clip();
     fg.lineCap = 'round';
     for (let i = 0; i < n; i++) {
-      const a = hash(i * 17 + 2) * Math.PI * 2, // a csepp iránya a középből nézve
-        p = (hash(i * 17 + 7) + t * 0.55) % 1, // az esés fázisa (0 = a szélen, 1 = lent, a tengeren)
-        k = (1 - p) * (1 - p), // perspektíva: a szélen gyors, a közép felé lassul
-        r = R * (0.04 + 0.96 * k),
-        L = 3 + 22 * k, // csík-hossz: a közelben (a szélen) hosszú
-        ca = Math.cos(a),
-        sa = Math.sin(a),
-        px = cx + ca * r,
-        py = cy + sa * r;
-      if (p > 0.93) {
-        // csobbanás a tengeren: apró gyűrű
-        fg.strokeStyle = 'rgba(210,225,240,' + 0.35 * A + ')';
+      // a becsapódási pont (egyenletesen a területen); minden esés-ciklusban máshová esik
+      const ph = hash(i * 17 + 7) + t * 0.55,
+        cyc = Math.floor(ph), // hányadik esés
+        p = ph - cyc, // az esés fázisa (0 = indul, 1 = becsapódik)
+        lx = x + hash(i * 31 + cyc * 7 + 3) * w,
+        ly = y + hash(i * 31 + cyc * 7 + 5) * h;
+      // a kifelé mutató irány (a középponttól el); a középben véletlen irány
+      let dx = lx - cx,
+        dy = ly - cy,
+        dd = Math.hypot(dx, dy);
+      if (dd < 1) {
+        const a = hash(i * 13 + 1) * Math.PI * 2;
+        dx = Math.cos(a);
+        dy = Math.sin(a);
+        dd = 1;
+      }
+      const ux = dx / dd,
+        uy = dy / dd,
+        D = S * (8 + 2 * hash(i * 17 + 11)) * (0.25 + 0.75 * Math.min(1, dd / (0.5 * R))), // az út: 8–10 cella (a közép felé rövidebb)
+        k = (1 - p) * (1 - p), // perspektíva: az elején (fent, közel) gyors, a víz felé lassul
+        px = lx + ux * D * k,
+        py = ly + uy * D * k;
+      if (p > 0.92) {
+        // csobbanás a becsapódási pontban: táguló, halványuló gyűrű
+        const q = (p - 0.92) / 0.08;
+        fg.strokeStyle = 'rgba(210,225,240,' + 0.45 * (1 - q) * A + ')';
         fg.lineWidth = 1;
         fg.beginPath();
-        fg.arc(px, py, 1 + (p - 0.93) * 40, 0, Math.PI * 2);
+        fg.arc(lx, ly, 1 + q * 4, 0, Math.PI * 2);
         fg.stroke();
         continue;
       }
+      const L = 3 + 20 * k; // csík-hossz: fent hosszú, a víz felé rövid
       fg.strokeStyle = 'rgba(210,225,240,' + (0.15 + 0.4 * Math.sqrt(k)) * A + ')';
       fg.lineWidth = 0.6 + 1.2 * k;
       fg.beginPath();
-      fg.moveTo(px + ca * L, py + sa * L); // a csík kifelé eső vége
-      fg.lineTo(px, py); // a csepp feje (a közép felé)
+      fg.moveTo(px + ux * L, py + uy * L); // a csík kifelé eső vége
+      fg.lineTo(px, py); // a csepp feje (a becsapódás felé)
       fg.stroke();
     }
     fg.restore();
@@ -27028,6 +27045,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.692 (2026-12-05) – ESŐ FELÜLNÉZETBŐL: minden cseppnek saját becsapódási pontja van a teljes pályán; 8–10 cellát esik befelé, ott csobban
 //   v1.14.691 (2026-12-05) – ESŐ FELÜLNÉZETBŐL (CFG.rainTop): W4-ben a cseppek a látott rész széléről a közepe felé esnek, rövidülnek, halványulnak, a végén apró csobbanás
 //   v1.14.690 (2026-12-04) – JAVÍTÁS: a Methil / Southend NPC-konvojok a saját konvoj kötelező celláin (VIA) haladnak, nem vágnak át a brit szigeten (CFG.cvVia)
 //   v1.14.689 (2026-12-04) – NPC-CSATA KEZDŐ IRÁNYA a cél-kikötő felé (CAMP.npcHd; eddig fixen dél); TALÁLATI KÁRTYA: a gombsor alul rögzítve, a kártya a csata-sáv (npcWbar) fölött ér véget, és a sáv fölé kerül
@@ -27134,7 +27152,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.691';
+const VER = 'v1.14.692';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
