@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.692</title>
+<title>CEG – Konvoj kísérő kampány v1.14.693</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27045,6 +27045,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.693 (2026-12-05) – KEZDÉS EGp-BŐL (ECO.startBuy, startBuyEgp 2000): hajó nélküli kezdés, teljes kezdő bolt, eredeti hajóár, nincs ingyenes osztály; az elveszett hajó helyére ugyanolyan pótlás a konvoja beérkezésekor (replQ, buyArrive), különbözettel cserélhető (replSwap); a WAC nem tölti fel a csoportot; npcTake alapból ki
 //   v1.14.692 (2026-12-05) – ESŐ FELÜLNÉZETBŐL: minden cseppnek saját becsapódási pontja van a teljes pályán; 8–10 cellát esik befelé, ott csobban
 //   v1.14.691 (2026-12-05) – ESŐ FELÜLNÉZETBŐL (CFG.rainTop): W4-ben a cseppek a látott rész széléről a közepe felé esnek, rövidülnek, halványulnak, a végén apró csobbanás
 //   v1.14.690 (2026-12-04) – JAVÍTÁS: a Methil / Southend NPC-konvojok a saját konvoj kötelező celláin (VIA) haladnak, nem vágnak át a brit szigeten (CFG.cvVia)
@@ -27152,7 +27153,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.692';
+const VER = 'v1.14.693';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -27736,6 +27737,8 @@ const ECO0 = {
   rfTubes1: 3,
   fleetDesel: 1,
   startEgp: 0,
+  startBuy: 0,
+  startBuyEgp: 2000,
   tutEgp: 200,
   tutAll: 0,
   startFleet: 'T,FL,FL,FL',
@@ -28223,6 +28226,8 @@ const ECO_L = {
   fleetDesel:
     'Javításra / szervizre / fejlesztésre / átépítésre küldött hajó kikerül az indulásra kijelölt kísérők közül, és a max. kíséret-létszámba csak az indulásra képes kijelölt hajók számítanak (0/1)',
   startEgp: 'Kezdő EGp (a tutorial jutalmain felül)',
+  startBuy: 'Kezdés EGp-ből (0/1; v1.14.693): az új kampány hajó nélkül, startBuyEgp EGp-vel indul, és a Liverpooli boltban minden osztály kapható; a hajóár végig az eredeti (a priceX nem hat, nincs ingyenes osztály); az elveszett hajó helyére ugyanolyan osztályú pótlás jön, amikor az a konvoj beér, amelyben elveszett (a Flotta lapon különbözettel jobbra cserélhető); a WAC nem tölti fel a csoportot; az NPC-kísérők átvétele (npcTake) alapból ki. Az új kampány indításakor választható (startAsk)',
+  startBuyEgp: 'Kezdés EGp-ből: a kezdő összeg (alap 2000 – egy H romboló, egy Black Swan tartalékkal, vagy két Flower)',
   tutEgp: 'Tutorial jutalom gyakorlatonként (EGp, az új kampány kezdő pénzéhez)',
   tutAll: 'Bónusz az összes gyakorlat teljesítéséért (EGp)',
   startRand:
@@ -29015,11 +29020,27 @@ const CAMP = {
       );
       return;
     }
+    /* v1.14.693 (startBuy): pótlás-sor (replQ) – a vásárlós mód az elveszett hajót a konvoj beérkezésekor pótolja */
+    this.replQ = [];
+    this.replSeen = 0;
+    const buyMode = +ECO.startBuy && !this.mission;
+    if (buyMode) {
+      this.egp = (+ECO.startBuyEgp || 2000) + this.tutEgpTotal();
+      this.log.push(
+        '[Kezdés EGp-ből] ' +
+          this.egp +
+          ' EGp-vel indulsz, hajó nélkül. Út: Flotta lap → hajó vásárlása (Liverpool) → bérbeadás a következő NPC-konvojhoz vagy csatlakozás egy NPC-konvojhoz → a bevételből második hajó → két hajóval saját konvoj. A hajóár az eredeti; az elveszett hajó helyére ugyanolyan pótlás jön, amikor a konvoja beér.'
+      );
+      try {
+        CFG.npcTake = 0; // az NPC-kísérők átvétele alapból ki (a Beállításokban bekapcsolható)
+        saveCfg();
+      } catch (e) {}
+    }
     const pool = String(ECO.startPool || 'FL,FM,RV')
       .split(',')
       .map(x => x.trim())
       .filter(x => D[x] && D[x].pre);
-    ECO.startFleet
+    (buyMode ? '' : ECO.startFleet)
       .split(',')
       .map(x => x.trim())
       .map(c =>
@@ -29694,6 +29715,7 @@ const CAMP = {
   // grpDay: naponta – ha a csoport a létszám alatt van, a WAC pótló hajót küld Liverpoolba (naponta legfeljebb egyet)
   grpDay() {
     this.resDay(); // v1.14.629: a tartalék fenntartási díja
+    if (+ECO.startBuy && !this.mission) return this.buyDay(); // v1.14.693: vásárlós mód – nincs feltöltés, csak az elveszett hajó pótlása
     const cap = this.grpCapNow();
     if (!cap || !+ECO.grpRepl || this.mission) return;
     if (this.grpList().length >= cap) return;
@@ -29715,6 +29737,121 @@ const CAMP = {
         cap +
         '.'
     );
+  },
+
+  /* ===== v1.14.693 (startBuy): PÓTLÁS VÁSÁRLÓS MÓDBAN =====
+     Az elveszett saját kísérő (lostShips) helyére ugyanolyan osztályú hajó jár, amikor az a konvoj beér, amelyben elveszett
+     (rec.wait: 'voy:KÓD' = a saját konvoj, 'npc:ID' = az NPC-konvoj). Ha nincs ilyen konvoj (kötelék-csata), vagy replWait napig
+     nem ér be: Liverpoolba jön. A pótló hajó a Flotta lapon különbözettel cserélhető (replSwap); a megmentett legénység átszáll. */
+  // buyScan: az új veszteségek átvezetése a pótlás-sorba (csak a kísérő-osztályok; az ideiglenes NPC-kísérő és a cirkáló nem)
+  buyScan() {
+    this.replQ = this.replQ || [];
+    const L = this.lostShips || [];
+    for (let i = this.replSeen | 0; i < L.length; i++) {
+      const r = L[i];
+      if (!r || r.npcE || !FLEET_CLS.includes(r.cls)) continue;
+      this.replQ.push({ cls: r.cls, wait: r.wait || '', t: this.t | 0, id: r.id });
+    }
+    this.replSeen = L.length;
+  },
+  // buyGive: egy pótló hajó a kikötőbe
+  buyGive(q, port) {
+    const f = this.addShip(q.cls, port, 'buy');
+    if (!f) return;
+    f.replNew = 1;
+    this.log.push(
+      '[Pótlás] Az elveszett ' + (q.id || '') + ' helyére ' + f.id + ' (' + D[q.cls].n + ') érkezett: ' + port + '. A Flotta lapon különbözettel jobbra cserélheted, amíg ki nem fut.'
+    );
+  },
+  // buyArrive: konvoj beérkezése (kulcs: 'voy:KÓD' / 'npc:ID') – az ide várt pótlások megérkeznek
+  buyArrive(key, port) {
+    if (!+ECO.startBuy || this.mission || !key) return;
+    this.buyScan();
+    const give = this.replQ.filter(q => q.wait === key);
+    if (!give.length) return;
+    this.replQ = this.replQ.filter(q => q.wait !== key);
+    give.forEach(q => this.buyGive(q, PORTS_T[port] ? port : 'Liverpool'));
+  },
+  // buyDay: naponta – új veszteségek; a konvoj nélküliek és a 40 napnál régebben várók Liverpoolba; a kifutott pótló hajó már nem cserélhető
+  buyDay() {
+    this.buyScan();
+    const late = this.replQ.filter(q => !q.wait || (this.t | 0) - (q.t | 0) >= 40);
+    if (late.length) {
+      this.replQ = this.replQ.filter(q => !late.includes(q));
+      late.forEach(q => this.buyGive(q, 'Liverpool'));
+    }
+    this.fleet.forEach(f => {
+      if (f.replNew && !this.inPort(f)) delete f.replNew;
+    });
+  },
+  /* replSwap: a pótló hajó cseréje másik osztályra – a különbözetet fizeted (olcsóbbnál nincs visszatérítés); a legénység (Medál, TP, pályafutás) marad */
+  replSwap(id) {
+    const f = this.get(id);
+    if (!f || !f.replNew || !this.inPort(f)) return;
+    const old = document.getElementById('ddAsk');
+    if (old) old.remove();
+    const p0 = this.price(f.cls);
+    const rows = FLEET_CLS.filter(c => c !== f.cls && D[c])
+      .map(c => {
+        const dif = Math.max(0, this.price(c) - p0),
+          ok = this.egp >= dif;
+        return (
+          '<button ' +
+          (ok ? '' : 'disabled ') +
+          'onclick="CAMP.replSwapGo(\'' +
+          f.id +
+          "','" +
+          c +
+          '\')" style="display:block;width:100%;margin:4px 0;padding:6px;text-align:left"><b>' +
+          c +
+          '</b> – ' +
+          D[c].n +
+          ' <small>(' +
+          (dif ? '+' + dif + ' EGp' : 'nincs különbözet, nincs visszatérítés') +
+          ')</small></button>'
+        );
+      })
+      .join('');
+    const d = document.createElement('div');
+    d.id = 'ddAsk';
+    d.style.cssText =
+      'position:fixed;left:50%;top:10%;transform:translateX(-50%);width:min(420px,92vw);max-height:80vh;overflow:auto;background:#fff;color:#111;border:2px solid #345;border-radius:10px;padding:14px;z-index:9999;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+    d.innerHTML =
+      '<b>Pótló hajó cseréje – ' +
+      f.id +
+      ' (' +
+      D[f.cls].n +
+      ', ' +
+      p0 +
+      ' EGp)</b><p style="margin:6px 0">A különbözetet fizeted (EGp: ' +
+      this.egp +
+      '); a legénység (Medál, TP) átszáll.</p>' +
+      rows +
+      '<button onclick="document.getElementById(\'ddAsk\').remove()">Mégse</button>';
+    document.body.appendChild(d);
+  },
+  replSwapGo(id, c) {
+    const f = this.get(id);
+    if (!f || !f.replNew || !D[c]) return;
+    const dif = Math.max(0, this.price(c) - this.price(f.cls));
+    if (this.egp < dif) return;
+    const port = f.loc,
+      nf = this.addShip(c, port, 'start');
+    if (!nf) return;
+    nf.rq = this.newSens();
+    nf.sq = this.newSens();
+    ['med', 'tp', 'cr', 'nm'].forEach(k => {
+      if (f[k] != null) nf[k] = f[k];
+    });
+    nf.replNew = 1;
+    this.fleet = this.fleet.filter(x => x !== f);
+    this.egp -= dif;
+    this.log.push('[Pótlás] ' + f.id + ' (' + D[f.cls].n + ') helyett ' + nf.id + ' (' + D[c].n + ')' + (dif ? ', különbözet ' + dif + ' EGp' : '') + '.');
+    const d = document.getElementById('ddAsk');
+    if (d) d.remove();
+    this.save();
+    this.refresh();
+    this.fleetView();
   },
 
   // svcDay: a dokkhelyre váró hajó (f.svcQ) – naponta svcP% + medálonként svcMedP% + TP-nként svcTpP% eséllyel bekerül a szervizbe
@@ -29753,12 +29890,12 @@ const CAMP = {
   },
 
   isFree(c) {
-    if (!+ECO.freeOn) return false;
+    if (!+ECO.freeOn || +ECO.startBuy) return false; // v1.14.693: vásárlós módban nincs ingyenes osztály
     const f = D[c].freeFrom;
     return !!f && OPG.dateMs() >= Date.parse(f + 'T00:00:00Z');
   } /* v1.14.559: freeOn = 0 → nincs ingyenes osztály */, // ingyenes-e az osztály a mai (OP) dátumon
   price(c) {
-    return this.isFree(c) ? 0 : Math.round(D[c].price * (+ECO.priceX || 1)); // v1.14.630: priceX
+    return this.isFree(c) ? 0 : Math.round(D[c].price * (+ECO.startBuy ? 1 : +ECO.priceX || 1)); // v1.14.630: priceX; v1.14.693: vásárlós módban az eredeti ár
   }, // egy osztály ára (az ingyenes osztály 0)
   // rollShop: a kikötőben vásárolható osztályok sorsolása (Excel BM oszlop: R(0; ráta) = 1); az ingyenes osztály mindig elérhető
   rollShop(port) {
@@ -33040,7 +33177,9 @@ const CAMP = {
           this.lostRec(
             f,
             ((typeof rep !== 'undefined' ? rep : []).find(x => String(x).startsWith(f.id + ' ')) || '').slice(f.id.length + 1),
-            (this.ev && this.ev.unit) || ''
+            (this.ev && this.ev.unit) || '',
+            /* v1.14.693: a pótlás az NPC-konvoj, illetve a saját konvoj beérkezésekor jön (a kötelék-csatánál Liverpoolba) */
+            this.ev && /^npc:/.test(this.ev.unit || '') ? this.ev.unit : this.ev && this.ev.unit ? '' : this.voy ? 'voy:' + this.voy.code : ''
           )
         )
       );
@@ -33350,6 +33489,9 @@ const CAMP = {
   arrive(old, port) {
     const v = this.voy;
     if (!v) return '';
+    try {
+      this.buyArrive('voy:' + v.code, port); // v1.14.693: a konvojban elveszett hajó pótlása
+    } catch (e) {}
     try {
       OPG.repAdd({
         u: (old && old.name) || 'konvoj',
@@ -34150,6 +34292,9 @@ const CAMP = {
             ); /* v1.14.561 */
           if (here && fp.rep && f.st === 'ready' && dsum > 0)
             ops.push('<button onclick="CAMP.startRepair(\'' + f.id + '\')">Javítás (ingyenes)</button>');
+          /* v1.14.693 (startBuy): a pótló hajó cseréje különbözettel, amíg ki nem fut */
+          if (f.replNew && this.inPort(f) && f.st === 'ready')
+            ops.push('<button title="Másik osztályra cseréled; a különbözetet fizeted, a legénység marad" onclick="CAMP.replSwap(\'' + f.id + '\')">🔁 Pótló hajó cseréje</button>');
           /* v1.14.681 (lendOn): bérbeadás a következő NPC-konvojhoz */
           if (+ECO.lendOn && +ECO.npcOn && here && f.st === 'ready' && !f.npcE)
             ops.push(
@@ -34433,7 +34578,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
@@ -34982,7 +35127,7 @@ const CAMP = {
     }); /* még élő kötelékek */
   },
   /* lostRec (v1.14.307): egy elveszett kísérő bejegyzése: út kódja, a játék napja (d) és dátuma, az elvesztés oka */
-  lostRec(f, why, tf) {
+  lostRec(f, why, tf, wait) {
     let date = '';
     try {
       date = new Date(OPG.dateMs()).toISOString().slice(0, 10);
@@ -34995,7 +35140,9 @@ const CAMP = {
       date,
       code: this.voy ? this.voy.code : '',
       tf: tf || '',
-      why: why || ''
+      why: why || '',
+      wait: wait || '' /* v1.14.693: melyik konvoj beérkezésekor jön a pótlás ('voy:KÓD' / 'npc:ID'; üres = Liverpool, napváltáskor) */,
+      npcE: f.npcE ? 1 : 0
     }; /* tf: a kötelék (küldetés) azonosítója, ha nem a konvoj kísérése közben veszett el */
   },
   /* lostInfo (v1.14.307/308): az elveszett kísérők listája; a régi mentések bejegyzéseit (út / nap / kötelék nélkül) a kampánynaplóból egészíti ki: az első olyan naplósorból, amelyben a hajó azonosítója után „elveszett / elsüllyedt / súlyosan sérült” áll (a bejegyzések időrendben követik egymást); az út a sort követő első „… megérkezett” sorból derül ki; ha a hajó a veszteség pillanatában egy kötelékben (TF) volt – a napló „kötelék indult / leválasztva a konvojról / mentő kötelék” sorai alapján, a „csatlakozott a konvojhoz / kikötött” sorokig –, akkor nem a konvoj kísérése közben veszett el. Az eredményt visszaírja */
@@ -35760,10 +35907,24 @@ const CAMP = {
       '<b>Új kampány – kezdő romboló</b><p style="margin:6px 0">A romboló mellé három hajó jár (véletlen Flower / Flower mod. / River), a rombolót te választod:</p>' +
       b('T') +
       b('H') +
+      /* v1.14.693 (startBuy): kezdés EGp-ből – hajó nélkül, a boltban te választasz */
+      '<button onclick="CAMP.pickBuy()" style="display:block;width:100%;margin:6px 0;padding:8px;text-align:left;' +
+      (+ECO.startBuy ? 'font-weight:700;border:2px solid #345' : '') +
+      '"><b>💰 Kezdés EGp-ből</b> – ' +
+      (+ECO.startBuyEgp || 2000) +
+      ' EGp, hajó nélkül<br><small>a boltban te választasz (pl. egy H romboló, egy Black Swan tartalékkal, vagy két Flower); eredeti ár; egy hajóval bérbe adhatsz vagy NPC-konvojhoz csatlakozhatsz</small></button>' +
       '<button onclick="document.getElementById(\'ddAsk\').remove()">Mégse</button>';
     document.body.appendChild(d);
   },
+  /* pickBuy (v1.14.693): a kezdő-választóból – kezdés EGp-ből */
+  pickBuy() {
+    ECO.startBuy = 1;
+    const d = document.getElementById('ddAsk');
+    if (d) d.remove();
+    this.newCampGo();
+  },
   pickDestroyer(c) {
+    ECO.startBuy = 0; // v1.14.693: kész flottával indul
     const fl = ECO.startFleet
         .split(',')
         .map(x => x.trim())
@@ -35790,6 +35951,11 @@ const CAMP = {
     } // tutorial közben is: a kiképzés állapota (cél-gyűrű, gyakorló egység) törlődik
     this.fresh();
     OPG.init();
+    /* v1.14.693 (startBuy): a kezdő Liverpooli boltban minden kísérő-osztály kapható (az első vásárlás ne a sorsoláson múljon) */
+    if (+ECO.startBuy && !this.mission) {
+      this.shop = { port: 'Liverpool', av: {} };
+      FLEET_CLS.forEach(c => (this.shop.av[c] = true));
+    }
     this.refresh();
     showView('OP');
   },
@@ -40569,7 +40735,7 @@ const OPG = (() => {
       if (tp || ko / M.length >= (+CFG.sinkPct || 60) / 100 || (crew >= 0 && f.dmg[crew] >= M[crew][1])) {
         f.st = 'lost';
         CAMP.lostShips.push(
-          CAMP.lostRec(f, (tp ? 'torpedótalálat – ' : '') + 'elsüllyedt az NPC-konvoj (' + u.code + ') kíséretében', 'npc')
+          CAMP.lostRec(f, (tp ? 'torpedótalálat – ' : '') + 'elsüllyedt az NPC-konvoj (' + u.code + ') kíséretében', 'npc', 'npc:' + u.id)
         );
         CAMP.fleet = CAMP.fleet.filter(x => x !== f);
         u.mine = u.mine.filter(id => id !== f.id);
@@ -40735,6 +40901,9 @@ const OPG = (() => {
         console.error('[ePool mid]', e);
       } /* v1.14.554: félúti kíséret */ // v1.14.498: a látott fenyegetést kikerüli, ha tudja
       if (u.r == tr && u.c == tc) {
+        try {
+          CAMP.buyArrive('npc:' + u.id, u.to); // v1.14.693: az NPC-konvojban elveszett saját hajó pótlása
+        } catch (e) {}
         let rw = '';
         const mm = npcMine(u);
         /* v1.14.463: BESEGÍTÉS JUTALMA – a konvoj rakomány-értéke / az út napjai / a kísérők száma = egy kísérő egy napjának értéke; × a saját hajó-napok */

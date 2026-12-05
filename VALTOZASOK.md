@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.693 (2026-12-05) – Kezdés EGp-ből (startBuy, startBuyEgp 2000): hajó nélküli kezdés, eredeti ár, pótlás a konvoj beérkezésekor ugyanolyan osztállyal, különbözettel cserélhető; npcTake alapból ki
 - v1.14.692 (2026-12-05) – Eső felülnézetből: saját becsapódási pont minden cseppnek a teljes pályán, 8–10 cella esés után csobbanás
 - v1.14.691 (2026-12-05) – Eső felülnézetből (CFG.rainTop): W4-ben a cseppek a látott rész széléről a közepe felé esnek, a végén csobbanás
 - v1.14.690 (2026-12-04) – Javítás: a Methil / Southend NPC-konvojok a kötelező cellákon (VIA) haladnak, nem vágnak át a brit szigeten
