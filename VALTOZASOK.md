@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.691 (2026-12-05) – Eső felülnézetből (CFG.rainTop): W4-ben a cseppek a látott rész széléről a közepe felé esnek, a végén csobbanás
 - v1.14.690 (2026-12-04) – Javítás: a Methil / Southend NPC-konvojok a kötelező cellákon (VIA) haladnak, nem vágnak át a brit szigeten
 - v1.14.689 (2026-12-04) – NPC-csata kezdő iránya a cél-kikötő felé; a találati kártya gombsora alul rögzítve, a kártya a csata-sáv fölött ér véget
 - v1.14.688 (2026-12-04) – Javítás: az NPC-konvoj taktikai csatája az OP lap időjárását kapja a konvoj cellájából (eddig fixen W1)

@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.690</title>
+<title>CEG – Konvoj kísérő kampány v1.14.691</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6232,6 +6232,7 @@ const CFG0 = {
   wxWave: 1,
   wxCloudM: 0.55,
   wxCloud: 1,
+  rainTop: 1,
   wxCloudA: 100,
   rptClock: 1,
   airTorp: 25,
@@ -7485,6 +7486,10 @@ const SETUP = [
       [
         'manDir',
         'Kézi kísérő: narancs szaggatott vonal a legközelebbi látható U-boat felé, mint az AI-nál (0 = ki, 1 = minden kézi kísérő, 2 = csak a kijelölt; v1.14.418; hatótáv: az AI érzékelési sugara)'
+      ],
+      [
+        'rainTop',
+        'Eső felülnézetből (0/1; v1.14.691): W4-ben az esőcseppek a látott terület széléről a közepe felé esnek és zsugorodnak, mintha magasról néznéd, ahogy lefelé hullanak a tengerre (a közép = a képernyőn látott rész közepe); 0 = a régi, ferdén lefelé futó csíkok'
       ],
       [
         'wxCloud',
@@ -25908,6 +25913,58 @@ const wxFx = (() => {
     fg.drawImage(lay, 0, 0, lw * hf, lh * hf);
     fg.restore();
   }
+  /* ===== v1.14.691 (CFG.rainTop): ESŐ FELÜLNÉZETBŐL =====
+     Magasról lefelé nézve a lehulló csepp a látómező közepe (a „lefelé” iránya) felé tart: a szélen gyors, hosszú csík,
+     a közép felé lassul, rövidül és halványul, végül egy apró csobbanás. Minden csepp: véletlen irány (szög) és fázis. */
+  /* rainTopCenter: a képernyőn látott pálya-rész közepe vászon-koordinátában (ide „esik” az eső) */
+  function rainTopCenter() {
+    try {
+      const r = fxc.getBoundingClientRect();
+      if (!r.width || !r.height) return [fxc.width / 2, fxc.height / 2];
+      const vx = Math.min(Math.max(innerWidth / 2, r.left), r.right),
+        vy = Math.min(Math.max(innerHeight / 2, r.top), r.bottom);
+      return [((vx - r.left) * fxc.width) / r.width, ((vy - r.top) * fxc.height) / r.height];
+    } catch (e) {
+      return [fxc.width / 2, fxc.height / 2];
+    }
+  }
+  /* rainTopDraw: n csepp a (x, y, w, h) téglalapban, (cx, cy) felé; t = idő (s), A = átlátszóság-szorzó */
+  function rainTopDraw(x, y, w, h, cx, cy, n, t, A) {
+    // a középtől a legtávolabbi sarokig: innen indulnak a cseppek
+    const R = Math.max(Math.hypot(x - cx, y - cy), Math.hypot(x + w - cx, y - cy), Math.hypot(x - cx, y + h - cy), Math.hypot(x + w - cx, y + h - cy), 40);
+    fg.save();
+    fg.beginPath();
+    fg.rect(x, y, w, h);
+    fg.clip();
+    fg.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const a = hash(i * 17 + 2) * Math.PI * 2, // a csepp iránya a középből nézve
+        p = (hash(i * 17 + 7) + t * 0.55) % 1, // az esés fázisa (0 = a szélen, 1 = lent, a tengeren)
+        k = (1 - p) * (1 - p), // perspektíva: a szélen gyors, a közép felé lassul
+        r = R * (0.04 + 0.96 * k),
+        L = 3 + 22 * k, // csík-hossz: a közelben (a szélen) hosszú
+        ca = Math.cos(a),
+        sa = Math.sin(a),
+        px = cx + ca * r,
+        py = cy + sa * r;
+      if (p > 0.93) {
+        // csobbanás a tengeren: apró gyűrű
+        fg.strokeStyle = 'rgba(210,225,240,' + 0.35 * A + ')';
+        fg.lineWidth = 1;
+        fg.beginPath();
+        fg.arc(px, py, 1 + (p - 0.93) * 40, 0, Math.PI * 2);
+        fg.stroke();
+        continue;
+      }
+      fg.strokeStyle = 'rgba(210,225,240,' + (0.15 + 0.4 * Math.sqrt(k)) * A + ')';
+      fg.lineWidth = 0.6 + 1.2 * k;
+      fg.beginPath();
+      fg.moveTo(px + ca * L, py + sa * L); // a csík kifelé eső vége
+      fg.lineTo(px, py); // a csepp feje (a közép felé)
+      fg.stroke();
+    }
+    fg.restore();
+  }
   function frame() {
     const t = Date.now() / 1000,
       A = Math.max(0, (+CFG.wxFxA || 0) / 100),
@@ -26036,9 +26093,11 @@ const wxFx = (() => {
     } /* v1.14.584: időjárásonként egy rajz (gyorsabb) */ else if (cl2 && w > 0) innerClouds(t, A, w, B);
     // vihar (W4): ferde eső-csíkok a TELJES pályán (v1.14.413; korábban csak a keretben) és ritka, rövid felvillanás
     if (RG_) {
+      const rc_ = +CFG.rainTop ? rainTopCenter() : null; // v1.14.691: felülnézeti eső – egy közös középpont
       RG_.forEach(q => {
         if (q.wx < 4) return;
         const n_ = Math.min(600, Math.ceil(((q.w * q.h) / (S * S)) * 0.1));
+        if (rc_) return rainTopDraw(q.x, q.y, q.w, q.h, rc_[0], rc_[1], n_, t, A);
         fg.save();
         fg.beginPath();
         fg.rect(q.x, q.y, q.w, q.h);
@@ -26058,7 +26117,11 @@ const wxFx = (() => {
       return;
     } /* v1.14.576: vihar (W4) cellánként */
     const nr2 = lvl[5] ? Math.min(1100, Math.ceil(N * N * lvl[5] * 0.8)) : 0;
-    if (nr2) {
+    if (nr2 && +CFG.rainTop) {
+      // v1.14.691: felülnézeti eső a teljes pályán
+      const rc_ = rainTopCenter();
+      rainTopDraw(O, O, B, B, rc_[0], rc_[1], nr2, t, A);
+    } else if (nr2) {
       fg.save();
       fg.beginPath();
       fg.rect(O, O, B, B);
@@ -26965,6 +27028,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.691 (2026-12-05) – ESŐ FELÜLNÉZETBŐL (CFG.rainTop): W4-ben a cseppek a látott rész széléről a közepe felé esnek, rövidülnek, halványulnak, a végén apró csobbanás
 //   v1.14.690 (2026-12-04) – JAVÍTÁS: a Methil / Southend NPC-konvojok a saját konvoj kötelező celláin (VIA) haladnak, nem vágnak át a brit szigeten (CFG.cvVia)
 //   v1.14.689 (2026-12-04) – NPC-CSATA KEZDŐ IRÁNYA a cél-kikötő felé (CAMP.npcHd; eddig fixen dél); TALÁLATI KÁRTYA: a gombsor alul rögzítve, a kártya a csata-sáv (npcWbar) fölött ér véget, és a sáv fölé kerül
 //   v1.14.688 (2026-12-04) – JAVÍTÁS: az NPC-konvoj taktikai csatája (vezényelt és AI-csata) az OP lap időjárását kapja a konvoj cellájából (CAMP.npcWx) – eddig fixen W1
@@ -27070,7 +27134,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.690';
+const VER = 'v1.14.691';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
