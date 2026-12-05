@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.693</title>
+<title>CEG – Konvoj kísérő kampány v1.14.694</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6373,6 +6373,7 @@ const CFG0 = {
   tacNoLbl: 0,
   cardCmp: 1,
   portAnchor: 1,
+  opPortShips: 1,
   fuelAuto: 0,
   tacClock: 1,
   dxCompact: 1,
@@ -7837,6 +7838,7 @@ const SETUP = [
         'Hajókártya: a kinyitott blokkok (Részletek, Szenzorok, Összes modul) nyitva maradnak az újrarajzolás után (0/1; v1.14.352)'
       ],
       ['portAnchor', 'OP térkép: a kikötők jele horgony az X helyett (0/1; v1.14.375)'],
+      ['opPortShips', 'OP térkép: a kikötőben álló saját hajóid azonosítója a kikötő neve alatt (0/1; v1.14.694), pl. „🛳 S1 · D2” – a javítás / szerviz alattiak halványan'],
       [
         'cardCmp',
         'Hajókártya tömörítés: nincs „Cx ? súgó” fejléc (a súgó-gomb az azonosító sorban), a Sorrend-sor a súgóval rejtődik, kisebb irány-négyzetek (0/1; v1.14.370)'
@@ -27045,6 +27047,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.694 (2026-12-05) – SAJÁT KONVOJ CSAK KÉSZ HAJÓVAL (ECO.cvNeedReady): kész kikötői kísérő nélkül nincs saját konvoj (zászló, irány-négyzetek, ajánlat); más kikötőben lévő kész hajóhoz a konvoj onnan indul; OP TÉRKÉP: a kikötőben álló saját hajók azonosítója a kikötő neve alatt (CFG.opPortShips)
 //   v1.14.693 (2026-12-05) – KEZDÉS EGp-BŐL (ECO.startBuy, startBuyEgp 2000): hajó nélküli kezdés, teljes kezdő bolt, eredeti hajóár, nincs ingyenes osztály; az elveszett hajó helyére ugyanolyan pótlás a konvoja beérkezésekor (replQ, buyArrive), különbözettel cserélhető (replSwap); a WAC nem tölti fel a csoportot; npcTake alapból ki
 //   v1.14.692 (2026-12-05) – ESŐ FELÜLNÉZETBŐL: minden cseppnek saját becsapódási pontja van a teljes pályán; 8–10 cellát esik befelé, ott csobban
 //   v1.14.691 (2026-12-05) – ESŐ FELÜLNÉZETBŐL (CFG.rainTop): W4-ben a cseppek a látott rész széléről a közepe felé esnek, rövidülnek, halványulnak, a végén apró csobbanás
@@ -27153,7 +27156,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.693';
+const VER = 'v1.14.694';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -27688,6 +27691,7 @@ const ECO0 = {
   cvMinE40: 1,
   cvMinE41: 2,
   cvMinEsc: 4,
+  cvNeedReady: 1,
   npcAsk: 1,
   npcHelpR: 6,
   npcUbP: 2,
@@ -28162,6 +28166,8 @@ const ECO_L = {
     'NPC-konvoj csatája AI–AI csataként (v1.14.469, 0/1): a Megfigyelő mód motorja a háttérben – a rendes taktikai szabályok, mindkét oldalt az AI vezérli; 0 = a régi gyors számítás (képlet)',
   cvMinE40: 'Ajánlott legkisebb kíséret 1939–1940-ben (v1.14.464): ennél kevesebb kész kísérőnél a játék megkérdezi, vállalod-e',
   cvMinE41: 'Ajánlott legkisebb kíséret 1941-ben (v1.14.464)',
+  cvNeedReady:
+    'Saját konvoj csak kész hajóval (0/1; v1.14.694): ha nincs egy kész (nem bérbe adott, nem tengeren lévő, nem javítás alatti) saját kísérőd sem kikötőben, nem készül saját konvoj – az OP térképen nincs konvoj-zászló és irány-négyzet; ha a kész hajóid másik kikötőben vannak, a következő saját konvoj onnan indul. 0 = a régi szabály (a konvoj akkor is készül)',
   cvMinEsc:
     'Ajánlott legkisebb kíséret 1942-től (v1.14.463/464): ennél kevesebb kész kísérőnél a játék megkérdezi, vállalod-e; ha nem, nincs büntetés – a konvojt más csoport kíséri (NPC-konvoj lesz, ha van szabad hely)',
   npcAsk:
@@ -29264,6 +29270,19 @@ const CAMP = {
   worn(f) {
     return !!ECO.ageOn && f.age != null && f.age <= 0;
   }, // 0% állapotú hajó: kiesik, amíg szervizbe nem megy
+  /* readyShips (v1.14.694, ECO.cvNeedReady): a kikötőben álló, kész saját kísérők (bérbe adott, tengeren lévő, javítás / szerviz alatti,
+     elhasznált, ideiglenes NPC-kísérő és támogató cirkáló nem) – ha egy sincs, nem készül saját konvoj */
+  readyShips() {
+    return (this.fleet || []).filter(
+      f =>
+        f.loc !== 'lost' &&
+        !f.npcE &&
+        f.st === 'ready' &&
+        this.inPort(f) &&
+        !this.worn(f) &&
+        !['TOWN', 'COUNTY'].includes(f.cls)
+    );
+  },
   canSail(f) {
     return (
       !this.worn(f) &&
@@ -34739,7 +34758,8 @@ const CAMP = {
           'npcPath',
           'cvMinE40',
           'cvMinE41',
-          'cvMinEsc'
+          'cvMinEsc',
+          'cvNeedReady'
         ]
       ],
       [
@@ -39381,7 +39401,7 @@ const OPG = (() => {
       if (ECO.side === 'X') $('o_cv').textContent = 'BdU – U-flottilla (Axis oldal)';
       else
         $('o_cv').textContent =
-          'nincs saját konvoj (2-es szint)' +
+          (noReadyCv() && !wacOn() ? 'nincs saját konvoj (nincs kész hajód kikötőben)' : 'nincs saját konvoj (2-es szint)') +
           (mine.length
             ? ' – a hajóid: ' +
               mine
@@ -39429,7 +39449,7 @@ const OPG = (() => {
       sr = K.r,
       sc = K.c;
     /* v1.14.635: német oldalon nincs saját konvoj – nincs lépés-jelölés */
-    const noMark = !K.u && !tut && ECO.side === 'X' && noOwnCv();
+    const noMark = !K.u && !tut && (ECO.side === 'X' || noReadyCv()) && noOwnCv(); // v1.14.694: kész hajó nélkül sincs konvoj-jelölés
     if (!noMark) cells[sr * 42 + sc].classList.add('s'); // az aktív egység cellája és a megengedett lépések (az irány ±45°)
     const sp = noMark ? -1 : K.u ? tfSpan() : cvSpan(); // a konvoj többet fordulhat, mint a kötelék
     for (let i = -sp; i <= sp; i++) {
@@ -39448,6 +39468,14 @@ const OPG = (() => {
       const body = `<circle cx="0" cy="-10" r="3"/><line x1="0" y1="-7" x2="0" y2="11"/><line x1="-6" y1="-3" x2="6" y2="-3"/><path d="M-10,3 Q-9,11 0,11 Q9,11 10,3"/><path d="M-12.5,5.5 L-10,2 L-7,5.5 M12.5,5.5 L10,2 L7,5.5"/>`;
       return `<g transform="translate(${x},${y})" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="6.5">${body}</g><g stroke="#000" stroke-width="2.6">${body}</g></g>`;
     };
+    /* portShips (v1.14.694, CFG.opPortShips): a kikötőben álló saját hajók azonosítói a kikötő neve alatt; a nem kész (javítás, szerviz) halványan */
+    const portShips = (n, x, y) => {
+      if (!+CFG.opPortShips || ECO.side === 'X') return '';
+      const L = (CAMP.fleet || []).filter(f => f.loc === n && !f.npcE);
+      if (!L.length) return '';
+      const t = L.map(f => (f.st === 'ready' ? f.id : '<tspan fill-opacity=".45">' + f.id + '</tspan>')).join(' · ');
+      return `<text x="${x + 16}" y="${y + 8}" font-size="11" font-weight="700" fill="#0d47a1" stroke="#fff" stroke-width="3" paint-order="stroke">🛳 ${t}</text>`;
+    };
     const myTo = noOwn ? NPC.filter(u => npcMine(u).length).map(u => u.to) : [conv.to]; // v1.14.565: a cél-gyűrű a hajóid konvojának célján
     const xs =
       Object.entries(PORTS)
@@ -39457,7 +39485,8 @@ const OPG = (() => {
           return (
             portMark(x, y) +
             (d ? `<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#b3261e" stroke-width="3"/>` : '') +
-            `<text x="${x + 16}" y="${y - 8}" font-size="13" font-weight="700" fill="#000" stroke="#fff" stroke-width="3" paint-order="stroke">${n}</text>`
+            `<text x="${x + 16}" y="${y - 8}" font-size="13" font-weight="700" fill="#000" stroke="#fff" stroke-width="3" paint-order="stroke">${n}</text>` +
+            portShips(n, x, y)
           );
         })
         .join('') +
@@ -41928,10 +41957,23 @@ const OPG = (() => {
     } catch (e) {}
     wacAdopt(u);
   }
+  /* noReadyCv (v1.14.694): a brit oldalon, ki nem futott saját konvojnál nincs egy kész hajó sem a kikötőkben */
+  function noReadyCv() {
+    return (
+      +ECO.cvNeedReady === 1 &&
+      ECO.side !== 'X' &&
+      !tut &&
+      !CAMP.mission &&
+      !(CAMP.voy && CAMP.voy.sailed) &&
+      !CAMP.readyShips().length
+    );
+  }
   /* v1.14.565 noOwnCv: 2-es szint (WAC), és a saját konvoj nem futott ki – nincs saját konvoj a térképen */
   function noOwnCv() {
     try {
-      return (wacOn() || (ECO.side === 'X' && !tut && !CAMP.mission)) && !(CAMP.voy && CAMP.voy.sailed);
+      if ((wacOn() || (ECO.side === 'X' && !tut && !CAMP.mission)) && !(CAMP.voy && CAMP.voy.sailed)) return true;
+      /* v1.14.694 (cvNeedReady): nincs kész saját kísérő a kikötőkben – nincs saját konvoj (zászló, irány-négyzetek, ajánlat) */
+      return noReadyCv();
     } catch (e) {
       return false;
     }
@@ -46275,6 +46317,22 @@ const OPG = (() => {
       );
       return;
     } /* v1.14.605: Axis – nincs saját konvoj, a nap telik */
+    /* v1.14.694 (cvNeedReady): kész hajó nélkül nincs saját konvoj; ha a kész hajóid másik kikötőben vannak, a konvoj onnan indul */
+    if (+ECO.cvNeedReady && ECO.side !== 'X' && !tut && !CAMP.mission && !(CAMP.voy && CAMP.voy.sailed)) {
+      const RS = CAMP.readyShips();
+      if (!RS.length) {
+        waitDay('Nincs kész hajód kikötőben – saját konvoj nem készül (a bérbe adott, tengeren lévő, javítás alatti hajó nem számít).');
+        return;
+      }
+      const v0 = CAMP.voy;
+      if (v0 && v0.dep == null && !RS.some(f => f.loc === v0.from)) {
+        const P = RS[0].loc;
+        if (PORTS[P] && Object.entries(ROUTES).some(([k, r]) => r[0] === P)) {
+          newConvoy(P, 100);
+          CAMP.log.push('[Konvoj] A kész hajóid ' + P + '-ben vannak – a következő saját konvoj onnan indul: ' + (CAMP.voy ? CAMP.voy.code : '') + '.');
+        }
+      }
+    }
     {
       const v = CAMP.voy;
       if (v && !v.sailed && !tut && !CAMP.mission) {
