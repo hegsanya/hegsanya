@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.702</title>
+<title>CEG – Konvoj kísérő kampány v1.14.703</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6496,6 +6496,7 @@ const CFG0 = {
   rLog: 1,
   rLogShow: 40,
   rLogDmg: 1,
+  rLogChase: 1,
   sideW: 0,
   blue: 0,
   kStick: 1,
@@ -8418,6 +8419,7 @@ const SETUP = [
         'Rádiónapló (0/1; v1.14.221): a tömör sorok tologatható ablakban (📻 gomb). Kísérő nézőpont: kontakt (látható / radar / szonár / propeller zaj / HF/DF), támadás, találat, elsüllyesztés; egy célról egy kontakt-sor. U-boat nézőpont: periszkóp / propeller zaj / ping kontakt, torpedó, találat, sérülés, elsüllyesztés'
       ],
       ['rLogShow', 'Rádiónapló: az ablakban látható sorok száma (alap 40)'],
+      ['rLogChase', 'Rádiónapló: az AI / NPC kísérő üldözése (0/1; v1.14.703) – „üldözöm a kontaktot” amikor kontaktra fordul, és „felhagyok az üldözéssel” az okkal (üldözési limit, póráz: messze a zónájától / a konvojtól, elvesztett kontakt)'],
       ['rLogDmg', 'Rádiónapló: sérülések és javítások modulonként (0/1; v1.14.696) – pl. „W207: sérülés – Gép1 3/6” (piros), „W207: javítás – Gép1 2/6” (kék); a kísérők és az ellenséges hajók; nem állítja meg a játékot'],
       [
         'lstBar',
@@ -16551,6 +16553,23 @@ function aiTurnE(e) {
     : 'nincs U-boat';
   if (chase) e.chaseN = (e.chaseN || 0) + 1;
   else if (!tg || td > npcDet()) e.chaseN = 0;
+  /* v1.14.703 (CFG.rLogChase): az üldözés kezdete és vége a Rádiónaplóba (állapotváltáskor egyszer) */
+  if (+CFG.rLogChase && typeof rlAdd === 'function') {
+    if (chase && !e.rlCh) rlAdd(e.id + ': kontakt – üldözöm (' + td + ' cella)', 'ra');
+    else if (!chase && e.rlCh)
+      rlAdd(
+        e.id +
+          ': felhagyok az üldözéssel – ' +
+          (!tg || td > npcDet()
+            ? 'elvesztettem a kontaktot'
+            : (e.chaseN || 0) >= CFG.npcChase
+              ? 'az üldözési limit lejárt (' + CFG.npcChase + ' kör)'
+              : 'túl messze vagyok a zónámtól / a konvojtól (' + zdE.toFixed(0) + ' cella, póráz ' + CFG.npcLeash + ')') +
+          ', visszatérek',
+        'rc'
+      );
+    e.rlCh = !!chase;
+  }
   if (CFG.aiEsc && CFG.fog && tg && e.sq > 0) e.emS = 1; // kontaktus: a szonár bekapcsolva marad
   // aiEsc: nincs aktuális kontaktus → az U-boat utolsó ismert helye felé tart (vadászat); a legfrissebb, fogMem körön belüli emlék
   let hunt = null;
@@ -27156,6 +27175,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.703 (2026-12-06) – RÁDIÓNAPLÓ: az AI / NPC kísérő üldözésének kezdete és vége (az okkal) – CFG.rLogChase
 //   v1.14.702 (2026-12-06) – RÁDIÓNAPLÓ csak a taktikai lapon; CSATA-ÖSSZESÍTÉS: a megállt (lemaradt) teherhajók sorsa a végén (saját és NPC-konvoj)
 //   v1.14.701 (2026-12-06) – JAVÍTÁS: az NPC-konvojjal haladó saját hajók (csatlakozás, bérbeadás) is öregszenek az OP-n (a konvoj cellájának időjárásával; a várakozó napon is – ageNpcMine)
 //   v1.14.700 (2026-12-06) – ROZSDA: a hajótest magassága a hajóorr magassága (a kép bal szélétől 2,5%-ra alulról az első átlátszó pontig)
@@ -27273,7 +27293,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.702';
+const VER = 'v1.14.703';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
