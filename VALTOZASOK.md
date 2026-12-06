@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.697 (2026-12-06) – U-boat járőr atlanti súlyponttal a PQ-konvojok előtt (uAtlP 70, uAtlBox P7-U17)
 - v1.14.696 (2026-12-06) – Rádiónapló: sérülés és javítás modulonként (rLogDmg)
 - v1.14.695 (2026-12-06) – Javítás: a Beállítások keresője a lap újraépítése után is megtalálja a fejlesztői csoportokat; a már lépett U-boatra dobott bomba azonnali kiértékelése is vízibomba-szőnyeggel jelenik meg
 - v1.14.694 (2026-12-05) – Saját konvoj csak kész hajóval (cvNeedReady); a konvoj a kész hajók kikötőjéből indul; saját hajók a kikötő neve alatt az OP térképen (opPortShips)
