@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.716</title>
+<title>CEG – Konvoj kísérő kampány v1.14.717</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4811,7 +4811,7 @@ function rustPixMake(cls, id, w, key) {
       /* v1.14.716: a kép méretéhez igazítás – a mérce a T rajza (519 pont széles); a nagyobb felbontású képen (pl. Black Swan 1038)
          arányosan szélesebb csík, nagyobb folt-szemcse és ritkább csík-oszlop, így a kártyán minden hajón egyformán néz ki */
       const SC = Math.max(0.5, W / 519);
-      const G = Math.max(2, Math.min(80, (+CFG.rpxGrain || 8) * SC)), // v1.14.714: a folt-zaj rácsa
+      const G = Math.max(2, Math.min(80, (+CFG.rpxGrain || 20) * SC)), // v1.14.714: a folt-zaj rácsa
         gw = Math.ceil(W / G) + 2,
         gh = Math.ceil(H / G) + 2,
         N = new Float32Array(gw * gh);
@@ -4844,12 +4844,12 @@ function rustPixMake(cls, id, w, key) {
       // 2) csíkok a fedélzetről lefelé
       const cols = [];
       for (let x = 0; x < W; x++) if (top[x] >= 0 && bot[x] - top[x] > 3) cols.push(x);
-      const ns = Math.round((cols.length / (9 * SC)) * (0.25 + 0.75 * w) * (Math.max(0, CFG.rpxStreak == null ? 100 : +CFG.rpxStreak) / 100)); // rpxStreak (v1.14.716: képmérethez igazítva)
+      const ns = Math.round((cols.length / (9 * SC)) * (0.25 + 0.75 * w) * (Math.max(0, CFG.rpxStreak == null ? 300 : +CFG.rpxStreak) / 100)); // rpxStreak (v1.14.716: képmérethez igazítva)
       for (let k = 0; k < ns && cols.length; k++) {
         const x0 = cols[Math.floor(rnd() * cols.length)],
           hh = bot[x0] - top[x0],
-          len = Math.max(2, Math.min(hh, Math.round(hh * w * (0.35 + 0.65 * rnd()) * (Math.max(0, CFG.rpxLen == null ? 100 : +CFG.rpxLen) / 100)))), // rpxLen
-          wd = Math.max(1, Math.round((1 + Math.floor(rnd() * Math.max(1, Math.min(8, +CFG.rpxWide || 3)))) * SC)), // rpxWide (v1.14.716: képmérethez igazítva)
+          len = Math.max(2, Math.min(hh, Math.round(hh * w * (0.35 + 0.65 * rnd()) * (Math.max(0, CFG.rpxLen == null ? 200 : +CFG.rpxLen) / 100)))), // rpxLen
+          wd = Math.max(1, Math.round((1 + Math.floor(rnd() * Math.max(1, Math.min(20, +CFG.rpxWide || 10)))) * SC)), // rpxWide (v1.14.716: képmérethez igazítva; v1.14.717: felső korlát 8 → 20)
           ph = rnd() * 6.28,
           str = 0.55 + 0.4 * rnd();
         for (let j = 0; j < len; j++) {
@@ -4923,7 +4923,7 @@ function rustPixPic(s, pic, m, w) {
   if (r == null) rustPixMake(cls, s.id, w, key);
   if (!r || r === 'wait' || r === 'err') return r === 'err' ? null : pic; // számolás alatt: rozsda nélkül (egy pillanat)
   const mw = /max-width:\s*(\d+)px/.exec(m[0]),
-    op = Math.max(0, Math.min(100, CFG.rustOp == null ? 50 : +CFG.rustOp)) / 100;
+    op = Math.max(0, Math.min(100, CFG.rustOp == null ? 100 : +CFG.rustOp)) / 100;
   const ov =
     '<span style="position:absolute;left:4px;width:100%;top:8px;bottom:8px;pointer-events:none;mix-blend-mode:multiply;opacity:' +
     Math.min(1, op * 1.6).toFixed(2) +
@@ -4936,7 +4936,7 @@ function rustPixPic(s, pic, m, w) {
 }
 function rustPic(s, pic) {
   if (!+CFG.cardRust || !s || s.age == null || !(s.t == 'E' || s.t == 'U')) return pic;
-  const w = Math.max(0, Math.min(1, (100 - s.age) / Math.max(1, 100 - (+CFG.rustAt || 50))));
+  const w = Math.max(0, Math.min(1, (100 - s.age) / Math.max(1, 100 - (+CFG.rustAt || 40))));
   if (w <= 0.02) return pic;
   const m = /<img src="([^"]+)"([^>]*class="shipimg"[^>]*)>/.exec(pic);
   if (!m) return pic;
@@ -4995,8 +4995,8 @@ function rustPic(s, pic) {
         : '';
   const ov =
     '<span style="position:absolute;left:4px;width:100%;top:8px;bottom:8px;pointer-events:none;opacity:' +
-    /* v1.14.708 (rustOp): a rozsda erőssége, alap a régi fele */
-    Math.max(0, Math.min(100, CFG.rustOp == null ? 50 : +CFG.rustOp)) / 100 +
+    /* v1.14.708 (rustOp): a rozsda erőssége (v1.14.717: alap 100) */
+    Math.max(0, Math.min(100, CFG.rustOp == null ? 100 : +CFG.rustOp)) / 100 +
     ';background:' +
     g.join(',') +
     ';-webkit-mask:' +
@@ -6470,15 +6470,15 @@ const CFG0 = {
   uDieRePlus: 35,
   uReNear: 1,
   cardRust: 1,
-  rustAt: 50,
+  rustAt: 40,     // v1.14.717: a játékos beállítása
   rustHull: 1,
-  rustOp: 50,
+  rustOp: 100,    // v1.14.717: teljes erősség
   rustPix: 1,
-  rpxStreak: 100,
-  rpxLen: 100,
-  rpxWide: 3,
+  rpxStreak: 300, // v1.14.717: a játékos beállítása
+  rpxLen: 200,
+  rpxWide: 10,
   rpxPatch: 62,
-  rpxGrain: 8,
+  rpxGrain: 20,
   rpxTone: 0,
   rustSeg: 5,
   diceList: 0,
@@ -8271,26 +8271,32 @@ const SETUP = [
       ['fuelReserve', 'Tartalék (ennyi alatt elfogyottnak számít; az Excel BI8)']
     ]
   ],
+  // v1.14.717: a rozsda-beállítások saját csoportba kerültek (eddig tévedésből a Mozgásmód alatt voltak)
+  [
+    'Hajókártya: rozsda',
+    [
+      [
+        'cardRust',
+        'Hajókártya: a hajó képe az állapottal (elöregedés) arányosan rozsdásodik (0/1; v1.14.456): rozsdafoltok és -csíkok csak a hajón, a foltok helye hajónként állandó'
+      ],
+      ['rustAt', 'Ennél az állapotnál (%) teljes a rozsda (alap 40; 100% = tiszta)'],
+      ['rustHull', 'Rozsda csak a hajótesten (0/1; v1.14.699 / 708): a felépítmény, a kémény, az árbóc és a fegyverek tiszták maradnak – a hajótest magasságát a program a képből méri: a hajóorr (bal oldal) magassága, a kép bal szélétől 2,5%-ra alulról az első átlátszó pontig (v1.14.711); 0 = a teljes hajón'],
+      ['rustSeg', 'Rozsda-felhők száma (v1.14.709 / 710): teljes rozsdánál ennyi összefüggő, felhőszerű rozsdafolt a hajótesten (a barna öt árnyalatában), köztük tiszta részek; enyhébb kopásnál kevesebb és kisebb folt. Alap 5'],
+      ['rustPix', 'Pixeles rozsda hajótest-maszkkal (0/1; v1.14.712): ahol a hajóosztálynak van megrajzolt hajótest-maszkja (fehér test, HULLMASK – minden kísérő-osztály: T, H, FL, FM, BB, BS, RV), a rozsda pixelenként készül: a fedélzetről lefelé folyó csíkok (a hosszuk a kopással nő) és foltok a fedélzet és a vízvonal mentén, a barna öt árnyalatában, a hajó rajzolata átlátszik. A maszk nélküli osztályok a felhős rozsdát kapják'],
+      ['rpxStreak', 'Pixeles rozsda: a csíkok sűrűsége (%; v1.14.714) – 100 = kb. minden 9. oszlopban egy csík teljes kopásnál, 200 = kétszer annyi; alap 300'],
+      ['rpxLen', 'Pixeles rozsda: a csíkok hossza (%; v1.14.714) – 100 = teljes kopásnál a vízvonalig érhet; 50 = fele olyan hosszú; alap 200'],
+      ['rpxWide', 'Pixeles rozsda: a csíkok legnagyobb szélessége (képpont; v1.14.714; legfeljebb 20), alap 10'],
+      ['rpxPatch', 'Pixeles rozsda: a foltok terjedése (%; v1.14.714) – teljes kopásnál a hajótest mekkora részét érheti folt; alap 62, 0 = nincs folt'],
+      ['rpxGrain', 'Pixeles rozsda: a foltok szemcséje (képpont; v1.14.714) – kisebb = apróbb, sűrűbb foltok; nagyobb = nagy, összefüggő felhők; alap 20'],
+      ['rpxTone', 'Pixeles rozsda: az árnyalat eltolása (−2 … +2; v1.14.714) – negatív = sötétebb barnák, pozitív = világosabb, narancsosabb rozsda; alap 0'],
+      ['rustOp', 'A rozsda erőssége (%; v1.14.708): a rozsda-réteg átlátszatlansága – 100 = teljes erősség (alap), 50 = fele']
+    ]
+  ],
   [
     'Mozgásmód (kanyar-kockák)',
     [
       ['diceMode', 'Kanyar-kockás mód (0 = irány-sorsolás, 1 = kanyar-kockák)'],
       ['diceN', 'Kockák száma (alapkocka; ha diceSpd = 0)'],
-      [
-        'cardRust',
-        'Hajókártya: a hajó képe az állapottal (elöregedés) arányosan rozsdásodik (0/1; v1.14.456): rozsdafoltok és -csíkok csak a hajón, a foltok helye hajónként állandó'
-      ],
-      ['rustAt', 'Ennél az állapotnál (%) teljes a rozsda (alap 50; 100% = tiszta)'],
-      ['rustHull', 'Rozsda csak a hajótesten (0/1; v1.14.699 / 708): a felépítmény, a kémény, az árbóc és a fegyverek tiszták maradnak – a hajótest magasságát a program a képből méri: a hajóorr (bal oldal) magassága, a kép bal szélétől 2,5%-ra alulról az első átlátszó pontig (v1.14.711); 0 = a teljes hajón'],
-      ['rustSeg', 'Rozsda-felhők száma (v1.14.709 / 710): teljes rozsdánál ennyi összefüggő, felhőszerű rozsdafolt a hajótesten (a barna öt árnyalatában), köztük tiszta részek; enyhébb kopásnál kevesebb és kisebb folt. Alap 5'],
-      ['rustPix', 'Pixeles rozsda hajótest-maszkkal (0/1; v1.14.712): ahol a hajóosztálynak van megrajzolt hajótest-maszkja (fehér test, HULLMASK – minden kísérő-osztály: T, H, FL, FM, BB, BS, RV), a rozsda pixelenként készül: a fedélzetről lefelé folyó csíkok (a hosszuk a kopással nő) és foltok a fedélzet és a vízvonal mentén, a barna öt árnyalatában, a hajó rajzolata átlátszik. A maszk nélküli osztályok a felhős rozsdát kapják'],
-      ['rpxStreak', 'Pixeles rozsda: a csíkok sűrűsége (%; v1.14.714) – 100 = alap (kb. minden 9. oszlopban egy csík teljes kopásnál), 200 = kétszer annyi'],
-      ['rpxLen', 'Pixeles rozsda: a csíkok hossza (%; v1.14.714) – 100 = teljes kopásnál a vízvonalig érhet; 50 = fele olyan hosszú'],
-      ['rpxWide', 'Pixeles rozsda: a csíkok legnagyobb szélessége (képpont; v1.14.714), alap 3'],
-      ['rpxPatch', 'Pixeles rozsda: a foltok terjedése (%; v1.14.714) – teljes kopásnál a hajótest mekkora részét érheti folt; alap 62, 0 = nincs folt'],
-      ['rpxGrain', 'Pixeles rozsda: a foltok szemcséje (képpont; v1.14.714) – kisebb = apróbb, sűrűbb foltok; nagyobb = nagy, összefüggő felhők; alap 8'],
-      ['rpxTone', 'Pixeles rozsda: az árnyalat eltolása (−2 … +2; v1.14.714) – negatív = sötétebb barnák, pozitív = világosabb, narancsosabb rozsda; alap 0'],
-      ['rustOp', 'A rozsda erőssége (%; v1.14.708): a rozsda-réteg átlátszatlansága – 100 = a régi erősség, alap 50 (fele)'],
       [
         'diceList',
         'Kanyar-kocka: a szöveges kocka-lista a kártyán is (0/1; v1.14.456; alap 0 – a grafika tetején álló kockák elegendők)'
@@ -27458,6 +27464,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.717 (2026-12-06) – ROZSDA ALAPÉRTÉKEK a játékos beállításából: rustAt 40, rustOp 100, rpxStreak 300, rpxLen 200, rpxWide 10, rpxGrain 20
 //   v1.14.716 (2026-12-06) – RIVER: a végleges oldalnézeti rajz és a hajótest-maszkja; PIXELES ROZSDA a kép méretéhez igazítva (a T 519 pontos rajza a mérce)
 //   v1.14.715 (2026-12-06) – PIXELES ROZSDA: a Black Swan és a Black Swan mod. hajótest-maszkja (HULLMASK_BB)
 //   v1.14.714 (2026-12-06) – PIXELES ROZSDA BEÁLLÍTÁSAI: rpxStreak (csík-sűrűség), rpxLen (hossz), rpxWide (szélesség), rpxPatch (folt-terjedés), rpxGrain (szemcse), rpxTone (árnyalat)
@@ -27589,7 +27596,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.716';
+const VER = 'v1.14.717';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
