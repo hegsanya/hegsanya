@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.727</title>
+<title>CEG – Konvoj kísérő kampány v1.14.728</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27731,6 +27731,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.728 (2026-12-06) – JAVÍTÁS: két szomszédos kikötő-cella (Liverpool W12 – Methil W11) között nincs közvetlen lépés (TF, saját konvoj, NPC-útkeresés: portHop)
 //   v1.14.727 (2026-12-06) – RANG-KAMPÁNY: ellenség elsüllyesztése = soron kívüli előléptetés (a hiányzó pont; ECO.rkSink 0/1)
 //   v1.14.726 (2026-12-06) – RANG-KAMPÁNY: egyre nehezebb előléptetés (rkNeed 100 + rkStep 50 rangonként: 100, 150, 200 …)
 //   v1.14.725 (2026-12-06) – RANG-KAMPÁNY: lelőtt repülő 10 rangpont (20 helyett)
@@ -27873,7 +27874,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.727';
+const VER = 'v1.14.728';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -39902,6 +39903,10 @@ const OPG = (() => {
       say(u.id + ': csak az irányához képest legfeljebb ±' + tfSpan() * 45 + '°-ra léphet (a jelölt cellák).');
       return;
     }
+    if (portHop(u.r, u.c, r, c)) {
+      say(u.id + ': a két kikötő között szárazföld van – tengeren kell megkerülni (Methil: Skócia északi csücskén át, Southend: a Csatornán át).');
+      return;
+    } /* v1.14.728 */
     /* kitérés (evDodge): a kitérés utáni lépésen az esemény már kötelező; a kitérés alatt az előző esemény-cella nem választható */
     const forced = !!u.dodged,
       evCell = u.dodgeCell;
@@ -40811,6 +40816,15 @@ const OPG = (() => {
   const nrnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   /* seaNext: a legrövidebb tengeri út következő cellája (BFS a célból). A kiinduló és a cél-kikötő körüli 1 cellás gyűrű is járható
    (pl. Gibraltár és Liverpool cellája körül a térkép-maszk szárazföldet mutat – a kikötőbe / -ből így is ki lehet jutni). fr, fc: a kiinduló kikötő */
+  /* portHop (v1.14.728): két kikötő-cella közvetlenül egymás mellett (pl. Liverpool W12 – Methil W11) – közöttük szárazföld van,
+     ezért egy lépéssel nem lehet átjutni (a TF, a konvoj és az NPC-útkeresés sem ugorhat át) */
+  function portCell(y, x) {
+    const a = addr(y, x);
+    return Object.keys(PORTS).some(n => PORTS[n] === a);
+  }
+  function portHop(y0, x0, y1, x1) {
+    return portCell(y0, x0) && portCell(y1, x1) && !(y0 === y1 && x0 === x1);
+  }
   function seaMap(tr, tc, fr, fc) {
     // a cél-kikötőtől mért tengeri távolság minden cellára (−1 = elérhetetlen)
     const near = (y, x, py, px) => py != null && Math.max(Math.abs(y - py), Math.abs(x - px)) <= 1;
@@ -40831,7 +40845,7 @@ const OPG = (() => {
       const [y, x] = q.shift();
       for (let k = 1; k <= 8; k++) {
         const [ny, nx] = dirCell(y, x, k);
-        if (ok(ny, nx) && D[ny][nx] < 0) {
+        if (ok(ny, nx) && D[ny][nx] < 0 && !portHop(y, x, ny, nx)) {
           D[ny][nx] = D[y][x] + 1;
           q.push([ny, nx]);
         }
@@ -49179,6 +49193,10 @@ const OPG = (() => {
         hd.value = heading;
       }
     }
+    if (portHop(sel[0], sel[1], r, c)) {
+      say('A két kikötő között szárazföld van – a konvojnak tengeren kell megkerülnie.');
+      return;
+    } /* v1.14.728 */
     const a = addr(r, c),
       w = W[r][c],
       atP = a === PORTS[conv.to],
