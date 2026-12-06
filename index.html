@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.726</title>
+<title>CEG – Konvoj kísérő kampány v1.14.727</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27731,6 +27731,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.727 (2026-12-06) – RANG-KAMPÁNY: ellenség elsüllyesztése = soron kívüli előléptetés (a hiányzó pont; ECO.rkSink 0/1)
 //   v1.14.726 (2026-12-06) – RANG-KAMPÁNY: egyre nehezebb előléptetés (rkNeed 100 + rkStep 50 rangonként: 100, 150, 200 …)
 //   v1.14.725 (2026-12-06) – RANG-KAMPÁNY: lelőtt repülő 10 rangpont (20 helyett)
 //   v1.14.724 (2026-12-06) – RANG-KAMPÁNY 3. LÉPÉS: előléptetéskor új hajó a következő kikötőben (hadnagyként a régi helyett, a medál veled jön), veszteség után WAC-sorsolás (a legjobb a legvalószínűbb), vásárlás a rang szerint (típus, darabszám), saját konvoj sorhajóhadnagytól és a kikötői minimum (rkCvMin) szerint
@@ -27872,7 +27873,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.726';
+const VER = 'v1.14.727';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28468,7 +28469,7 @@ const ECO0 = {
   rkStartEgp: 0, // a Rang-kampány kezdő EGp-je (a kezdő Flower mellé)
   rkNeed: 100, // v1.14.726: az első előléptetéshez szükséges rangpont
   rkStep: 50, // v1.14.726: rangonként ennyivel több kell (100, 150, 200, 250 …)
-  rkSink: 100, // rangpont: elsüllyesztett U-boat vagy felszíni hadihajó (100 = egy teljes rang)
+  rkSink: 1, // v1.14.727: elsüllyesztett U-boat / felszíni hadihajó = soron kívüli előléptetés (0/1)
   rkAir: 10, // rangpont: lelőtt repülő (v1.14.725: 20 → 10)
   rkDay: 1, // rangpont: tengeren töltött nap a saját hajóval (naponta egyszer, akárhány hajód van kint)
   rkCvRank: 2, // saját konvoj legalább ettől a rangtól (2 = sorhajóhadnagy)
@@ -28981,7 +28982,7 @@ const ECO_L = {
   rkStartEgp: 'Rang-kampány: kezdő EGp a kezdő Flower mellé (alap 0)',
   rkNeed: 'Rang-kampány: az első előléptetéshez szükséges rangpont (alap 100)',
   rkStep: 'Rang-kampány: minden további rang ennyivel több pontba kerül (alap 50 → 100, 150, 200, 250, 300, 350)',
-  rkSink: 'Rang-kampány: rangpont egy elsüllyesztett U-boatért vagy felszíni hadihajóért, bármelyik általad irányított hajóval (alap 100 – az első rangnál ez egy teljes előléptetés, később egyre kevesebb)',
+  rkSink: 'Rang-kampány: soron kívüli előléptetés (0/1; v1.14.727) – minden elsüllyesztett U-boat vagy felszíni hadihajó (bármelyik általad irányított hajóval) pontosan a következő ranghoz hiányzó pontot adja; több elsüllyesztés több rangot. 0 = nincs pont érte',
   rkAir: 'Rang-kampány: rangpont egy lelőtt repülőért (alap 10 = egy rang tizede)',
   rkDay: 'Rang-kampány: rangpont naponta, ha legalább egy saját hajód a tengeren van – naponta egyszer, akárhány hajód van kint (alap 1; az átvett NPC-hajóval töltött nap nem számít)',
   rkCvRank: 'Rang-kampány: saját konvojt legalább ettől a rangtól kaphatsz (0 = korvetthadnagy … 6 = kommodor; alap 2 = sorhajóhadnagy)',
@@ -35011,8 +35012,16 @@ const CAMP = {
     const nU = KL.filter(k => k.t === 'U' && by(k)).length,
       nS = KL.filter(k => k.t === 'E' && k.en && by(k)).length,
       nA = KL.filter(k => k.t === 'A' && k.why === 'lelőtték' && by(k)).length;
-    if (nU) this.rkAdd(nU * (+ECO.rkSink || 0), nU + ' elsüllyesztett U-boat');
-    if (nS) this.rkAdd(nS * (+ECO.rkSink || 0), nS + ' elsüllyesztett hadihajó');
+    /* v1.14.727: elsüllyesztésenként soron kívüli előléptetés – a következő rang(ok)hoz hiányzó pont */
+    const nK = nU + nS;
+    if (nK && +ECO.rkSink) {
+      let need = 0;
+      for (let j = 0; j < nK; j++) need += this.rkNeedOf((this.rk.lv | 0) + j);
+      const add = Math.max(0, need - (this.rk.p | 0));
+      const why = [nU ? nU + ' elsüllyesztett U-boat' : '', nS ? nS + ' elsüllyesztett hadihajó' : ''].filter(x => x).join(', ');
+      if (add) this.rkAdd(add, why + ' – soron kívüli előléptetés');
+      else this.rkCheck();
+    }
     if (nA) this.rkAdd(nA * (+ECO.rkAir || 0), nA + ' lelőtt repülő');
   },
   rkDay() {
@@ -35055,9 +35064,9 @@ const CAMP = {
       ((this.rk.give || []).length ? ' · <b>új hajó vár a következő kikötőben</b>' : '') +
       ' · saját konvoj: ' +
       (this.rkCvWhy() || 'lehet') +
-      ' · pont: elsüllyesztés ' +
-      (+ECO.rkSink || 0) +
-      ', repülő ' +
+      ' · elsüllyesztés: ' +
+      (+ECO.rkSink ? 'soron kívüli előléptetés' : '–') +
+      ' · pont: repülő ' +
       (+ECO.rkAir || 0) +
       ', tengeri nap ' +
       (+ECO.rkDay || 0) +

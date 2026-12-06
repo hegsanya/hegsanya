@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.727 (2026-12-06) – Rang-kampány: elsüllyesztés = soron kívüli előléptetés
 - v1.14.726 (2026-12-06) – Rang-kampány: egyre nehezebb előléptetés (100, 150, 200 …)
 - v1.14.725 (2026-12-06) – Rang-kampány: lelőtt repülő 10 rangpont
 - v1.14.724 (2026-12-06) – Rang-kampány 3. lépés: kiutalás előléptetéskor, WAC-sorsolás veszteség után, vásárlás és saját konvoj a rang szerint
