@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.708 (2026-12-06) – Rozsda: a hajótest magassága a tatnál mérve; erősség a fele (rustOp 50)
 - v1.14.707 (2026-12-06) – Pecsétes csatajelentés a megnézett AI-csata végén is, az NPC-konvoj kódjával
 - v1.14.706 (2026-12-06) – Csata-összesítés: a megállt teherhajók sorsa a teherhajó-táblázatban (saját és NPC); NPC-napló is
 - v1.14.705 (2026-12-06) – Napi jelentés „7 Hajónapló” lap: hajónként napi sor (rpSlog); a pótlás-sor mentése
