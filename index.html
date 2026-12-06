@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.708</title>
+<title>CEG – Konvoj kísérő kampány v1.14.709</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4781,6 +4781,39 @@ function rustPic(s, pic) {
     img = m[0].replace('class="shipimg"', 'class="shipimg" data-rust="' + w.toFixed(2) + '"'); // a kép szűrő nélkül marad (a sepia a kép hátterét is sárgította)
   /* v1.14.699 (rustHull): a hajókép-maszk mellé egy második maszk – csak a hajótest sávja (felül átlátszó); a kettő metszete fest */
   const hm = +CFG.rustHull ? 'linear-gradient(to bottom, transparent ' + ht + '%, #000 ' + (ht + 2) + '%)' : '';
+  /* v1.14.709 (rustSeg): harmadik maszk – a kép vízszintesen rustSeg részre oszlik, csak k véletlen rész rozsdás (a hajó azonosítójából
+     sorsolva, így mindig ugyanaz); k az állapottal nő: teljes rozsdánál a részek ~60%-a. A részek széle 1,5%-on át lágyan vált. */
+  let sm = '';
+  {
+    const ns = Math.max(0, Math.min(12, CFG.rustSeg == null ? 5 : +CFG.rustSeg | 0));
+    if (ns >= 2) {
+      const k = Math.max(1, Math.min(ns, Math.round(w * ns * 0.6))),
+        idx = [...Array(ns).keys()];
+      for (let i = idx.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [idx[i], idx[j]] = [idx[j], idx[i]];
+      }
+      const on = new Set(idx.slice(0, k)),
+        stp = [],
+        f = 1.5;
+      for (let i = 0; i < ns; i++) {
+        const a = (100 * i) / ns,
+          b = (100 * (i + 1)) / ns,
+          c = on.has(i) ? '#000' : 'transparent';
+        stp.push(c + ' ' + (i ? (a + f).toFixed(1) : 0) + '%', c + ' ' + (i < ns - 1 ? (b - f).toFixed(1) : 100) + '%');
+      }
+      sm = 'linear-gradient(to right, ' + stp.join(', ') + ')';
+    }
+  }
+  /* a maszk-rétegek metszete (intersect): FONTOS, hogy a mask-composite a mask rövidítés UTÁN álljon – a „mask:” rövidítés
+     visszaállítja az alapértékre (add = unió), és akkor a hajótest-sáv téglalapja a hajó körüli levegőt is rozsdássá tette (v1.14.699–708 hiba) */
+  const ML = [mk].concat(hm ? [hm] : [], sm ? [sm] : []),
+    mkW = ML.join(','),
+    mkS = ML.join(','),
+    mkC =
+      ML.length > 1
+        ? ';-webkit-mask-composite:' + ML.slice(1).map(() => 'source-in').join(',') + ';mask-composite:' + ML.slice(1).map(() => 'intersect').join(',')
+        : '';
   const ov =
     '<span style="position:absolute;left:4px;width:100%;top:8px;bottom:8px;pointer-events:none;opacity:' +
     /* v1.14.708 (rustOp): a rozsda erőssége, alap a régi fele */
@@ -4788,11 +4821,10 @@ function rustPic(s, pic) {
     ';background:' +
     g.join(',') +
     ';-webkit-mask:' +
-    mk +
-    (hm ? ',' + hm + ';-webkit-mask-composite:source-in;mask-composite:intersect' : '') +
+    mkW +
     ';mask:' +
-    mk +
-    (hm ? ',' + hm : '') +
+    mkS +
+    mkC +
     '" title="Állapot: ' +
     s.age +
     '% – rozsda"></span>';
@@ -6262,6 +6294,7 @@ const CFG0 = {
   rustAt: 50,
   rustHull: 1,
   rustOp: 50,
+  rustSeg: 5,
   diceList: 0,
   jokClamp: 2,
   opFlags: 1,
@@ -8063,6 +8096,7 @@ const SETUP = [
       ],
       ['rustAt', 'Ennél az állapotnál (%) teljes a rozsda (alap 50; 100% = tiszta)'],
       ['rustHull', 'Rozsda csak a hajótesten (0/1; v1.14.699 / 708): a felépítmény, a kémény, az árbóc és a fegyverek tiszták maradnak – a hajótest magasságát a program a képből méri: a tat (jobb oldal) fedélzet-magassága, a kép jobb szélétől 2,5%-ra alulról az első átlátszó pontig; 0 = a teljes hajón'],
+      ['rustSeg', 'Rozsda foltokban (v1.14.709): a hajókép vízszintesen ennyi egyenlő részre oszlik, és csak néhány véletlen rész rozsdás (a hajónként mindig ugyanaz); a rozsdás részek száma az állapottal nő – teljes rozsdánál a részek ~60%-a. 0 = az egész hajótest'],
       ['rustOp', 'A rozsda erőssége (%; v1.14.708): a rozsda-réteg átlátszatlansága – 100 = a régi erősség, alap 50 (fele)'],
       [
         'diceList',
@@ -27231,6 +27265,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.709 (2026-12-06) – ROZSDA FOLTOKBAN (CFG.rustSeg 5): a hajókép 5 részéből csak néhány véletlen rész rozsdás (az állapottal nő), közte tiszta részek; JAVÍTÁS: a maszkok metszete (a mask-composite a mask rövidítés után) – a hajó körüli levegő nem rozsdás
 //   v1.14.708 (2026-12-06) – ROZSDA: a hajótest magassága a tatnál mérve (az orr magasabb, a tat fölött nincs rozsdás levegő); erősség a fele (CFG.rustOp 50)
 //   v1.14.707 (2026-12-06) – PECSÉTES CSATAJELENTÉS a megnézett AI-csata (NPC-konvoj) végén is (az eredeti msgEnd szerint); a jelentésben az NPC-konvoj kódja
 //   v1.14.706 (2026-12-06) – CSATA-ÖSSZESÍTÉS: a megállt teherhajók sorsa a teherhajó-táblázat soraiban (saját és NPC-konvoj egyformán; a külön szakasz megszűnt); az NPC-konvoj naplójában is
@@ -27354,7 +27389,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.708';
+const VER = 'v1.14.709';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
