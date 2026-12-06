@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.695</title>
+<title>CEG – Konvoj kísérő kampány v1.14.696</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -207,6 +207,10 @@ html[data-skin="blue"] #vHOME::before {
 }
 #rlbody .rs {
   color: #7ee787;
+}
+/* v1.14.696: rádiónapló – javítás (kék-zöld) */
+#rlbody .rf {
+  color: #79c0ff;
 }
 html[data-skin="blue"] #rlog {
   background: rgba(11, 60, 112, 0.93);
@@ -6431,6 +6435,7 @@ const CFG0 = {
   opHalo: 0,
   rLog: 1,
   rLogShow: 40,
+  rLogDmg: 1,
   sideW: 0,
   blue: 0,
   kStick: 1,
@@ -8352,6 +8357,7 @@ const SETUP = [
         'Rádiónapló (0/1; v1.14.221): a tömör sorok tologatható ablakban (📻 gomb). Kísérő nézőpont: kontakt (látható / radar / szonár / propeller zaj / HF/DF), támadás, találat, elsüllyesztés; egy célról egy kontakt-sor. U-boat nézőpont: periszkóp / propeller zaj / ping kontakt, torpedó, találat, sérülés, elsüllyesztés'
       ],
       ['rLogShow', 'Rádiónapló: az ablakban látható sorok száma (alap 40)'],
+      ['rLogDmg', 'Rádiónapló: sérülések és javítások modulonként (0/1; v1.14.696) – pl. „W207: sérülés – Gép1 3/6” (piros), „W207: javítás – Gép1 2/6” (kék); a kísérők és az ellenséges hajók; nem állítja meg a játékot'],
       [
         'lstBar',
         'Kísérő-lista a műveleti sávon (0/1; v1.14.206): a kísérők gombjai a Kör léptetése mellett; az ellenséggel kontaktusban lévő narancs, a közeli piros'
@@ -25468,6 +25474,7 @@ var RLG = [],
   RLP = {},
   RLD = {},
   RLK = 0,
+  RLDM = {} /* v1.14.696 (rLogDmg): hajónként az előző sérülés-tömb */,
   RLLBL = null,
   RLOPEN = true;
 try {
@@ -25492,6 +25499,7 @@ function rlReset() {
   RLP = {};
   RLD = {};
   RLK = 0;
+  RLDM = {};
   RLLBL = null;
   try {
     rlRender();
@@ -25590,9 +25598,10 @@ function rlScanU() {
     };
     if (c.tp > p.tp) once('tp', 'torpedó kilőve', 'ra');
     if (c.tph > p.tph) once('tph', 'torpedó-találat', 'rs');
-    if (c.dm > p.dm) once('dm', 'sérülés (' + (c.dm - p.dm) + ')', 'rh');
+    if (c.dm > p.dm && !+CFG.rLogDmg) once('dm', 'sérülés (' + (c.dm - p.dm) + ')', 'rh'); // v1.14.696: rLogDmg mellett a részletes sor jön
     RLU.p[o.id] = c;
   });
+  if (+CFG.rLogDmg) rlDmgScan(A); // v1.14.696: sérülés / javítás modulonként (U-boat oldal is)
   /* 3) elsüllyedések (KL): az U-boat áldozatai és saját elsüllyedése */
   for (; RLU.kl < KL.length; RLU.kl++) {
     const k = KL[RLU.kl];
@@ -25601,6 +25610,28 @@ function rlScanU() {
     else if (k.by && /^U/.test(k.by)) A(k.by + ': ' + (k.t == 'M' ? 'teherhajó' : 'kísérő') + ' elsüllyedt', 'rs');
   }
   rlRender();
+}
+/* rlDmgScan (v1.14.696): a sérülés-tömbök összevetése az előző állapottal; hajónként egy sor a megnőtt (sérülés) és egy a csökkent (javítás)
+   modulokkal, a modul nevével és az új állapottal (pl. „Gép1 3/6”). Az első látáskor csak rögzít. Elsüllyedt hajó nem kap sort (azt a KL írja). */
+function rlDmgScan(add) {
+  ships.forEach(q => {
+    if (q.t == 'A' || q.t == 'M' || !q.dmg || q.dead || q.sink) return;
+    const M = (D[q.c] || {}).mod;
+    if (!M) return;
+    const prev = RLDM[q.id];
+    RLDM[q.id] = q.dmg.slice();
+    if (!prev || prev.length !== q.dmg.length) return;
+    const up = [],
+      dn = [];
+    q.dmg.forEach((v, i) => {
+      const a = prev[i] | 0,
+        b = v | 0;
+      if (b > a) up.push(M[i][0] + ' ' + b + '/' + M[i][1]);
+      else if (b < a) dn.push(M[i][0] + ' ' + b + '/' + M[i][1]);
+    });
+    if (up.length) add(q.id + ': sérülés – ' + up.join(', '), 'rh');
+    if (dn.length) add(q.id + ': javítás – ' + dn.join(', '), 'rf');
+  });
 }
 function rlScan() {
   if (!CFG.rLog || typeof ships === 'undefined' || !ships || !ships.length) return;
@@ -25649,6 +25680,8 @@ function rlScan() {
     if (c.hit > p.hit) once('hit', 'találat', 'rh');
     RLP[o.id] = c;
   });
+  /* 2b) v1.14.696 (rLogDmg): sérülés és javítás modulonként – a kísérők (saját, NPC) és az ellenséges hajók (U-boat, felszíni) */
+  if (+CFG.rLogDmg) rlDmgScan(rlAdd);
   /* 3) elsüllyedések (KL új elemei) */
   for (; RLK < KL.length; RLK++) {
     const k = KL[RLK];
@@ -27060,6 +27093,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.696 (2026-12-06) – RÁDIÓNAPLÓ: sérülés és javítás modulonként (CFG.rLogDmg), pl. „W207: sérülés – Gép1 3/6”, „W207: javítás – Gép1 2/6”
 //   v1.14.695 (2026-12-06) – JAVÍTÁS: a Beállítások újraépítésekor a Fejlesztői szakaszba áthelyezett taktikai csoportok nem vesznek el (a keresés is megtalálja őket); a már lépett U-boatra dobott vízibomba azonnali kiértékelése is a találat-lapra kerül a vízibomba-szőnyeggel
 //   v1.14.694 (2026-12-05) – SAJÁT KONVOJ CSAK KÉSZ HAJÓVAL (ECO.cvNeedReady): kész kikötői kísérő nélkül nincs saját konvoj (zászló, irány-négyzetek, ajánlat); más kikötőben lévő kész hajóhoz a konvoj onnan indul; OP TÉRKÉP: a kikötőben álló saját hajók azonosítója a kikötő neve alatt (CFG.opPortShips)
 //   v1.14.693 (2026-12-05) – KEZDÉS EGp-BŐL (ECO.startBuy, startBuyEgp 2000): hajó nélküli kezdés, teljes kezdő bolt, eredeti hajóár, nincs ingyenes osztály; az elveszett hajó helyére ugyanolyan pótlás a konvoja beérkezésekor (replQ, buyArrive), különbözettel cserélhető (replSwap); a WAC nem tölti fel a csoportot; npcTake alapból ki
@@ -27170,7 +27204,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.695';
+const VER = 'v1.14.696';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
