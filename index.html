@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.722</title>
+<title>CEG – Konvoj kísérő kampány v1.14.723</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9976,6 +9976,7 @@ function reset() {
   HEARR = {};
   BS = {};
   KL = [];
+  RKB = { lock: false }; // v1.14.723: Rang-kampány – az átvétel állapota csatánként
   MEDLOG = [];
   GM = [];
   AIM = null;
@@ -11454,10 +11455,15 @@ function kill(u, why, by) {
       npc: !!u.npc,
       why,
       by: by2,
+      rkc: rkByCtl(by2) ? 1 : 0 /* v1.14.723: átvett, rangon belüli NPC-hajó süllyesztette el */,
       b: u.b,
       ton: u.ton,
       dmg: u.dmg ? u.dmg.slice() : null
     });
+    /* v1.14.723: Rang-kampány – az irányításod alatt (rangon belül) elsüllyedt NPC-hajó befagyasztja az előléptetést */
+    try {
+      if (rkNpcSide(u) && npcTaken(u) && rkElig(u)) CAMP.rkFreezeAdd(+ECO.rkFreeze || 0, u.id + ' elsüllyedt az irányításod alatt');
+    } catch (e) {}
     evAdd({ t: 'kill', id: u.id, ut: u.t, en: !!u.en, why, by: by2 });
     if (by2 && find(by2)) {
       const k = u.t == 'U' ? 'us' : u.t == 'A' ? 'air' : 'es';
@@ -13379,7 +13385,7 @@ function shootCore(s, gi, t, cell) {
     if (dist <= rg && (r == dt || xpSv(s, 'löveg'))) {
       bst(s.id).shh++;
       bst(s.id).air++;
-      KL.push({ id: t.id, t: 'A', why: 'lelőtték', by: s.id, pf: t.pref, tgt: t.bombTgt || null });
+      KL.push({ id: t.id, t: 'A', why: 'lelőtték', by: s.id, rkc: rkByCtl(s.id) ? 1 : 0, pf: t.pref, tgt: t.bombTgt || null });
       ships = ships.filter(q => q !== t);
       if (sel === t) sel = null;
       evGun(s, t, true);
@@ -14113,7 +14119,7 @@ function airHit(a, msg, by) {
 } // a „bombázza:” előtag nélkül: a támadás sora egyszer kerül a naplóba
 function airDown(a, msg, by) {
   pairBreak(a);
-  KL.push({ id: a.id, t: 'A', why: 'lelőtték', by: by || null, pf: a.pref, tgt: a.bombTgt || null });
+  KL.push({ id: a.id, t: 'A', why: 'lelőtték', by: by || null, rkc: rkByCtl(by) ? 1 : 0, pf: a.pref, tgt: a.bombTgt || null });
   if (by) bst(by).air++;
   ships = ships.filter(q => q !== a);
   if (sel === a) sel = null;
@@ -14540,6 +14546,50 @@ const npcTaken = s =>
   +CFG.npcTake === 1 &&
   s.ai === false &&
   (typeof ECO !== 'undefined' && ECO.side === 'X' ? s.t == 'U' || (s.t == 'E' && s.en) : s.t == 'E' && !s.en && (s.npc || s.sup)); // v1.14.645: német oldalon a felszíni hajók is
+/* ===== RANG-KAMPÁNY A CSATÁBAN (v1.14.723) =====
+   rkMode: fut-e a Rang-kampány; rkElig: az átvett NPC-hajó fokozata a rangodon belül van-e (zöld = rangpontot ad, piros = csak gyakorlás);
+   rkCtlNow: most hány hajót irányítasz (az átvett NPC-k + a saját konvojod csatájában a saját hajóid);
+   rkTakeOk: átveheted-e (helyek száma, a jelzés várakozása); RKB.lock: visszaadás után a következő átvétel a jelzésre vár (körönként rkTakeP %). */
+let RKB = { lock: false };
+const rkMode = () => typeof CAMP !== 'undefined' && !!CAMP.rkOn && CAMP.rkOn();
+const rkElig = s => !!s && rkMode() && rkTierOf(s.c) <= CAMP.rkNow().top;
+const rkNpcSide = s => !!s && s.t == 'E' && !s.en && (s.npc || s.sup);
+function rkOwnCv() {
+  return typeof CAMP !== 'undefined' && !!CAMP.battle && !!CAMP.ev && !CAMP.ev.npc && !CAMP.ev.unit && !CAMP._sim;
+}
+function rkCtlNow() {
+  const L = ships.filter(q => rkNpcSide(q) && !q.dead && npcTaken(q));
+  const own = rkOwnCv() ? ships.filter(q => q.t == 'E' && !q.en && !q.npc && !q.sup && !q.dead) : [];
+  return L.length + own.length;
+}
+function rkTakeOk(s) {
+  if (!rkMode() || !rkNpcSide(s)) return true;
+  if (RKB.lock) {
+    say('📡 A jelzés még úton van – ' + (+ECO.rkTakeP || 0) + '% eséllyel a következő körben átveheted.');
+    return false;
+  }
+  const R = CAMP.rkNow();
+  if (rkCtlNow() >= R.k) {
+    say('🎖 ' + R.n + 'ként egyszerre legfeljebb ' + R.k + ' hajót irányíthatsz' + (rkOwnCv() ? ' (a saját konvojodban a saját hajóid is beleszámítanak)' : '') + ' – előbb adj vissza egyet az AI-nak.');
+    return false;
+  }
+  return true;
+}
+/* rkByCtl: a lövés / elsüllyesztés pillanatában az átvett, rangon belüli NPC-hajóé-e (ez ad rangpontot) */
+function rkByCtl(by) {
+  if (!rkMode() || !by) return false;
+  const id = typeof by == 'string' ? by : by.id;
+  const q = ships.find(x => x.id === id);
+  return !!(q && rkNpcSide(q) && npcTaken(q) && rkElig(q));
+}
+/* rkTurn: körönként – a visszaadás utáni várakozás (jelzés) */
+function rkTurn() {
+  if (!rkMode() || !RKB.lock) return;
+  if (R(1, 100) <= (+ECO.rkTakeP || 0)) {
+    RKB.lock = false;
+    say('📡 A jelzés megérkezett: újra átvehetsz egy kísérőt.');
+  }
+}
 const aiOn = s =>
   !npcTaken(s) &&
   ((OBS.on && !s.practice && (s.t == 'U' || s.t == 'A' || s.t == 'E')) ||
@@ -14701,6 +14751,12 @@ function runAI() {
 } /* v1.14.525: aiSafeTurn */
 function setAi(v) {
   if (sel && (sel.t == 'U' || sel.en || sel.sup || sel.npc)) {
+    /* v1.14.723: Rang-kampány – átvétel csak szabad helyre és a jelzés után; visszaadáskor a következő átvétel a jelzésre vár */
+    if (!v && !npcTaken(sel) && !rkTakeOk(sel)) {
+      card();
+      return;
+    }
+    if (v && rkMode() && rkNpcSide(sel) && npcTaken(sel)) RKB.lock = true;
     sel.ai = !!v;
     card();
     aiMaybe();
@@ -21006,6 +21062,21 @@ function lstContact(q) {
   if (q.det && ships.some(u => u.id === q.det && !(CFG.fog && FOGH.has(u) && !fogManual(u)))) return 1;
   return 0;
 }
+/* rkMark (v1.14.723): a hajógomb jele a Rang-kampányban – az NPC-kísérőkön zöld (●, átvéve 🎮) a rangodon belüli, piros a rangod feletti típus */
+function rkMark(q) {
+  if (!rkMode() || !rkNpcSide(q)) return '';
+  const ok = rkElig(q),
+    tk = npcTaken(q);
+  return (
+    '<span style="color:' +
+    (ok ? '#2e7d32' : '#c62828') +
+    ';font-weight:700" title="' +
+    (ok ? 'Rangodon belüli típus: átvéve rangpontot gyűjt' : 'Rangod feletti típus: csak gyakorlás, nem ad rangpontot') +
+    '">' +
+    (tk ? '🎮' : '●') +
+    '</span>'
+  );
+}
 // lst: a hajók gombjai: lstBar=1 esetén a kísérők a műveleti sávon (Kör léptetése mellett), a többi (ellenség, repülő) a panelben; az ellenséggel kontaktusban lévő kísérő színes
 function lst() {
   try {
@@ -21037,6 +21108,7 @@ function lst() {
       'onclick="pickId(\'' +
       q.id +
       '\')">' +
+      rkMark(q) /* v1.14.723: Rang-kampány – zöld = rangpontot ad, piros = csak gyakorlás */ +
       q.id +
       ' ' +
       st +
@@ -21403,6 +21475,9 @@ function step() {
   EVK1 = 0; /* v1.14.434: a mentés is a következő körhöz tartozik (mint a szövege) */
   turn++;
   $('tn').textContent = turn;
+  try {
+    rkTurn(); // v1.14.723: Rang-kampány – a jelzés (újabb NPC-átvétel)
+  } catch (e) {}
   tacClk();
   alogTurn(); /* v1.14.301: köri fejléc + U-boat állapot az elemzési naplóba */
   // időjárás-függő STOP: a kocka maximuma lezárja a csatát
@@ -27656,6 +27731,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.723 (2026-12-06) – RANG-KAMPÁNY 2. LÉPÉS: 5 típus-fokozat (a mod. az eredetivel azonos), tengeri nap 1 pont; NPC-kísérő átvétele a rang szerint (helyek, jelzés rkTakeP %, zöld / piros jel a hajógombon, gyakorlás), az átvett hajó találatai rangpontot adnak, az elsüllyedése befagyaszt
 //   v1.14.722 (2026-12-06) – RANG-KAMPÁNY 1. LÉPÉS (ECO.rankOn): korvetthadnagy + Flower kezdés, rangpont (elsüllyesztés 100, repülő 20, tengeri nap 2), előléptetés pecsétes papírral, befagyasztás (rkFreezeAdd), rang a Flotta lapon
 //   v1.14.721 (2026-12-06) – HAJÓBOLT KIKÖTŐNKÉNT (ECO.shopMulti): a kapható hajók sorsolt kikötőkben állnak, a Vétel gomb mellett a kikötő; a hajó ott kerül a flottába
 //   v1.14.720 (2026-12-06) – BEVÉTELI SZORZÓ (ECO.egpInc 50%): minden EGp-jóváírás a felére (egpIn); a kiadások nem változnak
@@ -27793,7 +27869,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.722';
+const VER = 'v1.14.723';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28389,7 +28465,8 @@ const ECO0 = {
   rkStartEgp: 0, // a Rang-kampány kezdő EGp-je (a kezdő Flower mellé)
   rkSink: 100, // rangpont: elsüllyesztett U-boat vagy felszíni hadihajó (100 = egy teljes rang)
   rkAir: 20, // rangpont: lelőtt repülő
-  rkDay: 2, // rangpont: tengeren töltött nap a saját hajóval (naponta egyszer)
+  rkDay: 1, // rangpont: tengeren töltött nap a saját hajóval (naponta egyszer, akárhány hajód van kint)
+  rkTakeP: 40, // NPC-átvétel: a visszaadás után körönként ennyi % eséllyel érkezik meg a jelzés (újabb átvétel)
   rkFreeze: 10, // befagyasztás (nap): az irányításod alatt elsüllyedt NPC-hajónként
   tutEgp: 200,
   tutAll: 0,
@@ -28897,7 +28974,9 @@ const ECO_L = {
   rkStartEgp: 'Rang-kampány: kezdő EGp a kezdő Flower mellé (alap 0)',
   rkSink: 'Rang-kampány: rangpont egy elsüllyesztett U-boatért vagy felszíni hadihajóért, bármelyik általad irányított hajóval (alap 100 = egy teljes rang)',
   rkAir: 'Rang-kampány: rangpont egy lelőtt repülőért (alap 20 = egy rang ötöde)',
-  rkDay: 'Rang-kampány: rangpont naponta, ha legalább egy saját hajód a tengeren van (alap 2; az átvett NPC-hajóval töltött nap nem számít)',
+  rkDay: 'Rang-kampány: rangpont naponta, ha legalább egy saját hajód a tengeren van – naponta egyszer, akárhány hajód van kint (alap 1; az átvett NPC-hajóval töltött nap nem számít)',
+  rkTakeP:
+    'Rang-kampány: NPC-kísérő átvétele csatában – az AI-nak visszaadott hajó után körönként ennyi % eséllyel veheted át a következőt (a jelzés útja; alap 40). Az első átvétel azonnali',
   rkFreeze: 'Rang-kampány: ennyi napig nincs előléptetés, ha az irányításod alatt elsüllyed egy NPC-hajó (a pontok közben gyűlnek; több veszteség összeadódik; alap 10)',
   tutEgp: 'Tutorial jutalom gyakorlatonként (EGp, az új kampány kezdő pénzéhez)',
   tutAll: 'Bónusz az összes gyakorlat teljesítéséért (EGp)',
@@ -29019,18 +29098,22 @@ const PORT0 = {
 };
 const PORTS_T = JSON.parse(JSON.stringify(PORT0));
 /* ===== RANG-KAMPÁNY: RANGOK ÉS HAJÓTÍPUS-SOR (v1.14.722) =====
-   RANK_CLS: a kísérő-osztályok erősorrendje (gyengétől az erősig) – a rang „top” indexéig irányíthatsz rangpontot gyűjtve.
-   RANKS: n = magyar rang, en = brit megfelelő, k = egyszerre irányítható hajók száma, top = a legerősebb típus indexe a RANK_CLS-ben. */
-const RANK_CLS = ['FL', 'FM', 'RV', 'BB', 'BS', 'H', 'T'];
+   RANK_TIER: a kísérő-osztályok fokozata (v1.14.723: a „mod.” változat az eredetivel azonos fokozat – csak több bomba van rajta):
+     0 = Flower / Flower mod., 1 = River, 2 = Black Swan / B.S. mod., 3 = Admiral H, 4 = Admiral T.
+   RANKS: n = magyar rang, en = brit megfelelő, k = egyszerre irányítható hajók száma, top = a legerősebb fokozat, amellyel rangpont gyűjthető. */
+const RANK_TIER = { FL: 0, FM: 0, RV: 1, BB: 2, BS: 2, H: 3, T: 4 };
+const RANK_TIER_N = ['Flower / Flower mod.', 'River', 'Black Swan / B.S. mod.', 'Admiral H', 'Admiral T'];
 const RANKS = [
   { n: 'Korvetthadnagy', en: 'Sub-Lieutenant', k: 1, top: 0 },
   { n: 'Fregatthadnagy', en: 'Lieutenant', k: 1, top: 1 },
-  { n: 'Sorhajóhadnagy', en: 'Lieutenant (senior)', k: 1, top: 3 },
-  { n: 'Korvettkapitány', en: 'Lieutenant-Commander', k: 2, top: 4 },
-  { n: 'Fregattkapitány', en: 'Commander', k: 3, top: 5 },
-  { n: 'Sorhajókapitány', en: 'Captain', k: 4, top: 6 },
-  { n: 'Kommodor', en: 'Commodore', k: 6, top: 6 }
+  { n: 'Sorhajóhadnagy', en: 'Lieutenant (senior)', k: 1, top: 2 },
+  { n: 'Korvettkapitány', en: 'Lieutenant-Commander', k: 2, top: 2 },
+  { n: 'Fregattkapitány', en: 'Commander', k: 3, top: 3 },
+  { n: 'Sorhajókapitány', en: 'Captain', k: 4, top: 4 },
+  { n: 'Kommodor', en: 'Commodore', k: 6, top: 4 }
 ];
+/* rkTierOf: egy osztály fokozata (ismeretlen osztály – pl. cirkáló – a legerősebb fölött: 5, tehát csak gyakorlás) */
+const rkTierOf = c => (RANK_TIER[c] != null ? RANK_TIER[c] : 5);
 const OTHER_SHIPS = [
   ['VIIC', 'német tengeralattjáró (ellenség)'],
   ['Z', 'német romboló (ellenség)'],
@@ -29723,7 +29806,7 @@ const CAMP = {
           ' Flower korvettet (Liverpool). Bérbe adhatod magad az NPC-konvojokhoz; a rangpontokból előléptetés jár (Flotta lap).'
       );
       try {
-        CFG.npcTake = 0;
+        CFG.npcTake = 1; // v1.14.723: a Rang-kampányban az NPC-kísérők átvehetők (a rang szabályai szerint)
         saveCfg();
       } catch (e) {}
     } else if (buyMode) {
@@ -33210,7 +33293,7 @@ const CAMP = {
       '<b id="npcWhud"></b><button id="npcWrun">▶ Lejátszás</button><button id="npcWone">⏭ 1 kör</button>' +
       '<select id="npcWms"><option value="1500">lassú</option><option value="800" selected>normál</option><option value="300">gyors</option><option value="60">nagyon gyors</option></select>' +
       '<button id="npcWend" title="A hátralévő körök azonnal, rajz nélkül (az átvett hajókat is az AI viszi)">⏩ Végig</button>' +
-      (+CFG.npcTake === 1
+      (+CFG.npcTake === 1 && !rkMode()
         ? '<button id="npcWtake" title="Az összes saját oldali kísérőt (NPC, támogató, a saját hajóid) átveszed – egyenként a hajókártya AI pipájával is">🎮 Átveszem a kíséretet</button>' +
           '<button id="npcWgive" title="Minden átvett hajó vissza az AI-nak">↩ Mind AI-nak</button>'
         : '');
@@ -34780,8 +34863,8 @@ const CAMP = {
             ') rangra léptetjük elő.</p><p>Egyszerre irányítható hajók: <b>' +
             R.k +
             '</b>; a legerősebb típus, amellyel rangpontot gyűjt: <b>' +
-            D[RANK_CLS[R.top]].n +
-            '</b>.</p><p><small>(Az új hajó kiutalása és az NPC-kísérők átvétele a következő lépésekben jön.)</small></p>'
+            RANK_TIER_N[R.top] +
+            '</b>.</p><p><small>(Az új hajó kiutalása a következő lépésben jön.)</small></p>'
         });
       } catch (e) {}
     }, 900);
@@ -34794,7 +34877,7 @@ const CAMP = {
   rkBattle() {
     if (!this.rkOn() || typeof KL === 'undefined') return;
     const ids = this.rkIds(),
-      by = k => k.by && ids.has(k.by);
+      by = k => !!k.rkc || (k.by && ids.has(typeof k.by == 'string' ? k.by : k.by.id)); // v1.14.723: a saját hajóid + az átvett, rangon belüli NPC-k
     const nU = KL.filter(k => k.t === 'U' && by(k)).length,
       nS = KL.filter(k => k.t === 'E' && k.en && by(k)).length,
       nA = KL.filter(k => k.t === 'A' && k.why === 'lelőtték' && by(k)).length;
@@ -34830,7 +34913,7 @@ const CAMP = {
       '<small>Egyszerre irányítható: <b>' +
       R.k +
       '</b> hajó, rangpontot gyűjtve legfeljebb <b>' +
-      D[RANK_CLS[R.top]].n +
+      RANK_TIER_N[R.top] +
       '</b> · tengeri napok: ' +
       (this.rk.sea | 0) +
       (fz ? ' · <b style="color:#b71c1c">előléptetés befagyasztva még ' + fz + ' napig</b>' : '') +
@@ -35519,7 +35602,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkSink', 'rkAir', 'rkDay', 'rkFreeze', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkSink', 'rkAir', 'rkDay', 'rkFreeze', 'rkTakeP', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
