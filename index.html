@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.700</title>
+<title>CEG – Konvoj kísérő kampány v1.14.701</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27154,6 +27154,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.701 (2026-12-06) – JAVÍTÁS: az NPC-konvojjal haladó saját hajók (csatlakozás, bérbeadás) is öregszenek az OP-n (a konvoj cellájának időjárásával; a várakozó napon is – ageNpcMine)
 //   v1.14.700 (2026-12-06) – ROZSDA: a hajótest magassága a hajóorr magassága (a kép bal szélétől 2,5%-ra alulról az első átlátszó pontig)
 //   v1.14.699 (2026-12-06) – ROZSDA CSAK A HAJÓTESTEN (CFG.rustHull): a hajótest sávját a program a képből méri (hullTop), a rozsda-réteg második maszkja csak ezt a sávot engedi
 //   v1.14.698 (2026-12-06) – U-BOAT ATLANTI JÁRŐR: a 70/30% a teljes brit kampányban; a P7-U17 a francia bázis (Lorient) előtt, utána a teljes Atlanti-óceán (uAtlBox2 A1-U20)
@@ -27269,7 +27270,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.700';
+const VER = 'v1.14.701';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -46787,6 +46788,7 @@ const OPG = (() => {
           W[sel[0]][sel[1]]
         );
         /* v1.14.578: szint1-ben a taktikai lapon számol */ units.forEach(u => CAMP.ageDay(u.ships, W[u.r][u.c]));
+        ageNpcMine(); // v1.14.701
       }
     } catch (e) {}
     step = !tut && $('o_st').checked ? 1 : 0;
@@ -46914,6 +46916,14 @@ const OPG = (() => {
       console.error('[seaRep]', e);
     }
   }
+  /* ageNpcMine (v1.14.701): az NPC-konvojjal haladó saját hajók (csatlakozás, bérbeadás) is öregszenek – a konvoj cellájának időjárásával,
+     ugyanazzal a napi eséllyel (ageW0…4), mint a saját konvoj és a kötelékek hajói */
+  function ageNpcMine() {
+    NPC.forEach(u => {
+      const mm = npcMine(u);
+      if (mm.length) CAMP.ageDay(mm.map(f => f.id), W[u.r] ? W[u.r][u.c] : 1);
+    });
+  }
   function waitDay(msg, after) {
     if (!wind) wind = 2 + R(2);
     dayPay();
@@ -46936,8 +46946,13 @@ const OPG = (() => {
     CAMP.newDay();
     wxAdvance(); /* v1.14.557: a világ a várakozó napon is halad (worldWait) */
     try {
-      if (ECO.ageOn) units.forEach(u => CAMP.ageDay(u.ships, W[u.r][u.c]));
-    } catch (e) {}
+      if (ECO.ageOn) {
+        units.forEach(u => CAMP.ageDay(u.ships, W[u.r][u.c]));
+        ageNpcMine(); // v1.14.701: várakozó napon is
+      }
+    } catch (e) {
+      console.error('[age]', e);
+    }
     if (after) msg += after() || '';
     step = 0;
     units.forEach(rollUnit);
