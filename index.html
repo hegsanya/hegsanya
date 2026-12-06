@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.723</title>
+<title>CEG – Konvoj kísérő kampány v1.14.724</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27731,6 +27731,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.724 (2026-12-06) – RANG-KAMPÁNY 3. LÉPÉS: előléptetéskor új hajó a következő kikötőben (hadnagyként a régi helyett, a medál veled jön), veszteség után WAC-sorsolás (a legjobb a legvalószínűbb), vásárlás a rang szerint (típus, darabszám), saját konvoj sorhajóhadnagytól és a kikötői minimum (rkCvMin) szerint
 //   v1.14.723 (2026-12-06) – RANG-KAMPÁNY 2. LÉPÉS: 5 típus-fokozat (a mod. az eredetivel azonos), tengeri nap 1 pont; NPC-kísérő átvétele a rang szerint (helyek, jelzés rkTakeP %, zöld / piros jel a hajógombon, gyakorlás), az átvett hajó találatai rangpontot adnak, az elsüllyedése befagyaszt
 //   v1.14.722 (2026-12-06) – RANG-KAMPÁNY 1. LÉPÉS (ECO.rankOn): korvetthadnagy + Flower kezdés, rangpont (elsüllyesztés 100, repülő 20, tengeri nap 2), előléptetés pecsétes papírral, befagyasztás (rkFreezeAdd), rang a Flotta lapon
 //   v1.14.721 (2026-12-06) – HAJÓBOLT KIKÖTŐNKÉNT (ECO.shopMulti): a kapható hajók sorsolt kikötőkben állnak, a Vétel gomb mellett a kikötő; a hajó ott kerül a flottába
@@ -27869,7 +27870,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.723';
+const VER = 'v1.14.724';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28466,6 +28467,8 @@ const ECO0 = {
   rkSink: 100, // rangpont: elsüllyesztett U-boat vagy felszíni hadihajó (100 = egy teljes rang)
   rkAir: 20, // rangpont: lelőtt repülő
   rkDay: 1, // rangpont: tengeren töltött nap a saját hajóval (naponta egyszer, akárhány hajód van kint)
+  rkCvRank: 2, // saját konvoj legalább ettől a rangtól (2 = sorhajóhadnagy)
+  rkCvMin: '1939:1,1940:2,1941:3,1942:4,1943:5', // saját konvoj: ennyi kész kísérő kell egy kikötőben (évenként)
   rkTakeP: 40, // NPC-átvétel: a visszaadás után körönként ennyi % eséllyel érkezik meg a jelzés (újabb átvétel)
   rkFreeze: 10, // befagyasztás (nap): az irányításod alatt elsüllyedt NPC-hajónként
   tutEgp: 200,
@@ -28975,6 +28978,8 @@ const ECO_L = {
   rkSink: 'Rang-kampány: rangpont egy elsüllyesztett U-boatért vagy felszíni hadihajóért, bármelyik általad irányított hajóval (alap 100 = egy teljes rang)',
   rkAir: 'Rang-kampány: rangpont egy lelőtt repülőért (alap 20 = egy rang ötöde)',
   rkDay: 'Rang-kampány: rangpont naponta, ha legalább egy saját hajód a tengeren van – naponta egyszer, akárhány hajód van kint (alap 1; az átvett NPC-hajóval töltött nap nem számít)',
+  rkCvRank: 'Rang-kampány: saját konvojt legalább ettől a rangtól kaphatsz (0 = korvetthadnagy … 6 = kommodor; alap 2 = sorhajóhadnagy)',
+  rkCvMin: 'Rang-kampány: saját konvojhoz ennyi kész kísérőnek kell egy kikötőben állnia (év:db, a történelmi minimum; alap 1939:1, 1940:2, 1941:3, 1942:4, 1943:5)',
   rkTakeP:
     'Rang-kampány: NPC-kísérő átvétele csatában – az AI-nak visszaadott hajó után körönként ennyi % eséllyel veheted át a következőt (a jelzés útja; alap 40). Az első átvétel azonnali',
   rkFreeze: 'Rang-kampány: ennyi napig nincs előléptetés, ha az irányításod alatt elsüllyed egy NPC-hajó (a pontok közben gyűlnek; több veszteség összeadódik; alap 10)',
@@ -30548,14 +30553,23 @@ const CAMP = {
     for (let i = this.replSeen | 0; i < L.length; i++) {
       const r = L[i];
       if (!r || r.npcE || !FLEET_CLS.includes(r.cls)) continue;
-      this.replQ.push({ cls: r.cls, wait: r.wait || '', t: this.t | 0, id: r.id });
+      this.replQ.push({ cls: r.cls, wait: r.wait || '', t: this.t | 0, id: r.id, med: r.med | 0 });
     }
     this.replSeen = L.length;
   },
   // buyGive: egy pótló hajó a kikötőbe
   buyGive(q, port) {
-    const f = this.addShip(q.cls, port, 'buy');
+    /* v1.14.724: Rang-kampány – a WAC sorsol (a rangod szerinti legjobb a legvalószínűbb), a kapitány medáljai átkerülnek; nincs csere-lehetőség */
+    const rk = this.rkOn(),
+      f = this.addShip(rk ? this.rkRollCls() : q.cls, port, 'buy');
     if (!f) return;
+    if (rk) {
+      f.med = q.med | 0;
+      this.log.push(
+        '[Rang-kampány] Az elveszett ' + (q.id || '') + ' helyére a WAC kiutalta: ' + f.id + ' (' + D[f.cls].n + '), ' + port + '.' + (f.med ? ' A kapitány medáljai (' + f.med + ') átkerültek.' : '')
+      );
+      return;
+    }
     f.replNew = 1;
     this.log.push(
       '[Pótlás] Az elveszett ' + (q.id || '') + ' helyére ' + f.id + ' (' + D[q.cls].n + ') érkezett: ' + port + '. A Flotta lapon különbözettel jobbra cserélheted, amíg ki nem fut.'
@@ -31538,6 +31552,7 @@ const CAMP = {
         return;
       }
     } /* v1.14.570 */
+    if (this.rkBuyWhy(c)) return; // v1.14.724: Rang-kampány – típus és darabszám a rang szerint
     const v = this.voy,
       multi = +ECO.shopMulti; // v1.14.721: a hajó ott áll, ahol megveszed
     if (!v || v.sailed || !this.shop.av[c] || this.egp < this.price(c)) return;
@@ -34839,6 +34854,7 @@ const CAMP = {
       this.rk.hist = this.rk.hist || [];
       this.rk.hist.push({ d: this.rkDayNow(), lv: this.rk.lv });
       up.push(RANKS[this.rk.lv]);
+      this.rk.give = (this.rk.give || []).concat([{ lv: this.rk.lv }]); // v1.14.724: rangonként egy kiutalás a következő kikötőben
     }
     if (this.rk.lv >= RANKS.length - 1) this.rk.p = Math.min(this.rk.p, 100); // a legfelső rangon a pont nem nő tovább
     if (!up.length) return;
@@ -34864,10 +34880,114 @@ const CAMP = {
             R.k +
             '</b>; a legerősebb típus, amellyel rangpontot gyűjt: <b>' +
             RANK_TIER_N[R.top] +
-            '</b>.</p><p><small>(Az új hajó kiutalása a következő lépésben jön.)</small></p>'
+            '</b>.</p><p>Az új hajót a WAC a következő kikötőben utalja ki' + (R.k <= 1 ? ' (a régi helyett; a medáljai veled jönnek)' : ' (a flottád mellé)') + '.</p>'
         });
       } catch (e) {}
     }, 900);
+  },
+  /* ===== v1.14.724: RANG-KAMPÁNY 3. LÉPÉS – kiutalás, vásárlás, saját konvoj =====
+     rkFleet: a saját, aktív kísérők; rkRollCls: WAC-sorsolás a rangod szerinti legjobb fokozatig (a legjobb a legvalószínűbb: súly = fokozat + 1);
+     rkTopCls: a rang legjobb fokozatának egy osztálya; rkDeliver: az előléptetéssel járó új hajó a kikötőben (naponta nézi);
+     rkBuyWhy: miért nem veheted meg (üres = megveheted); rkCvMinNow / rkCvBlock: saját konvoj a rang és a kikötői kísérőszám szerint */
+  rkFleet() {
+    return (this.fleet || []).filter(f => !f.npcE && f.loc !== 'lost' && f.st !== 'retired' && !['TOWN', 'COUNTY'].includes(f.cls));
+  },
+  rkClsOfTier(t) {
+    return FLEET_CLS.filter(c => RANK_TIER[c] === t);
+  },
+  rkTopCls() {
+    const L = this.rkClsOfTier(this.rkNow().top);
+    return L[Math.floor(Math.random() * L.length)] || 'FL';
+  },
+  rkRollCls() {
+    const T = this.rkNow().top;
+    let sum = 0;
+    for (let i = 0; i <= T; i++) sum += i + 1;
+    let r = Math.random() * sum,
+      t = 0;
+    for (let i = 0; i <= T; i++) {
+      r -= i + 1;
+      if (r < 0) {
+        t = i;
+        break;
+      }
+    }
+    const L = this.rkClsOfTier(t);
+    return L[Math.floor(Math.random() * L.length)] || 'FL';
+  },
+  rkDeliver() {
+    if (!this.rkOn() || !(this.rk.give || []).length) return;
+    const inP = this.rkFleet().filter(f => this.inPort(f));
+    if (!inP.length) return; // a következő kikötőben (amikor egy hajód kikötőben áll)
+    const port = inP[0].loc,
+      G = this.rk.give;
+    this.rk.give = [];
+    /* minden előléptetés egy kiutalás – a saját rangja szerinti típussal és darabszámmal (egyszerre több előléptetésnél is) */
+    G.forEach(g => this.rkGiveOne(RANKS[Math.min(RANKS.length - 1, g.lv | 0)], port));
+  },
+  rkGiveOne(R, port) {
+    const inP = this.rkFleet().filter(f => f.loc === port);
+    const L = this.rkClsOfTier(R.top),
+      c = L[Math.floor(Math.random() * L.length)] || 'FL';
+    if (R.k <= 1 && inP.length) {
+      /* hadnagyi rang: az új hajó a régi helyett; a régit a WAC átveszi, a kapitány medáljai átkerülnek (a TP a hajóé, ott marad) */
+      const old = inP[0], // hadnagyi rang: a kikötőben álló hajód helyett
+        nf = this.addShip(c, port, 'buy');
+      nf.med = old.med | 0;
+      this.fleet = this.fleet.filter(x => x !== old);
+      this.log.push(
+        '[Rang-kampány] Előléptetéssel új hajó: ' + nf.id + ' (' + D[c].n + '), ' + port + '. A régi ' + old.id + ' (' + D[vcls(old)].n + ') a WAC-hoz került; a medálok (' + nf.med + ') veled jöttek.'
+      );
+    } else if (this.rkFleet().length < R.k) {
+      const nf = this.addShip(c, port, 'buy');
+      this.log.push('[Rang-kampány] Előléptetéssel új hajó a flottádban: ' + nf.id + ' (' + D[c].n + '), ' + port + '.');
+    } else this.log.push('[Rang-kampány] Az előléptetéssel járó új hajó nem fér el (a flottád a rangod szerinti ' + R.k + ' hajó).');
+  },
+  rkBuyWhy(c) {
+    if (!this.rkOn()) return '';
+    const R = this.rkNow();
+    if (rkTierOf(c) > R.top) return 'rangod felett';
+    if (this.rkFleet().length >= R.k) return 'a rangod szerinti ' + R.k + ' hajó megvan';
+    return '';
+  },
+  rkCvMinNow() {
+    let y = 1939;
+    try {
+      y = new Date(OPG.dateMs()).getUTCFullYear();
+    } catch (e) {}
+    let n = 1;
+    String(ECO.rkCvMin || '')
+      .split(',')
+      .map(x => x.split(':').map(Number))
+      .filter(a => a.length === 2 && !isNaN(a[0]) && !isNaN(a[1]))
+      .sort((a, b) => a[0] - b[0])
+      .forEach(([yy, nn]) => {
+        if (y >= yy) n = nn;
+      });
+    return Math.max(1, n);
+  },
+  // rkCvPort: a legtöbb kész kísérővel álló kikötő [kikötő, db]
+  rkCvPort() {
+    const m = {};
+    this.readyShips().forEach(f => (m[f.loc] = (m[f.loc] || 0) + 1));
+    let best = ['', 0];
+    Object.keys(m).forEach(p => {
+      if (m[p] > best[1]) best = [p, m[p]];
+    });
+    return best;
+  },
+  // rkCvBlock: a Rang-kampányban nincs saját konvoj – az ok szövege (üres = lehet)
+  rkCvWhy() {
+    if (!this.rkOn()) return '';
+    const need = +ECO.rkCvRank || 0;
+    if ((this.rk.lv | 0) < need) return 'saját konvojt ' + RANKS[Math.min(need, RANKS.length - 1)].n.toLowerCase() + 'tól kaphatsz';
+    const mn = this.rkCvMinNow(),
+      bp = this.rkCvPort();
+    if (bp[1] < mn) return 'ebben az évben legalább ' + mn + ' kész kísérő kell egy kikötőben (most legfeljebb ' + bp[1] + ')';
+    return '';
+  },
+  rkCvBlock() {
+    return !!this.rkCvWhy();
   },
   // rkIds: a rangpontot gyűjtő, általad irányított hajók azonosítói egy csatában (most: a saját flotta; a 2. lépésben az átvett NPC-hajók is)
   rkIds() {
@@ -34887,6 +35007,9 @@ const CAMP = {
   },
   rkDay() {
     if (!this.rkOn()) return;
+    try {
+      this.rkDeliver(); // v1.14.724: az előléptetéssel járó új hajó
+    } catch (e) {}
     const sea = (this.fleet || []).some(f => !f.npcE && f.loc !== 'lost' && f.st !== 'retired' && !this.inPort(f));
     if (sea) {
       this.rk.sea = (this.rk.sea | 0) + 1;
@@ -34917,6 +35040,9 @@ const CAMP = {
       '</b> · tengeri napok: ' +
       (this.rk.sea | 0) +
       (fz ? ' · <b style="color:#b71c1c">előléptetés befagyasztva még ' + fz + ' napig</b>' : '') +
+      ((this.rk.give || []).length ? ' · <b>új hajó vár a következő kikötőben</b>' : '') +
+      ' · saját konvoj: ' +
+      (this.rkCvWhy() || 'lehet') +
       ' · pont: elsüllyesztés ' +
       (+ECO.rkSink || 0) +
       ', repülő ' +
@@ -35500,7 +35626,8 @@ const CAMP = {
         FLEET_CLS.map(c => {
           const av = this.shop.av[c],
             k = D[c],
-            ok = pre && (+ECO.shopMulti || P.shop) && av && this.egp >= this.price(c);
+            rkw = this.rkBuyWhy(c) /* v1.14.724: Rang-kampány */,
+            ok = pre && (+ECO.shopMulti || P.shop) && av && this.egp >= this.price(c) && !rkw;
           return [
             artImg(c, c, 90) +
               '<a href="#" onclick="CAMP.card(\'' +
@@ -35518,9 +35645,10 @@ const CAMP = {
             k.sp,
             k.fuel,
             k.bomb,
-            +ECO.shopMulti
+            (rkw ? '<small style="color:#b71c1c">' + rkw + '</small><br>' : '') +
+            (+ECO.shopMulti
               ? this.shopBtns(c, ok) /* v1.14.721: kikötőnként egy gomb */
-              : '<button ' + (ok ? '' : 'disabled ') + 'onclick="CAMP.buy(\'' + c + '\')">Vétel</button>'
+              : '<button ' + (ok ? '' : 'disabled ') + 'onclick="CAMP.buy(\'' + c + '\')">Vétel</button>')
           ];
         })
       );
@@ -35602,7 +35730,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkSink', 'rkAir', 'rkDay', 'rkFreeze', 'rkTakeP', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkSink', 'rkAir', 'rkDay', 'rkFreeze', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
@@ -36170,7 +36298,8 @@ const CAMP = {
       tf: tf || '',
       why: why || '',
       wait: wait || '' /* v1.14.693: melyik konvoj beérkezésekor jön a pótlás ('voy:KÓD' / 'npc:ID'; üres = Liverpool, napváltáskor) */,
-      npcE: f.npcE ? 1 : 0
+      npcE: f.npcE ? 1 : 0,
+      med: f.med | 0 /* v1.14.724: Rang-kampány – a kapitány medáljai a pótló hajóra kerülnek */
     }; /* tf: a kötelék (küldetés) azonosítója, ha nem a konvoj kísérése közben veszett el */
   },
   /* lostInfo (v1.14.307/308): az elveszett kísérők listája; a régi mentések bejegyzéseit (út / nap / kötelék nélkül) a kampánynaplóból egészíti ki: az első olyan naplósorból, amelyben a hajó azonosítója után „elveszett / elsüllyedt / súlyosan sérült” áll (a bejegyzések időrendben követik egymást); az út a sort követő első „… megérkezett” sorból derül ki; ha a hajó a veszteség pillanatában egy kötelékben (TF) volt – a napló „kötelék indult / leválasztva a konvojról / mentő kötelék” sorai alapján, a „csatlakozott a konvojhoz / kikötött” sorokig –, akkor nem a konvoj kísérése közben veszett el. Az eredményt visszaírja */
@@ -43000,6 +43129,10 @@ const OPG = (() => {
   }
   /* noReadyCv (v1.14.694): a brit oldalon, ki nem futott saját konvojnál nincs egy kész hajó sem a kikötőkben */
   function noReadyCv() {
+    /* v1.14.724: Rang-kampány – saját konvoj csak a rang és a kikötői kísérőszám szerint */
+    try {
+      if (ECO.side !== 'X' && !tut && !CAMP.mission && !(CAMP.voy && CAMP.voy.sailed) && CAMP.rkCvBlock()) return true;
+    } catch (e) {}
     return (
       +ECO.cvNeedReady === 1 &&
       ECO.side !== 'X' &&
@@ -47396,6 +47529,10 @@ const OPG = (() => {
       return;
     } /* v1.14.605: Axis – nincs saját konvoj, a nap telik */
     /* v1.14.694 (cvNeedReady): kész hajó nélkül nincs saját konvoj; ha a kész hajóid másik kikötőben vannak, a konvoj onnan indul */
+    if (ECO.side !== 'X' && !tut && !CAMP.mission && !(CAMP.voy && CAMP.voy.sailed) && CAMP.rkCvBlock()) {
+      waitDay('Rang-kampány: nincs saját konvoj – ' + CAMP.rkCvWhy() + '. Bérbe adhatod a hajóidat, vagy csatlakozhatsz egy NPC-konvojhoz.');
+      return;
+    } /* v1.14.724 */
     if (+ECO.cvNeedReady && ECO.side !== 'X' && !tut && !CAMP.mission && !(CAMP.voy && CAMP.voy.sailed)) {
       const RS = CAMP.readyShips();
       if (!RS.length) {
@@ -47404,7 +47541,7 @@ const OPG = (() => {
       }
       const v0 = CAMP.voy;
       if (v0 && v0.dep == null && !RS.some(f => f.loc === v0.from)) {
-        const P = RS[0].loc;
+        const P = CAMP.rkOn() ? CAMP.rkCvPort()[0] || RS[0].loc : RS[0].loc; // v1.14.724: a Rang-kampányban a legtöbb kész kísérő kikötője
         if (PORTS[P] && Object.entries(ROUTES).some(([k, r]) => r[0] === P)) {
           newConvoy(P, 100);
           CAMP.log.push('[Konvoj] A kész hajóid ' + P + '-ben vannak – a következő saját konvoj onnan indul: ' + (CAMP.voy ? CAMP.voy.code : '') + '.');
