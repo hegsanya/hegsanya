@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.706</title>
+<title>CEG – Konvoj kísérő kampány v1.14.707</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27226,6 +27226,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.707 (2026-12-06) – PECSÉTES CSATAJELENTÉS a megnézett AI-csata (NPC-konvoj) végén is (az eredeti msgEnd szerint); a jelentésben az NPC-konvoj kódja
 //   v1.14.706 (2026-12-06) – CSATA-ÖSSZESÍTÉS: a megállt teherhajók sorsa a teherhajó-táblázat soraiban (saját és NPC-konvoj egyformán; a külön szakasz megszűnt); az NPC-konvoj naplójában is
 //   v1.14.705 (2026-12-06) – HAJÓNAPLÓ LAP (CFG.rpSlog): a Napi jelentés „7 Hajónapló” lapján hajónként naponta egy sor (kikötő, konvoj, TF, NPC-konvoj, váltások); a pótlás-sor (replQ) mentése
 //   v1.14.704 (2026-12-06) – JAVÍTÁS: az OP térkép jelölői (német bázis, ismert U-boat stb.) nem nyelik el a kattintást – a cellára lehet lépni alattuk (pl. W14)
@@ -27347,7 +27348,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.706';
+const VER = 'v1.14.707';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -33659,6 +33660,12 @@ const CAMP = {
     }
     this.log.push('[' + OPG.day() + '. nap] Csata ' + this.ev.cell + ' (' + turn + ' kör): ' + txt + '.');
     const evCell = this.ev.cell;
+    /* v1.14.707: az NPC-konvoj kódja a pecsétes jelentéshez */
+    let npcCode = '';
+    try {
+      const nu = this.ev.npc ? OPG.npc().find(x => x.id === this.ev.npc) : null;
+      npcCode = nu ? nu.code : '';
+    } catch (e) {}
     this.battle = false;
     this.ev = null;
     this.bt = null;
@@ -33682,7 +33689,8 @@ const CAMP = {
         issued: 'A jelentést összeállította a flottilla.',
         body: bduPaper(evCell, turn)
       });
-    else if (CFG.msgEnd && CFG.msgOld && !this.mission)
+    /* v1.14.707: a megnézett AI-csata (NPC-konvoj) végén is jön a pecsétes jelentés – a csata alatt a msgEnd ki van kapcsolva (simBegin), az eredeti beállítás dönt */
+    else if ((CFG.msgEnd || (this._sim && this._sim.watch && +this._sim.cfg.msgEnd)) && CFG.msgOld && !this.mission)
       parancs({
         date: window.opDateEn ? opDateEn() : '',
         title: 'JELENTÉS A TENGERI CSATÁRÓL',
@@ -33694,6 +33702,7 @@ const CAMP = {
         body:
           '<p>1. Helyszín: ' +
           evCell +
+          (npcCode ? ' (NPC-konvoj: ' + npcCode + (this._sim ? ', AI-csata' : '') + ')' : '') +
           '. A csata időtartama: ' +
           turn +
           ' kör.</p><p>2. Eredmény: ' +
