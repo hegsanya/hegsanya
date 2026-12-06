@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.703</title>
+<title>CEG – Konvoj kísérő kampány v1.14.704</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27175,6 +27175,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.704 (2026-12-06) – JAVÍTÁS: az OP térkép jelölői (német bázis, ismert U-boat stb.) nem nyelik el a kattintást – a cellára lehet lépni alattuk (pl. W14)
 //   v1.14.703 (2026-12-06) – RÁDIÓNAPLÓ: az AI / NPC kísérő üldözésének kezdete és vége (az okkal) – CFG.rLogChase
 //   v1.14.702 (2026-12-06) – RÁDIÓNAPLÓ csak a taktikai lapon; CSATA-ÖSSZESÍTÉS: a megállt (lemaradt) teherhajók sorsa a végén (saját és NPC-konvoj)
 //   v1.14.701 (2026-12-06) – JAVÍTÁS: az NPC-konvojjal haladó saját hajók (csatlakozás, bérbeadás) is öregszenek az OP-n (a konvoj cellájának időjárásával; a várakozó napon is – ageNpcMine)
@@ -27293,7 +27294,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.703';
+const VER = 'v1.14.704';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -48198,6 +48199,18 @@ const OPG = (() => {
   function zText() {
     return EVZ.map(r => r.join('')).join('\n');
   }
+  /* v1.14.704: a térkép-rétegen (o_tr) a jelölők egy része (német bázis, ismert U-boat helye, felszíni hajó stb.) a súgó-buborék miatt
+     elkapja a kattintást – így az alatta lévő cellára (pl. Southend → Liverpool úton a W14, a „Brest (?)” jel alatt) nem lehetett lépni.
+     A jelölőre kattintás most a cellára megy tovább (a saját kattintású jelölők – NPC-konvoj – stopPropagation-nel maguk kezelik). */
+  $('o_tr').addEventListener('click', ev => {
+    const g = $('o_g');
+    if (!g) return;
+    const R = g.getBoundingClientRect();
+    if (!R.width || !R.height) return;
+    const c = Math.floor(((ev.clientX - R.left) * 42) / R.width),
+      r = Math.floor(((ev.clientY - R.top) * 20) / R.height);
+    if (r >= 0 && r < 20 && c >= 0 && c < 42) zclick(r, c);
+  });
   $('o_zr').onclick = zReset;
   $('o_zx').onclick = zExport;
   $('o_zm').onclick = () => $('o_zfile').click();
