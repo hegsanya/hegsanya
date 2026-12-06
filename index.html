@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.717</title>
+<title>CEG – Konvoj kísérő kampány v1.14.718</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4473,7 +4473,9 @@ function fireOv(s) {
     const x = xs[i] + wid / 2 - (sites == 2 ? 0 : wid / 2),
       y = (L >= 4 ? 62 : 60) + rnd() * 4,
       dx = -(20 + rnd() * 40);
-    const nP = (L >= 3 ? 9 : L == 2 ? 6 : 4) * (fl ? 1 : 2);
+    /* v1.14.718 (smokeAmt): a füstfoltok száma a beállított arányban (alap 50% = fele a réginek) */
+    const smF = Math.max(0, +(CFG.smokeAmt == null ? 50 : CFG.smokeAmt)) / 100,
+      nP = Math.round((L >= 3 ? 9 : L == 2 ? 6 : 4) * (fl ? 1 : 2) * smF);
     for (let k = 0; k < nP; k++) {
       const ox = (rnd() - 0.5) * Math.max(wid, 14) * 0.8;
       /* v1.14.493: láng nélkül kétszer annyi füst */ o +=
@@ -4550,14 +4552,16 @@ function fireMap(g, s, X, Y, S) {
   const L = fireLvl(s);
   if (!L) return;
   const t = (+CFG.fxFireMap >= 2 ? performance.now() : 0) / 1000;
-  const n = Math.min(3, L),
+  /* v1.14.718 (smokeAmt): a füstcsóva átlátszatlansága a beállított arányban */
+  const smF = Math.max(0, +(CFG.smokeAmt == null ? 50 : CFG.smokeAmt)) / 100;
+  const n = smF > 0 ? Math.min(3, L) : 0,
     dk = L >= 3 ? 40 : L == 2 ? 80 : 140;
   for (let i = 0; i < n; i++) {
     const ph = (t * 0.6 + i / n) % 1,
       r = S * (0.12 + ph * 0.2);
     g.beginPath();
     g.arc(X + S * 0.85 - ph * S * 0.4 + i * 1.5, Y + S * 0.05 - ph * S * 0.6, r, 0, 7);
-    g.fillStyle = 'rgba(' + dk + ',' + dk + ',' + dk + ',' + (0.8 * (1 - ph * 0.8)).toFixed(2) + ')';
+    g.fillStyle = 'rgba(' + dk + ',' + dk + ',' + dk + ',' + Math.min(1, 0.8 * (1 - ph * 0.8) * smF).toFixed(2) + ')';
     g.fill();
   } // a jel jobb felső sarkából száll fel (a felirat szabad marad)
   if (L >= 2 && +CFG.fxFlame) {
@@ -5302,6 +5306,28 @@ function mpCopy() {
     ta.select();
   }
 }
+/* mpLoad (v1.14.718): a „Másol” gombbal kimentett modul-helyek visszatöltése (pl. egy régebbi verzióból vagy másik böngészőből).
+   Első kattintás: megnyitja a szövegmezőt; ha van benne szöveg, beolvassa és az osztályonkénti helyeket felülírja vele. */
+function mpLoad() {
+  const ta = document.getElementById('mpTa');
+  if (!ta) return;
+  const t = ta.value.trim();
+  if (ta.style.display === 'none' || !t) {
+    ta.style.display = 'block';
+    ta.placeholder = 'Illeszd be ide a kimásolt modul-helyeket, majd kattints újra a „Beolvas” gombra';
+    ta.focus();
+    return;
+  }
+  try {
+    const j = JSON.parse(t);
+    if (!j || typeof j !== 'object') throw 0;
+    Object.assign(mpUser(), j);
+    mpSave();
+    card();
+  } catch (e) {
+    ta.value = 'Hibás szöveg – a „Másol” gombbal kimentett szöveget illeszd be.';
+  }
+}
 function mpReset() {
   const k = sel && D[sel.c];
   if (!k) return;
@@ -5330,7 +5356,7 @@ function mpBar(s, noBtn) {
         (MPEDIT ? '✔ Kész a szerkesztés' : '✎ Modul-helyek') +
         '</button>') +
     (MPEDIT
-      ? ' <button style="padding:1px 6px" onclick="mpCopy()">Másol</button> <button style="padding:1px 6px" onclick="mpReset()">Alap helyek</button> <small>húzd a jeleket a modul helyére</small><textarea id="mpTa" style="display:none;width:100%;height:50px;font-size:10px"></textarea>'
+      ? ' <button style="padding:1px 6px" onclick="mpCopy()">Másol</button> <button style="padding:1px 6px" onclick="mpLoad()">Beolvas</button> <button style="padding:1px 6px" onclick="mpReset()">Alap helyek</button> <small>húzd a jeleket a modul helyére</small><textarea id="mpTa" style="display:none;width:100%;height:50px;font-size:10px"></textarea>'
       : '') +
     '</div>'
   );
@@ -6464,6 +6490,7 @@ const CFG0 = {
   aiAiNoCol: 1,
   fxFire: 1,
   fxFireMap: 2,
+  smokeAmt: 50, // v1.14.718: a sérült hajó füstjének mennyisége (%; 100 = a régi)
   cardStep: 1,
   airW4: 2,
   airTri: 1,
@@ -6537,6 +6564,7 @@ const CFG0 = {
   dmgGrid: 1,
   aaMerchFly: 1,
   battleRep: 1,
+  repMerge: 1, // v1.14.718: a csata-jelentés a pecsétes „JELENTÉS A TENGERI CSATÁRÓL” végére kerül (egy papír)
   repAskLen: 6000,
   fogStop: 20,
   fogStopPer: 1,
@@ -7303,6 +7331,10 @@ const SETUP = [
         'Teherhajók légvédelme: a 2 cellán belülre repülő gépre már a repülés közben is lőnek (0/1; v1.14.395); 0 = csak bombázáskor'
       ],
       [
+        'repMerge',
+        'Összevont csatavégi jelentés (0/1; v1.14.718): a CSATA-JELENTÉS (eseménynapló) a pecsétes „JELENTÉS A TENGERI CSATÁRÓL” (német oldalon a harcjelentés) végére kerül, egy papíron; 0 = két külön papír. Ha a pecsétes jelentés nem jön (msgEnd / msgOld = 0), a csata-jelentés külön jelenik meg'
+      ],
+      [
         'battleRep',
         'Csata-jelentés (0/1; v1.14.393): a „Csata vége → OP” lezárásakor tárgyilagos jelentés az Admiralitásnak az elemzési naplóból (alogOn kell hozzá), parancs-papíron, másolható; a kampányban tárolódik, a Flotta lapon újra megnyitható'
       ],
@@ -7529,6 +7561,10 @@ const SETUP = [
       [
         'fxFire',
         'Tűz és füst a hajókártya képén (v1.14.485, 0/1): a sérülés szerint füstfoltok és vibráló lángok (teherhajó: rakomány-sérülés, kísérő / U-boat: modulok); megállt / süllyedő hajó félig víz alatt'
+      ],
+      [
+        'smokeAmt',
+        'A sérült hajó füstjének mennyisége (%; v1.14.718): a hajókártya képén a füstfoltok száma, a taktikai térképen a füstcsóva sűrűsége; 100 = a régi, alap 50; 0 = nincs füst'
       ],
       [
         'fxFireMap',
@@ -19431,7 +19467,35 @@ async function rptShow() {
     while (CAMP.reps.length > 40 || (CAMP.reps.length > 1 && JSON.stringify(CAMP.reps).length > 300000)) CAMP.reps.shift();
     CAMP.save();
   } catch (e) {}
+  /* v1.14.718 (repMerge): a jelentés nem külön papíron jön, hanem a pecsétes csatavégi jelentés végére kerül (CAMP.end → rptMergeHtml).
+     Ha a pecsétes jelentés mégsem jön, a CAMP.end végén külön jelenik meg (rptPendOpen). */
+  if (+CFG.repMerge) {
+    RPTPEND = { B: B, dt: dt, title: title };
+    return;
+  }
   await rptOpen(B, dt, title);
+}
+/* RPTPEND: a pecsétes jelentésbe beolvasztandó csata-jelentés (v1.14.718) */
+let RPTPEND = null;
+/* rptMergeHtml: a függő csata-jelentés HTML-je a pecsétes jelentés végére (címmel és másoló gombbal); kiüríti a függő jelentést */
+function rptMergeHtml() {
+  if (!RPTPEND) return '';
+  const P = RPTPEND;
+  RPTPEND = null;
+  RPTTXT = rptText(P.B, P.title);
+  return (
+    '<hr style="margin:12px 0 8px"><h3 style="margin:4px 0">' +
+    P.title +
+    '</h3><p><button onclick="rptCopy(this)">📋 Jelentés másolása</button></p>' +
+    rptHtml(P.B)
+  );
+}
+/* rptPendOpen: ha a függő csata-jelentés nem került pecsétes jelentésbe, külön papíron jelenik meg */
+function rptPendOpen() {
+  if (!RPTPEND) return;
+  const P = RPTPEND;
+  RPTPEND = null;
+  rptOpen(P.B, P.dt, P.title);
 }
 
 let DLOG = [];
@@ -27464,6 +27528,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.718 (2026-12-06) – FÜST a sérült hajón fele annyi (CFG.smokeAmt 50); ÖSSZEVONT CSATAVÉGI JELENTÉS (CFG.repMerge): a CSATA-JELENTÉS a pecsétes jelentés végén; MODUL-HELYEK „Beolvas” gombja
 //   v1.14.717 (2026-12-06) – ROZSDA ALAPÉRTÉKEK a játékos beállításából: rustAt 40, rustOp 100, rpxStreak 300, rpxLen 200, rpxWide 10, rpxGrain 20
 //   v1.14.716 (2026-12-06) – RIVER: a végleges oldalnézeti rajz és a hajótest-maszkja; PIXELES ROZSDA a kép méretéhez igazítva (a T 519 pontos rajza a mérce)
 //   v1.14.715 (2026-12-06) – PIXELES ROZSDA: a Black Swan és a Black Swan mod. hajótest-maszkja (HULLMASK_BB)
@@ -27596,7 +27661,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.717';
+const VER = 'v1.14.718';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -33935,7 +34000,8 @@ const CAMP = {
         sign: 'Flottillenchef',
         ring: 'BEFEHLSHABER DER U-BOOTE',
         issued: 'A jelentést összeállította a flottilla.',
-        body: bduPaper(evCell, turn)
+        sticky: !!RPTPEND,
+        body: bduPaper(evCell, turn) + rptMergeHtml() /* v1.14.718: összevont jelentés */
       });
     /* v1.14.707: a megnézett AI-csata (NPC-konvoj) végén is jön a pecsétes jelentés – a csata alatt a msgEnd ki van kapcsolva (simBegin), az eredeti beállítás dönt */
     else if ((CFG.msgEnd || (this._sim && this._sim.watch && +this._sim.cfg.msgEnd)) && CFG.msgOld && !this.mission)
@@ -33960,8 +34026,11 @@ const CAMP = {
           gunOnUTx() /* v1.14.639: kísérők ágyútüze az U-boatokra */ +
           '<p>3. ' +
           (tf ? tf + ' ma kész.' : 'A konvoj halad tovább.') +
-          '</p>'
+          '</p>' +
+          rptMergeHtml() /* v1.14.718: a CSATA-JELENTÉS a végére (repMerge) */,
+        sticky: true
       });
+    rptPendOpen(); // v1.14.718: ha nem volt pecsétes jelentés, a csata-jelentés külön papíron
     this.save();
     this.refresh();
     if (this.mission) this.missionAfter(); // tutorial: a gyakorlat értékelése (siker / újrakezdés)
