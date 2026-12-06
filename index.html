@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.718</title>
+<title>CEG – Konvoj kísérő kampány v1.14.719</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4356,6 +4356,8 @@ function hullSvg(cls) {
 /* mpPos: egy modul helye(i) – a felhasználó mentése > az alapérték > a hajótest mentén sorban elosztva */
 /* mpH: a jelölő-réteg magassága a 519 egység széles koordináta-rendszerben = a kép valódi aspektusa (PNG fejlécből); ismeretlen → 154 (a romboló képe) */
 function mpH(imgHtml) {
+  const mu = /src="(data:image\/[^"]+)"/.exec(imgHtml || '');
+  MPIMG = mu ? mu[1] : ''; // v1.14.719: a kép címe a szabály szerinti modul-helyekhez (árboc-keresés)
   const m = /src="data:image\/png;base64,([A-Za-z0-9+\/=]{32})/.exec(imgHtml || '');
   if (!m) return 154;
   try {
@@ -4368,15 +4370,136 @@ function mpH(imgHtml) {
     return 154;
   }
 }
-let MPH = 154;
+let MPH = 154,
+  MPIMG = '';
+/* MP_TWIN (v1.14.719): az azonos hajótestű osztályok közös kézi modul-helyei – ha az egyiknél áthúzol egy jelet, a párjánál is ott látszik
+   (Black Swan ↔ mod., Flower ↔ mod., T ↔ H Admiral); a saját mentés mindig előbb jön */
+const MP_TWIN = { BB: 'BS', BS: 'BB', FL: 'FM', FM: 'FL', T: 'H', H: 'T' };
 function mpPos(cls, k, name, i) {
-  const u = mpUser()[cls];
-  if (u && u[name] && !u[name].some(p => p[0] >= 519 && p[1] >= MPH - 1))
-    return u[name]; /* a sarokba „ragadt” (hibás) mentést eldobja */
+  const ok = v => v && !v.some(p => p[0] >= 519 && p[1] >= MPH - 1); /* a sarokba „ragadt” (hibás) mentést eldobja */
+  const U = mpUser(),
+    own = U[cls] && U[cls][name],
+    twin = MP_TWIN[cls] && U[MP_TWIN[cls]] && U[MP_TWIN[cls]][name];
+  if (ok(own)) return own;
+  if (ok(twin)) return twin;
   const d = MPDEF[cls];
-  if (d && d[name]) return d[name];
-  const a = mpAuto(cls, k);
-  return a[name] || [[30 + (i + 0.5) * (460 / k.mod.length), Math.round(MPH * 0.58)]];
+  let p = d && d[name];
+  if (!p) {
+    const a = mpAuto(cls, k);
+    p = a[name] || [[30 + (i + 0.5) * (460 / k.mod.length), Math.round(MPH * 0.58)]];
+  }
+  return +CFG.mpRule ? mpRuleApply(name, p) : p;
+}
+/* ===== SZABÁLY SZERINTI MODUL-MAGASSÁG (v1.14.719, CFG.mpRule) =====
+   A vízszintes hely az alapértékből jön, a magasságot a modul fajtája adja (a kártya képének aljától mérve):
+   – Radar, HF/DF: az árbocok tetején (mastFind: a képből keresett függőleges árbocok; HF/DF a legmagasabbon, Radar a másodikon);
+   – ágyúk és légvédelem (G…, AA…, T1–T4 tornyok, 105-… lövegek): 60%;
+   – Hedgehog / Squid, vízibombák (DP…), torpedók (Torp…): 50%;
+   – minden más (szonár, gépek, kormány a vízvonalon; legénység): az eddigi helyén. */
+function mpKind(name) {
+  if (/^(Radar|HF\/DF)/.test(name)) return 'mast';
+  if (/^(G\d|AA|T\d|105-)/.test(name)) return 'gun';
+  if (/^(Hedgehog|Squid|DP|DC|Torp)/.test(name)) return 'asw';
+  return '';
+}
+function mpRuleApply(name, p) {
+  const kd = mpKind(name);
+  if (!kd) return p;
+  if (kd == 'gun') return p.map(q => [q[0], Math.round(MPH * 0.4)]);
+  if (kd == 'asw') return p.map(q => [q[0], Math.round(MPH * 0.5)]);
+  /* árboc: a kép betöltéséig (mastFind = null) a régi helyen marad */
+  const ms = MPIMG ? mastFind(MPIMG) : null;
+  if (!ms || !ms.length) return p;
+  const hf = /^HF/.test(name),
+    m = hf ? ms[0] : ms[1] || ms[0],
+    down = !hf && !ms[1] ? 18 : 0; // egy árboc esetén a Radar a HF/DF alatt
+  return p.map(() => [m.x, Math.round(m.y * MPH) + 9 + down]);
+}
+/* mastFind: az árbocok helye a hajó képén (gyorsítótárazva, aszinkron). Eredmény: [{x: 0–519, y: a csúcs a kép magasságának arányában}], a legmagasabb elöl.
+   Árboc = olyan oszlop(sáv), amelyben a kép legalább 12%-nyi sorában „vékony” (keskeny) pont van, és a csúcsa a kép felső 55%-ában –
+   a széles kémény / felépítmény nem számít, a ferde kötélzet oszloponként csak néhány sort ad. A szomszédos árboc-oszlopok egy árbocot adnak (a legmagasabb pontjuk a csúcs). */
+const MASTS = {};
+function mastFind(u) {
+  if (MASTS[u] !== undefined) return MASTS[u] === 'wait' ? null : MASTS[u];
+  MASTS[u] = 'wait';
+  const im = new Image();
+  im.onload = () => {
+    try {
+      const W = im.naturalWidth,
+        H = im.naturalHeight,
+        c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const g = c.getContext('2d');
+      g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, W, H).data,
+        op = (x, y) => d[(y * W + x) * 4 + 3] > 40;
+      /* 1) „vékony” pontok: nem átlátszó, és a vízszintes összefüggő szakasza legfeljebb a kép 0,8%-a (árboc, kötélzet, tornyocska lába) –
+            a kémény, a felépítmény, a lövegtorony széles, ezért kimarad */
+      const TH = Math.max(4, Math.round(W * 0.008)),
+        R = Math.max(2, Math.round(W * 0.003)), // ferde árbocnál ennyi oszlopnyi eltérés megengedett
+        lim = Math.floor(H * 0.75),
+        thin = new Uint8Array(lim * W);
+      for (let y = 0; y < lim; y++) {
+        let x = 0;
+        while (x < W) {
+          if (!op(x, y)) {
+            x++;
+            continue;
+          }
+          let x1 = x;
+          while (x1 < W && op(x1, y)) x1++;
+          if (x1 - x <= TH) for (let q = x; q < x1; q++) thin[y * W + q] = 1;
+          x = x1;
+        }
+      }
+      /* 2) oszloponként: hány sorban van vékony pont a ±R sávban, és hol a legfelső */
+      const cand = [];
+      for (let x = 0; x < W; x++) {
+        let cnt = 0,
+          top = -1;
+        for (let y = 0; y < lim; y++) {
+          let hit = 0;
+          for (let q = Math.max(0, x - R); q <= Math.min(W - 1, x + R); q++)
+            if (thin[y * W + q]) {
+              hit = 1;
+              break;
+            }
+          if (hit) {
+            cnt++;
+            if (top < 0) top = y;
+          }
+        }
+        /* árboc-oszlop: legalább a kép 12%-án át vékony, és a csúcsa a kép felső 55%-ában van */
+        if (cnt >= H * 0.12 && top >= 0 && top < H * 0.55) cand.push([x, top]);
+      }
+      /* csoportosítás: a legfeljebb 1%-nyira lévő oszlopok egy árboc */
+      const grp = [];
+      cand.forEach(([x, y0]) => {
+        const l = grp[grp.length - 1];
+        if (l && x - l.x1 <= Math.max(2, W * 0.01)) {
+          l.x1 = x;
+          if (y0 < l.y) {
+            l.y = y0;
+            l.x = x;
+          }
+        } else grp.push({ x: x, x1: x, y: y0 });
+      });
+      grp.sort((a, b) => a.y - b.y);
+      const out = grp.slice(0, 1);
+      const m2 = grp.find(m => out.length && Math.abs(m.x - out[0].x) >= W * 0.1); // a második árboc legalább a szélesség 10%-ára
+      if (m2) out.push(m2);
+      MASTS[u] = out.map(m => ({ x: Math.round((m.x / W) * 519), y: m.y / H }));
+    } catch (e) {
+      MASTS[u] = [];
+    }
+    try {
+      card();
+    } catch (e) {}
+  };
+  im.onerror = () => (MASTS[u] = []);
+  im.src = u;
+  return null;
 } /* v1.14.398: nincs kézi alapérték → a HULLD-ből számolt hely */
 /* ===== TERVRAJZ-NÉZET: MODUL-RÁCS A HAJÓKÁRTYÁN (v1.14.396, dmgGrid) =====
    A hajó oldalnézeti képének csak a KÖRVONALA (az átlátszóság széle; terepszín és felület nélkül) kék, tervrajz-stílusú alapon, rajta a modulok rácsa: minden modul egy keret a hajón
@@ -6607,6 +6730,7 @@ const CFG0 = {
   cardFit: 1,
   cardChip: 1,
   modMark: 1,
+  mpRule: 1, // v1.14.719: a modul-jelölők magassága szabály szerint (árboc / ágyúk / vízibomba / vízvonal)
   cardImgW: 430,
   cardCols: 1,
   cardFrames: 1,
@@ -8221,6 +8345,10 @@ const SETUP = [
       [
         'cardChip',
         'Hajókártya: jelölő-sáv a grafika alatt – mozgás, ágyúk (nagy·közepes·kicsi), AA, torpedó, bomba (0/1; v1.14.315)'
+      ],
+      [
+        'mpRule',
+        'Modul-helyek szabály szerint (0/1; v1.14.719): a Radar és a HF/DF az árbocok tetején (a program a képből keresi meg az árbocokat: a HF/DF a magasabbon, a Radar a másikon), az ágyúk és a légvédelem a kép aljától 60% magasan, a Hedgehog / Squid, a vízibombák (DP) és a torpedók 50% magasan; a szonár, a gépek és a kormány a vízvonalon (mint eddig), a legénység marad. A vízszintes hely az eddigi. A kézzel áthúzott jel mindig a mentett helyén marad; 0 = a régi, osztályonként beállított helyek'
       ],
       [
         'modMark',
@@ -27528,6 +27656,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.719 (2026-12-06) – MODUL-HELYEK SZABÁLY SZERINT (CFG.mpRule): Radar / HF/DF az árbocok tetején (képből keresve), ágyúk 60%, ASW és torpedó 50%; az azonos testű osztályok (BB↔BS, FL↔FM, T↔H) közös kézi helyei
 //   v1.14.718 (2026-12-06) – FÜST a sérült hajón fele annyi (CFG.smokeAmt 50); ÖSSZEVONT CSATAVÉGI JELENTÉS (CFG.repMerge): a CSATA-JELENTÉS a pecsétes jelentés végén; MODUL-HELYEK „Beolvas” gombja
 //   v1.14.717 (2026-12-06) – ROZSDA ALAPÉRTÉKEK a játékos beállításából: rustAt 40, rustOp 100, rpxStreak 300, rpxLen 200, rpxWide 10, rpxGrain 20
 //   v1.14.716 (2026-12-06) – RIVER: a végleges oldalnézeti rajz és a hajótest-maszkja; PIXELES ROZSDA a kép méretéhez igazítva (a T 519 pontos rajza a mérce)
@@ -27661,7 +27790,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.718';
+const VER = 'v1.14.719';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

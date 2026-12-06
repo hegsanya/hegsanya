@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.719 (2026-12-06) – Modul-helyek szabály szerint (mpRule): Radar/HF-DF az árbocokon (képből keresve), ágyúk 60%, ASW/torpedó 50%; közös kézi helyek az azonos testű osztályoknál (BB↔BS, FL↔FM, T↔H)
 - v1.14.718 (2026-12-06) – Füst fele annyi (smokeAmt 50); összevont csatavégi jelentés (repMerge); modul-helyek „Beolvas” gomb
 - v1.14.717 (2026-12-06) – Rozsda alapértékek a játékos beállításából (rustAt 40, rustOp 100, rpxStreak 300, rpxLen 200, rpxWide 10, rpxGrain 20); rpxWide korlát 20; rozsda-sorok saját „Hajókártya: rozsda” csoportban
 - v1.14.716 (2026-12-06) – River végleges rajz és maszk; pixeles rozsda a kép méretéhez igazítva
