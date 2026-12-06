@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.710</title>
+<title>CEG – Konvoj kísérő kampány v1.14.711</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4714,7 +4714,9 @@ function hullTop(u) {
           while (y >= 0 && d[(y * W + x0) * 4 + 3] > 40) y--; // fel a fedélzetig
           return y + 1;
         };
-        const xc = Math.min(W - 2, W - 1 - Math.max(1, Math.round(W * 0.025))),
+        /* v1.14.711: vissza az ORR-mérésre (a kép bal szélétől 2,5%) – a v1.14.709-es maszk-javítás óta a tat fölötti levegő nem rozsdásodik,
+           és az orr szerinti magasabb sávban a rozsda-felhők a hajótest nagyobb részén látszanak */
+        const xc = Math.max(1, Math.round(W * 0.025)),
           ys = [xc - 1, xc, xc + 1].map(col).filter(v => v >= 0);
         let top = 62;
         if (ys.length) top = Math.round((100 * Math.max.apply(null, ys)) / H);
@@ -8072,7 +8074,7 @@ const SETUP = [
         'Hajókártya: a hajó képe az állapottal (elöregedés) arányosan rozsdásodik (0/1; v1.14.456): rozsdafoltok és -csíkok csak a hajón, a foltok helye hajónként állandó'
       ],
       ['rustAt', 'Ennél az állapotnál (%) teljes a rozsda (alap 50; 100% = tiszta)'],
-      ['rustHull', 'Rozsda csak a hajótesten (0/1; v1.14.699 / 708): a felépítmény, a kémény, az árbóc és a fegyverek tiszták maradnak – a hajótest magasságát a program a képből méri: a tat (jobb oldal) fedélzet-magassága, a kép jobb szélétől 2,5%-ra alulról az első átlátszó pontig; 0 = a teljes hajón'],
+      ['rustHull', 'Rozsda csak a hajótesten (0/1; v1.14.699 / 708): a felépítmény, a kémény, az árbóc és a fegyverek tiszták maradnak – a hajótest magasságát a program a képből méri: a hajóorr (bal oldal) magassága, a kép bal szélétől 2,5%-ra alulról az első átlátszó pontig (v1.14.711); 0 = a teljes hajón'],
       ['rustSeg', 'Rozsda-felhők száma (v1.14.709 / 710): teljes rozsdánál ennyi összefüggő, felhőszerű rozsdafolt a hajótesten (a barna öt árnyalatában), köztük tiszta részek; enyhébb kopásnál kevesebb és kisebb folt. Alap 5'],
       ['rustOp', 'A rozsda erőssége (%; v1.14.708): a rozsda-réteg átlátszatlansága – 100 = a régi erősség, alap 50 (fele)'],
       [
@@ -27242,6 +27244,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.711 (2026-12-06) – ROZSDA: a hajótest magassága újra az orrnál mérve (a maszk-javítás óta nincs rozsdás levegő)
 //   v1.14.710 (2026-12-06) – FELHŐS ROZSDA: összefüggő, felhőszerű foltok (felhőnként 4–7 ellipszis) a barna öt árnyalatában, köztük tiszta részek; rustSeg = a felhők száma
 //   v1.14.709 (2026-12-06) – ROZSDA FOLTOKBAN (CFG.rustSeg 5): a hajókép 5 részéből csak néhány véletlen rész rozsdás (az állapottal nő), közte tiszta részek; JAVÍTÁS: a maszkok metszete (a mask-composite a mask rövidítés után) – a hajó körüli levegő nem rozsdás
 //   v1.14.708 (2026-12-06) – ROZSDA: a hajótest magassága a tatnál mérve (az orr magasabb, a tat fölött nincs rozsdás levegő); erősség a fele (CFG.rustOp 50)
@@ -27367,7 +27370,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.710';
+const VER = 'v1.14.711';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
