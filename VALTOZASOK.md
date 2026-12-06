@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.716 (2026-12-06) – River végleges rajz és maszk; pixeles rozsda a kép méretéhez igazítva
 - v1.14.715 (2026-12-06) – Pixeles rozsda: Black Swan és Black Swan mod. maszk
 - v1.14.714 (2026-12-06) – Pixeles rozsda beállításai (rpxStreak, rpxLen, rpxWide, rpxPatch, rpxGrain, rpxTone)
 - v1.14.713 (2026-12-06) – Pixeles rozsda: Flower és Flower mod. maszk; a maszk az osztály szerint választódik
