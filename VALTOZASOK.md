@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.713 (2026-12-06) – Pixeles rozsda: Flower és Flower mod. maszk; a maszk az osztály szerint választódik
 - v1.14.712 (2026-12-06) – Pixeles rozsda hajótest-maszkkal (rustPix; T és H Admiral): csíkok a fedélzetről lefelé, foltok
 - v1.14.711 (2026-12-06) – Rozsda: a hajótest magassága újra az orrnál mérve
 - v1.14.710 (2026-12-06) – Felhős rozsda: összefüggő foltok a barna öt árnyalatában (rustSeg = felhők száma)

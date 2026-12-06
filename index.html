@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.712</title>
+<title>CEG – Konvoj kísérő kampány v1.14.713</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4748,11 +4748,18 @@ function hullTop(u) {
    – öt barna árnyalat; a réteg „multiply” keveréssel kerül a hajóra, így a rajzolat (lőrés, vonal, festés) látszik alatta.
    A sorsolás a hajó azonosítójából jön (mindig ugyanaz); a kész kép gyorsítótárba kerül (osztály + azonosító + kopás 5%-os lépcsője). */
 const HULLMASK_T = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgcAAACaCAQAAACXzyMEAAACHElEQVR42u3cwW6DMAwA0KTa//8yO6BqQiLULqEjzXunaXEHaoPnENxSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAvurzh2UJhVdvGUgHV56EJAMjpYNa/zdl5JLJskgxcFE6WC+ue6aDEdITjODxzgQ34Y8si7TJmH4yyaDWtQjfm+6vFxOx5UZ8UZJbvkSjM3HqJSarDraVQKsuWH9/VDW8johH5SIz0bm/2o6UJvjaxYKpDmWmW4lHl/n2f+B+3GyLhVikuyx8XTr4m9YqA3sNTL9YWNOAZADSgVQA0oGEAFOmAytckA6gePZTLbzZWbAcuMP+Q/Yz8HQk/fa8VAeA6uCe2dpn0OMRsOPx9mi+I+fcmfSMee9MtvWB6uBmK2LvwfkOlOPx9mhrJP+KkuiB6RPT40w+mg5qjbUmxduSMnsh0eirjg9lrJ2FK6f3t3U0Znsf6V1DtSup4/H2aGsk/4qSeJq3T8y603LuTD547yDW9RDvjch1UUSjrzo+jLC78LhLRi/J3ohcF0U0+qrjw3A7C6Y3qA48qAzFbpaNRvAtGvvpwGIB5n1GRXUAuHcAuOYBAICAX5nhylsnQ+xmAAAAAElFTkSuQmCC';
-const HULLMASK = { T: HULLMASK_T, H: HULLMASK_T }; // a H (Admiral 4×5″) teste azonos a T-ével
+/* v1.14.713: a Flower hajótest-maszkja (a felhasználó rajza – a játék Flower-képéhez igazítva: a két kép körvonal-dobozát egymásra méretezve) */
+const HULLMASK_FL = 'data:image/png;base64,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';
+const HULLMASK = { T: HULLMASK_T, H: HULLMASK_T, FL: HULLMASK_FL, FM: HULLMASK_FL }; // a H teste azonos a T-ével; a Flower mod. képe azonos a Flowerével
 const RUSTPX = {}; // gyorsítótár: kulcs → dataURL | 'wait'
 const HMIMG = {}; // betöltött maszk-képek: osztály → {W, H, M (Uint8Array)}
-/* rustPixCls: a hajókép URL-je alapján, melyik osztály maszkja illik rá (csak a pontosan egyező alaprajz) */
-function rustPixCls(url) {
+/* rustPixCls: melyik osztály maszkja illik a hajóra – v1.14.713: a hajó osztályából (s.c, a Flotta lapon s.c = vcls), a változat-jel (~) nélkül;
+   ha nincs osztály, a hajókép URL-je alapján (a régi út) */
+function rustPixCls(url, c) {
+  if (c) {
+    const b = String(c).split('~')[0];
+    return HULLMASK[b] ? b : null;
+  }
   for (const k of Object.keys(HULLMASK)) {
     try {
       if (sideFor(k) === url) return k;
@@ -4896,7 +4903,7 @@ function rustPixMake(cls, id, w, key) {
 /* rustPixPic: ha van maszk és kész a kép – a rozsda-réteg HTML-je (különben null → a felhős rozsda) */
 function rustPixPic(s, pic, m, w) {
   if (!+CFG.rustPix) return null;
-  const cls = rustPixCls(m[1]);
+  const cls = rustPixCls(m[1], s.c || s.cls);
   if (!cls) return null;
   const key = cls + '|' + s.id + '|' + Math.round(w * 20);
   const r = RUSTPX[key];
@@ -8257,7 +8264,7 @@ const SETUP = [
       ['rustAt', 'Ennél az állapotnál (%) teljes a rozsda (alap 50; 100% = tiszta)'],
       ['rustHull', 'Rozsda csak a hajótesten (0/1; v1.14.699 / 708): a felépítmény, a kémény, az árbóc és a fegyverek tiszták maradnak – a hajótest magasságát a program a képből méri: a hajóorr (bal oldal) magassága, a kép bal szélétől 2,5%-ra alulról az első átlátszó pontig (v1.14.711); 0 = a teljes hajón'],
       ['rustSeg', 'Rozsda-felhők száma (v1.14.709 / 710): teljes rozsdánál ennyi összefüggő, felhőszerű rozsdafolt a hajótesten (a barna öt árnyalatában), köztük tiszta részek; enyhébb kopásnál kevesebb és kisebb folt. Alap 5'],
-      ['rustPix', 'Pixeles rozsda hajótest-maszkkal (0/1; v1.14.712): ahol a hajóosztálynak van megrajzolt hajótest-maszkja (fehér test, HULLMASK – most: T és H Admiral), a rozsda pixelenként készül: a fedélzetről lefelé folyó csíkok (a hosszuk a kopással nő) és foltok a fedélzet és a vízvonal mentén, a barna öt árnyalatában, a hajó rajzolata átlátszik. A maszk nélküli osztályok a felhős rozsdát kapják'],
+      ['rustPix', 'Pixeles rozsda hajótest-maszkkal (0/1; v1.14.712): ahol a hajóosztálynak van megrajzolt hajótest-maszkja (fehér test, HULLMASK – most: T és H Admiral, FL és FM Flower), a rozsda pixelenként készül: a fedélzetről lefelé folyó csíkok (a hosszuk a kopással nő) és foltok a fedélzet és a vízvonal mentén, a barna öt árnyalatában, a hajó rajzolata átlátszik. A maszk nélküli osztályok a felhős rozsdát kapják'],
       ['rustOp', 'A rozsda erőssége (%; v1.14.708): a rozsda-réteg átlátszatlansága – 100 = a régi erősség, alap 50 (fele)'],
       [
         'diceList',
@@ -27426,6 +27433,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.713 (2026-12-06) – PIXELES ROZSDA: a Flower és a Flower mod. hajótest-maszkja (HULLMASK_FL)
 //   v1.14.712 (2026-12-06) – PIXELES ROZSDA HAJÓTEST-MASZKKAL (CFG.rustPix, HULLMASK – T és H Admiral): a fedélzetről lefelé folyó csíkok és foltok, öt barna árnyalat, multiply keverés
 //   v1.14.711 (2026-12-06) – ROZSDA: a hajótest magassága újra az orrnál mérve (a maszk-javítás óta nincs rozsdás levegő)
 //   v1.14.710 (2026-12-06) – FELHŐS ROZSDA: összefüggő, felhőszerű foltok (felhőnként 4–7 ellipszis) a barna öt árnyalatában, köztük tiszta részek; rustSeg = a felhők száma
@@ -27553,7 +27561,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.712';
+const VER = 'v1.14.713';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -34438,7 +34446,7 @@ const CAMP = {
       '</b><button onclick="CAMP.showShip(\'' +
       f.id +
       '\')">Bezár ✕</button></div>';
-    h += rustPic({ t: 'E', id: f.id, age: f.age != null ? f.age : 100 }, sideImg(vcls(f), f.id, 420, f)); // v1.14.457: a Flotta lapon is rozsdás az állapot szerint (mint a Hajókártyán; ugyanaz a folt-minta, mert az azonosítóból készül)
+    h += rustPic({ t: 'E', id: f.id, c: vcls(f), age: f.age != null ? f.age : 100 }, sideImg(vcls(f), f.id, 420, f)); // v1.14.457: a Flotta lapon is rozsdás az állapot szerint (mint a Hajókártyán; ugyanaz a folt-minta, mert az azonosítóból készül)
     /* kézi képválasztó (v1.14.261): a hajóhoz rögzíti a képet, amíg Automatikusra nem állítod */
     if (REFIT[f.cls || ''] || REFIT[String(vcls(f)).split('~')[0]])
       h +=
