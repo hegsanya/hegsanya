@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.698</title>
+<title>CEG – Konvoj kísérő kampány v1.14.699</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4683,6 +4683,54 @@ function cardBadges(s, k, noStep) {
    rustPic(s,pic): a kép (img.shipimg) fölé egy réteg kerül, amelyet maga a hajókép maszkol (csak a hajót színezi, a hátteret nem):
    rozsdafoltok (radiális színátmenetek) és lefolyó csíkok, sorrendjük és helyük a hajó azonosítójából (állandó). Erősség: w = (100 − állapot) / (100 − rustAt), 0…1.
    A foltok rárajzolódnak a hajóra (a kép háttere érintetlen marad, mert a maszk csak a hajót engedi). */
+/* ===== v1.14.699 (CFG.rustHull): A HAJÓTEST SÁVJA A KÉPEN =====
+   A hajóképek oldalnézetek átlátszó háttérrel; a hajótest az alsó, széles sáv. hullTop(u): a kép magasságának hány %-ánál kezdődik
+   a hajótest (az első sor felülről, ahol a nem átlátszó pontok a szélesség ≥ 55%-át teszik ki). A mérés egyszer, aszinkron fut
+   (vászonra rajzolva); amíg nincs kész, 62% az alap, a végén a kártya / Flotta lap újrarajzol. */
+const HULLT = {};
+function hullTop(u) {
+  if (HULLT[u] != null) return HULLT[u] === 'wait' ? 62 : HULLT[u];
+  HULLT[u] = 'wait';
+  try {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const W = im.naturalWidth,
+          H = im.naturalHeight,
+          c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        const g = c.getContext('2d');
+        g.drawImage(im, 0, 0);
+        const d = g.getImageData(0, 0, W, H).data;
+        let top = 62;
+        for (let y = 0; y < H; y++) {
+          let n = 0;
+          for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) n++;
+          if (n >= W * 0.55) {
+            top = Math.round((100 * y) / H);
+            break;
+          }
+        }
+        HULLT[u] = Math.max(30, Math.min(92, top));
+      } catch (e) {
+        HULLT[u] = 62;
+      }
+      // újrarajzolás: a Hajókártya és a Flotta lap (ha látszik)
+      try {
+        card();
+      } catch (e) {}
+      try {
+        if ($('vFLEET') && $('vFLEET').style.display !== 'none') CAMP.fleetView();
+      } catch (e) {}
+    };
+    im.onerror = () => (HULLT[u] = 62);
+    im.src = u;
+  } catch (e) {
+    HULLT[u] = 62;
+  }
+  return 62;
+}
 function rustPic(s, pic) {
   if (!+CFG.cardRust || !s || s.age == null || !(s.t == 'E' || s.t == 'U')) return pic;
   const w = Math.max(0, Math.min(1, (100 - s.age) / Math.max(1, 100 - (+CFG.rustAt || 50))));
@@ -4695,11 +4743,13 @@ function rustPic(s, pic) {
     h = (h * 1103515245 + 12345) >>> 0;
     return (h >>> 8) / 16777216;
   };
+  /* v1.14.699 (rustHull): a foltok a hajótest sávjában (ht = a sáv teteje, % a kép magasságából) */
+  const ht = +CFG.rustHull ? hullTop(m[1]) : 35;
   const n = Math.round(6 + w * 22),
     g = [];
   for (let i = 0; i < n; i++) {
     const x = Math.round(rnd() * 100),
-      y = Math.round(35 + rnd() * 60),
+      y = Math.round(ht + rnd() * (98 - ht)),
       r = Math.round(3 + rnd() * 6 + w * 6),
       a = (0.45 + 0.45 * w * (0.5 + rnd() / 2)).toFixed(2),
       c = rnd() < 0.5 ? '176,88,34' : '138,64,24'; // v1.14.458: világosabb rozsdaszín – a sötétszürke hajótesten is látszik
@@ -4723,13 +4773,17 @@ function rustPic(s, pic) {
   const u = m[1],
     mk = 'url(' + u + ') center/100% 100% no-repeat',
     img = m[0].replace('class="shipimg"', 'class="shipimg" data-rust="' + w.toFixed(2) + '"'); // a kép szűrő nélkül marad (a sepia a kép hátterét is sárgította)
+  /* v1.14.699 (rustHull): a hajókép-maszk mellé egy második maszk – csak a hajótest sávja (felül átlátszó); a kettő metszete fest */
+  const hm = +CFG.rustHull ? 'linear-gradient(to bottom, transparent ' + ht + '%, #000 ' + (ht + 2) + '%)' : '';
   const ov =
     '<span style="position:absolute;left:4px;width:100%;top:8px;bottom:8px;pointer-events:none;background:' +
     g.join(',') +
     ';-webkit-mask:' +
     mk +
+    (hm ? ',' + hm + ';-webkit-mask-composite:source-in;mask-composite:intersect' : '') +
     ';mask:' +
     mk +
+    (hm ? ',' + hm : '') +
     '" title="Állapot: ' +
     s.age +
     '% – rozsda"></span>';
@@ -6197,6 +6251,7 @@ const CFG0 = {
   uReNear: 1,
   cardRust: 1,
   rustAt: 50,
+  rustHull: 1,
   diceList: 0,
   jokClamp: 2,
   opFlags: 1,
@@ -7995,6 +8050,7 @@ const SETUP = [
         'Hajókártya: a hajó képe az állapottal (elöregedés) arányosan rozsdásodik (0/1; v1.14.456): rozsdafoltok és -csíkok csak a hajón, a foltok helye hajónként állandó'
       ],
       ['rustAt', 'Ennél az állapotnál (%) teljes a rozsda (alap 50; 100% = tiszta)'],
+      ['rustHull', 'Rozsda csak a hajótesten (0/1; v1.14.699): a felépítmény, a kémény, az árbóc és a fegyverek tiszták maradnak – a hajótest sávját a program a képből méri (ahol a hajó a kép szélességének legalább 55%-át kitölti); 0 = a teljes hajón'],
       [
         'diceList',
         'Kanyar-kocka: a szöveges kocka-lista a kártyán is (0/1; v1.14.456; alap 0 – a grafika tetején álló kockák elegendők)'
@@ -27093,6 +27149,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.699 (2026-12-06) – ROZSDA CSAK A HAJÓTESTEN (CFG.rustHull): a hajótest sávját a program a képből méri (hullTop), a rozsda-réteg második maszkja csak ezt a sávot engedi
 //   v1.14.698 (2026-12-06) – U-BOAT ATLANTI JÁRŐR: a 70/30% a teljes brit kampányban; a P7-U17 a francia bázis (Lorient) előtt, utána a teljes Atlanti-óceán (uAtlBox2 A1-U20)
 //   v1.14.697 (2026-12-06) – U-BOAT JÁRŐR ATLANTI SÚLYPONTTAL (ECO.uAtlP 70, uAtlBox P7-U17): a brit kampányban a PQ-konvojok előtt az új járőrkör 70% eséllyel az atlanti konvoj-útvonalon, 30% eséllyel a régi szabály szerint (pl. Norvégia)
 //   v1.14.696 (2026-12-06) – RÁDIÓNAPLÓ: sérülés és javítás modulonként (CFG.rLogDmg), pl. „W207: sérülés – Gép1 3/6”, „W207: javítás – Gép1 2/6”
@@ -27206,7 +27263,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.698';
+const VER = 'v1.14.699';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

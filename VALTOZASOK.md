@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.699 (2026-12-06) – Rozsda csak a hajótesten (rustHull): a hajótest sávját a program a képből méri
 - v1.14.698 (2026-12-06) – U-boat atlanti járőr: 70/30% a teljes brit kampányban; P7-U17 a francia bázis előtt, utána A1-U20 (uAtlBox2)
 - v1.14.697 (2026-12-06) – U-boat járőr atlanti súlyponttal a PQ-konvojok előtt (uAtlP 70, uAtlBox P7-U17)
 - v1.14.696 (2026-12-06) – Rádiónapló: sérülés és javítás modulonként (rLogDmg)
