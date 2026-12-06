@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.724</title>
+<title>CEG – Konvoj kísérő kampány v1.14.725</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27731,6 +27731,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.725 (2026-12-06) – RANG-KAMPÁNY: lelőtt repülő 10 rangpont (20 helyett)
 //   v1.14.724 (2026-12-06) – RANG-KAMPÁNY 3. LÉPÉS: előléptetéskor új hajó a következő kikötőben (hadnagyként a régi helyett, a medál veled jön), veszteség után WAC-sorsolás (a legjobb a legvalószínűbb), vásárlás a rang szerint (típus, darabszám), saját konvoj sorhajóhadnagytól és a kikötői minimum (rkCvMin) szerint
 //   v1.14.723 (2026-12-06) – RANG-KAMPÁNY 2. LÉPÉS: 5 típus-fokozat (a mod. az eredetivel azonos), tengeri nap 1 pont; NPC-kísérő átvétele a rang szerint (helyek, jelzés rkTakeP %, zöld / piros jel a hajógombon, gyakorlás), az átvett hajó találatai rangpontot adnak, az elsüllyedése befagyaszt
 //   v1.14.722 (2026-12-06) – RANG-KAMPÁNY 1. LÉPÉS (ECO.rankOn): korvetthadnagy + Flower kezdés, rangpont (elsüllyesztés 100, repülő 20, tengeri nap 2), előléptetés pecsétes papírral, befagyasztás (rkFreezeAdd), rang a Flotta lapon
@@ -27870,7 +27871,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.724';
+const VER = 'v1.14.725';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28465,7 +28466,7 @@ const ECO0 = {
   rankOn: 0, // 1 = Rang-kampány (az új kampány választójából indul)
   rkStartEgp: 0, // a Rang-kampány kezdő EGp-je (a kezdő Flower mellé)
   rkSink: 100, // rangpont: elsüllyesztett U-boat vagy felszíni hadihajó (100 = egy teljes rang)
-  rkAir: 20, // rangpont: lelőtt repülő
+  rkAir: 10, // rangpont: lelőtt repülő (v1.14.725: 20 → 10)
   rkDay: 1, // rangpont: tengeren töltött nap a saját hajóval (naponta egyszer, akárhány hajód van kint)
   rkCvRank: 2, // saját konvoj legalább ettől a rangtól (2 = sorhajóhadnagy)
   rkCvMin: '1939:1,1940:2,1941:3,1942:4,1943:5', // saját konvoj: ennyi kész kísérő kell egy kikötőben (évenként)
@@ -28976,7 +28977,7 @@ const ECO_L = {
     'Rang-kampány (0/1; v1.14.722): korvetthadnagyként egy Flowerrel indulsz; a rangpontokból előléptetés (korvetthadnagy → … → kommodor), a rang megszabja, hány hajót és milyen típusig irányíthatsz. Az új kampány választójából indul (🎖 Rang-kampány); a vásárlós mód (startBuy) szabályaira épül',
   rkStartEgp: 'Rang-kampány: kezdő EGp a kezdő Flower mellé (alap 0)',
   rkSink: 'Rang-kampány: rangpont egy elsüllyesztett U-boatért vagy felszíni hadihajóért, bármelyik általad irányított hajóval (alap 100 = egy teljes rang)',
-  rkAir: 'Rang-kampány: rangpont egy lelőtt repülőért (alap 20 = egy rang ötöde)',
+  rkAir: 'Rang-kampány: rangpont egy lelőtt repülőért (alap 10 = egy rang tizede)',
   rkDay: 'Rang-kampány: rangpont naponta, ha legalább egy saját hajód a tengeren van – naponta egyszer, akárhány hajód van kint (alap 1; az átvett NPC-hajóval töltött nap nem számít)',
   rkCvRank: 'Rang-kampány: saját konvojt legalább ettől a rangtól kaphatsz (0 = korvetthadnagy … 6 = kommodor; alap 2 = sorhajóhadnagy)',
   rkCvMin: 'Rang-kampány: saját konvojhoz ennyi kész kísérőnek kell egy kikötőben állnia (év:db, a történelmi minimum; alap 1939:1, 1940:2, 1941:3, 1942:4, 1943:5)',
