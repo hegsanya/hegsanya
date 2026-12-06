@@ -88,7 +88,7 @@ await T(b,'Küldetések: sorsolás → TF útvonal → kikötés → EGp',(fx)=>
  const n0=OPG.units().length;MIS.launch();const u=OPG.units()[OPG.units().length-1];if(OPG.units().length!==n0+1)return{ok:false,info:'nem indult kötelék'};
  const ms=MIS.list().slice(0,2);ms.forEach(m=>m.cells.forEach(a=>u.route.push([a,0,'-',OPG.day()])));   /* a TF „bejárta” két küldetés celláit */
  const early=MIS.arrive({id:'X',route:[]},'teszt');   /* üres útvonal: semmi sem teljesül */
- const e0=CAMP.egp,sum=ms.reduce((a,m)=>a+m.egp,0),left=MIS.list().length;MIS.arrive(u,'teszt');
+ const e0=CAMP.egp,sum=ms.reduce((a,m)=>a+egpIn(m.egp),0),left=MIS.list().length;MIS.arrive(u,'teszt');
  const saved=JSON.stringify(CAMP.pack().c.mis);
  return{ok:o.n>=2&&o.html>5000&&early===''&&CAMP.egp===e0+sum&&MIS.list().length===left-ms.length,info:'küldetés='+o.n+', EGp '+e0+'→'+CAMP.egp+' (két küldetés egy úton)'}},fx);
 // 15) v1.14.431: a jelentés ESEMÉNYTÁRA (EVL) ugyanazt adja, mint a napló szöveges elemzése (ágyú, süllyedés, légi) – automata csata minden ellenséggel

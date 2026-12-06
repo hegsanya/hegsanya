@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.719</title>
+<title>CEG – Konvoj kísérő kampány v1.14.720</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27656,6 +27656,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.720 (2026-12-06) – BEVÉTELI SZORZÓ (ECO.egpInc 50%): minden EGp-jóváírás a felére (egpIn); a kiadások nem változnak
 //   v1.14.719 (2026-12-06) – MODUL-HELYEK SZABÁLY SZERINT (CFG.mpRule): Radar / HF/DF az árbocok tetején (képből keresve), ágyúk 60%, ASW és torpedó 50%; az azonos testű osztályok (BB↔BS, FL↔FM, T↔H) közös kézi helyei
 //   v1.14.718 (2026-12-06) – FÜST a sérült hajón fele annyi (CFG.smokeAmt 50); ÖSSZEVONT CSATAVÉGI JELENTÉS (CFG.repMerge): a CSATA-JELENTÉS a pecsétes jelentés végén; MODUL-HELYEK „Beolvas” gombja
 //   v1.14.717 (2026-12-06) – ROZSDA ALAPÉRTÉKEK a játékos beállításából: rustAt 40, rustOp 100, rpxStreak 300, rpxLen 200, rpxWide 10, rpxGrain 20
@@ -27790,7 +27791,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.719';
+const VER = 'v1.14.720';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28234,6 +28235,7 @@ const ECO0 = {
   midCol: 'M',
   escOver: 'allow',
   dayEgp: 20,
+  egpInc: 50, // v1.14.720: a bevételek szorzója (%; 100 = a régi) – minden EGp-jóváírásra vonatkozik, a kiadásokra nem
   dayWx: '0,0,0,10,20',
   dayBtl: 50,
   waOn: 1,
@@ -28470,6 +28472,11 @@ const ECO0 = {
   startRaid: 'Z1,Z2,HIPPER1'
 };
 const ECO = Object.assign({}, ECO0);
+/* egpIn (v1.14.720): egy EGp-bevétel jóváírandó része a bevételi szorzó (ECO.egpInc, %) szerint – minden jóváírás ezen megy át */
+function egpIn(x) {
+  const k = ECO.egpInc == null ? 100 : Math.max(0, +ECO.egpInc);
+  return Math.round((+x || 0) * k / 100);
+}
 /* v1.14.541: KIKÖTŐI JAVÍTÁS JAVÍTÓPONTOKKAL (ECO.repMode = 'points')
    naponta egy dobás: ECO.repPts (pl. '1-6') × a kikötő javítási minősége (repQ) = ennyi pont; a pontok a sérült modulokra mennek:
    először a fontossági sorrend (ECO.repOrder: Legénység, Kormány, gépek …), utána a legsúlyosabban sérült; egy modulra annyi, amennyi kell (a maradék a következőre).
@@ -28871,6 +28878,7 @@ const ECO_L = {
     'Átépítés: a G5 (hátsó löveg) 1×5″ → 2×4″ (+vízibomba, mint a többi 2×4) is lehetséges (0/1); a G5 ezután már csak 2×4″ marad',
   fleetDesel:
     'Javításra / szervizre / fejlesztésre / átépítésre küldött hajó kikerül az indulásra kijelölt kísérők közül, és a max. kíséret-létszámba csak az indulásra képes kijelölt hajók számítanak (0/1)',
+  egpInc: 'Bevételi szorzó (%; v1.14.720): minden EGp-bevétel (konvojpont, napi díj és napi elszámolás, bérlet, besegítés, WAC, küldetés, jutalmak) ennyi százaléka kerül jóváírásra; a kiadások (vásárlás, javítás, bomba) nem változnak. Alap 50 (fele), 100 = a régi',
   startEgp: 'Kezdő EGp (a tutorial jutalmain felül)',
   startBuy: 'Kezdés EGp-ből (0/1; v1.14.693): az új kampány hajó nélkül, startBuyEgp EGp-vel indul, és a Liverpooli boltban minden osztály kapható; a hajóár végig az eredeti (a priceX nem hat, nincs ingyenes osztály); az elveszett hajó helyére ugyanolyan osztályú pótlás jön, amikor az a konvoj beér, amelyben elveszett (a Flotta lapon különbözettel jobbra cserélhető); a WAC nem tölti fel a csoportot; az NPC-kísérők átvétele (npcTake) alapból ki. Az új kampány indításakor választható (startAsk)',
   startBuyEgp: 'Kezdés EGp-ből: a kezdő összeg (alap 2000 – egy H romboló, egy Black Swan tartalékkal, vagy két Flower)',
@@ -29265,11 +29273,12 @@ const MIS = {
     for (let i = L.length - 1; i >= 0; i--) {
       const m = L[i];
       if (this.got(u, m).length >= m.cells.length) {
-        CAMP.egp += m.egp;
-        CAMP.earned = (CAMP.earned || 0) + m.egp;
-        CAMP.log.push('[Küldetés teljesítve] ' + m.id + ' (' + u.id + ', ' + where + '): +' + m.egp + ' EGp.');
-        CAMP.tfAdd(u.id, { egp: m.egp, mis: m.id });
-        txt += ' ' + m.id + ' teljesítve: +' + m.egp + ' EGp.';
+        const g = egpIn(m.egp); // v1.14.720: bevételi szorzó
+        CAMP.egp += g;
+        CAMP.earned = (CAMP.earned || 0) + g;
+        CAMP.log.push('[Küldetés teljesítve] ' + m.id + ' (' + u.id + ', ' + where + '): +' + g + ' EGp.');
+        CAMP.tfAdd(u.id, { egp: g, mis: m.id });
+        txt += ' ' + m.id + ' teljesítve: +' + g + ' EGp.';
         L.splice(i, 1);
       }
     }
@@ -31764,7 +31773,7 @@ const CAMP = {
     } /* v1.14.567: az NPC-kísérő legénysége nem a te tartalékod */
     this.crewQ = this.crewQ || [];
     const med = ECO.crewMed ? w.med || 0 : 0;
-    this.egp += +ECO.crewEgp || 0;
+    this.egp += egpIn(+ECO.crewEgp || 0); // v1.14.720: bevételi szorzó
     this.crewQ.push({ med: med, tp: w.tp | 0, cr: w.cr ? JSON.parse(JSON.stringify(w.cr)) : null });
     const t =
       w.id +
@@ -34041,7 +34050,7 @@ const CAMP = {
           /* v1.14.544 */ zN++;
           rep.push(id + ' (ellenséges) elsüllyedt');
           if (q.c === 'HIPPER') {
-            const bz = +ECO.sfHipEgp || 0;
+            const bz = egpIn(+ECO.sfHipEgp || 0); // v1.14.720: bevételi szorzó
             if (bz) {
               this.egp += bz;
               this.earned = (this.earned | 0) + bz;
@@ -34187,26 +34196,28 @@ const CAMP = {
       pts0 = ok.reduce((a, m) => a + Math.max(0, m.cp - m.cd), 0) + v.m.reduce((a, m) => a + (m.tow > 0 ? m.tow : 0), 0),
       max = v.m.reduce((a, m) => a + m.cp, 0);
     const pd = v.cpPaid | 0,
-      pts = Math.max(0, pts0 - pd); /* v1.14.589: a napi elszámolásban már kifizetett rész levonva */
+      ptsK = Math.max(0, pts0 - pd), /* v1.14.589: a napi elszámolásban már kifizetett rész levonva (konvojpont) */
+      pts = egpIn(ptsK); /* v1.14.720: a jóváírt EGp a bevételi szorzóval */
     this.egp += pts;
     this.earned += pts;
     let shortTxt = '';
     /* kitüntetett hajó: ha célba ért, jutalom (vipEgp); ha elveszett, nincs jutalom */
     const vm = v.vip ? v.m.find(m => m.id === v.vip) : null,
       vipOk = !!(vm && !vm.gone),
-      vipB = vipOk ? +ECO.vipEgp || 0 : 0;
+      vipB = vipOk ? egpIn(+ECO.vipEgp || 0) : 0;
     if (vipB > 0) {
       this.egp += vipB;
       this.earned += vipB;
     }
     /* v1.14.459: egyirányú küldetés – jutalom a konvojpontokon felül (ha legalább egy teherhajó megérkezett) */
     let owTxt = '';
-    if (v.oneway && ok.length > 0 && (+ECO.owEgp || 0) > 0) {
-      this.egp += +ECO.owEgp;
-      this.earned += +ECO.owEgp;
+    const owE = egpIn(+ECO.owEgp || 0); // v1.14.720
+    if (v.oneway && ok.length > 0 && owE > 0) {
+      this.egp += owE;
+      this.earned += owE;
       owTxt =
         ' Egyirányú küldetés teljesítve: +' +
-        ECO.owEgp +
+        owE +
         ' EGp. A kíséret (' +
         this.group()
           .map(f => f.id)
@@ -34215,10 +34226,11 @@ const CAMP = {
         port +
         'ban marad; hazahozatala TF-fel a te döntésed.';
     }
-    if (v.short && ok.length > 0 && ECO.shortEgp > 0) {
-      this.egp += ECO.shortEgp;
-      this.earned += ECO.shortEgp;
-      shortTxt = ' Kikötői hiány jutalma: +' + ECO.shortEgp + ' EGp.';
+    const shE = egpIn(+ECO.shortEgp || 0); // v1.14.720
+    if (v.short && ok.length > 0 && shE > 0) {
+      this.egp += shE;
+      this.earned += shE;
+      shortTxt = ' Kikötői hiány jutalma: +' + shE + ' EGp.';
     }
     this.voys.push({
       code: v.code,
@@ -34233,7 +34245,7 @@ const CAMP = {
       pts: pts0,
       max,
       bombs: v.bombs,
-      egp: pts + vipB + (owTxt ? +ECO.owEgp : 0),
+      egp: pts + vipB + (owTxt ? owE : 0),
       oneway: v.oneway ? 1 : 0,
       vip: v.vip || null,
       vipOk: v.vip ? (vipOk ? 1 : 0) : null,
@@ -34257,7 +34269,9 @@ const CAMP = {
       (pd ? ' (ebből naponta már ' + pd + ' kifizetve)' : '') +
       ' → +' +
       pts +
-      ' EGp (a kísérők bombái ' +
+      ' EGp' +
+      (pts !== ptsK ? ' (' + ptsK + ' pont × ' + ECO.egpInc + '%)' : '') +
+      ' (a kísérők bombái ' +
       v.bombs +
       ' db fogytak: visszatöltés 1 EGp/db a Flotta fülön).' +
       shortTxt +
@@ -41588,10 +41602,11 @@ const OPG = (() => {
           nE = Math.max(1, u.esc.length + npcMine(u).length),
           per = Math.max(1, Math.round(npcValue(u) / est / nE)) /* egy kísérő egy napjának értéke */;
         mmL.forEach(f => (f.lendEarn = (f.lendEarn | 0) + per));
-        CAMP.egp += per * mmL.length;
-        CAMP.earned = (CAMP.earned | 0) + per * mmL.length;
+        const lg = egpIn(per * mmL.length); // v1.14.720: bevételi szorzó
+        CAMP.egp += lg;
+        CAMP.earned = (CAMP.earned | 0) + lg;
         CAMP.log.push(
-          '[Bérlet] ' + u.code + ' kísérési nap: ' + mmL.map(f => f.id).join(', ') + ' – +' + per * mmL.length + ' EGp (rakomány ' + npcValue(u) + ' EGp / ' + est + ' nap / ' + nE + ' kísérő = ' + per + ' EGp hajónként).'
+          '[Bérlet] ' + u.code + ' kísérési nap: ' + mmL.map(f => f.id).join(', ') + ' – +' + lg + ' EGp (rakomány ' + npcValue(u) + ' EGp / ' + est + ' nap / ' + nE + ' kísérő = ' + per + ' EGp hajónként).'
         );
       }
       const [fr, fc] = parse(PORTS[u.from]),
@@ -41622,7 +41637,7 @@ const OPG = (() => {
         });
         u.esc.forEach(e => epBack(e, u.to, 0)); /* v1.14.554: az NPC-kísérők a célkikötőben maradnak */
         if ((u.mineSD | 0) > 0 && !u.wacPaid) {
-          const egp = Math.round((u.mineSD | 0) * per);
+          const egp = egpIn((u.mineSD | 0) * per); // v1.14.720: bevételi szorzó
           CAMP.egp += egp;
           CAMP.earned = (CAMP.earned | 0) + egp;
           {
@@ -42910,7 +42925,7 @@ const OPG = (() => {
               [tr, tc] = parse(PORTS[u.to]),
               est = Math.max(5, Math.ceil(Math.max(Math.abs(tr - fr), Math.abs(tc - fc)) / 2)),
               nE = Math.max(1, u.esc.length + mm.length);
-            const egp = Math.max(1, Math.round((npcValue(u) / est / nE) * mm.length));
+            const egp = Math.max(1, egpIn((npcValue(u) / est / nE) * mm.length)); // v1.14.720: bevételi szorzó
             CAMP.egp += egp;
             CAMP.earned += egp;
             o.egp += egp;
@@ -47447,7 +47462,8 @@ const OPG = (() => {
           .split(',')
           .map(Number)[w] || 0;
     const bt = CAMP.btlD === UDAY() ? +ECO.dayBtl || 0 : 0,
-      sum = (+ECO.dayEgp || 0) + wx + bt;
+      sum0 = (+ECO.dayEgp || 0) + wx + bt,
+      sum = egpIn(sum0); // v1.14.720: bevételi szorzó
     if (sum <= 0) return;
     CAMP.egp += sum;
     CAMP.earned += sum;
@@ -47486,9 +47502,10 @@ const OPG = (() => {
       target = Math.round(alive * frac),
       pay = target - (v.cpPaid | 0);
     if (pay <= 0) return;
-    v.cpPaid = (v.cpPaid | 0) + pay;
-    CAMP.egp += pay;
-    CAMP.earned += pay;
+    v.cpPaid = (v.cpPaid | 0) + pay; // konvojpontban (a megérkezéskor ezt vonjuk le)
+    const payE = egpIn(pay); // v1.14.720: a jóváírt EGp a bevételi szorzóval
+    CAMP.egp += payE;
+    CAMP.earned += payE;
     CAMP.log.push(
       '[Napi elszámolás] ' +
         v.code +
@@ -47497,8 +47514,10 @@ const OPG = (() => {
         '% az útból, ' +
         v.m.filter(m => !m.gone).length +
         ' teherhajó → +' +
-        pay +
-        ' EGp konvojpont.'
+        payE +
+        ' EGp' +
+        (payE !== pay ? ' (' + pay + ' konvojpont × ' + ECO.egpInc + '%)' : ' konvojpont') +
+        '.'
     );
   }
   /* v1.14.557: worldDay – a világ napja (U-boatok, NPC-konvojok, WAC, német hajók, javítás a tengeren); a hajózó és a várakozó napon is */
