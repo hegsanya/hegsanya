@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.704</title>
+<title>CEG – Konvoj kísérő kampány v1.14.705</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3309,7 +3309,7 @@ body.opN #vOP #o_notes > div:not(#zz):nth-child(2n)::before {
      Csak a SAJÁT hajók, konvoj és TF-ek; az NPC-konvojok a térképen kattintva nézhetők meg.
      A meglévő elemeket (o_ov, o_thrR, o_cvc, o_note, o_evc) a repLayout() teszi a lapokra; opRep = 0: vissza a régi helyükre. ===== -->
 <div id="o_rpB" class="rpBoard" style="display:none"><div class="rpClip"></div>
-<div class="rpTabs" id="o_rpT"><button data-p="0" onclick="repTab(0)">1 Összefoglaló</button><button data-p="1" onclick="repTab(1)">2 Konvoj</button><button data-p="2" onclick="repTab(2)">3 Kíséret</button><button data-p="3" onclick="repTab(3)">4 Ellenség</button><button data-p="4" onclick="repTab(4)" id="o_rpTn">5 Hírek</button><button data-p="5" onclick="repTab(5)" id="o_rpTh">6 Történelem</button></div>
+<div class="rpTabs" id="o_rpT"><button data-p="0" onclick="repTab(0)">1 Összefoglaló</button><button data-p="1" onclick="repTab(1)">2 Konvoj</button><button data-p="2" onclick="repTab(2)">3 Kíséret</button><button data-p="3" onclick="repTab(3)">4 Ellenség</button><button data-p="4" onclick="repTab(4)" id="o_rpTn">5 Hírek</button><button data-p="5" onclick="repTab(5)" id="o_rpTh">6 Történelem</button><button data-p="6" onclick="repTab(6)" id="o_rpTs">7 Hajónapló</button></div>
 <div class="rpPaper" id="o_rpP">
 <div class="rpPg" data-p="0"><div class="rpH"><span id="o_rpHd">JELENTÉS</span><span class="rpSt">TITKOS</span></div><div id="o_rp0"></div><table class="m" id="o_ov2"></table><div id="o_warn"></div></div>
 <div class="rpPg" data-p="1"><div class="rpH"><span id="o_rpCvH">KONVOJ</span><span id="o_rpCvP"></span></div><div id="o_rpCv"></div></div>
@@ -3317,6 +3317,7 @@ body.opN #vOP #o_notes > div:not(#zz):nth-child(2n)::before {
 <div class="rpPg" data-p="3"><div class="rpH"><span>ELLENSÉG</span><span>forrás: Admiralitás</span></div><div id="o_rp3"></div></div>
 <div class="rpPg" data-p="4"><div class="rpH"><span>MAI HÍREK</span><span id="o_rpNn"></span></div><div id="o_ubn"></div></div>
 <div class="rpPg" data-p="5"><div class="rpH"><span>TÖRTÉNELEM</span><span>U-boat eredmények · kék: történelem · piros: játék</span></div><div id="o_rpHist"></div></div>
+<div class="rpPg" data-p="6"><div class="rpH"><span>HAJÓNAPLÓ</span><span>naponta egy sor, hajónként</span></div><div id="o_rpSlog"></div></div>
 </div></div>
 <div id="o_thrR" class="note"></div>   <!-- v1.14.593: ide kerül a műveleti sávból a U-boat / küldetés-sor (#o_thr), ha opRep = 1 -->
 <table class="m top" id="o_ov">
@@ -6542,6 +6543,7 @@ const CFG0 = {
   opRepOpen: 0,
   opRepTab: 0,
   rpHist: 1 /* v1.14.660: Napi jelentés – Történelem lap (grafikon) */,
+  rpSlog: 1 /* v1.14.705: Napi jelentés – Hajónapló lap (hajónként napi sor) */,
   rpFuel: 1 /* v1.14.620: üzemanyag-csík a Napi jelentés papírján */,
   rpTheme: 1 /* v1.14.622: a Napi jelentés a téma színeit követi */,
   hitTip: 1,
@@ -8430,6 +8432,10 @@ const SETUP = [
       [
         'opRep',
         'Napi jelentés (0/1; v1.14.592): az OP lap tetején csak a WEATHER sor, az üzenet és a lépés-jelzés; az állapot-táblázat, a Konvoj / TF kártya és a Hajónapló egy lenyitható „📋 Napi jelentés” sorban (a nyitott / zárt állapot megmarad). 0 = a régi elrendezés, minden mindig látszik. Bekapcsolva a cetlis megjelenítés (opNotes) nem érvényes. v1.14.598: csiptetős tábla öt lapfüllel (Összefoglaló, Konvoj, Kíséret, Ellenség, Hírek) – csak a saját hajók, konvoj és TF-ek'
+      ],
+      [
+        'rpSlog',
+        'Napi jelentés „7 Hajónapló” lap (0/1; v1.14.705): hajónként naponta egy sor a dátummal – kikötőben (kész / javításon / szervizen …), a konvojjal (hányadik nap, helyzet), kötelékben (TF, helyzet, irány), NPC-konvojjal; a váltásoknál (kifutott, leválasztva, beérkezett, csatlakozott) külön jelzés. Hajónként legfeljebb 400 sor (a régebbiek törlődnek)'
       ],
       [
         'rpHist',
@@ -10391,6 +10397,36 @@ function histRec() {
   const n = histNow();
   H.push({ ms, t: Math.round(n.t), l: n.l });
   if (H.length > 2500) H.splice(1, H.length - 2500);
+}
+/* slogRender (v1.14.705): a Napi jelentés „7 Hajónapló” lapja – hajó-választó és a hajó napi sorai görgethető listában (a legújabb alul) */
+var SLOGSEL = null;
+function slogRender() {
+  const box = document.getElementById('o_rpSlog'),
+    tab = document.getElementById('o_rpTs');
+  if (tab) tab.style.display = +CFG.rpSlog ? '' : 'none';
+  if (!box || !+CFG.rpSlog || typeof CAMP === 'undefined') return;
+  const F = (CAMP.fleet || []).filter(f => f && !f.npcE && f.loc !== 'lost');
+  if (!F.length) {
+    box.innerHTML = '<div>Nincs saját hajó.</div>';
+    return;
+  }
+  if (!SLOGSEL || !F.some(f => f.id === SLOGSEL)) SLOGSEL = F[0].id;
+  const f = F.find(x => x.id === SLOGSEL),
+    L = f.slog || [];
+  const sel =
+    '<select onchange="SLOGSEL=this.value;slogRender()">' +
+    F.map(x => '<option value="' + x.id + '"' + (x.id === SLOGSEL ? ' selected' : '') + '>' + x.id + ' – ' + (D[vcls(x)] || {}).n + '</option>').join('') +
+    '</select>';
+  box.innerHTML =
+    '<div style="margin:2px 0 4px">Hajó: ' +
+    sel +
+    ' <small>(' +
+    L.length +
+    ' sor)</small></div><div id="o_slogL" style="max-height:260px;overflow:auto;font-family:monospace;font-size:12px;line-height:1.35;border:1px solid rgba(128,128,128,.4);padding:4px 6px;border-radius:4px">' +
+    (L.length ? L.map(r => '<div><b>' + r[0] + '</b> ' + r[1] + '</div>').join('') : '<div>Még nincs bejegyzés – a napok végén íródik.</div>') +
+    '</div>';
+  const l = document.getElementById('o_slogL');
+  if (l) l.scrollTop = l.scrollHeight;
 }
 /* histRender: a Napi jelentés „6 Történelem” lapja – két grafikon (tonna, elveszett U-boat) és egy összegző táblázat */
 function histRender() {
@@ -27175,6 +27211,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.705 (2026-12-06) – HAJÓNAPLÓ LAP (CFG.rpSlog): a Napi jelentés „7 Hajónapló” lapján hajónként naponta egy sor (kikötő, konvoj, TF, NPC-konvoj, váltások); a pótlás-sor (replQ) mentése
 //   v1.14.704 (2026-12-06) – JAVÍTÁS: az OP térkép jelölői (német bázis, ismert U-boat stb.) nem nyelik el a kattintást – a cellára lehet lépni alattuk (pl. W14)
 //   v1.14.703 (2026-12-06) – RÁDIÓNAPLÓ: az AI / NPC kísérő üldözésének kezdete és vége (az okkal) – CFG.rLogChase
 //   v1.14.702 (2026-12-06) – RÁDIÓNAPLÓ csak a taktikai lapon; CSATA-ÖSSZESÍTÉS: a megállt (lemaradt) teherhajók sorsa a végén (saját és NPC-konvoj)
@@ -27294,7 +27331,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.704';
+const VER = 'v1.14.705';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -35709,6 +35746,8 @@ const CAMP = {
         paidSup: this.paidSup || null,
         mis: this.mis || [],
         misN: this.misN || 0,
+        replQ: this.replQ || [] /* v1.14.705: a vásárlós mód pótlás-sora (v1.14.693) – eddig nem mentődött */,
+        replSeen: this.replSeen | 0,
         bt: this.battle && this.ev ? { ev: this.ev } : this.bt || null
       },
       eco: ECO,
@@ -44639,6 +44678,11 @@ const OPG = (() => {
     } catch (e) {
       console.error('[histRender]', e);
     }
+    try {
+      slogRender(); /* v1.14.705: a Hajónapló lap */
+    } catch (e) {
+      console.error('[slogRender]', e);
+    }
   }
 
   /* ===== v1.14.516: NÉMET FELSZÍNI HAJÓK NYILVÁNTARTÁSA (az uTrack-kel) =====
@@ -46803,6 +46847,11 @@ const OPG = (() => {
     CAMP.sail();
     wind = 2 + R(2); // az első WEATHER indítja a konvojt: a kijelölt kísérők vele mennek
     const [dr, dc] = { 2: [1, -1], 3: [0, -1], 4: [-1, -1] }[wind];
+    try {
+      slogDay(); // v1.14.705: hajónapló (a nap lezárásakor, a régi dátummal)
+    } catch (e) {
+      console.error('[slog]', e);
+    }
     dayPay(); /* v1.14.552: napi díj a tengeren töltött napért (a nap lezárásakor, a régi nap adataival) */
     try {
       cpDay();
@@ -46855,6 +46904,59 @@ const OPG = (() => {
   /* v1.14.552 (ECO.dayEgp): NAPI DÍJ a tengeren töltött napért – ha a konvojod elindult (és még nem ért célba):
    alapdíj (dayEgp, 20) + időjárás-pótlék a konvoj cellájában (dayWx: W0…W4, pl. „0,0,0,10,20”) + csatapótlék, ha aznap taktikai csata volt (dayBtl, 50);
    a fenyegetettség (U-boat-járőr, falka a közelben) egyelőre nem fizet (a játékos döntése: ha kevés lesz, újragondoljuk) */
+  /* ===== v1.14.705 (CFG.rpSlog): HAJÓNAPLÓ – hajónként naponta egy sor (f.slog: [[dátum, szöveg], …]) =====
+     A nap lezárásakor (a dátum növelése előtt) fut: mindkét napváltásnál (rendes nap és várakozó nap). A hajó helye / dolga szerint:
+     saját konvoj, kötelék (TF), NPC-konvoj, kikötő. A helyzet-váltás (pl. konvoj → TF) a sor elején jelzést kap. */
+  const SLOG_ST = { ready: 'kész', repair: 'javításon', svc: 'szervizen', upg: 'fejlesztés alatt', refit: 'átépítés alatt' };
+  function slogDay() {
+    if (!+CFG.rpSlog || tut || CAMP.mission || ECO.side === 'X') return;
+    const d = dateOf(day, year),
+      ds = d.getUTCFullYear() + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.' + String(d.getUTCDate()).padStart(2, '0') + '.';
+    const v = CAMP.voy,
+      cvIds = v && v.sailed ? CAMP.group().map(f => f.id) : [];
+    (CAMP.fleet || []).forEach(f => {
+      if (!f || f.npcE || f.loc === 'lost') return;
+      let key, txt;
+      const tu = units.find(u => (u.ships || []).includes(f.id)),
+        nu = NPC.find(u => (u.mine || []).includes(f.id));
+      if (cvIds.includes(f.id)) {
+        key = 'cv:' + v.code;
+        txt = v.code + ' konvoj #N. nap – helyzet ' + addr(sel[0], sel[1]);
+      } else if (tu) {
+        key = 'tf:' + tu.id;
+        txt = tu.id + ' #N. nap – helyzet ' + addr(tu.r, tu.c) + ', irány ' + (tu.h || '');
+      } else if (nu) {
+        key = 'npc:' + nu.id;
+        txt = nu.code + ' (NPC) konvoj #N. nap – helyzet ' + addr(nu.r, nu.c) + (f.lendOwn || f.lend ? ' (bérben)' : '');
+      } else if (PORTS_T[f.loc]) {
+        key = 'port:' + f.loc + ':' + f.st;
+        txt = f.loc + ' – kikötőben (' + (SLOG_ST[f.st] || f.st || '') + ')';
+      } else {
+        key = 'sea:' + f.loc;
+        txt = 'úton – ' + f.loc;
+      }
+      const pk = f.slogK || '',
+        same = pk === key;
+      f.slogD = same ? (f.slogD | 0) + 1 : 1;
+      /* váltás-jelzés: a régi és az új helyzet fajtája szerint */
+      const a = pk.split(':')[0],
+        b = key.split(':')[0];
+      let pre = '';
+      if (pk && !same) {
+        if (b === 'npc' && a !== 'npc') pre = 'NPC-konvojhoz csatlakozott – ';
+        else if (a === 'port' && b !== 'port') pre = 'kifutott – ';
+        else if (a === 'cv' && b === 'tf') pre = 'konvojról leválasztva – ';
+        else if (a !== 'port' && b === 'port') pre = 'beérkezett – ';
+      }
+      const line = pre + txt.replace('#N', f.slogD);
+      f.slogK = key;
+      const L = f.slog || (f.slog = []);
+      /* a kikötőben álló hajó változatlan napjai: a sor csak állapot-váltáskor új (kevesebb ismétlés), egyébként a napszám frissül */
+      if (b === 'port' && same && L.length) L[L.length - 1] = [L[L.length - 1][0].split('–')[0].trim() + '–' + ds, line];
+      else L.push([ds, line]);
+      if (L.length > 400) L.splice(0, L.length - 400);
+    });
+  }
   function dayPay() {
     if (tut || (!+ECO.dayEgp && !+ECO.dayBtl)) return;
     if (CAMP.mission) return;
@@ -46967,6 +47069,11 @@ const OPG = (() => {
   }
   function waitDay(msg, after) {
     if (!wind) wind = 2 + R(2);
+    try {
+      slogDay(); // v1.14.705: hajónapló
+    } catch (e) {
+      console.error('[slog]', e);
+    }
     dayPay();
     try {
       cpDay();

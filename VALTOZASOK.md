@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.705 (2026-12-06) – Napi jelentés „7 Hajónapló” lap: hajónként napi sor (rpSlog); a pótlás-sor mentése
 - v1.14.704 (2026-12-06) – Javítás: az OP térkép jelölői (pl. a Brest-bázis a W14-en) nem nyelik el a kattintást
 - v1.14.703 (2026-12-06) – Rádiónapló: az AI / NPC kísérők üldözésének kezdete és vége (rLogChase)
 - v1.14.702 (2026-12-06) – Rádiónapló csak a taktikai lapon; a megállt teherhajók sorsa a csata-összesítésben
