@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.721 (2026-12-06) – Hajóbolt kikötőnként (shopMulti): a kapható hajók sorsolt kikötőkben állnak, a hajó ott kerül a flottába
 - v1.14.720 (2026-12-06) – Bevételi szorzó (ECO.egpInc 50%): minden EGp-bevétel a felére; a kiadások nem változnak
 - v1.14.719 (2026-12-06) – Modul-helyek szabály szerint (mpRule): Radar/HF-DF az árbocokon (képből keresve), ágyúk 60%, ASW/torpedó 50%; közös kézi helyek az azonos testű osztályoknál (BB↔BS, FL↔FM, T↔H)
 - v1.14.718 (2026-12-06) – Füst fele annyi (smokeAmt 50); összevont csatavégi jelentés (repMerge); modul-helyek „Beolvas” gomb

@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.720</title>
+<title>CEG – Konvoj kísérő kampány v1.14.721</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27656,6 +27656,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.721 (2026-12-06) – HAJÓBOLT KIKÖTŐNKÉNT (ECO.shopMulti): a kapható hajók sorsolt kikötőkben állnak, a Vétel gomb mellett a kikötő; a hajó ott kerül a flottába
 //   v1.14.720 (2026-12-06) – BEVÉTELI SZORZÓ (ECO.egpInc 50%): minden EGp-jóváírás a felére (egpIn); a kiadások nem változnak
 //   v1.14.719 (2026-12-06) – MODUL-HELYEK SZABÁLY SZERINT (CFG.mpRule): Radar / HF/DF az árbocok tetején (képből keresve), ágyúk 60%, ASW és torpedó 50%; az azonos testű osztályok (BB↔BS, FL↔FM, T↔H) közös kézi helyei
 //   v1.14.718 (2026-12-06) – FÜST a sérült hajón fele annyi (CFG.smokeAmt 50); ÖSSZEVONT CSATAVÉGI JELENTÉS (CFG.repMerge): a CSATA-JELENTÉS a pecsétes jelentés végén; MODUL-HELYEK „Beolvas” gombja
@@ -27791,7 +27792,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.720';
+const VER = 'v1.14.721';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28432,6 +28433,7 @@ const ECO0 = {
   rescueOn: 1,
   rescueSpd: 1,
   shopCnt: 1,
+  shopMulti: 1, // v1.14.721: a kapható hajók véletlen kikötőkben állnak (a vétel ott történik)
   shopLo: 1,
   shopHi: 3,
   crewOn: 1,
@@ -28953,6 +28955,8 @@ const ECO_L = {
   rescueSpd: 'A vontató / mentő kötelék (TF) sebessége (cella / nap)',
   shopCnt:
     'Hajóbolt készlete (0/1; v1.14.286): a kapható osztályból csak shopLo..shopHi db vehető (naponta újrasorsolva, vásárlásonként csökken); 0 = korlátlan',
+  shopMulti:
+    'Hajóbolt kikötőnként (0/1; v1.14.721): a kapható hajók mindegyike egy kisorsolt kikötőben áll (azok közül, ahol a Kikötők táblában „Vásárolhat” = 1); a Vétel gomb mellett a kikötő neve, a hajó ott kerül a flottádba – onnan NPC-konvojjal vagy kötelékként viheted el. 0 = a régi: a hajó a következő saját konvoj indulási kikötőjébe kerül, és csak ott lehet venni, ha az boltos kikötő',
   shopLo: 'Hajóbolt: legalább ennyi db kapható osztályonként (alap 1)',
   shopHi: 'Hajóbolt: legfeljebb ennyi db kapható osztályonként (alap 3)',
   crewOn:
@@ -30577,6 +30581,30 @@ const CAMP = {
       /* shopCnt (v1.14.286): kapható osztályból shopLo..shopHi db van (alap 1–3); 0 = korlátlan (igen / nem) */
       this.shop.av[c] = on ? (ECO.shopCnt ? R(Math.max(1, ECO.shopLo | 0), Math.max(1, ECO.shopHi | 0)) : true) : false;
     });
+    this.shop.at = {};
+    FLEET_CLS.forEach(c => this.shopAt(c)); // v1.14.721: a kapható hajók kikötői
+  },
+  /* ===== v1.14.721 (ECO.shopMulti): HAJÓBOLT KIKÖTŐNKÉNT =====
+     shopPorts: a ma nyitott, boltos kikötők (Kikötők tábla: Vásárolhat = 1);
+     shopAt(c): az osztály kapható darabjainak kikötői (darabonként egy sorsolt kikötő; korlátlan készletnél 1–2 kikötő) – régi mentésnél az első híváskor sorsol */
+  shopPorts() {
+    let L = [];
+    try {
+      L = Object.keys(OPG.ports()).filter(n => PORTS_T[n] && +PORTS_T[n].shop);
+    } catch (e) {}
+    return L.length ? L : ['Liverpool'];
+  },
+  shopAt(c) {
+    if (!this.shop) return [];
+    const at = (this.shop.at = this.shop.at || {});
+    if (at[c]) return at[c];
+    const av = this.shop.av[c],
+      n = av === true ? R(1, 2) : +av || 0,
+      P = this.shopPorts();
+    at[c] = [];
+    for (let i = 0; i < n; i++) at[c].push(P[R(0, P.length - 1)]);
+    if (av === true) at[c] = [...new Set(at[c])]; // korlátlan készlet: kikötőnként egyszer
+    return at[c];
   },
   // shopLeft: az osztályból még vásárolható darab (true = korlátlan, régi mentés)
   /* crewHTML (v1.14.300): a szabad, megmentett legénységek listája (crewQ). Ezek közül a sor elején álló kapja a következő VÁSÁROLT hajót (addShip 'buy'): Medal és pályafutás. Csak crewOn mellett jelenik meg */
@@ -30605,6 +30633,29 @@ const CAMP = {
           )
         : '<p><small>Nincs szabad legénység. Elsüllyedt kísérő legénységét a konvoj egy hajója vagy egy közeli kísérő kimentheti; a legénység a következő vásárolt hajót kapja (Medal és pályafutás), és EGp jutalmat hoz.</small></p>')
     );
+  },
+  /* shopBtns (v1.14.721): a Vétel gombok kikötőnként – „Vétel: Gibraltár (2)” */
+  shopBtns(c, ok) {
+    if (!this.shop || !this.shop.av[c]) return '<button disabled>Vétel</button>';
+    const cnt = {};
+    this.shopAt(c).forEach(p => (cnt[p] = (cnt[p] || 0) + 1));
+    const ks = Object.keys(cnt);
+    if (!ks.length) return '<button disabled>Vétel</button>';
+    return ks
+      .map(
+        p =>
+          '<button style="margin:1px 0" ' +
+          (ok ? '' : 'disabled ') +
+          'onclick="CAMP.buy(\'' +
+          c +
+          "','" +
+          p +
+          '\')">Vétel: ' +
+          p +
+          (this.shop.av[c] !== true && cnt[p] > 1 ? ' (' + cnt[p] + ')' : '') +
+          '</button>'
+      )
+      .join('<br>');
   },
   shopLeft(c) {
     const a = this.shop && this.shop.av[c];
@@ -31346,7 +31397,7 @@ const CAMP = {
     d.innerHTML = shipCardHTML(c);
     document.body.appendChild(d);
   },
-  buy(c) {
+  buy(c, at) {
     {
       const cap = this.fleetCap(); // v1.14.629: csoportlétszám + tartalék
       if (cap && this.grpList().length >= cap) {
@@ -31361,21 +31412,29 @@ const CAMP = {
         return;
       }
     } /* v1.14.570 */
-    const v = this.voy;
-    if (!v || v.sailed || !PORTS_T[v.from].shop || !this.shop.av[c] || this.egp < this.price(c)) return;
-    this.egp -= this.price(c);
+    const v = this.voy,
+      multi = +ECO.shopMulti; // v1.14.721: a hajó ott áll, ahol megveszed
+    if (!v || v.sailed || !this.shop.av[c] || this.egp < this.price(c)) return;
+    if (multi ? !at || !this.shopAt(c).includes(at) : !PORTS_T[v.from].shop) return;
+    const port = multi ? at : v.from;
+    const pr = this.price(c);
+    this.egp -= pr;
     if (ECO.shopCnt && this.shop.av[c] !== true)
       this.shop.av[c] = Math.max(0, (+this.shop.av[c] || 0) - 1); /* shopCnt: elfogyó készlet */
-    const f = this.addShip(c, v.from, 'buy');
+    if (multi && this.shop.av[c] !== true) {
+      const L = this.shopAt(c);
+      L.splice(L.indexOf(port), 1); // a megvett darab kikötője kikerül
+    }
+    const f = this.addShip(c, port, 'buy');
     this.log.push(
       'Új hajó: ' +
         f.id +
         ' (' +
         D[c].n +
         '), ' +
-        this.price(c) +
+        pr +
         ' EGp, ' +
-        v.from +
+        port +
         '; radar ' +
         f.rq +
         ', szonár ' +
@@ -35162,7 +35221,11 @@ const CAMP = {
     h += this.crewHTML(); /* v1.14.300: a szabad (megmentett) legénységek a vásárlás előtt látszanak */
     h +=
       '<h3>Hajóvásárlás' +
-      (pre ? ' (' + port + ')' : ' – csak indulás előtt a kikötőben') +
+      (pre
+        ? +ECO.shopMulti
+          ? ' – a hajó abban a kikötőben áll, ahol megveszed; onnan neked kell elhoznod (NPC-konvojjal vagy kötelékként)'
+          : ' (' + port + ')'
+        : ' – csak indulás előtt a kikötőben') +
       '</h3><p><small>Ebben az évben a legjobb radar / szonár minőség: ' +
       this.sensFloor() +
       ' (kisebb = jobb). Új hajónál szerencsével ennyi, különben legfeljebb ' +
@@ -35179,7 +35242,7 @@ const CAMP = {
         FLEET_CLS.map(c => {
           const av = this.shop.av[c],
             k = D[c],
-            ok = pre && P.shop && av && this.egp >= this.price(c);
+            ok = pre && (+ECO.shopMulti || P.shop) && av && this.egp >= this.price(c);
           return [
             artImg(c, c, 90) +
               '<a href="#" onclick="CAMP.card(\'' +
@@ -35197,7 +35260,9 @@ const CAMP = {
             k.sp,
             k.fuel,
             k.bomb,
-            '<button ' + (ok ? '' : 'disabled ') + 'onclick="CAMP.buy(\'' + c + '\')">Vétel</button>'
+            +ECO.shopMulti
+              ? this.shopBtns(c, ok) /* v1.14.721: kikötőnként egy gomb */
+              : '<button ' + (ok ? '' : 'disabled ') + 'onclick="CAMP.buy(\'' + c + '\')">Vétel</button>'
           ];
         })
       );
@@ -36660,8 +36725,11 @@ const CAMP = {
     OPG.init();
     /* v1.14.693 (startBuy): a kezdő Liverpooli boltban minden kísérő-osztály kapható (az első vásárlás ne a sorsoláson múljon) */
     if (+ECO.startBuy && !this.mission) {
-      this.shop = { port: 'Liverpool', av: {} };
-      FLEET_CLS.forEach(c => (this.shop.av[c] = true));
+      this.shop = { port: 'Liverpool', av: {}, at: {} };
+      FLEET_CLS.forEach(c => {
+        this.shop.av[c] = true;
+        this.shop.at[c] = ['Liverpool']; // v1.14.721: a kezdő bolt Liverpoolban
+      });
     }
     this.refresh();
     showView('OP');
