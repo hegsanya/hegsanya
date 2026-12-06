@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.697</title>
+<title>CEG – Konvoj kísérő kampány v1.14.698</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27093,6 +27093,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.698 (2026-12-06) – U-BOAT ATLANTI JÁRŐR: a 70/30% a teljes brit kampányban; a P7-U17 a francia bázis (Lorient) előtt, utána a teljes Atlanti-óceán (uAtlBox2 A1-U20)
 //   v1.14.697 (2026-12-06) – U-BOAT JÁRŐR ATLANTI SÚLYPONTTAL (ECO.uAtlP 70, uAtlBox P7-U17): a brit kampányban a PQ-konvojok előtt az új járőrkör 70% eséllyel az atlanti konvoj-útvonalon, 30% eséllyel a régi szabály szerint (pl. Norvégia)
 //   v1.14.696 (2026-12-06) – RÁDIÓNAPLÓ: sérülés és javítás modulonként (CFG.rLogDmg), pl. „W207: sérülés – Gép1 3/6”, „W207: javítás – Gép1 2/6”
 //   v1.14.695 (2026-12-06) – JAVÍTÁS: a Beállítások újraépítésekor a Fejlesztői szakaszba áthelyezett taktikai csoportok nem vesznek el (a keresés is megtalálja őket); a már lépett U-boatra dobott vízibomba azonnali kiértékelése is a találat-lapra kerül a vízibomba-szőnyeggel
@@ -27205,7 +27206,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.697';
+const VER = 'v1.14.698';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -27702,6 +27703,7 @@ const ECO0 = {
   uDet: '2:30,5:15,99:5',
   uAtlP: 70,
   uAtlBox: 'P7-U17',
+  uAtlBox2: 'A1-U20',
   uAirAtt: '1939:5,1941:10,1942:20,1943:40,1944:50',
   uAirHi: 12,
   uSink6: 10,
@@ -28179,8 +28181,9 @@ const ECO_L = {
   uPackMax: 'Csatánként legfeljebb ennyi U-boat (v1.14.513; a többi kapcsolatban marad és vár; alap 6)',
   uSweep: 'TF felderítés (v1.14.513): hajónként ennyi tmf sáv a 160 tmf-es cellában (1942-től radarral ×2; alap 5)',
   uRep6: 'Javítás a bázison: 6/6-os modulonként ennyi nap a pihenőn felül (v1.14.512; alap 3)',
-  uAtlP: 'U-boat járőr az atlanti konvoj-útvonalon (%; v1.14.697): a brit kampányban a murmanszki (PQ) konvojok indulása előtt minden új járőrkör ennyi eséllyel az uAtlBox téglalapban kap helyet (ha a bázis hatótávján belül van ott tenger); a maradék eséllyel a régi szabály (a forró zónák bárhol, pl. a norvég partok). 0 = ki',
-  uAtlBox: 'U-boat atlanti járőr-téglalap (v1.14.697): két sarokcella „P7-U17” formában (oszlop-betű + sorszám)',
+  uAtlP: 'U-boat járőr az Atlanti-óceánon (%; v1.14.697 / 698): a brit kampány teljes idején minden új AI-járőrkör ennyi eséllyel az atlanti téglalapban kap helyet (ha a bázis hatótávján belül van ott tenger) – a francia bázisok előtt az uAtlBox, utána az uAtlBox2; a maradék eséllyel a régi szabály (a forró zónák bárhol, pl. a norvég partok, a PQ-útvonal). 0 = ki',
+  uAtlBox: 'U-boat atlanti járőr-téglalap a francia bázisok megnyílta (Lorient, az uBases L bázisa) előtt (v1.14.697): két sarokcella „P7-U17” formában (oszlop-betű + sorszám)',
+  uAtlBox2: 'U-boat atlanti járőr-téglalap a francia bázisok megnyílta után (v1.14.698): a teljes Atlanti-óceán a Brit-szigetektől nyugatra, alap „A1-U20”',
   uDet: 'U-boat felderítése naponta a parttól mért távolság szerint (v1.14.510, „cella:%”, vesszővel; alap 2:30,5:15,99:5 = 0–2 cella 30 %, 3–5 cella 15 %, messzebb 5 % – az óceán közepén alig)',
   seaBlock:
     'Tengeri útvonal: tiltott szárazföldi cellák (v1.14.509, vesszővel): ezeken akkor sem halad át NPC-konvoj (és a tengeri távolság sem számol velük), ha kikötő mellett vannak – alap V17,W17,X17 (Spanyolország, Gibraltár fölött); üres = nincs tiltás',
@@ -34868,6 +34871,7 @@ const CAMP = {
           'uDet',
           'uAtlP',
           'uAtlBox',
+          'uAtlBox2',
           'uAirAtt',
           'uAirHi',
           'uSink6',
@@ -43050,18 +43054,19 @@ const OPG = (() => {
   /* egy bázis járőr-jelöltjei: forró zóna (H / u) cellák a bázis hatótávján belül; ha nincs, bármely nem kizárt tengeri cella a hatótávon belül */
   /* utAtlBox (v1.14.697): az atlanti járőr-téglalap (ECO.uAtlBox, pl. „P7-U17”) [r0, c0, r1, c1] formában, vagy null */
   function utAtlBox() {
-    const m = /^([A-Z]+\d+)\s*-\s*([A-Z]+\d+)$/.exec(String(ECO.uAtlBox || '').trim().toUpperCase());
+    /* v1.14.698: a francia bázis (uBases „L”, Lorient) megnyílta után a tágabb atlanti téglalap (uAtlBox2) */
+    const fr = ubBases().some(x => x.id === 'L'),
+      src = fr ? ECO.uAtlBox2 || 'A1-U20' : ECO.uAtlBox;
+    const m = /^([A-Z]+\d+)\s*-\s*([A-Z]+\d+)$/.exec(String(src || '').trim().toUpperCase());
     if (!m) return null;
     const a = parse(m[1]),
       b = parse(m[2]);
     if (!a || !b) return null;
     return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
   }
-  /* utAtlOn (v1.14.697): a brit kampányban, a PQ-konvojok indulása (RFROM.PQ) előtt, uAtlP eséllyel az atlanti téglalapban járőröz */
+  /* utAtlOn (v1.14.697 / 698): a brit kampány teljes idején uAtlP eséllyel az atlanti téglalapban járőröz (v1.14.698: nincs PQ-határ) */
   function utAtlOn() {
     if (!(+ECO.uAtlP > 0) || ECO.side === 'X') return false;
-    const iso = dateOf(day, year).toISOString().slice(0, 10);
-    if (iso >= (RFROM.PQ || '1941-09-01')) return false;
     return Math.random() * 100 < +ECO.uAtlP;
   }
   function utCands(b) {
