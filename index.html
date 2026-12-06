@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.705</title>
+<title>CEG – Konvoj kísérő kampány v1.14.706</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -17072,6 +17072,8 @@ $('zi').onclick = () => zoom(1);
 $('zf').onclick = focusSel;
 
 // ===== CSATA-ÖSSZESÍTÉS (felugró ablak): konvoj, kíséret, U-boatok, repülők =====
+/* STRGF (v1.14.706): a csata végén a megállt (lemaradt) teherhajók sorsa – {azonosító: {sunk, txt, by}}; csak a csata-vége összesítés idejére */
+var STRGF = null;
 function buildSummary(final) {
   const sm = a => a.reduce((x, y) => x + y, 0),
     pc = s => {
@@ -17116,8 +17118,21 @@ function buildSummary(final) {
       sk++;
       tons += q.tons || 0;
     } else if (q.stop || q.stopN) {
-      st = 'megállt, lemarad';
+      /* v1.14.706: a csata végén a lemaradt hajó sorsa (STRGF, a csata vége tölti) a sorba kerül */
+      const fz = typeof STRGF !== 'undefined' && STRGF ? STRGF[q.id] : null;
+      st = fz
+        ? 'megállt, lemaradt → ' +
+          (fz.sunk ? '<b style="color:#c62828">később elsüllyedt</b>' : '<b style="color:#2e7d32">bevontatták</b>') +
+          ' <small>(' +
+          String(fz.txt).replace(/</g, '&lt;') +
+          ')</small>'
+        : 'megállt, lemarad';
       stp++;
+      if (fz && fz.sunk) {
+        sk++;
+        tons += q.tons || 0;
+        return td([q.id, (q.tons || 0) + ' t', (q.cd || 0) + ' / ' + q.cp, st, hits(q.hits), fz.by ? who(fz.by) : '–']);
+      }
     } else if ((q.cd || 0) > 0) {
       st = 'sérült, halad';
       dm++;
@@ -27211,6 +27226,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.706 (2026-12-06) – CSATA-ÖSSZESÍTÉS: a megállt teherhajók sorsa a teherhajó-táblázat soraiban (saját és NPC-konvoj egyformán; a külön szakasz megszűnt); az NPC-konvoj naplójában is
 //   v1.14.705 (2026-12-06) – HAJÓNAPLÓ LAP (CFG.rpSlog): a Napi jelentés „7 Hajónapló” lapján hajónként naponta egy sor (kikötő, konvoj, TF, NPC-konvoj, váltások); a pótlás-sor (replQ) mentése
 //   v1.14.704 (2026-12-06) – JAVÍTÁS: az OP térkép jelölői (német bázis, ismert U-boat stb.) nem nyelik el a kattintást – a cellára lehet lépni alattuk (pl. W14)
 //   v1.14.703 (2026-12-06) – RÁDIÓNAPLÓ: az AI / NPC kísérő üldözésének kezdete és vége (az okkal) – CFG.rLogChase
@@ -27331,7 +27347,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.705';
+const VER = 'v1.14.706';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -33091,13 +33107,9 @@ const CAMP = {
       applyDamage();
     } // a csata végén (előbb a függő célzott lövések) a megjelölt sérülések hatása is érvényesül (süllyedés, megállás, végzetes sérülés)
     let sumHtml = '';
-    try {
-      if (!this.mission) sumHtml = buildSummary(true);
-    } catch (e) {
-      sumHtml = '';
-    } // a csata-összesítés a javítások előtti állapotról
-    /* v1.14.702: a megállt (lemaradt) teherhajók sorsa – a csata-összesítés végére is (saját és NPC-konvoj) */
-    const strg = [];
+    /* v1.14.706: a csata-összesítés a megállt teherhajók sorsának kidobása UTÁN készül (lent, a kísérők visszaírása előtt),
+       így a sors a részletes jelentés teherhajó-táblázatába kerül (saját és NPC-konvoj egyformán); STRGF: {azonosító: {sunk, txt, by}} */
+    STRGF = {};
     // 1) teherhajók: elsüllyedt (nincs a pályán), megállt (lemarad), vagy sérült (a sérülés megmarad)
     (tf ? [] : v.m).forEach(m => {
       if (m.gone) return;
@@ -33130,7 +33142,7 @@ const CAMP = {
                 ')' +
                 (u ? '; ' + u.id + ' zsákmánya' : '')
             );
-            strg.push(rep[rep.length - 1]);
+            STRGF[m.id] = { sunk: true, by: u ? u.id : '', txt: 'sérülés ' + m.cd + ' + d' + ECO.stragDie + ' = ' + sum + ' ≥ ' + m.cp };
           } else {
             m.tow = m.cp - sum;
             m.why = 'megállt, bevontatták';
@@ -33148,7 +33160,7 @@ const CAMP = {
                 m.tow +
                 ' EGp'
             );
-            strg.push(rep[rep.length - 1]);
+            STRGF[m.id] = { sunk: false, txt: 'sérülés ' + m.cd + ' + d' + ECO.stragDie + ' = ' + sum + ' < ' + m.cp + ', megmaradt rakomány ' + m.tow + ' EGp' };
           }
         } else if (m.cd > 0) rep.push(m.id + ' sérült (' + m.cd + '/' + m.cp + ')');
       }
@@ -33186,11 +33198,11 @@ const CAMP = {
               q.id + ' megállt, lemaradt és később elsüllyedt (sérülés ' + (q.cd | 0) + ' + d' + dd + ' = ' + sum + ' ≥ ' + q.cp + ')' +
                 (u ? '; ' + u.id + ' zsákmánya' : '')
             );
-            strg.push(rep[rep.length - 1]);
+            STRGF[q.id] = { sunk: true, by: u ? u.id : '', txt: 'sérülés ' + (q.cd | 0) + ' + d' + dd + ' = ' + sum + ' ≥ ' + q.cp };
           } else {
             mst[m.id].why = 'megállt, bevontatták';
             rep.push(q.id + ' megállt, lemaradt, de bevontatták (sérülés ' + (q.cd | 0) + ' + d' + dd + ' = ' + sum + ' < ' + q.cp + ')');
-            strg.push(rep[rep.length - 1]);
+            STRGF[q.id] = { sunk: false, txt: 'sérülés ' + (q.cd | 0) + ' + d' + dd + ' = ' + sum + ' < ' + q.cp };
           }
         }
       }); /* v1.14.524 */
@@ -33250,6 +33262,13 @@ const CAMP = {
       const nt = OPG.npcAfter(this.ev.npc, n0, alive, es, !!this._sim, mst);
       if (nt) rep.push(nt);
     }
+    /* v1.14.706: a csata-összesítés itt készül (a teherhajók sorsa után, a kísérők visszaírása / javítása előtt) */
+    try {
+      if (!this.mission) sumHtml = buildSummary(true);
+    } catch (e) {
+      sumHtml = '';
+    }
+    STRGF = null;
     // 2) kísérők: elveszett, vagy az állapot (sérülés, bomba, üzemanyag, Medal, szenzor) visszaíródik a flottába; a bérelt hajók nem maradnak meg
     this.battleGroup().forEach(f => {
       const s = ships.find(q => q.id === f.id && !q.rent);
@@ -33610,14 +33629,6 @@ const CAMP = {
         v.zSunk = (v.zSunk || 0) + zN;
       }
     }
-    /* v1.14.702: a megállt teherhajók sorsa a csata-összesítés végére (ha van összesítés) */
-    if (sumHtml && strg.length)
-      sumHtml +=
-        '<h4 style="margin:8px 0 2px">Megállt teherhajók sorsa (lemaradtak; d' +
-        Math.max(1, ECO.stragDie | 0) +
-        ' + sérülés ≥ teherbírás = elsüllyedt)</h4><ul style="margin:2px 0 6px 18px">' +
-        strg.map(x => '<li>' + x + '</li>').join('') +
-        '</ul>';
     // 4) a csata naplója (a taktikai napló új sorai) és a kampánynapló
     const lines = LOG.slice(0, Math.max(0, LOG.length - this.logStart))
       .reverse()
@@ -41724,6 +41735,15 @@ const OPG = (() => {
       addr(u.r, u.c) +
       (sim ? ': AI-csata – ' : ': vezényelt csata – ') +
       (lost ? lost + ' teherhajó elsüllyedt / lemaradt' : 'nincs teherhajó-veszteség') +
+      /* v1.14.706: a lemaradt teherhajók sorsa az NPC-konvoj naplójában is */
+      (mst
+        ? (() => {
+            const L = Object.keys(mst)
+              .filter(k => mst[k].why && /lemaradt|bevontat/.test(mst[k].why))
+              .map(k => k + ' ' + (/elsüllyedt/.test(mst[k].why) ? 'később elsüllyedt' : 'bevontatták'));
+            return L.length ? ' (lemaradt: ' + L.join(', ') + ')' : '';
+          })()
+        : '') +
       (sunk ? ', elsüllyedt NPC-kísérő: ' + sunk : '');
     u.log.push(txt);
     CAMP.log.push('[NPC ' + u.code + '] ' + txt);
