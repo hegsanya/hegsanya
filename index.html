@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.694</title>
+<title>CEG – Konvoj kísérő kampány v1.14.695</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8698,7 +8698,8 @@ function devMove() {
   D_.querySelectorAll('.devT').forEach(g => g.remove()); // a korábban áthelyezett (régi értékű) példányok ki – a renderCfg újakat rajzolt
   document.querySelectorAll('#cfg .cfgG').forEach(g => {
     const t = g.querySelector('h4');
-    if (t && DEVG.has(t.textContent)) {
+    /* v1.14.695: a lenyitható szakasz jele (▾ / ▸) a cím elejére kerülhet – az összevetésből kimarad */
+    if (t && DEVG.has(t.textContent.replace(/^[▾▸]\s*/, ''))) {
       g.classList.add('devT');
       D_.appendChild(g);
     }
@@ -12624,7 +12625,19 @@ function bomb(d) {
     ships
       .filter(q => q.t == 'U' && q.done && !(CFG.bombOnce && stepAuto))
       .forEach(u => {
-        const r = bOnce(u, s.bm[s.bm.length - 1]);
+        /* v1.14.695: a már lépett U-boatra ledobott bomba azonnal hat – a közeli bomba ennél is a vízibomba-szőnyegre kerül (dcAnim),
+           így a találat-lapon látszik a kiértékelés (eddig csak a napló írta, pl. az AI-csatában átvett kísérőnél) */
+        const prev = BV;
+        BV = [];
+        let r;
+        try {
+          r = bOnce(u, s.bm[s.bm.length - 1]);
+        } finally {
+          const got = BV;
+          BV = prev;
+          const fr = typeof HC !== 'undefined' ? HC.st[HC.st.length - 1] : null;
+          if (fr && got.length && +CFG.dcAnim) fr.bv = (fr.bv || []).concat([{ u: u.id, c: u.c, dep: u.dep, dpt: dpT(u), L: got }]);
+        }
         if (r !== null) m += ' ' + u.id + ':' + r;
       });
   say(m);
@@ -27047,6 +27060,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.695 (2026-12-06) – JAVÍTÁS: a Beállítások újraépítésekor a Fejlesztői szakaszba áthelyezett taktikai csoportok nem vesznek el (a keresés is megtalálja őket); a már lépett U-boatra dobott vízibomba azonnali kiértékelése is a találat-lapra kerül a vízibomba-szőnyeggel
 //   v1.14.694 (2026-12-05) – SAJÁT KONVOJ CSAK KÉSZ HAJÓVAL (ECO.cvNeedReady): kész kikötői kísérő nélkül nincs saját konvoj (zászló, irány-négyzetek, ajánlat); más kikötőben lévő kész hajóhoz a konvoj onnan indul; OP TÉRKÉP: a kikötőben álló saját hajók azonosítója a kikötő neve alatt (CFG.opPortShips)
 //   v1.14.693 (2026-12-05) – KEZDÉS EGp-BŐL (ECO.startBuy, startBuyEgp 2000): hajó nélküli kezdés, teljes kezdő bolt, eredeti hajóár, nincs ingyenes osztály; az elveszett hajó helyére ugyanolyan pótlás a konvoja beérkezésekor (replQ, buyArrive), különbözettel cserélhető (replSwap); a WAC nem tölti fel a csoportot; npcTake alapból ki
 //   v1.14.692 (2026-12-05) – ESŐ FELÜLNÉZETBŐL: minden cseppnek saját becsapódási pontja van a teljes pályán; 8–10 cellát esik befelé, ott csobban
@@ -27156,7 +27170,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.694';
+const VER = 'v1.14.695';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -34563,6 +34577,13 @@ const CAMP = {
       b = document.getElementById('o_cfg');
     const ta = document.getElementById('setup'),
       tb = document.getElementById('o_cfgbox');
+    /* v1.14.694 → 695: a Fejlesztői kapcsolók szakaszba áthelyezett taktikai csoportok (devMove, .devT) visszaköltöznek a #cfg dobozba –
+       különben a Beállítások lap újraépítésekor (a vSET tartalma újraíródik) elvesztek, és a keresés sem találta őket (pl. „felhő”, wxBandTilt) */
+    if (a)
+      document.querySelectorAll('#vSET .devT').forEach(g => {
+        g.classList.remove('devT');
+        a.insertBefore(g, a.querySelector('.cfgG:not(.devT) ~ *:not(.cfgG)') || null);
+      });
     if (a && ta && !ta.contains(a)) ta.appendChild(a);
     if (b && tb && !tb.contains(b)) tb.appendChild(b);
   },
