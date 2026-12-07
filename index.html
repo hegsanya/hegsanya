@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.730</title>
+<title>CEG – Konvoj kísérő kampány v1.14.731</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27731,6 +27731,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.731 (2026-12-07) – KELET-PARTI NPC-KONVOJOK (ECO.npcEast 'LM+ML:1,LS+SL:1'): Methil–Liverpool és Liverpool–Southend útvonalpáronként egyszerre egy (egyirányú), szigorúan a kijelölt cellákon (a cvVia kapcsolótól függetlenül)
 //   v1.14.730 (2026-12-07) – FLOTTA: az úton lévő NPC-konvojok száma a korláthoz / kvótához képest, útvonalanként, és kikötőnként, honnan indulhat még NPC-konvoj (npcStatHTML)
 //   v1.14.729 (2026-12-07) – FLOTTA: „Feladat” oszlop legördülő listával (kikötőben marad / saját konvojjal / kötelékbe / bérbe / javítás / felújítás) – a régi Állapot, Kíséret és Kötelék oszlop és a Bérbe / Javítás / Felújítás gomb helyett
 //   v1.14.728 (2026-12-06) – JAVÍTÁS: két szomszédos kikötő-cella (Liverpool W12 – Methil W11) között nincs közvetlen lépés (TF, saját konvoj, NPC-útkeresés: portHop)
@@ -27876,7 +27877,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.730';
+const VER = 'v1.14.731';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28366,6 +28367,7 @@ const ECO0 = {
   uLossExt: '1939:1,1942:2,1943:3',
   npcFlag: 0,
   npcQuota: 'HX:3,ON:2,HG:3,OG:2,PQ:3,QP:2,LR+RL:1',
+  npcEast: 'LM+ML:1,LS+SL:1', // v1.14.731: kelet-parti NPC-konvojok (Methil, Southend) – útvonal-páronként egyszerre 1, mindkét rendszerben
   uTrack: 0,
   uTrackShow: 1,
   uPatLoops: 2,
@@ -28841,6 +28843,8 @@ const ECO_L = {
     'Havi külső veszteség az állomány %-ában (v1.14.514, „év:%”; alap 1939:1,1942:2,1943:3 – aknák, balesetek, kiképzés, a térképen kívüli hadszíntér; a bázison / kiképzésen lévőkből)',
   npcFlag:
     'NPC-konvojok zászlója (v1.14.511, 0/1): 0 = zászló nélküli kis jel (szürke hajó; a név rámutatásra, vészjelzésnél piros gyűrű; kattintásra a panel) – zászlót csak a saját konvoj kap; 1 = zászló, mint eddig',
+  npcEast:
+    'Kelet-parti NPC-konvojok (v1.14.731): „útvonal+útvonal:db” – a Methil (LM / ML) és a Southend (LS / SL) útvonalon egyszerre ennyi NPC-konvoj jár (alap 1 = vagy oda, vagy vissza; félúton nincs találkozás). Szigorúan a kijelölt cellákon (VIA) haladnak. Üres = nem jár kelet-parti NPC-konvoj',
   npcQuota:
     'NPC-konvojok útvonalanként (v1.14.511; csak az új U-boat rendszerrel, uTrack = 1): „útvonal:db”, vesszővel; a „+” egy közös kvótát jelent (pl. LM+ML:1 = a Methil-útvonalon összesen 1); az év szerint nem járó útvonal kimarad. Ilyenkor az npcMax helyett ez számít',
   uTrack:
@@ -36017,6 +36021,7 @@ const CAMP = {
           'waSea',
           'npcFlag',
           'npcQuota',
+          'npcEast',
           'npcPath',
           'cvMinE40',
           'cvMinE41',
@@ -40999,7 +41004,8 @@ const OPG = (() => {
   function npcPathOf(u) {
     /* v1.14.690: a kelet-parti (Methil, Southend) NPC-konvojok a saját konvoj kötelező celláin (VIA) haladnak –
        a Liverpool és a két kikötő körüli „járható gyűrű” miatt eddig átvágtak a brit szigeten. Kapcsoló: CFG.cvVia (mint a saját konvojnál). */
-    if (+CFG.cvVia !== 0)
+    /* v1.14.731: a kelet-parti NPC-konvoj mindig, szigorúan a kijelölt cellákon halad (a cvVia kapcsoló csak a saját konvojra vonatkozik) */
+    {
       for (const pt of ['Methil', 'Southend']) {
         if (!VIA[pt]) continue;
         /* a VIA-listában a kikötők cellája is szerepelhet (Methil: W12, Southend: Y13) – kiszűrjük, különben a konvoj egy helyben állna */
@@ -41007,6 +41013,7 @@ const OPG = (() => {
         if (u.from === 'Liverpool' && u.to === pt) return [PORTS.Liverpool].concat(vl, [PORTS[pt]]);
         if (u.from === pt && u.to === 'Liverpool') return [PORTS[pt]].concat(vl.slice().reverse(), [PORTS.Liverpool]);
       }
+    }
     for (const it of String(ECO.npcPath || '').split(';')) {
       const m = it.split(':');
       if (m.length < 2) continue;
@@ -41260,6 +41267,24 @@ const OPG = (() => {
   function npcQuotaFree() {
     return npcQuotaList().filter(q => NPC.filter(u => q.codes.includes(npcCode(u))).length < q.n);
   }
+  /* npcEastList (v1.14.731): a kelet-parti útvonalpárok (ECO.npcEast) – a kvóta-rendszertől függetlenül; npcEastFree: ahol még van hely */
+  function npcEastList() {
+    return String(ECO.npcEast || '')
+      .split(',')
+      .map(x => x.trim().split(':'))
+      .filter(a => a.length == 2 && +a[1] > 0)
+      .map(([k, n]) => ({
+        codes: k
+          .split('+')
+          .map(z => z.trim().toUpperCase())
+          .filter(c => ROUTES[c] && routeOK(c)),
+        n: +n
+      }))
+      .filter(q => q.codes.length);
+  }
+  function npcEastFree() {
+    return npcEastList().filter(q => NPC.filter(u => q.codes.includes(npcCode(u))).length < q.n);
+  }
   /* npcStatHTML (v1.14.730): az úton lévő NPC-konvojok száma a korláthoz képest, útvonalanként, és kikötőnként, honnan indulhat még NPC-konvoj –
      így látszik, ha egy kikötőből (pl. Methil, Southend) nem jön konvoj, és érdemesebb kötelékkel (TF) elhajózni */
   function npcStatHTML() {
@@ -41311,6 +41336,21 @@ const OPG = (() => {
           (from[pt] = from[pt] || []).push({ code: k, free: !full });
         });
     }
+    /* v1.14.731: a kelet-parti útvonalpárok */
+    const EL = npcEastList(),
+      ecur = q => NPC.filter(u => q.codes.includes(npcCode(u))).length;
+    if (EL.length)
+      head +=
+        '<br><small>Kelet-part: ' +
+        EL.map(q => '<span style="color:' + (ecur(q) >= q.n ? '#b71c1c' : '#2e7d32') + '">' + q.codes.join('+') + ' ' + ecur(q) + '/' + q.n + '</span>').join(' · ') +
+        ' (egyirányú: vagy oda, vagy vissza)</small>';
+    EL.forEach(q =>
+      q.codes.forEach(c => {
+        const pt = ROUTES[c][0];
+        if ((from[pt] || []).some(x => x.code === c)) return;
+        (from[pt] = from[pt] || []).push({ code: c, free: ecur(q) < q.n });
+      })
+    );
     const pl = P.map(pt => {
       const L = from[pt] || [];
       if (!L.length) return '<span style="color:#b71c1c">' + pt + ': nem indul innen NPC-konvoj</span>';
@@ -42242,6 +42282,14 @@ const OPG = (() => {
       });
     } // v1.14.511: útvonalanként, amíg a kvóta nincs tele
     else if (NPC.length < (+ECO.npcMax || 0) && Math.random() * 100 < (+ECO.npcSpawnP || 0)) npcSpawn();
+    /* v1.14.731: kelet-parti útvonalpárok (Methil, Southend) – külön helyekkel, mindkét rendszerben (a kvóta-listában szereplő párt nem indítja kétszer) */
+    {
+      const QL = npcQuotaOn() ? npcQuotaList() : [];
+      npcEastFree().forEach(q => {
+        if (QL.some(x => x.codes.some(c => q.codes.includes(c)))) return;
+        if (Math.random() * 100 < (+ECO.npcSpawnP || 0)) npcSpawn(q.codes);
+      });
+    }
     for (let i = NPC.length - 1; i >= 0; i--) {
       const u = NPC[i],
         [tr, tc] = parse(PORTS[u.to]);
