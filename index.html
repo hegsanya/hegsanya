@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.733</title>
+<title>CEG – Konvoj kísérő kampány v1.14.734</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -18831,8 +18831,9 @@ function rptBlocks(detail) {
   let conv = '–',
     nap = '';
   try {
-    conv = CAMP.voy.code;
-    nap = OPG.day() - CAMP.voy.d0 + 1 + '. nap';
+    const bc = CAMP.btConv(); // v1.14.734: a csata konvojja (NPC-konvojban az NPC kódja, nem a tervezett saját konvojé)
+    conv = bc.code || '–';
+    nap = bc.nap;
   } catch (e) {}
   const wx = E.weather.length ? 'W' + E.weather.join(', W') : '–';
   H('Általános adatok');
@@ -19670,7 +19671,7 @@ async function rptShow() {
   }
   let conv = '';
   try {
-    conv = CAMP.voy.code;
+    conv = CAMP.btConv().code; // v1.14.734
   } catch (e) {}
   const title = 'CSATA-JELENTÉS' + (conv ? ' – ' + conv : ''),
     dt = window.opDateEn ? opDateEn() : '';
@@ -27772,6 +27773,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.734 (2026-12-07) – JAVÍTÁS: a CSATA-JELENTÉS NPC-konvoj csatájában az NPC kódját írja (pl. ONN6), nem a tervezett saját konvojét (CAMP.btConv)
 //   v1.14.733 (2026-12-07) – MENTÉS: csatában az NPC-kísérők is felveszik a vízben lévő legénységet; a roncs mellett (≤ 2 cella) haladó, kísérős NPC-konvoj már a határidő előtt, naponta rescNpcP % eséllyel kimenti
 //   v1.14.732 (2026-12-07) – Rang- és NPC-doboz a téma színeivel; JAVÍTÁS: az elsüllyedő hajót újabb torpedó nem találja el; jelentés: a később elsüllyedt teherhajó tonnája, „a végén kapcsolódott be” csak üldözés nélkül
 //   v1.14.731 (2026-12-07) – KELET-PARTI NPC-KONVOJOK (ECO.npcEast 'LM+ML:1,LS+SL:1'): Methil–Liverpool és Liverpool–Southend útvonalpáronként egyszerre egy (egyirányú), szigorúan a kijelölt cellákon (a cvVia kapcsolótól függetlenül)
@@ -27920,7 +27922,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.733';
+const VER = 'v1.14.734';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -34881,6 +34883,21 @@ const CAMP = {
       );
     }
     return ECO.repLo + '–' + ECO.repHi + ' nap, utána modulonként ' + Math.round(q * 100) + '% eséllyel javul';
+  },
+  /* btConv (v1.14.734): a folyó csata konvojjának kódja és napja a jelentéshez – NPC-konvoj csatájában az NPC kódja (pl. ONN6),
+     köteléknél a kötelék neve, egyébként a saját konvojé */
+  btConv() {
+    const ev = this.ev || {};
+    if (ev.npc) {
+      let u = null;
+      try {
+        u = OPG.npc().find(x => x.id === ev.npc);
+      } catch (e) {}
+      if (u) return { code: u.code + ' (NPC)', nap: u.d0 != null ? OPG.day() - u.d0 + 1 + '. nap' : '' };
+    }
+    if (ev.unit) return { code: typeof ev.unit === 'string' ? ev.unit : ev.unit.id || 'kötelék', nap: '' };
+    const v = this.voy;
+    return v ? { code: v.code, nap: OPG.day() - v.d0 + 1 + '. nap' } : { code: '', nap: '' };
   },
   /* ===== RANG-KAMPÁNY (v1.14.722, ECO.rankOn) =====
      this.rk = { lv: rang-index (RANKS), p: rangpont (rkNeedOf(lv) kell a következő ranghoz), frz: a befagyasztás vége (OP-nap), sea: tengeri napok, hist: [{d, lv}] }
