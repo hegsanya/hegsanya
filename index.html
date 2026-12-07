@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.735</title>
+<title>CEG – Konvoj kísérő kampány v1.14.736</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27773,6 +27773,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.736 (2026-12-07) – SAJÁT KONVOJ: érthetőbb ajánlat; a „Kikötőben marad” / bérbe / kötelékbe állított hajó az indulás napján nem fut ki automatikusan. RANG-KAMPÁNY: a még nem szolgáló osztály (River 1942 előtt) helyett az elérhető legjobb (grpFrom)
 //   v1.14.735 (2026-12-07) – RANG-KAMPÁNY JAVÍTÁS: hajó nélkül az előléptetéssel járó hajót a WAC Liverpoolban adja; a vásárlásnál a WAC-tól várt hajók (pótlás, kiutalás) is számítanak; a pótlás nem lépi túl a rang szerinti hajószámot
 //   v1.14.734 (2026-12-07) – JAVÍTÁS: a CSATA-JELENTÉS NPC-konvoj csatájában az NPC kódját írja (pl. ONN6), nem a tervezett saját konvojét (CAMP.btConv)
 //   v1.14.733 (2026-12-07) – MENTÉS: csatában az NPC-kísérők is felveszik a vízben lévő legénységet; a roncs mellett (≤ 2 cella) haladó, kísérős NPC-konvoj már a határidő előtt, naponta rescNpcP % eséllyel kimenti
@@ -27923,7 +27924,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.735';
+const VER = 'v1.14.736';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -34990,8 +34991,32 @@ const CAMP = {
   rkFleet() {
     return (this.fleet || []).filter(f => !f.npcE && f.loc !== 'lost' && f.st !== 'retired' && !['TOWN', 'COUNTY'].includes(f.cls));
   },
+  /* rkClsOn (v1.14.736): az osztály már szolgálatban van-e (ECO.grpFrom, pl. RV:1942-01-01) – a River 1942 előtt nincs */
+  rkClsFrom(c) {
+    let d = 0;
+    String(ECO.grpFrom || '')
+      .split(',')
+      .forEach(x => {
+        const [k, v] = x.split(':');
+        if (k && v && k.trim() === c) d = Date.parse(v.trim() + 'T00:00:00Z');
+      });
+    return d;
+  },
+  rkClsOn(c) {
+    const d = this.rkClsFrom(c);
+    let now = 0;
+    try {
+      now = OPG.dateMs();
+    } catch (e) {}
+    return !d || now >= d;
+  },
+  /* rkClsOfTier: a fokozat már szolgálatban lévő osztályai; ha egy sincs (pl. River 1942 előtt), a következő alacsonyabb fokozaté */
   rkClsOfTier(t) {
-    return FLEET_CLS.filter(c => RANK_TIER[c] === t);
+    for (let i = t; i >= 0; i--) {
+      const L = FLEET_CLS.filter(c => RANK_TIER[c] === i && this.rkClsOn(c));
+      if (L.length) return L;
+    }
+    return ['FL'];
   },
   rkTopCls() {
     const L = this.rkClsOfTier(this.rkNow().top);
@@ -35053,6 +35078,7 @@ const CAMP = {
     if (!this.rkOn()) return '';
     const R = this.rkNow();
     if (rkTierOf(c) > R.top) return 'rangod felett';
+    if (!this.rkClsOn(c)) return 'még nincs szolgálatban (' + new Date(this.rkClsFrom(c)).toISOString().slice(0, 10) + '-től)'; // v1.14.736
     if (this.rkFleet().length + this.rkPending() >= R.k)
       return 'a rangod szerinti ' + R.k + ' hajó megvan' + (this.rkPending() ? ' (a WAC-tól ' + this.rkPending() + ' hajó érkezik)' : '');
     return '';
@@ -35154,6 +35180,12 @@ const CAMP = {
       R.k +
       '</b> hajó, rangpontot gyűjtve legfeljebb <b>' +
       RANK_TIER_N[R.top] +
+      '</b>' +
+      /* v1.14.736: ha a fokozat osztálya még nincs szolgálatban (pl. River 1942 előtt), a WAC a most elérhető legjobbat adja */
+      (FLEET_CLS.some(c => RANK_TIER[c] === R.top && this.rkClsOn(c))
+        ? ''
+        : ' <small>(még nincs szolgálatban – a WAC most ezt adja: ' + this.rkClsOfTier(R.top).map(c => D[c].n).join(' / ') + ')</small>') +
+      '<b>' +
       '</b> · tengeri napok: ' +
       (this.rk.sea | 0) +
       (fz ? ' · <b class="stNo">előléptetés befagyasztva még ' + fz + ' napig</b>' : '') +
@@ -35460,6 +35492,7 @@ const CAMP = {
     const cur = this.taskOf(f);
     if (k === cur) return;
     /* 1) a mostani (visszavonható) feladat törlése */
+    delete f.stay; // v1.14.736: „Kikötőben marad” – kifejezett választás (az indulás napján nem fut ki automatikusan)
     if (f.sel) f.sel = false;
     if (f.tsel) f.tsel = false;
     if (f.lend) delete f.lend;
@@ -35470,6 +35503,7 @@ const CAMP = {
         alert('Legfeljebb ' + this.escCap() + ' saját kísérő mehet egyszerre a konvojjal.');
       } else if (this.canSail(f) && this.voy && !this.voy.sailed) f.sel = true;
     } else if (k === 'tf') f.tsel = true;
+    else if (k === 'port') f.stay = 1;
     else if (k === 'lend') {
       this.lendToggle(id); // kijelöl (vagy azonnal átadja, ha egy NPC-konvoj épp indul innen)
       this.fleetView();
@@ -47939,7 +47973,8 @@ const OPG = (() => {
           delete v.dep;
           v.offerDay = dk;
           if (!sl.length) {
-            sl = CAMP.fleet.filter(f => f.loc === v.from && CAMP.canSail(f));
+            /* v1.14.736: a Feladat oszlopban „Kikötőben marad” (stay), bérbe (lend) vagy kötelékbe (tsel) állított hajó nem fut ki automatikusan */
+            sl = CAMP.fleet.filter(f => f.loc === v.from && CAMP.canSail(f) && !f.stay && !f.lend && !f.tsel);
             sl.forEach(f => (f.sel = true));
           }
           if (!sl.length) {
@@ -48034,7 +48069,7 @@ const OPG = (() => {
                       v.m.length +
                       ' teherhajó) ' +
                       n +
-                      ' nap múlva indul.</p><p>2. Készítse fel a kíséretet: javítás, szerviz, fejlesztés, üzemanyag és vízibomba.</p><p>3. Az indulás napján a kijelölt (ha nincs: minden kész) kísérő a konvojjal fut ki.</p>'
+                      ' nap múlva indul.</p><p>2. Készítse fel a kíséretet: javítás, szerviz, fejlesztés, üzemanyag és vízibomba.</p><p>3. Az indulás napján a kijelölt kísérők futnak ki a konvojjal (Flotta lap, Feladat: „🚢 Saját konvojjal”). Ha senki nincs kijelölve, minden kész hajó kifut, kivéve a „⚓ Kikötőben marad”, a bérbe vagy kötelékbe állítottakat; ha így sem megy senki, a konvoj NPC-konvojként indul a saját kíséretével.</p>'
                   });
                 } catch (e) {}
               waitDay(
@@ -48048,7 +48083,7 @@ const OPG = (() => {
                   v.m.length +
                   ' teherhajó) indul ' +
                   n +
-                  ' nap múlva. Készítsd fel a kíséretet.'
+                  ' nap múlva. Saját konvoj-ajánlat: a Flotta lapon a Feladat oszlopban („🚢 Saját konvojjal”) jelöld ki a kísérőket. Ha a hajóid „⚓ Kikötőben marad” állásban vannak, a konvoj NPC-konvojként indul.'
               );
               return;
             }
