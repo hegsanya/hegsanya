@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.732</title>
+<title>CEG – Konvoj kísérő kampány v1.14.733</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -14035,7 +14035,8 @@ function wreckAdd(u) {
 function wreckTick() {
   let tm = '';
   if (!CFG.wreckOn || !wrecks.length) return tm;
-  const rescuers = ships.filter(q => !q.sink && (q.t == 'M' || (q.t == 'E' && !q.en && !q.npc)));
+  /* v1.14.733: az NPC-kísérők is mentenek (egy szabály mindenkire) – az NPC-konvojban elsüllyedt saját hajó legénységét is felvehetik */
+  const rescuers = ships.filter(q => !q.sink && (q.t == 'M' || (q.t == 'E' && !q.en)));
   wrecks
     .filter(w => !w.saved)
     .forEach(w => {
@@ -27771,6 +27772,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.733 (2026-12-07) – MENTÉS: csatában az NPC-kísérők is felveszik a vízben lévő legénységet; a roncs mellett (≤ 2 cella) haladó, kísérős NPC-konvoj már a határidő előtt, naponta rescNpcP % eséllyel kimenti
 //   v1.14.732 (2026-12-07) – Rang- és NPC-doboz a téma színeivel; JAVÍTÁS: az elsüllyedő hajót újabb torpedó nem találja el; jelentés: a később elsüllyedt teherhajó tonnája, „a végén kapcsolódott be” csak üldözés nélkül
 //   v1.14.731 (2026-12-07) – KELET-PARTI NPC-KONVOJOK (ECO.npcEast 'LM+ML:1,LS+SL:1'): Methil–Liverpool és Liverpool–Southend útvonalpáronként egyszerre egy (egyirányú), szigorúan a kijelölt cellákon (a cvVia kapcsolótól függetlenül)
 //   v1.14.730 (2026-12-07) – FLOTTA: az úton lévő NPC-konvojok száma a korláthoz / kvótához képest, útvonalanként, és kikötőnként, honnan indulhat még NPC-konvoj (npcStatHTML)
@@ -27918,7 +27920,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.732';
+const VER = 'v1.14.733';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -32096,6 +32098,18 @@ const CAMP = {
         tf.ships.forEach(id => this.tpAdd(this.get(id), +ECO.tpResc || 0, 'mentés'));
         this.crewSaved(w, tf.id + ' kimentette a roncsnál, ' + w.cell);
         return false;
+      }
+      /* v1.14.733: a roncs mellett (≤ 2 cella) kísérővel haladó NPC-konvoj – pl. a csata konvojja – már a határidő előtt, naponta rescNpcP % eséllyel felveszi a legénységet */
+      if (this.t > w.t && +ECO.rescNpc) {
+        let nb = null;
+        try {
+          const [wr, wc] = OPG.parse(w.cell);
+          nb = OPG.npc().find(u => u.esc.length && Math.max(Math.abs(u.r - wr), Math.abs(u.c - wc)) <= 2);
+        } catch (e) {}
+        if (nb && Math.random() * 100 < (+ECO.rescNpcP || 70)) {
+          this.crewSaved(w, 'a(z) ' + nb.code + ' NPC-konvoj egyik kísérője felvette a roncsnál, ' + w.cell);
+          return false;
+        }
       }
       if (this.t - w.t > (+ECO.wreckDays || 0)) {
         /* v1.14.558: ha a te hajód nem ért oda, egy közeli NPC-kísérő veszi fel (rescNpcP %, ha a roncstól legfeljebb 2 cellára van kísérővel haladó NPC-konvoj; különben rescNoneP %) */

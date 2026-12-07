@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.733 (2026-12-07) – Mentés: NPC-kísérők is mentenek csatában; a közeli kísérős NPC-konvoj naponta kimentheti a roncs legénységét
 - v1.14.732 (2026-12-07) – Rang- és NPC-doboz a téma színeivel; javítás: elsüllyedő hajót újabb torpedó nem talál; jelentés: tonna és „bekapcsolódott” javítva
 - v1.14.731 (2026-12-07) – Kelet-parti NPC-konvojok: Methil–Liverpool és Liverpool–Southend egyszerre egy (egyirányú), szigorúan a kijelölt cellákon
 - v1.14.730 (2026-12-07) – Flotta: NPC-konvojok úton / korlát, útvonalanként és kikötőnként (honnan indulhat)
