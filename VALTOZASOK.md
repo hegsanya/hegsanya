@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.730 (2026-12-07) – Flotta: NPC-konvojok úton / korlát, útvonalanként és kikötőnként (honnan indulhat)
 - v1.14.729 (2026-12-07) – Flotta: „Feladat” oszlop legördülő listával (a Kész, Kíséret, Kötelék oszlop és a Bérbe / Javítás / Felújítás gomb helyett)
 - v1.14.728 (2026-12-06) – Javítás: Liverpool és Methil között nincs közvetlen lépés (TF, konvoj, NPC)
 - v1.14.727 (2026-12-06) – Rang-kampány: elsüllyesztés = soron kívüli előléptetés

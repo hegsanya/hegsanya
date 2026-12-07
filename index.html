@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.729</title>
+<title>CEG – Konvoj kísérő kampány v1.14.730</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27731,6 +27731,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.730 (2026-12-07) – FLOTTA: az úton lévő NPC-konvojok száma a korláthoz / kvótához képest, útvonalanként, és kikötőnként, honnan indulhat még NPC-konvoj (npcStatHTML)
 //   v1.14.729 (2026-12-07) – FLOTTA: „Feladat” oszlop legördülő listával (kikötőben marad / saját konvojjal / kötelékbe / bérbe / javítás / felújítás) – a régi Állapot, Kíséret és Kötelék oszlop és a Bérbe / Javítás / Felújítás gomb helyett
 //   v1.14.728 (2026-12-06) – JAVÍTÁS: két szomszédos kikötő-cella (Liverpool W12 – Methil W11) között nincs közvetlen lépés (TF, saját konvoj, NPC-útkeresés: portHop)
 //   v1.14.727 (2026-12-06) – RANG-KAMPÁNY: ellenség elsüllyesztése = soron kívüli előléptetés (a hiányzó pont; ECO.rkSink 0/1)
@@ -27875,7 +27876,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.729';
+const VER = 'v1.14.730';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -35499,6 +35500,9 @@ const CAMP = {
       P = PORTS_T[port] || {};
     let h = '<h2>Flotta <small>(' + VER + ')</small></h2>';
     h += this.rkHTML(); /* v1.14.722: Rang-kampány – rang, rangpont */
+    try {
+      if (ECO.side !== 'X') h += OPG.npcStatHTML(); /* v1.14.730: az úton lévő NPC-konvojok és hogy honnan indulhat még */
+    } catch (e) {}
     h += this.wacHtml(); /* v1.14.557: a WAC parancsai (2-es szint) */
     h += TB(
       ['Pénztár (EGp)', 'Összes szerzett EGp', 'Kampánynap', 'Hely', 'Kíséret indulásra'],
@@ -41255,6 +41259,75 @@ const OPG = (() => {
   const npcCode = u => String(u.code || '').replace(/N\d+$/, ''); // HXN3 → HX
   function npcQuotaFree() {
     return npcQuotaList().filter(q => NPC.filter(u => q.codes.includes(npcCode(u))).length < q.n);
+  }
+  /* npcStatHTML (v1.14.730): az úton lévő NPC-konvojok száma a korláthoz képest, útvonalanként, és kikötőnként, honnan indulhat még NPC-konvoj –
+     így látszik, ha egy kikötőből (pl. Methil, Southend) nem jön konvoj, és érdemesebb kötelékkel (TF) elhajózni */
+  function npcStatHTML() {
+    if (!+ECO.npcOn) return '';
+    const P = Object.keys(PORTS),
+      from = {}; // kikötő → [{code, free}]
+    let head = '';
+    if (npcQuotaOn()) {
+      const L = npcQuotaList(),
+        cur = q => NPC.filter(u => q.codes.includes(npcCode(u))).length,
+        tot = L.reduce((a, q) => a + q.n, 0),
+        now = L.reduce((a, q) => a + Math.min(q.n, cur(q)), 0);
+      head =
+        '<b>NPC-konvojok úton: ' +
+        NPC.length +
+        '</b> (a kvóta szerint ' +
+        now +
+        ' / ' +
+        tot +
+        ')' +
+        (now >= tot ? ' – <b style="color:#b71c1c">minden útvonal tele, új NPC-konvoj most nem indul</b>' : '') +
+        '<br><small>Útvonalanként: ' +
+        L.map(q => {
+          const c = cur(q),
+            full = c >= q.n;
+          return '<span style="color:' + (full ? '#b71c1c' : '#2e7d32') + '">' + q.codes.join('+') + ' ' + c + '/' + q.n + '</span>';
+        }).join(' · ') +
+        '</small>';
+      L.forEach(q =>
+        q.codes.forEach(c => {
+          const pt = ROUTES[c][0];
+          (from[pt] = from[pt] || []).push({ code: c, free: cur(q) < q.n });
+        })
+      );
+    } else {
+      const mx = +ECO.npcMax || 0,
+        full = NPC.length >= mx;
+      head =
+        '<b>NPC-konvojok úton: ' +
+        NPC.length +
+        ' / ' +
+        mx +
+        '</b>' +
+        (full ? ' – <b style="color:#b71c1c">tele, új NPC-konvoj most nem indul</b>' : '');
+      Object.keys(ROUTES)
+        .filter(k => routeOK(k) && !ROUTES[k].includes('Methil') && !ROUTES[k].includes('Southend'))
+        .forEach(k => {
+          const pt = ROUTES[k][0];
+          (from[pt] = from[pt] || []).push({ code: k, free: !full });
+        });
+    }
+    const pl = P.map(pt => {
+      const L = from[pt] || [];
+      if (!L.length) return '<span style="color:#b71c1c">' + pt + ': nem indul innen NPC-konvoj</span>';
+      const fr = L.filter(x => x.free).map(x => x.code);
+      return fr.length
+        ? '<span style="color:#2e7d32">' + pt + ': ' + fr.join(', ') + ' indulhat</span>'
+        : '<span style="color:#b26a00">' + pt + ': ' + L.map(x => x.code).join(', ') + ' – tele</span>';
+    });
+    return (
+      '<div style="margin:6px 0;padding:6px 10px;border:1px solid #90a4ae;border-radius:8px;background:rgba(236,239,241,.6)">' +
+      head +
+      '<br><small>Innen indulhat NPC-konvoj (napi ' +
+      (+ECO.npcSpawnP || 0) +
+      '% eséllyel, ha van hely): ' +
+      pl.join(' · ') +
+      '</small><br><small>Ahonnan nem indul NPC-konvoj, onnan kötelékkel (Feladat: „⚔ Kötelékbe”) vagy saját konvojjal juthatsz el.</small></div>'
+    );
   }
 
   /* ===== NPC-KÍSÉRŐK EGYEDI NYILVÁNTARTÁSA KIKÖTŐNKÉNT (v1.14.554, ECO.ePool) =====
@@ -49686,6 +49759,7 @@ const OPG = (() => {
     npcDetach: n => npcDetach(n),
     npcFight: (u, t) => npcFight(u, t),
     npcSpawn: () => npcSpawn(),
+    npcStatHTML /* v1.14.730 */,
     npcTrouble: u => npcTrouble(u),
     dbg: {
       zexp: () => {
