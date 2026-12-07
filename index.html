@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.736</title>
+<title>CEG – Konvoj kísérő kampány v1.14.737</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -11491,7 +11491,15 @@ function kill(u, why, by) {
     });
     /* v1.14.723: Rang-kampány – az irányításod alatt (rangon belül) elsüllyedt NPC-hajó befagyasztja az előléptetést */
     try {
-      if (rkNpcSide(u) && npcTaken(u) && rkElig(u)) CAMP.rkFreezeAdd(+ECO.rkFreeze || 0, u.id + ' elsüllyedt az irányításod alatt');
+      if (rkNpcSide(u) && npcTaken(u) && rkElig(u)) {
+        CAMP.rkFreezeAdd(+ECO.rkFreeze || 0, u.id + ' elsüllyedt az irányításod alatt');
+        /* v1.14.737: a rangpont felére csökken (lefokozás nincs) */
+        if (+ECO.rkLossHalf && CAMP.rk) {
+          const p0 = CAMP.rk.p | 0;
+          CAMP.rk.p = Math.floor(p0 / 2);
+          CAMP.log.push('[Rang] ' + u.id + ' elveszett az irányításod alatt: a rangpont felére csökkent (' + p0 + ' → ' + CAMP.rk.p + ').');
+        }
+      }
     } catch (e) {}
     evAdd({ t: 'kill', id: u.id, ut: u.t, en: !!u.en, why, by: by2 });
     if (by2 && find(by2)) {
@@ -27773,6 +27781,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.737 (2026-12-07) – RANG-KAMPÁNY LASSÍTÁS: elsüllyesztés = a ponthatár 50%-a (rkSink %), NPC-veszteség felezi a pontot (rkLossHalf) a befagyasztás mellett, minimális szolgálati idő 60 tengeri nap a rangban (rkMinSea) – egyszerre egy rang
 //   v1.14.736 (2026-12-07) – SAJÁT KONVOJ: érthetőbb ajánlat; a „Kikötőben marad” / bérbe / kötelékbe állított hajó az indulás napján nem fut ki automatikusan. RANG-KAMPÁNY: a még nem szolgáló osztály (River 1942 előtt) helyett az elérhető legjobb (grpFrom)
 //   v1.14.735 (2026-12-07) – RANG-KAMPÁNY JAVÍTÁS: hajó nélkül az előléptetéssel járó hajót a WAC Liverpoolban adja; a vásárlásnál a WAC-tól várt hajók (pótlás, kiutalás) is számítanak; a pótlás nem lépi túl a rang szerinti hajószámot
 //   v1.14.734 (2026-12-07) – JAVÍTÁS: a CSATA-JELENTÉS NPC-konvoj csatájában az NPC kódját írja (pl. ONN6), nem a tervezett saját konvojét (CAMP.btConv)
@@ -27924,7 +27933,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.736';
+const VER = 'v1.14.737';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28521,7 +28530,9 @@ const ECO0 = {
   rkStartEgp: 0, // a Rang-kampány kezdő EGp-je (a kezdő Flower mellé)
   rkNeed: 100, // v1.14.726: az első előléptetéshez szükséges rangpont
   rkStep: 50, // v1.14.726: rangonként ennyivel több kell (100, 150, 200, 250 …)
-  rkSink: 1, // v1.14.727: elsüllyesztett U-boat / felszíni hadihajó = soron kívüli előléptetés (0/1)
+  rkSink: 50, // v1.14.737: elsüllyesztett U-boat / felszíni hadihajó = a mostani ponthatár ennyi %-a (50 = fél rang)
+  rkLossHalf: 1, // v1.14.737: az irányításod alatt elsüllyedt NPC-hajó felezi a rangpontot (0/1) – a befagyasztás mellett
+  rkMinSea: 60, // v1.14.737: előléptetés csak ennyi tengeri nap után a mostani rangban
   rkAir: 10, // rangpont: lelőtt repülő (v1.14.725: 20 → 10)
   rkDay: 1, // rangpont: tengeren töltött nap a saját hajóval (naponta egyszer, akárhány hajód van kint)
   rkCvRank: 2, // saját konvoj legalább ettől a rangtól (2 = sorhajóhadnagy)
@@ -29036,7 +29047,9 @@ const ECO_L = {
   rkStartEgp: 'Rang-kampány: kezdő EGp a kezdő Flower mellé (alap 0)',
   rkNeed: 'Rang-kampány: az első előléptetéshez szükséges rangpont (alap 100)',
   rkStep: 'Rang-kampány: minden további rang ennyivel több pontba kerül (alap 50 → 100, 150, 200, 250, 300, 350)',
-  rkSink: 'Rang-kampány: soron kívüli előléptetés (0/1; v1.14.727) – minden elsüllyesztett U-boat vagy felszíni hadihajó (bármelyik általad irányított hajóval) pontosan a következő ranghoz hiányzó pontot adja; több elsüllyesztés több rangot. 0 = nincs pont érte',
+  rkSink: 'Rang-kampány: egy elsüllyesztett U-boat vagy felszíni hadihajó (bármelyik általad irányított hajóval) a mostani ponthatár ennyi %-át adja (v1.14.737; alap 50 = fél rang; 100 = soron kívüli előléptetés, 0 = nincs pont érte)',
+  rkLossHalf: 'Rang-kampány: az irányításod alatt elsüllyedt (rangon belüli) NPC-hajó felezi a mostani rangpontodat (0/1; v1.14.737) – a befagyasztás (rkFreeze) mellett; lefokozás nincs',
+  rkMinSea: 'Rang-kampány: minimális szolgálati idő – előléptetés csak ennyi tengeri nap után a mostani rangban (v1.14.737; alap 60; a te napjaid, nem hajónként – a pontok közben gyűlnek)',
   rkAir: 'Rang-kampány: rangpont egy lelőtt repülőért (alap 10 = egy rang tizede)',
   rkDay: 'Rang-kampány: rangpont naponta, ha legalább egy saját hajód a tengeren van – naponta egyszer, akárhány hajód van kint (alap 1; az átvett NPC-hajóval töltött nap nem számít)',
   rkCvRank: 'Rang-kampány: saját konvojt legalább ettől a rangtól kaphatsz (0 = korvetthadnagy … 6 = kommodor; alap 2 = sorhajóhadnagy)',
@@ -29863,7 +29876,7 @@ const CAMP = {
     this.rk = null;
     /* v1.14.722: Rang-kampány – korvetthadnagyként egy Flowerrel (a vásárlós mód szabályaival) */
     if (buyMode && +ECO.rankOn) {
-      this.rk = { lv: 0, p: 0, frz: 0, sea: 0, hist: [] };
+      this.rk = { lv: 0, p: 0, frz: 0, sea: 0, sea0: 0, hist: [] };
       this.egp = (+ECO.rkStartEgp || 0) + this.tutEgpTotal();
       const f0 = this.addShip('FL', 'Liverpool', 'start');
       this.log.push(
@@ -34944,12 +34957,21 @@ const CAMP = {
     this.rk.frz = d0 + days;
     this.log.push('[Rang] Előléptetés befagyasztva ' + days + ' napra (' + why + ') – a ' + this.rk.frz + '. napig.');
   },
+  /* rkSeaLv (v1.14.737): a mostani rangban töltött tengeri napok (a te napjaid, nem hajónként); rkMinOk: megvan-e a minimális szolgálati idő */
+  rkSeaLv() {
+    return (this.rk.sea | 0) - (this.rk.sea0 | 0);
+  },
+  rkMinOk() {
+    return this.rkSeaLv() >= (+ECO.rkMinSea || 0);
+  },
   rkCheck() {
-    if (!this.rkOn() || this.rkFrozen()) return;
+    if (!this.rkOn() || this.rkFrozen() || !this.rkMinOk()) return;
     const up = [];
-    while ((this.rk.p || 0) >= this.rkNeedOf(this.rk.lv) && this.rk.lv < RANKS.length - 1) {
+    /* egyszerre egy rang: az előléptetés után az új rang szolgálati ideje nulláról indul, így a ciklus megáll (ha rkMinSea > 0) */
+    while ((this.rk.p || 0) >= this.rkNeedOf(this.rk.lv) && this.rk.lv < RANKS.length - 1 && this.rkMinOk()) {
       this.rk.p -= this.rkNeedOf(this.rk.lv);
       this.rk.lv++;
+      this.rk.sea0 = this.rk.sea | 0; // v1.14.737: az új rang szolgálati ideje innen számít
       this.rk.hist = this.rk.hist || [];
       this.rk.hist.push({ d: this.rkDayNow(), lv: this.rk.lv });
       up.push(RANKS[this.rk.lv]);
@@ -35136,13 +35158,11 @@ const CAMP = {
       nA = KL.filter(k => k.t === 'A' && k.why === 'lelőtték' && by(k)).length;
     /* v1.14.727: elsüllyesztésenként soron kívüli előléptetés – a következő rang(ok)hoz hiányzó pont */
     const nK = nU + nS;
+    /* v1.14.737: elsüllyesztésenként a mostani ponthatár rkSink %-a (alap 50 = fél rang) */
     if (nK && +ECO.rkSink) {
-      let need = 0;
-      for (let j = 0; j < nK; j++) need += this.rkNeedOf((this.rk.lv | 0) + j);
-      const add = Math.max(0, need - (this.rk.p | 0));
+      const add = Math.round((nK * this.rkNeedOf(this.rk.lv | 0) * +ECO.rkSink) / 100);
       const why = [nU ? nU + ' elsüllyesztett U-boat' : '', nS ? nS + ' elsüllyesztett hadihajó' : ''].filter(x => x).join(', ');
-      if (add) this.rkAdd(add, why + ' – soron kívüli előléptetés');
-      else this.rkCheck();
+      this.rkAdd(add, why + ' (' + +ECO.rkSink + '% / elsüllyesztés)');
     }
     if (nA) this.rkAdd(nA * (+ECO.rkAir || 0), nA + ' lelőtt repülő');
   },
@@ -35188,12 +35208,14 @@ const CAMP = {
       '<b>' +
       '</b> · tengeri napok: ' +
       (this.rk.sea | 0) +
+      ' · szolgálati idő a rangban: ' +
+      (top ? this.rkSeaLv() + ' nap' : '<b class="' + (this.rkMinOk() ? 'stOk' : 'stNo') + '">' + this.rkSeaLv() + ' / ' + (+ECO.rkMinSea || 0) + ' nap</b>') +
       (fz ? ' · <b class="stNo">előléptetés befagyasztva még ' + fz + ' napig</b>' : '') +
       ((this.rk.give || []).length ? ' · <b>új hajó vár a következő kikötőben</b>' : '') +
       ' · saját konvoj: ' +
       (this.rkCvWhy() || 'lehet') +
       ' · elsüllyesztés: ' +
-      (+ECO.rkSink ? 'soron kívüli előléptetés' : '–') +
+      (+ECO.rkSink ? 'a ponthatár ' + +ECO.rkSink + '%-a' : '–') +
       ' · pont: repülő ' +
       (+ECO.rkAir || 0) +
       ', tengeri nap ' +
@@ -35986,7 +36008,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkAir', 'rkDay', 'rkFreeze', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
