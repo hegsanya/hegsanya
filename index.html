@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.734</title>
+<title>CEG – Konvoj kísérő kampány v1.14.735</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27773,6 +27773,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.735 (2026-12-07) – RANG-KAMPÁNY JAVÍTÁS: hajó nélkül az előléptetéssel járó hajót a WAC Liverpoolban adja; a vásárlásnál a WAC-tól várt hajók (pótlás, kiutalás) is számítanak; a pótlás nem lépi túl a rang szerinti hajószámot
 //   v1.14.734 (2026-12-07) – JAVÍTÁS: a CSATA-JELENTÉS NPC-konvoj csatájában az NPC kódját írja (pl. ONN6), nem a tervezett saját konvojét (CAMP.btConv)
 //   v1.14.733 (2026-12-07) – MENTÉS: csatában az NPC-kísérők is felveszik a vízben lévő legénységet; a roncs mellett (≤ 2 cella) haladó, kísérős NPC-konvoj már a határidő előtt, naponta rescNpcP % eséllyel kimenti
 //   v1.14.732 (2026-12-07) – Rang- és NPC-doboz a téma színeivel; JAVÍTÁS: az elsüllyedő hajót újabb torpedó nem találja el; jelentés: a később elsüllyedt teherhajó tonnája, „a végén kapcsolódott be” csak üldözés nélkül
@@ -27922,7 +27923,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.734';
+const VER = 'v1.14.735';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -30619,8 +30620,15 @@ const CAMP = {
   // buyGive: egy pótló hajó a kikötőbe
   buyGive(q, port) {
     /* v1.14.724: Rang-kampány – a WAC sorsol (a rangod szerinti legjobb a legvalószínűbb), a kapitány medáljai átkerülnek; nincs csere-lehetőség */
-    const rk = this.rkOn(),
-      f = this.addShip(rk ? this.rkRollCls() : q.cls, port, 'buy');
+    const rk = this.rkOn();
+    /* v1.14.735: Rang-kampány – ha közben megvan a rang szerinti hajószám (vásárlás vagy előléptetés), nincs új hajó; a kapitány medáljai a zászlóshajóra */
+    if (rk && this.rkFleet().length >= this.rkNow().k) {
+      const fl = this.rkFleet()[0];
+      if (fl && (q.med | 0) > (fl.med | 0)) fl.med = q.med | 0;
+      this.log.push('[Rang-kampány] Az elveszett ' + (q.id || '') + ' helyére nem jön új hajó: a rangod szerinti ' + this.rkNow().k + ' hajó már megvan.');
+      return;
+    }
+    const f = this.addShip(rk ? this.rkRollCls() : q.cls, port, 'buy');
     if (!f) return;
     if (rk) {
       f.med = q.med | 0;
@@ -35008,8 +35016,9 @@ const CAMP = {
   rkDeliver() {
     if (!this.rkOn() || !(this.rk.give || []).length) return;
     const inP = this.rkFleet().filter(f => this.inPort(f));
-    if (!inP.length) return; // a következő kikötőben (amikor egy hajód kikötőben áll)
-    const port = inP[0].loc,
+    /* a következő kikötőben (amikor egy hajód kikötőben áll); v1.14.735: ha nincs egy hajód sem, a WAC Liverpoolban adja */
+    if (!inP.length && this.rkFleet().length) return;
+    const port = inP.length ? inP[0].loc : 'Liverpool',
       G = this.rk.give;
     this.rk.give = [];
     /* minden előléptetés egy kiutalás – a saját rangja szerinti típussal és darabszámmal (egyszerre több előléptetésnél is) */
@@ -35033,11 +35042,19 @@ const CAMP = {
       this.log.push('[Rang-kampány] Előléptetéssel új hajó a flottádban: ' + nf.id + ' (' + D[c].n + '), ' + port + '.');
     } else this.log.push('[Rang-kampány] Az előléptetéssel járó új hajó nem fér el (a flottád a rangod szerinti ' + R.k + ' hajó).');
   },
+  /* rkPending (v1.14.735): a WAC-tól várt hajók száma – a veszteség-pótlás (replQ) és az új hajót adó előléptetés (üres flottánál vagy kapitányi rangon) */
+  rkPending() {
+    if (!this.rkOn()) return 0;
+    const empty = !this.rkFleet().length;
+    const g = (this.rk.give || []).filter(x => empty || RANKS[Math.min(RANKS.length - 1, x.lv | 0)].k > 1).length;
+    return (this.replQ || []).length + (empty ? Math.min(1, g) : g);
+  },
   rkBuyWhy(c) {
     if (!this.rkOn()) return '';
     const R = this.rkNow();
     if (rkTierOf(c) > R.top) return 'rangod felett';
-    if (this.rkFleet().length >= R.k) return 'a rangod szerinti ' + R.k + ' hajó megvan';
+    if (this.rkFleet().length + this.rkPending() >= R.k)
+      return 'a rangod szerinti ' + R.k + ' hajó megvan' + (this.rkPending() ? ' (a WAC-tól ' + this.rkPending() + ' hajó érkezik)' : '');
     return '';
   },
   rkCvMinNow() {
