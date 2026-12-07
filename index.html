@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.738</title>
+<title>CEG – Konvoj kísérő kampány v1.14.739</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27781,6 +27781,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.739 (2026-12-07) – NPC-KÍSÉRŐ ÁLLOMÁNY: havi felfutás (waPoolNow), átvezénylés csak a terv erejéig (a veszteség az állományból jön), terv felett visszavezénylés (napi 20), az új kísérő típusa a szolgálatba állás szerint; Grimsby rajzok (art/)
 //   v1.14.738 (2026-12-07) – Hedgehog sortűz-készlet 4 (100 töltet / 24); Bittern rajzok (art/)
 //   v1.14.737 (2026-12-07) – RANG-KAMPÁNY LASSÍTÁS: elsüllyesztés = a ponthatár 50%-a (rkSink %), NPC-veszteség felezi a pontot (rkLossHalf) a befagyasztás mellett, minimális szolgálati idő 60 tengeri nap a rangban (rkMinSea) – egyszerre egy rang
 //   v1.14.736 (2026-12-07) – SAJÁT KONVOJ: érthetőbb ajánlat; a „Kikötőben marad” / bérbe / kötelékbe állított hajó az indulás napján nem fut ki automatikusan. RANG-KAMPÁNY: a még nem szolgáló osztály (River 1942 előtt) helyett az elérhető legjobb (grpFrom)
@@ -27934,7 +27935,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.738';
+const VER = 'v1.14.739';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -38189,20 +38190,20 @@ function epListHTML(EP, N) {
     .filter(a => a.length == 2 && isFinite(a[0]))
     .sort((a, b) => a[0] - b[0]);
   const own = CAMP.fleet.filter(f => f.loc !== 'lost').length,
-    want = Math.max(0, OPG.waPool() - own);
+    want = Math.max(0, OPG.waPoolNow() - own); // v1.14.739: a havi terv
   return (
     '<details open><summary><b>Kísérőlista</b> – ' +
     live.length +
     ' élő kísérő (terv ma: ' +
     want +
     ' = ' +
-    OPG.waPool() +
+    OPG.waPoolNow() +
     ' WA-hajó − a te ' +
     own +
     ' hajód)</summary>' +
     '<p><small>Állomány-terv (waPool): ' +
     plan.map(([y, n]) => (y === new Date(OPG.dateMs()).getUTCFullYear() ? '<b>' + y + ': ' + n + '</b>' : y + ': ' + n)).join(' · ') +
-    '. Ha a létszám a terv alatt van, új (vadonatúj) kísérők jönnek; ha egy konvojnak nincs elég kész kísérője, átvezényelt hajók pótolják (ezek a terv fölé is mehetnek).</small></p>' +
+    '. A terv az év végi létszám; év közben havonta nő (ma: ' + OPG.waPoolNow() + '). Ha a létszám a terv alatt van, új (vadonatúj) kísérők jönnek, és a hiányzó kísérőt átvezényelt hajó pótolja – de csak a terv erejéig; a veszteség az állományból jön, ha nincs elég, a konvoj kevesebb kísérővel indul. Terv felett a kikötőben álló hajókat visszavezénylik.</small></p>' +
     TB(H, live.map(row)) +
     '</details>' +
     (gone.length
@@ -41531,8 +41532,17 @@ const OPG = (() => {
       .map(x => x.split(':'))
       .map(([k, v]) => [k.trim(), +v || 0])
       .filter(([k]) => PORTS[k]);
+  /* epCls (v1.14.739): véletlen kísérő-osztály a már szolgálatban lévők közül (grpFrom) */
+  function epCls() {
+    let L = NPC_ESC;
+    try {
+      const A = NPC_ESC.filter(c => CAMP.rkClsOn(c));
+      if (A.length) L = A;
+    } catch (e) {}
+    return L[nrnd(0, L.length - 1)];
+  }
   function epMk(port) {
-    const k = NPC_ESC[nrnd(0, NPC_ESC.length - 1)],
+    const k = epCls(),
       d = D[k] || {};
     EPOOL.n = (EPOOL.n | 0) + 1;
     return {
@@ -41556,7 +41566,18 @@ const OPG = (() => {
     if (!+ECO.ePool) return;
     if (!EPOOL) EPOOL = { n: 0, L: [] };
     const live = EPOOL.L.filter(x => !x.dead).length,
-      want = waPool() - CAMP.fleet.filter(f => f.loc !== 'lost').length;
+      want = waPoolNow() - CAMP.fleet.filter(f => f.loc !== 'lost').length; // v1.14.739: havi felfutás
+    /* v1.14.739: létszám felett (pl. a régi korlátlan átvezénylés után) a kikötőben álló kész hajók kivonása – előbb az átvezényeltek, naponta legfeljebb 20 */
+    if (live > want) {
+      const idle = EPOOL.L.filter(x => !x.dead && x.st === 'ready').sort((a, b) => (b.tr | 0) - (a.tr | 0));
+      idle.slice(0, Math.min(20, live - want)).forEach(x => {
+        x.dead = true;
+        x.st = 'retired';
+        x.retired = 1;
+        x.why = 'létszám felett – visszavezényelték';
+      });
+      return;
+    }
     if (live >= want) return;
     const mid = ECO.midUntil && dateMs() < Date.parse(ECO.midUntil + 'T00:00:00Z'),
       SH = EP_SHARE().filter(x => !(mid && x[0] === 'Halifax')),
@@ -41584,7 +41605,7 @@ const OPG = (() => {
   /* epDraft (v1.14.625, ECO.epDraft): „más hadszíntérről átvezényelt” kísérő – véletlen típus és fejlesztés, véletlen állapot (1/3 új, 1/3 megviselt,
      1/3 roncs – de tengerre alkalmas: egy modul sem 6/6), vízibomba 50–100 %, üzemanyag tele, 0 medál. A nyilvántartásba kerül (tr = 1). */
   function epDraft(port) {
-    const b = NPC_ESC[nrnd(0, NPC_ESC.length - 1)],
+    const b = epCls(), // v1.14.739: a dátum szerint
       rf = {};
     /* fejlesztés: a T és H átépíthető helyei, az évnek megfelelő lehetőségekből, helyenként ~35 % eséllyel */
     if (REFIT[b] && +ECO.rfVar) {
@@ -41639,7 +41660,15 @@ const OPG = (() => {
   function epTake(port, n, conv) {
     if (!+ECO.ePool || !EPOOL) return null;
     const R0 = EPOOL.L.filter(x => !x.dead && x.st === 'ready' && x.base === port).slice(0, Math.max(0, n));
-    if (+ECO.epDraft) while (R0.length < n) R0.push(epDraft(port));
+    /* v1.14.739: átvezénylés csak a terv erejéig – a veszteség az állományból jön; ha nincs elég, a konvoj kevesebb kísérővel indul */
+    if (+ECO.epDraft) {
+      const cap = waPoolNow() - CAMP.fleet.filter(f => f.loc !== 'lost').length;
+      let live = EPOOL.L.filter(x => !x.dead).length;
+      while (R0.length < n && live < cap) {
+        R0.push(epDraft(port));
+        live++;
+      }
+    }
     return R0.map(x => {
       x.st = 'sea';
       x.conv = conv;
@@ -42051,6 +42080,24 @@ const OPG = (() => {
         if (yy <= y) v = n;
       });
     return v;
+  }
+  /* waPoolNow (v1.14.739): a terv (waPool) a mostani napra. Az év:darab az év VÉGÉRE elért létszám; az év közben havonta, lineárisan nő
+     az előző év végi létszámtól (1939: a háború elején 40, 1940 végére 70 …) – nincs ugrás január 1-jén */
+  function waPoolNow() {
+    const d = new Date(dateMs()),
+      y = d.getUTCFullYear(),
+      P = String(ECO.waPool || '')
+        .split(',')
+        .map(x => x.split(':').map(Number))
+        .filter(a => a.length === 2 && !isNaN(a[0]) && !isNaN(a[1]))
+        .sort((a, b) => a[0] - b[0]);
+    if (!P.length) return 0;
+    const prev = P.filter(q => q[0] < y).pop(),
+      cur = P.find(q => q[0] >= y);
+    if (!prev) return P[0][1]; // az első év (1939): a kezdő létszám
+    if (!cur) return prev[1];
+    const f = (d.getUTCMonth() + (d.getUTCDate() - 1) / 31) / 12; // az évből eltelt rész
+    return Math.round(prev[1] + (cur[1] - prev[1]) * f);
   }
   function waAtSea() {
     const npc = NPC.reduce((a, u) => a + (u.esc || []).length, 0),
@@ -49892,6 +49939,7 @@ const OPG = (() => {
     npcMakeRoom: (u, a, n) => npcMakeRoom(u, a, n),
     waAtSea: () => waAtSea(),
     waPool: () => waPool(),
+    waPoolNow: () => waPoolNow() /* v1.14.739 */,
     npcMerInit: u => npcMerInit(u),
     npcDay: () => npcDay(),
     uTrackDay: () => uTrackDay(),
