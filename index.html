@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.737</title>
+<title>CEG – Konvoj kísérő kampány v1.14.738</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27781,6 +27781,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.738 (2026-12-07) – Hedgehog sortűz-készlet 4 (100 töltet / 24); Bittern rajzok (art/)
 //   v1.14.737 (2026-12-07) – RANG-KAMPÁNY LASSÍTÁS: elsüllyesztés = a ponthatár 50%-a (rkSink %), NPC-veszteség felezi a pontot (rkLossHalf) a befagyasztás mellett, minimális szolgálati idő 60 tengeri nap a rangban (rkMinSea) – egyszerre egy rang
 //   v1.14.736 (2026-12-07) – SAJÁT KONVOJ: érthetőbb ajánlat; a „Kikötőben marad” / bérbe / kötelékbe állított hajó az indulás napján nem fut ki automatikusan. RANG-KAMPÁNY: a még nem szolgáló osztály (River 1942 előtt) helyett az elérhető legjobb (grpFrom)
 //   v1.14.735 (2026-12-07) – RANG-KAMPÁNY JAVÍTÁS: hajó nélkül az előléptetéssel járó hajót a WAC Liverpoolban adja; a vásárlásnál a WAC-tól várt hajók (pótlás, kiutalás) is számítanak; a pótlás nem lépi túl a rang szerinti hajószámot
@@ -27933,7 +27934,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.737';
+const VER = 'v1.14.738';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28504,7 +28505,7 @@ const ECO0 = {
   sqDmg: 6,
   sqMax: 2,
   hhFx: 1,
-  hhSalvo: 6,
+  hhSalvo: 4, // v1.14.738: 100 töltet / 24 lövés sortüzenként ≈ 4 sortűz (korábban 6)
   hhDmg: 6,
   hhMax: 1,
   hhPrice: 5,
@@ -29014,7 +29015,7 @@ const ECO_L = {
   sqDmg: 'Squid: a sérülés legnagyobb értéke (1..ennyi, véletlen modulon)',
   sqMax: 'Squid: legfeljebb ennyi sorozat körönként (a működő mozsarak száma is korlát)',
   hhFx: 'Hedgehog harci hatás (0/1): a felszerelt hedgehog sortűzet adhat le (a hajó iránya szerinti három elöl lévő cella; találat biztos, ha az U-boat a lépése után ott van; mélység nincs)',
-  hhSalvo: 'Hedgehog sortűz-készlet hajónként (db); minden sortűz 1-gyel csökkenti, találat nélkül is',
+  hhSalvo: 'Hedgehog sortűz-készlet hajónként (db); minden sortűz 1-gyel csökkenti, találat nélkül is (v1.14.738: alap 4 – kb. 100 töltet, sortüzenként 24)',
   hhDmg: 'Hedgehog találat sebzése: 1–N pont (alap 6) egy véletlen modulon',
   hhMax: 'Hedgehog: legfeljebb ennyi sortűz hajónként és körönként (alap 1)',
   hhPrice: 'Hedgehog sortűz ára a kikötői pótláskor (EGp / sortűz)',

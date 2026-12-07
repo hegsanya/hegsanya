@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.738 (2026-12-07) – Hedgehog sortűz-készlet 4; Bittern rajzok eltéve
 - v1.14.737 (2026-12-07) – Rang-kampány lassítás: elsüllyesztés = a ponthatár 50%-a, NPC-veszteség felezi a pontot, 60 tengeri nap minimális szolgálati idő rangonként
 - v1.14.736 (2026-12-07) – Saját konvoj: érthetőbb ajánlat, a „Kikötőben marad” hajó nem fut ki; Rang-kampány: a még nem szolgáló osztály (River 1942 előtt) helyett az elérhető legjobb
 - v1.14.735 (2026-12-07) – Rang-kampány: hajó nélkül a kiutalás Liverpoolban; a vásárlásnál a WAC-tól várt hajók is számítanak; a pótlás nem lépi túl a rang szerinti hajószámot
