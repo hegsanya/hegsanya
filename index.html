@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.731</title>
+<title>CEG – Konvoj kísérő kampány v1.14.732</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3267,6 +3267,35 @@ body.opN #vOP #o_notes > div:not(#zz):nth-child(2n)::before {
   to {
     transform: translateX(-50%);
   }
+}
+/* v1.14.732: a Rang és az NPC-konvoj doboz a Flotta lapon – a téma színeivel (mint a táblázatok) */
+.rkBox {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--pn);
+  color: var(--fg);
+}
+.rkBar {
+  height: 6px;
+  margin: 4px 0;
+  border-radius: 3px;
+  background: var(--ln);
+  overflow: hidden;
+}
+.rkBar > div {
+  height: 6px;
+  background: var(--ac);
+}
+.stOk {
+  color: #43a047;
+}
+.stMid {
+  color: #e08a1e;
+}
+.stNo {
+  color: #e0533f;
 }
 </style></head><body>
 <!-- Felső sáv: verzió, nézetváltó, EGp, mentés/betöltés -->
@@ -11615,7 +11644,12 @@ function seg(tp, k0) {
     if (x < 1 || x > N || y < 1 || y > N) return 'A torpedó elhagyta a pályát.';
     if (isLand(x, y)) return 'A torpedó szárazföldbe csapódott (' + addr(x, y) + ').'; /* v1.14.321: tacLand */
     for (const t of ships.filter(
-      q => q !== tp.o && occ(q, x, y) && (q.t == 'M' || q.t == 'E') && (tp.o.t == 'U' || !!tp.o.en) !== (q.t == 'U' || !!q.en)
+      q =>
+        q !== tp.o &&
+        !q.sink /* v1.14.732: a már elsüllyedő hajót egy újabb torpedó nem találja el (a jelentésben kétszer süllyedt el) */ &&
+        occ(q, x, y) &&
+        (q.t == 'M' || q.t == 'E') &&
+        (tp.o.t == 'U' || !!tp.o.en) !== (q.t == 'U' || !!q.en)
     )) {
       /* sumTorp (v1.14.366): a torpedó útjába került hajó: kísérő (E) vagy teherhajó (M); egy torpedót egyszer számolunk típusonként (érintette) */
       {
@@ -18819,6 +18853,12 @@ function rptBlocks(detail) {
     sunkE = E.sunk.filter(s => !isM(s.id) && s.kind != 'megállt'),
     tonsBy = {};
   allHits.filter(h => /elsüllyed/.test(h.res) && h.tons).forEach(h => (tonsBy[h.ship] = h.tons));
+  /* v1.14.732: a megállt, később elsüllyedt teherhajó tonnája a kill-listából (KL) */
+  sunkM.forEach(x => {
+    if (tonsBy[x.id]) return;
+    const k = (typeof KL !== 'undefined' ? KL : []).find(q => q.id === x.id && q.ton);
+    if (k) tonsBy[x.id] = +k.ton || 0;
+  });
   const tons = Object.keys(tonsBy).reduce((a, i) => a + tonsBy[i], 0),
     hitM = [];
   allHits
@@ -19399,7 +19439,7 @@ function rptBlocks(detail) {
               '. '
             : '') + (ev ? 'kísérőhajóként ' + ev + ' alkalommal tért ki közeledő torpedó elől. ' : ''); /* v1.14.412 */
         if (chTxt) t += chTxt.charAt(0).toUpperCase() + chTxt.slice(1) + '. '; // v1.14.489: az üldözés a fegyverhasználat mellett is
-        if (isFinite(first) && first > E.turns * 0.6 && rk + sv.length <= 4)
+        if (isFinite(first) && first > E.turns * 0.6 && rk + sv.length <= 4 && !chTxt) /* v1.14.732: aki korábban már üldözött, az nem a végén kapcsolódott be */
           t += 'A csata végén, ' + rptArt(first) + ' ' + first + '. körben kapcsolódott be. ';
       }
       {
@@ -27731,6 +27771,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.732 (2026-12-07) – Rang- és NPC-doboz a téma színeivel; JAVÍTÁS: az elsüllyedő hajót újabb torpedó nem találja el; jelentés: a később elsüllyedt teherhajó tonnája, „a végén kapcsolódott be” csak üldözés nélkül
 //   v1.14.731 (2026-12-07) – KELET-PARTI NPC-KONVOJOK (ECO.npcEast 'LM+ML:1,LS+SL:1'): Methil–Liverpool és Liverpool–Southend útvonalpáronként egyszerre egy (egyirányú), szigorúan a kijelölt cellákon (a cvVia kapcsolótól függetlenül)
 //   v1.14.730 (2026-12-07) – FLOTTA: az úton lévő NPC-konvojok száma a korláthoz / kvótához képest, útvonalanként, és kikötőnként, honnan indulhat még NPC-konvoj (npcStatHTML)
 //   v1.14.729 (2026-12-07) – FLOTTA: „Feladat” oszlop legördülő listával (kikötőben marad / saját konvojjal / kötelékbe / bérbe / javítás / felújítás) – a régi Állapot, Kíséret és Kötelék oszlop és a Bérbe / Javítás / Felújítás gomb helyett
@@ -27877,7 +27918,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.731';
+const VER = 'v1.14.732';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -35052,7 +35093,7 @@ const CAMP = {
       pc = Math.round((100 * p) / need),
       top = this.rk.lv >= RANKS.length - 1;
     return (
-      '<div style="margin:6px 0;padding:8px 10px;border:1px solid #8d6e63;border-radius:8px;background:rgba(255,248,225,.6)">' +
+      '<div class="rkBox">' + /* v1.14.732: a téma színeivel (mint a táblázatok) */
       '<b>🎖 ' +
       R.n +
       '</b> <small>(' +
@@ -35060,14 +35101,14 @@ const CAMP = {
       ')</small> · rangpont <b>' +
       (top ? 'legfelső rang' : p + ' / ' + need) +
       '</b>' +
-      (top ? '' : '<div style="height:6px;background:#d7ccc8;border-radius:3px;margin:4px 0"><div style="height:6px;width:' + pc + '%;background:#6d4c41;border-radius:3px"></div></div>') +
+      (top ? '' : '<div class="rkBar"><div style="width:' + pc + '%"></div></div>') +
       '<small>Egyszerre irányítható: <b>' +
       R.k +
       '</b> hajó, rangpontot gyűjtve legfeljebb <b>' +
       RANK_TIER_N[R.top] +
       '</b> · tengeri napok: ' +
       (this.rk.sea | 0) +
-      (fz ? ' · <b style="color:#b71c1c">előléptetés befagyasztva még ' + fz + ' napig</b>' : '') +
+      (fz ? ' · <b class="stNo">előléptetés befagyasztva még ' + fz + ' napig</b>' : '') +
       ((this.rk.give || []).length ? ' · <b>új hajó vár a következő kikötőben</b>' : '') +
       ' · saját konvoj: ' +
       (this.rkCvWhy() || 'lehet') +
@@ -41305,12 +41346,12 @@ const OPG = (() => {
         ' / ' +
         tot +
         ')' +
-        (now >= tot ? ' – <b style="color:#b71c1c">minden útvonal tele, új NPC-konvoj most nem indul</b>' : '') +
+        (now >= tot ? ' – <b class="stNo">minden útvonal tele, új NPC-konvoj most nem indul</b>' : '') +
         '<br><small>Útvonalanként: ' +
         L.map(q => {
           const c = cur(q),
             full = c >= q.n;
-          return '<span style="color:' + (full ? '#b71c1c' : '#2e7d32') + '">' + q.codes.join('+') + ' ' + c + '/' + q.n + '</span>';
+          return '<span class="' + (full ? 'stNo' : 'stOk') + '">' + q.codes.join('+') + ' ' + c + '/' + q.n + '</span>';
         }).join(' · ') +
         '</small>';
       L.forEach(q =>
@@ -41328,7 +41369,7 @@ const OPG = (() => {
         ' / ' +
         mx +
         '</b>' +
-        (full ? ' – <b style="color:#b71c1c">tele, új NPC-konvoj most nem indul</b>' : '');
+        (full ? ' – <b class="stNo">tele, új NPC-konvoj most nem indul</b>' : '');
       Object.keys(ROUTES)
         .filter(k => routeOK(k) && !ROUTES[k].includes('Methil') && !ROUTES[k].includes('Southend'))
         .forEach(k => {
@@ -41342,7 +41383,7 @@ const OPG = (() => {
     if (EL.length)
       head +=
         '<br><small>Kelet-part: ' +
-        EL.map(q => '<span style="color:' + (ecur(q) >= q.n ? '#b71c1c' : '#2e7d32') + '">' + q.codes.join('+') + ' ' + ecur(q) + '/' + q.n + '</span>').join(' · ') +
+        EL.map(q => '<span class="' + (ecur(q) >= q.n ? 'stNo' : 'stOk') + '">' + q.codes.join('+') + ' ' + ecur(q) + '/' + q.n + '</span>').join(' · ') +
         ' (egyirányú: vagy oda, vagy vissza)</small>';
     EL.forEach(q =>
       q.codes.forEach(c => {
@@ -41353,14 +41394,14 @@ const OPG = (() => {
     );
     const pl = P.map(pt => {
       const L = from[pt] || [];
-      if (!L.length) return '<span style="color:#b71c1c">' + pt + ': nem indul innen NPC-konvoj</span>';
+      if (!L.length) return '<span class="stNo">' + pt + ': nem indul innen NPC-konvoj</span>';
       const fr = L.filter(x => x.free).map(x => x.code);
       return fr.length
-        ? '<span style="color:#2e7d32">' + pt + ': ' + fr.join(', ') + ' indulhat</span>'
-        : '<span style="color:#b26a00">' + pt + ': ' + L.map(x => x.code).join(', ') + ' – tele</span>';
+        ? '<span class="stOk">' + pt + ': ' + fr.join(', ') + ' indulhat</span>'
+        : '<span class="stMid">' + pt + ': ' + L.map(x => x.code).join(', ') + ' – tele</span>';
     });
     return (
-      '<div style="margin:6px 0;padding:6px 10px;border:1px solid #90a4ae;border-radius:8px;background:rgba(236,239,241,.6)">' +
+      '<div class="rkBox">' + /* v1.14.732 */
       head +
       '<br><small>Innen indulhat NPC-konvoj (napi ' +
       (+ECO.npcSpawnP || 0) +
