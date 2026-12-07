@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.728</title>
+<title>CEG – Konvoj kísérő kampány v1.14.729</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -27731,6 +27731,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.729 (2026-12-07) – FLOTTA: „Feladat” oszlop legördülő listával (kikötőben marad / saját konvojjal / kötelékbe / bérbe / javítás / felújítás) – a régi Állapot, Kíséret és Kötelék oszlop és a Bérbe / Javítás / Felújítás gomb helyett
 //   v1.14.728 (2026-12-06) – JAVÍTÁS: két szomszédos kikötő-cella (Liverpool W12 – Methil W11) között nincs közvetlen lépés (TF, saját konvoj, NPC-útkeresés: portHop)
 //   v1.14.727 (2026-12-06) – RANG-KAMPÁNY: ellenség elsüllyesztése = soron kívüli előléptetés (a hiányzó pont; ECO.rkSink 0/1)
 //   v1.14.726 (2026-12-06) – RANG-KAMPÁNY: egyre nehezebb előléptetés (rkNeed 100 + rkStep 50 rangonként: 100, 150, 200 …)
@@ -27874,7 +27875,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.728';
+const VER = 'v1.14.729';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31640,7 +31641,7 @@ const CAMP = {
   makeTF() {
     const ids = this.fleet.filter(f => f.tsel && this.inPort(f) && f.st === 'ready' && !this.worn(f));
     if (!ids.length) {
-      alert('Jelölj ki kikötőben álló, kész hajókat a „Kötelék” oszlopban.');
+      alert('Állíts be kikötőben álló, kész hajókat a Feladat oszlopban: „⚔ Kötelékbe”.');
       return;
     }
     if (ids.some(f => f.loc !== ids[0].loc)) {
@@ -31672,7 +31673,7 @@ const CAMP = {
   detachTF() {
     const ids = this.fleet.filter(f => f.tsel && f.loc === 'convoy');
     if (!this.voy || !this.voy.sailed || !ids.length) {
-      alert('Jelölj ki a konvojjal úton lévő hajókat a „Kötelék” oszlopban.');
+      alert('Állíts be a konvojjal úton lévő hajókat a Feladat oszlopban: „⚔ Kiválik”.');
       return;
     }
     const id = OPG.tfDetach(ids.map(f => f.id));
@@ -31726,7 +31727,7 @@ const CAMP = {
   leaveInPort() {
     const ids = this.fleet.filter(f => f.tsel && f.loc === 'convoy');
     if (!this.voy || !this.voy.sailed || !ids.length) {
-      alert('Jelölj ki a konvojjal úton lévő hajókat a „Kötelék” oszlopban.');
+      alert('Állíts be a konvojjal úton lévő hajókat a Feladat oszlopban: „⚔ Kiválik”.');
       return;
     }
     const port = OPG.portAtConvoy();
@@ -35287,7 +35288,7 @@ const CAMP = {
       case 2:
         return f.loc === 'convoy' ? 'konvojjal' : String(f.loc);
       case 3:
-        return f.st + String(Math.max(0, (f.rd || 0) - this.t)).padStart(4, '0');
+        return this.taskOf(f) + f.st + String(Math.max(0, (f.rd || 0) - this.t)).padStart(4, '0'); // v1.14.729: Feladat
       case 4:
         return +f.med || 0;
       case 5:
@@ -35300,11 +35301,154 @@ const CAMP = {
         return +f.b || 0;
       case 9:
         return (+f.rq || 0) + (+f.sq || 0);
-      case 10:
-        return f.sel || f.loc === 'convoy' ? 1 : 0;
       default:
         return null;
     }
+  },
+  /* ===== FELADAT OSZLOP (v1.14.729) =====
+     A kikötőben álló hajónál egy legördülő lista dönti el, mi lesz vele – a választások kizárják egymást:
+       port = kikötőben marad · conv = a saját konvojjal · tf = kötelékbe (a „Kötelék indítása” gomb indítja) · lend = bérbe a következő NPC-konvojhoz ·
+       rep = javítás · svc = felújítás / szerviz.
+     Ami épp nem lehetséges, szürke (az okával). Ha a hajó nincs szabadon a kikötőben, lista helyett a mostani feladata látszik.
+     taskOf: a mostani feladat kulcsa; taskOpts: a választható feladatok (ok = lehet-e, why = miért nem); taskSet: a választás végrehajtása; taskHTML: a cella */
+  taskOf(f) {
+    if (f.loc === 'convoy' || f.sel) return 'conv';
+    if (String(f.loc).startsWith('npc:') || f.lend) return 'lend';
+    if (f.tsel) return 'tf';
+    if (f.st === 'repair') return 'rep';
+    if (f.st === 'svc' || f.svcQ) return 'svc';
+    if (!this.inPort(f)) return 'tf';
+    return 'port';
+  },
+  taskOpts(f) {
+    const fp = PORTS_T[f.loc] || {},
+      v = this.voy,
+      dsum = f.dmg.reduce((a, b) => a + b, 0),
+      rd = f.st === 'ready',
+      age = f.age == null ? 100 : f.age,
+      O = [];
+    O.push({ k: 'port', t: '⚓ Kikötőben marad', ok: true });
+    O.push({
+      k: 'conv',
+      t: '🚢 Saját konvojjal' + (v && !v.sailed ? ' (' + v.code + ' → ' + v.to + ')' : ''),
+      ok: this.canSail(f) && !!v && !v.sailed,
+      why: !v || v.sailed ? 'nincs tervezett saját konvoj' : this.worn(f) ? 'elhasználódott' : f.loc !== v.from ? 'a konvoj innen nem indul (' + v.from + ')' : 'nem kész'
+    });
+    O.push({ k: 'tf', t: '⚔ Kötelékbe', ok: rd && !this.worn(f), why: rd ? 'elhasználódott' : 'nem kész' });
+    if (+ECO.lendOn && +ECO.npcOn && !f.npcE) O.push({ k: 'lend', t: '📤 Bérbe a következő NPC-konvojhoz', ok: rd, why: 'nem kész' });
+    O.push({
+      k: 'rep',
+      t: '🔧 Javítás (ingyenes)',
+      ok: !!fp.rep && rd && dsum > 0,
+      why: !fp.rep ? 'itt nincs javítóműhely' : dsum <= 0 ? 'nincs sérülés' : 'nem kész'
+    });
+    if (ECO.ageOn) {
+      const free = +ECO.svcFree,
+        cost = free ? 0 : this.svcCostOf(f);
+      O.push({
+        k: 'svc',
+        t: free ? '🛠 Felújítás (ingyenes, dokkra vár)' : '🛠 Szerviz (' + cost + ' EGp, ' + this.svcDaysOf(f) + ' nap)',
+        ok: !!fp.rep && rd && age < this.ageMx(f) && (free || this.egp >= cost),
+        why: !fp.rep ? 'itt nincs dokk' : age >= this.ageMx(f) ? 'nincs mit felújítani' : !free && this.egp < cost ? 'kevés az EGp' : 'nem kész'
+      });
+    }
+    return O;
+  },
+  taskSet(id, k) {
+    const f = this.get(id);
+    if (!f) return;
+    /* úton lévő konvoj hajója: csak a kötelékbe válás jelölése (a „Kötelék a konvojból” / „Kikötőben marad” gombokhoz) */
+    if (f.loc === 'convoy') {
+      f.tsel = k === 'tf';
+      this.fleetView();
+      return;
+    }
+    const cur = this.taskOf(f);
+    if (k === cur) return;
+    /* 1) a mostani (visszavonható) feladat törlése */
+    if (f.sel) f.sel = false;
+    if (f.tsel) f.tsel = false;
+    if (f.lend) delete f.lend;
+    if (f.svcQ) delete f.svcQ;
+    /* 2) az új feladat */
+    if (k === 'conv') {
+      if (this.selN() >= this.escCap()) {
+        alert('Legfeljebb ' + this.escCap() + ' saját kísérő mehet egyszerre a konvojjal.');
+      } else if (this.canSail(f) && this.voy && !this.voy.sailed) f.sel = true;
+    } else if (k === 'tf') f.tsel = true;
+    else if (k === 'lend') {
+      this.lendToggle(id); // kijelöl (vagy azonnal átadja, ha egy NPC-konvoj épp indul innen)
+      this.fleetView();
+      return;
+    } else if (k === 'rep') {
+      this.startRepair(id);
+      return;
+    } else if (k === 'svc') {
+      this.service(id);
+      return;
+    }
+    this.save();
+    this.refresh();
+    this.fleetView();
+  },
+  taskHTML(f, stx) {
+    if (f.npcE) return 'NPC-kísérő';
+    const here = this.inPort(f),
+      free = here && (f.st === 'ready' || (f.st === 'repair' && this.canSail(f)));
+    if (!free) {
+      /* nincs szabadon a kikötőben – a mostani feladata */
+      if (f.loc === 'convoy') {
+        if (!(this.voy && this.voy.sailed)) return '🚢 Konvojjal' + (this.voy ? ' (' + this.voy.code + ')' : '');
+        /* úton: kiválhat kötelékbe (a lista alatti „Kötelék …” gombok indítják) */
+        return (
+          '<select style="max-width:230px" onchange="CAMP.taskSet(\'' +
+          f.id +
+          '\',this.value)"><option value="conv"' +
+          (f.tsel ? '' : ' selected') +
+          '>🚢 Konvojjal (' +
+          this.voy.code +
+          ')</option><option value="tf"' +
+          (f.tsel ? ' selected' : '') +
+          '>⚔ Kiválik: kötelékbe / kikötőben marad</option></select>'
+        );
+      }
+      if (String(f.loc).startsWith('npc:')) {
+        let u = null;
+        try {
+          u = OPG.npc().find(x => 'npc:' + x.id === f.loc);
+        } catch (e) {}
+        return '📤 NPC-konvojban' + (u ? ': ' + u.code + ' → ' + u.to : '');
+      }
+      if (!here && f.loc !== 'lost') return '⚔ Kötelék ' + f.loc;
+      if (f.st === 'repair') return '🔧 ' + stx(f);
+      if (f.st === 'svc' || f.st === 'upg' || f.st === 'refit') return '🛠 ' + stx(f);
+      return stx(f);
+    }
+    const cur = this.taskOf(f);
+    const opts = this.taskOpts(f)
+      .map(
+        o =>
+          '<option value="' +
+          o.k +
+          '"' +
+          (o.k === cur ? ' selected' : '') +
+          (!o.ok && o.k !== cur ? ' disabled' : '') +
+          '>' +
+          o.t +
+          (!o.ok && o.k !== cur && o.why ? ' – ' + o.why : '') +
+          '</option>'
+      )
+      .join('');
+    return (
+      '<select style="max-width:230px" onchange="CAMP.taskSet(\'' +
+      f.id +
+      '\',this.value)">' +
+      opts +
+      '</select>' +
+      (f.st === 'repair' ? '<br><small>' + stx(f) + '</small>' : '') +
+      (f.svcQ ? '<br><small>dokkhelyre vár</small>' : '') +
+      (f.st === 'ready' && this.idleTx(f) ? '<br><small>' + this.idleTx(f) + '</small>' : '')
+    );
   },
   // fltSorted: a flotta a kiválasztott oszlop szerint rendezve (stabil; fltSortCol < 0 vagy fltSort = 0: az eredeti sorrend)
   fltSorted() {
@@ -35324,7 +35468,7 @@ const CAMP = {
   fltHead(h) {
     if (!CFG.fltSort) return h;
     return h.map((t, i) =>
-      i > 10
+      i > 9 /* v1.14.729: a Műveletek (10.) nem rendezhető */
         ? t
         : '<span style="cursor:pointer;text-decoration:underline dotted" title="Rendezés ennél az oszlopnál" onclick="CAMP.fltSortBy(' +
           i +
@@ -35424,16 +35568,14 @@ const CAMP = {
           'Hajó',
           'Osztály',
           'Hely',
-          'Állapot',
+          'Feladat' /* v1.14.729: az állapot, a konvoj, a kötelék, a bérbeadás, a javítás és a felújítás egy oszlopban */,
           'Medal',
           'Sérülés',
           'Kor (%)',
           'Üzemanyag',
           'Bomba',
           'Radar / Szonár' + (hfDate('from') || this.fleet.some(f => f.hf) ? ' / HF-DF' : ''),
-          'Kíséret',
-          'Műveletek',
-          'Kötelék'
+          'Műveletek'
         ]),
         fl.map(f => {
           const fp = PORTS_T[f.loc] || {},
@@ -35449,44 +35591,17 @@ const CAMP = {
                 f.id +
                 '\')">Csere kérvényezése</button>'
             ); /* v1.14.561 */
-          if (here && fp.rep && f.st === 'ready' && dsum > 0)
-            ops.push('<button onclick="CAMP.startRepair(\'' + f.id + '\')">Javítás (ingyenes)</button>');
           /* v1.14.693 (startBuy): a pótló hajó cseréje különbözettel, amíg ki nem fut */
           if (f.replNew && this.inPort(f) && f.st === 'ready')
             ops.push('<button title="Másik osztályra cseréled; a különbözetet fizeted, a legénység marad" onclick="CAMP.replSwap(\'' + f.id + '\')">🔁 Pótló hajó cseréje</button>');
-          /* v1.14.681 (lendOn): bérbeadás a következő NPC-konvojhoz */
-          if (+ECO.lendOn && +ECO.npcOn && here && f.st === 'ready' && !f.npcE)
-            ops.push(
-              '<button title="A hajó a kikötőjéből induló következő NPC-konvoj kíséretébe áll; a tiéd marad, a csatában átveheted, a célkikötőben visszakapod" onclick="CAMP.lendToggle(\'' +
-                f.id +
-                '\')">' +
-                (f.lend ? '📤 Bérbe kijelölve – mégse' : '📤 Bérbe a következő NPC-konvojhoz (napi részesedés)') +
-                '</button>'
-            );
+          /* v1.14.729: a bérbeadás a Feladat oszlopba került */
           if (+ECO.crewRet && +ECO.crewOn && this.inPort(f) && f.st === 'ready')
             ops.push(
               '<button title="A hajó kikerül a flottából, a legénysége (Medál, TP) a következő vásárolt / pótló hajóra száll át" onclick="CAMP.retireShip(\'' +
                 f.id +
                 '\')">Kivonás (legénység átszáll)</button>'
             ); /* v1.14.629 */
-          if (here && fp.rep && f.st === 'ready' && ECO.ageOn && (f.age == null ? 100 : f.age) < this.ageMx(f))
-            ops.push(
-              +ECO.svcFree
-                ? '<button onclick="CAMP.service(\'' +
-                    f.id +
-                    '\')">' +
-                    (f.svcQ ? 'Dokkra vár – mégse' : 'Felújítás (ingyenes, dokkra vár)') +
-                    '</button>'
-                : '<button ' +
-                    (this.egp >= this.svcCostOf(f) ? '' : 'disabled ') +
-                    'onclick="CAMP.service(\'' +
-                    f.id +
-                    '\')">Szerviz (' +
-                    this.svcCostOf(f) +
-                    ' EGp, ' +
-                    this.svcDaysOf(f) +
-                    ' nap)</button>'
-            );
+          /* v1.14.729: a felújítás / szerviz a Feladat oszlopba került */
           if (here && hhHas(f, k) && (f.hs == null ? ECO.hhSalvo : f.hs) < ECO.hhSalvo) {
             const hn = ECO.hhSalvo - (f.hs == null ? ECO.hhSalvo : f.hs);
             ops.push(
@@ -35547,21 +35662,11 @@ const CAMP = {
             if (f.off.hf)
               ops.push('<button onclick="CAMP.upgrade(\'' + f.id + "',['hf'])\">HF/DF −1 (" + ECO.upgCost + ')</button>');
           }
-          const sel =
-            pre && this.canSail(f)
-              ? '<input type="checkbox"' + (f.sel ? ' checked' : '') + ' onchange="CAMP.toggle(\'' + f.id + '\')">'
-              : f.loc === 'convoy'
-                ? '✔ úton'
-                : '–';
-          const tcb =
-            (this.inPort(f) && f.st === 'ready') || (f.loc === 'convoy' && v && v.sailed)
-              ? '<input type="checkbox"' + (f.tsel ? ' checked' : '') + ' onchange="CAMP.toggleT(\'' + f.id + '\')">'
-              : '–';
           return [
             '<a href="#" onclick="CAMP.showShip(\'' + f.id + '\');return false"><b>' + f.id + '</b></a>',
             artImg(vcls(f), f.id, 90) + cname(f),
             f.loc === 'convoy' ? 'konvojjal' : f.loc,
-            stx(f),
+            this.taskHTML(f, stx) /* v1.14.729: Feladat */,
             f.med +
               (+ECO.tpOn
                 ? ' <small title="Tapasztalati pont (v1.14.570): minden TP +1% esély">· ' + (f.tp | 0) + ' TP</small>'
@@ -35592,9 +35697,7 @@ const CAMP = {
             this.fuelHTML(f.fu, k.fuel),
             f.b + '/' + k.bomb,
             f.rq + ' / ' + f.sq + (k.hfIdx != null && (f.hf || hfDate('from')) ? ' / ' + (f.hf ? f.hq : '–') : ''),
-            sel,
-            ops.join(' ') || '–',
-            tcb
+            ops.join(' ') || '–'
           ];
         }),
         CFG.fleetCol ? fl.map(f => this.locBg(f.loc)) : null
