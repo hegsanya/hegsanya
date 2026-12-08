@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.763</title>
+<title>CEG – Konvoj kísérő kampány v1.14.764</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -10416,6 +10416,7 @@ function reset() {
       const e = mkE(f, SLOT_ORDER[(grp.length + k) % 6], cm);
       e.npc = true;
       e.npcI = f.npcI;
+      if (f.nm) e.nm = f.nm; // v1.14.764: a keretbeli név a Hajókártyára
       e.age = f.age != null ? f.age : null; /* v1.14.680: a kopás az állapot (rozsda a Hajókártyán) – az elöregedés-szabálytól (ageOn) függetlenül, csak megjelenítés */
       ships.push(e);
     });
@@ -11076,6 +11077,7 @@ function rfList(rf, b) {
 // cname: a flottabeli hajó megjelenítendő osztály-neve: az egyéni név (f.nm), különben az automatikus
 // cnameT: taktikai hajó: ha flottabeli kísérő, az egyéni nevét mutatja
 function cnameT(s, k) {
+  if (s && s.npc && s.nm) return s.nm; // v1.14.764: az NPC-kísérő keretbeli neve
   try {
     if (s.t == 'E' && !s.en && typeof CAMP !== 'undefined') {
       const f = CAMP.get(s.id);
@@ -28062,6 +28064,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.764 (2026-12-08) – HAJÓKÁRTYA: az NPC-kísérő is a keretbeli nevét mutatja (az azonosító – W12 – marad)
 //   v1.14.763 (2026-12-08) – SÉRÜLÉS-RÁCS: az új osztályok (Grimsby, Hastings, Egret, Bittern, Castle, Loch, V&W) a saját rajzukat kapják az egyszerű kontúr helyett
 //   v1.14.762 (2026-12-08) – KÍSÉRŐ-KERET: a játékos hajója a névsor első szabad, valódi nevű hajóját kapja (a jelzésével, ha van); az NPC továbbra is véletlenszerű
 //   v1.14.761 (2026-12-08) – JAVÍTÁS: az új kampány törli az előző kampány NPC-világát (NPC-konvojok, NPC-kísérők és hajólista, WAC-parancs, tengeri kísérőcsoportok) – eddig a régi 655 kísérő megmaradt
@@ -28240,7 +28243,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.763';
+const VER = 'v1.14.764';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -43679,7 +43682,7 @@ const OPG = (() => {
         const x = EPOOL.L.find(y => y.pid === e.pid);
         if (x) mx = x.mx;
       }
-      return { id: npcEscName(e, i), cls: e.c, b: e.b, fu: e.fu, dmg, npcI: i, med: xp ? e.med | 0 : 0, tp: xp ? e.tp | 0 : 0, age: mx == null ? 100 : mx };
+      return { id: npcEscName(e, i), nm: e.nm || '', cls: e.c, b: e.b, fu: e.fu, dmg, npcI: i, med: xp ? e.med | 0 : 0, tp: xp ? e.tp | 0 : 0, age: mx == null ? 100 : mx };
     });
   }
   function npcAfter(id, n0, alive, es, sim, mst) {

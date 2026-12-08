@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.764 (2026-12-08) – Hajókártya: az NPC-kísérő is a keretbeli nevét mutatja
 - v1.14.763 (2026-12-08) – Sérülés-rács: az új osztályok a saját rajzuk kontúrját kapják
 - v1.14.762 (2026-12-08) – Kísérő-keret: a játékos hajója a névsor első szabad, valódi nevű hajóját kapja (jelzéssel, ha van)
 - v1.14.761 (2026-12-08) – Javítás: az új kampány törli az előző kampány NPC-világát (NPC-konvojok, NPC-kísérők és hajólista, WAC-parancs, tengeri csoportok)
