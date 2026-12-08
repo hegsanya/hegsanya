@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.745</title>
+<title>CEG – Konvoj kísérő kampány v1.14.746</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3652,7 +3652,7 @@ const ART = {
   ]
 };
 // artFor: egy osztály (vagy 'M' = teherhajó) képe; több változatból a hajó azonosítója szerint választ
-const ART_ALIAS = { BB: 'BS', FM: 'FL' };
+const ART_ALIAS = { BB: 'BS', FM: 'FL', LO: 'RV' }; // v1.14.746: a Loch a River képét használja
 /* v1.14.548: a Type 1936A „Narvik” német romboló oldalnézete (a felhasználó grafikája) */
 ART.Z36 = [
   'data:image/png;base64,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'
@@ -4026,7 +4026,8 @@ MPDEF.FL = MPDEF.FM = {
   Kormány: [[506, 127]]
 };
 /* River (RV): 756 × 217 → 519 × 149 */
-MPDEF.RV = {
+/* v1.14.746: a Loch a River alap modul-helyeit használja (azonos test) */
+MPDEF.LO = MPDEF.RV = {
   G1: [[127, 103]],
   G2: [[174, 94]],
   G3: [[374, 113]],
@@ -4217,7 +4218,7 @@ const HULLD = {
   }
 };
 HULLD.FM = HULLD.FL;
-HULLD.BS = HULLD.BB = HULLD.RV;
+HULLD.BS = HULLD.BB = HULLD.LO = HULLD.RV; // v1.14.746: a Loch teste azonos a Riverével
 const hullOf = cls => HULLD[cls] || HULLD.RV;
 /* mpAuto: az osztály moduljainak alap-helye a HULLD leírásból (név → [[x, y]]); gyorsítótárazott */
 const MPAUTO = {};
@@ -4428,7 +4429,7 @@ let MPH = 154,
   MPIMG = '';
 /* MP_TWIN (v1.14.719): az azonos hajótestű osztályok közös kézi modul-helyei – ha az egyiknél áthúzol egy jelet, a párjánál is ott látszik
    (Black Swan ↔ mod., Flower ↔ mod., T ↔ H Admiral); a saját mentés mindig előbb jön */
-const MP_TWIN = { BB: 'BS', BS: 'BB', FL: 'FM', FM: 'FL', T: 'H', H: 'T' };
+const MP_TWIN = { BB: 'BS', BS: 'BB', FL: 'FM', FM: 'FL', T: 'H', H: 'T', RV: 'LO', LO: 'RV' }; // v1.14.746: River ↔ Loch
 function mpPos(cls, k, name, i) {
   const ok = v => v && !v.some(p => p[0] >= 519 && p[1] >= MPH - 1); /* a sarokba „ragadt” (hibás) mentést eldobja */
   const U = mpUser(),
@@ -4945,7 +4946,7 @@ const HULLMASK_BI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAr0AAADUCAYAA
 const HULLMASK_ER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAjwAAACpCAYAAAAvO+dDAAADO0lEQVR4Xu3dWW6DMBQF0KTq/rdMhaqoUYqxcV6Mbc757ABJ6uF6orcbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAn3V/vfyyLMveLe/3+7/fAQDo2eHAE0FoAgBa2pytyc3y9ER4AgByhg880QQoAJiPwHOCXKh6zLDlfg4AKCPwdE7oAYD3hQee5w56pL1AvRN8AKBe8oh5TVhJdco112IcEWFsaxnv0+Um4nUDMIawwJPrPD7deUEPRprhzNVZgJl8z/RmgHKtBiF7warVa9gi8MG1hAQeDQeRtsrT2jGmvh5573ed2YFzTO3fKirAaTehrWTgWStjbYMAtDNiQNS2AK19tbqh0QwAcJZmgQeAP2a5oK2QwKPiAilr+6CNAM4WEnhWuQYt932AEWwFuNpQp12EdnZPaR3duLx1kkaF5qhUmVGWAKgVciz9mU6J3vS6YT6qrgiIY0s9cgGIFbakBUCdqPALpAk8AB2o3QcElEn+L60HIw+AtnpdhoWRZQPPSugBOIfw89sH+Rx4l8ADMIirdPo1g+zUZ1NzLfoSVe4FHgCmcNXQ8/y+Zwx4UYEn/Fg6AJyhZOnrtfOcMSCwzSktAGB6RUtaKykYgNGZ4RmPJS0AOMjg/bosaQEA3YoKqQIPADC94sATtYYGANBaceABABiVwAMATE/gAQCm50nLAFzK3p7UqBNB9Kf4wYMwi9cG7Qob8kseuQ9netTLK9RHAOCi1sBjdgUAAAAASPsBv6cf/cBBDC0AAAAASUVORK5CYII=';
 /* v1.14.742: Hastings hajótest-maszk (a kék rajzból) */
 const HULLMASK_HS = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAuAAAAEICAYAAAAeIUF7AAAEVklEQVR4Xu3dYY6CMBCAUdns/a/MhsQfuxvQFurQad87gEFi9KNM8fEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGayHL3ZdV3XkhOxLMvhawAAAH9dDvDWBD0AACPrLsBbE/QAAPTk5fhI6RjKTAQ9AABXCPCbCXoAgLkI8MEIegCAvglwDol5AID23j5C0Bw4rQh6AICHACcvQQ8AZGQFHJ4EPQAQQYDDhwh6AGCPAIckBD0AjOFtgG9sxARKuEgAgPcEOEADLj4AKCXAATjNhQdAPQEOQFouAICMvjIeNABs7FECMioKcCsMAPRKhAPZFAU4AADQhgAHID2r4EAmAhyAIYhwIIviADcHDkDvRDiQQXGAA0AGIhzonQAHYDgiHOiZAAcAgEACHIAhWQUHelUV4DZiApCJCAd6VBXgAJDNFuFCHOjJUnswvsQAyM4dXZhbZM/ufd98z336AZjR7x9fMQ7HIkN1JgIcgKmJcVoRq5SqHkHZ+IABMAOr45+jJZiFERQAqPA/Eu8IcqEK4zGCAgCFxDDQgscQAgBAoFMBfsctOAAAGMGpAAcAAM4R4AAAEEiAAwBAIAEOAACBTge4jZgAAFDvdIADAACv7f1/gAAHAIBAAhwAAAIJcAAACHQpwG3EBACAOpcCHAAAqCPAAQAgkAAHAIBAlwPcHDgAAJS7HOAAAEA5AQ4AAIF+AJjinDsjpGBpAAAAAElFTkSuQmCC';
-const HULLMASK = { T: HULLMASK_T, H: HULLMASK_T, FL: HULLMASK_FL, FM: HULLMASK_FL, BB: HULLMASK_BB, BS: HULLMASK_BB, RV: HULLMASK_RV, GR: HULLMASK_GR, HS: HULLMASK_HS, ER: HULLMASK_ER, BI: HULLMASK_BI, CS: HULLMASK_CS }; // a H teste azonos a T-ével; a Flower mod. képe azonos a Flowerével
+const HULLMASK = { T: HULLMASK_T, H: HULLMASK_T, FL: HULLMASK_FL, FM: HULLMASK_FL, BB: HULLMASK_BB, BS: HULLMASK_BB, RV: HULLMASK_RV, GR: HULLMASK_GR, HS: HULLMASK_HS, ER: HULLMASK_ER, BI: HULLMASK_BI, CS: HULLMASK_CS, LO: HULLMASK_RV }; // a H teste azonos a T-ével; a Flower mod. képe azonos a Flowerével
 const RUSTPX = {}; // gyorsítótár: kulcs → dataURL | 'wait'
 const HMIMG = {}; // betöltött maszk-képek: osztály → {W, H, M (Uint8Array)}
 /* rustPixCls: melyik osztály maszkja illik a hajóra – v1.14.713: a hajó osztályából (s.c, a Flotta lapon s.c = vcls), a változat-jel (~) nélkül;
@@ -6028,7 +6029,40 @@ const D = {
     free: false
   },
   RV: {
-    n: 'River frigate (ideiglenes sablon)',
+    n: 'River frigate', // v1.14.746: a végleges rajz megvan (v1.14.716) – az „ideiglenes sablon” felirat törölve
+    sp: 2,
+    fuel: 7200,
+    bomb: 90,
+    rad: 3,
+    son: 3,
+    mod: [
+      ['Kormány', 6],
+      ['DP1-2', 6],
+      ['DP3-4-5', 6],
+      ['G3', 6],
+      ['AA3', 6],
+      ['AA1-AA2', 6],
+      ['Legénység', 6],
+      ['Engine1', 6],
+      ['Engine2', 6],
+      ['Radar', 6],
+      ['Sonar', 6],
+      ['G2', 6],
+      ['G1', 6]
+    ],
+    gun: [
+      ['G1-102', 4, 'G1'],
+      ['G2-102', 4, 'G2']
+    ],
+    pre: 'S',
+    price: 1340,
+    rate: 2,
+    free: false
+  },
+  /* v1.14.746: Loch-osztályú fregatt (1943–) – a felhasználó kérésére a River képével és adataival azonos;
+     Rang-kampány: 1. fokozat, 1943-tól (grpFrom) */
+  LO: {
+    n: 'Loch frigate',
     sp: 2,
     fuel: 7200,
     bomb: 90,
@@ -17494,7 +17528,7 @@ function aiTurnE(e) {
 }
 // ===== TÉRKÉP-GRAFIKA: felülnézeti hajóképek a pályán (az art/ mappában top_<osztály>.png; az orr jobbra néz), nagyítás =====
 // ICON_LEN: a hajókép hossza cellában (az osztály méretéhez igazítva; a CFG.iconScale szorozza); a kép csak akkor jelenik meg, ha van hozzá kép és a cellaméret legalább CFG.iconMinS
-const ICON_LEN = { FL: 2, FM: 2, T: 2, H: 2, BS: 2, BB: 2, RV: 2, GR: 2, HS: 2, ER: 2, BI: 2, CS: 2, Z: 2, TOWN: 2, COUNTY: 2, HIPPER: 2, VIIC: 1.6, M: 2 }; // legfeljebb 2 cella: a kép CSAK látvány, a hajó helyzete és iránya az első (orr) cellában van (a torpedó-találat helye és a pozíció-nyilvántartás egy cellás marad)
+const ICON_LEN = { FL: 2, FM: 2, T: 2, H: 2, BS: 2, BB: 2, RV: 2, GR: 2, HS: 2, ER: 2, BI: 2, CS: 2, LO: 2, Z: 2, TOWN: 2, COUNTY: 2, HIPPER: 2, VIIC: 1.6, M: 2 }; // legfeljebb 2 cella: a kép CSAK látvány, a hajó helyzete és iránya az első (orr) cellában van (a torpedó-találat helye és a pozíció-nyilvántartás egy cellás marad)
 const IMG = {};
 // mapImg: a hajó felülnézeti képe (betöltve), vagy null
 function mapImg(s) {
@@ -23009,6 +23043,7 @@ const CARDID = {
   BS: ['RN', 1350],
   BB: ['RN', 1350],
   RV: ['RN', 1370],
+  LO: ['RN', 1435],
   GR: ['RN', 990],
   HS: ['RN', 1045],
   ER: ['RN', 1200],
@@ -25224,6 +25259,7 @@ function bLen(q) {
       BB: 0.62,
       BS: 0.62,
       RV: 0.66,
+      LO: 0.66,
       GR: 0.62,
       HS: 0.62,
       ER: 0.62,
@@ -28002,12 +28038,13 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.746 (2026-12-08) – ÚJ OSZTÁLY: Loch fregatt (LO, 1943-tól) – a River képével, maszkjával, modul-helyeivel és adataival; Rang-kampány: 1. fokozat; NPC-arány LO:1; a River nevéből az „(ideiglenes sablon)” törölve
 //   v1.14.745 (2026-12-08) – ÚJ OSZTÁLY: Castle korvett (CS, 1943-tól) – a felhasználó rajza és maszkja, Flower-modulok, DP1 (15 vízibomba) + 2 Squid (saját készlet: 4 lövés/mozsár = 8), hatótáv 9500; Rang-kampány: 0. fokozat; NPC-arány CS:3; a szolgálati dátum (grpFrom) a sima boltban is számít
 //   v1.14.744 (2026-12-08) – ÚJ OSZTÁLY: Bittern sloop (BI) – a felhasználó rajza és maszkja, Black Swan modulok és lövegek, 60 vízibomba évente +15 (90-ig), Rang-kampány: 2. fokozat; NPC-arány BI:1
 //   v1.14.743 (2026-12-08) – ÚJ OSZTÁLY: Egret sloop (ER) – a felhasználó rajza és maszkja, Black Swan modulok + G4 ikerlöveg (4×2 4"), 40 vízibomba évente +15 (90-ig), Rang-kampány: 2. fokozat; NPC-arány ER:1
 //   v1.14.742 (2026-12-07) – ÚJ OSZTÁLY: Hastings sloop (HS) – a felhasználó rajza és maszkja, River-modulok, 2 egyes 4"-es löveg, 15 vízibomba évente +15 (90-ig), Rang-kampány: 1. fokozat; NPC-arány HS:1
 //   v1.14.741 (2026-12-07) – ÚJ OSZTÁLY: Grimsby sloop (GR) – a felhasználó rajza és maszkja, River-modulok ikerlövegekkel, 15 vízibomba évente +15 (90-ig), Rang-kampány: 1. fokozat; NPC-arány GR:1
-//   v1.14.740 (2026-12-07) – ÚJ BLACK SWAN RAJZ és hajótest-maszk (a felhasználó rajza); NPC-kísérők osztály-aránya beállítható (ECO.epMix, alap FL:10,FM:2,CS:3,GR:1,HS:1,BB:2,ER:1,BI:1,H:3,T:3 – a csoport 2–3 romboló + kb. 6 korvett)
+//   v1.14.740 (2026-12-07) – ÚJ BLACK SWAN RAJZ és hajótest-maszk (a felhasználó rajza); NPC-kísérők osztály-aránya beállítható (ECO.epMix, alap FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3,T:3 – a csoport 2–3 romboló + kb. 6 korvett)
 //   v1.14.739 (2026-12-07) – NPC-KÍSÉRŐ ÁLLOMÁNY: havi felfutás (waPoolNow), átvezénylés csak a terv erejéig (a veszteség az állományból jön), terv felett visszavezénylés (napi 20), az új kísérő típusa a szolgálatba állás szerint; Grimsby rajzok (art/)
 //   v1.14.738 (2026-12-07) – Hedgehog sortűz-készlet 4 (100 töltet / 24); Bittern rajzok (art/)
 //   v1.14.737 (2026-12-07) – RANG-KAMPÁNY LASSÍTÁS: elsüllyesztés = a ponthatár 50%-a (rkSink %), NPC-veszteség felezi a pontot (rkLossHalf) a befagyasztás mellett, minimális szolgálati idő 60 tengeri nap a rangban (rkMinSea) – egyszerre egy rang
@@ -28162,7 +28199,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.745';
+const VER = 'v1.14.746';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28198,7 +28235,7 @@ function obsEnsureEscorts() {
 }
 // obsNew: új csata: új pálya, kísérők, a megadott számú ellenség azonnali belépése
 /* obsSetup (v1.14.490): a tesztcsata felállása – a kíséret osztálykódjai, a teherhajók száma, az időjárás (a Megfigyelő sáv mezőiből) */
-const OBS_ESC = ['T', 'H', 'FL', 'FM', 'BB', 'BS', 'RV', 'GR', 'HS', 'ER', 'BI', 'CS']; // a választható kísérő-osztályok
+const OBS_ESC = ['T', 'H', 'FL', 'FM', 'BB', 'BS', 'RV', 'GR', 'HS', 'ER', 'BI', 'CS', 'LO']; // a választható kísérő-osztályok
 function obsEscList() {
   const v = String(($('obs_esc') || {}).value || '').trim();
   if (!v) return null;
@@ -28539,7 +28576,7 @@ const ECO0 = {
   idleWarn: 7 /* v1.14.630 */,
   priceX: 2 /* v1.14.630: a hajóárak szorzója */,
   grpReplTab: '1:FL,2:FL,3:FM,4:RV,5:BS,6:H,7:T',
-  grpFrom: 'FM:1940-06-01,RV:1942-01-01,BS:1942-01-01,CS:1943-01-01',
+  grpFrom: 'FM:1940-06-01,RV:1942-01-01,BS:1942-01-01,CS:1943-01-01,LO:1943-01-01',
   grpReplEgp: 1000,
   grpReplXp: 10,
   tpOn: 1,
@@ -28597,7 +28634,7 @@ const ECO0 = {
   worldWait: 1,
   npcEscTorp: 100,
   ePool: 1 /* v1.14.625: alapból be (a mentett kampányokban is) */,
-  epMix: 'FL:10,FM:2,CS:3,GR:1,HS:1,BB:2,ER:1,BI:1,H:3,T:3', // v1.14.740: az NPC-kísérők osztály-aránya (osztály:súly)
+  epMix: 'FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3,T:3', // v1.14.740: az NPC-kísérők osztály-aránya (osztály:súly)
   epDraft: 1 /* v1.14.625: átvezénylés, ha nincs elég kész kísérő */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
@@ -29418,8 +29455,8 @@ function clsBombYear(y) {
     if (D[c]) D[c].bomb = Math.min(90, SLOOP_BOMB[c] + 15 * Math.max(0, (y | 0) - 1939));
   });
 }
-const RANK_TIER = { FL: 0, FM: 0, CS: 0, RV: 1, GR: 1, HS: 1, BB: 2, BS: 2, ER: 2, BI: 2, H: 3, T: 4 };
-const RANK_TIER_N = ['Flower / Flower mod. / Castle', 'Grimsby / Hastings / River', 'Black Swan / B.S. mod. / Egret / Bittern', 'Admiral H', 'Admiral T'];
+const RANK_TIER = { FL: 0, FM: 0, CS: 0, RV: 1, LO: 1, GR: 1, HS: 1, BB: 2, BS: 2, ER: 2, BI: 2, H: 3, T: 4 };
+const RANK_TIER_N = ['Flower / Flower mod. / Castle', 'Grimsby / Hastings / River / Loch', 'Black Swan / B.S. mod. / Egret / Bittern', 'Admiral H', 'Admiral T'];
 const RANKS = [
   { n: 'Korvetthadnagy', en: 'Sub-Lieutenant', k: 1, top: 0 },
   { n: 'Fregatthadnagy', en: 'Lieutenant', k: 1, top: 1 },
@@ -29488,7 +29525,7 @@ function shipCardHTML(c) {
     '</p><p><small>Egy modul KO-ra megy, ha a sérülése eléri az életét.</small></p>'
   );
 }
-const FLEET_CLS = ['FL', 'FM', 'CS', 'GR', 'HS', 'RV', 'BB', 'BS', 'ER', 'BI', 'H', 'T'];
+const FLEET_CLS = ['FL', 'FM', 'CS', 'GR', 'HS', 'RV', 'LO', 'BB', 'BS', 'ER', 'BI', 'H', 'T'];
 /* v1.14.517 (supOwn): a saját támogató cirkálók adatai – üzemanyag 12000 tmf, ár 10000 EGp, előtag CL / CA (fogyasztás, öregedés: mint a többi kísérőnél) */
 [
   ['TOWN', 'CL'],
@@ -41313,10 +41350,10 @@ const OPG = (() => {
     npcN = 0,
     NPCSOS = []; // NPCSOS: a mai vészjelzések (a nap végén az üzenetbe)
   /* NPC_ESC: a kíséret alap-osztályai, súlyozva (az ismétlés a súly). v1.14.740: ECO.epMix – a tipikus csoport 2–3 romboló és kb. 6 korvett,
-     alap „FL:10,FM:2,CS:3,GR:1,HS:1,BB:2,ER:1,BI:1,H:3,T:3” = kb. 60% korvett, 10% sloop, 30% romboló; a még nem szolgáló osztály kimarad (a többi arányosan nő) */
+     alap „FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3,T:3” = kb. 60% korvett, 10% sloop, 30% romboló; a még nem szolgáló osztály kimarad (a többi arányosan nő) */
   function npcEscList() {
     const L = [];
-    String(ECO.epMix || 'FL:10,FM:2,CS:3,GR:1,HS:1,BB:2,ER:1,BI:1,H:3,T:3')
+    String(ECO.epMix || 'FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3,T:3')
       .split(',')
       .map(x => x.split(':'))
       .forEach(([c, n]) => {
