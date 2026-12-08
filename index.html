@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.755</title>
+<title>CEG – Konvoj kísérő kampány v1.14.756</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -28038,6 +28038,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.756 (2026-12-08) – NPC-KÍSÉRŐK: a T osztály kikerült az epMix-ből – az 5 T-osztályú romboló a játékosé (vásárlás / Rang-kampány); a V&W névsor a repóban (adat/kiserok_nevek.json), az osztály még nincs a játékban
 //   v1.14.755 (2026-12-08) – KÍSÉRŐ-KERET: a romboló-osztályok névsora – H = Hunt Type I–IV együtt (86 hajó), T = 5 hajó (Shakespeare, Spenser, Wallace, Keppel, Broke); a keret H:86, T:5
 //   v1.14.754 (2026-12-08) – KÍSÉRŐ-KERET: a Bittern osztály névsora (Enchantress, Stork, Bittern)
 //   v1.14.753 (2026-12-08) – KÍSÉRŐ-KERET: a Loch osztály névsora (28 hajó; a keret 26-ról 28-ra; a háború utáni átnevezések és a bázishajóvá alakítottak kimaradnak)
@@ -28053,7 +28054,7 @@ function storageReport() {
 //   v1.14.743 (2026-12-08) – ÚJ OSZTÁLY: Egret sloop (ER) – a felhasználó rajza és maszkja, Black Swan modulok + G4 ikerlöveg (4×2 4"), 40 vízibomba évente +15 (90-ig), Rang-kampány: 2. fokozat; NPC-arány ER:1
 //   v1.14.742 (2026-12-07) – ÚJ OSZTÁLY: Hastings sloop (HS) – a felhasználó rajza és maszkja, River-modulok, 2 egyes 4"-es löveg, 15 vízibomba évente +15 (90-ig), Rang-kampány: 1. fokozat; NPC-arány HS:1
 //   v1.14.741 (2026-12-07) – ÚJ OSZTÁLY: Grimsby sloop (GR) – a felhasználó rajza és maszkja, River-modulok ikerlövegekkel, 15 vízibomba évente +15 (90-ig), Rang-kampány: 1. fokozat; NPC-arány GR:1
-//   v1.14.740 (2026-12-07) – ÚJ BLACK SWAN RAJZ és hajótest-maszk (a felhasználó rajza); NPC-kísérők osztály-aránya beállítható (ECO.epMix, alap FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3,T:3 – a csoport 2–3 romboló + kb. 6 korvett)
+//   v1.14.740 (2026-12-07) – ÚJ BLACK SWAN RAJZ és hajótest-maszk (a felhasználó rajza); NPC-kísérők osztály-aránya beállítható (ECO.epMix, alap FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3 – a csoport 2–3 romboló + kb. 6 korvett)
 //   v1.14.739 (2026-12-07) – NPC-KÍSÉRŐ ÁLLOMÁNY: havi felfutás (waPoolNow), átvezénylés csak a terv erejéig (a veszteség az állományból jön), terv felett visszavezénylés (napi 20), az új kísérő típusa a szolgálatba állás szerint; Grimsby rajzok (art/)
 //   v1.14.738 (2026-12-07) – Hedgehog sortűz-készlet 4 (100 töltet / 24); Bittern rajzok (art/)
 //   v1.14.737 (2026-12-07) – RANG-KAMPÁNY LASSÍTÁS: elsüllyesztés = a ponthatár 50%-a (rkSink %), NPC-veszteség felezi a pontot (rkLossHalf) a befagyasztás mellett, minimális szolgálati idő 60 tengeri nap a rangban (rkMinSea) – egyszerre egy rang
@@ -28208,7 +28209,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.755';
+const VER = 'v1.14.756';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28643,7 +28644,7 @@ const ECO0 = {
   worldWait: 1,
   npcEscTorp: 100,
   ePool: 1 /* v1.14.625: alapból be (a mentett kampányokban is) */,
-  epMix: 'FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3,T:3', // v1.14.740: az NPC-kísérők osztály-aránya (osztály:súly)
+  epMix: 'FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3', // v1.14.740: az NPC-kísérők osztály-aránya (osztály:súly); v1.14.756: T nélkül – az 5 T-osztályú romboló a játékosé
   rosOn: 1 /* v1.14.749: kísérő-keret (hajólista) */,
   rosN: 'FL:294,FM:53,CS:44,GR:13,HS:5,RV:151,LO:28,BB:12,BS:25,ER:3,BI:3,H:86,T:5', // v1.14.755: darab osztályonként (H = Hunt I–IV együtt, T = Shakespeare-csoport)
   epWait: 7 /* v1.14.749: a konvoj legfeljebb ennyi napot vár az átvezényelt kísérőkre */,
@@ -29102,7 +29103,7 @@ const ECO_L = {
   ePool:
     '(v1.14.625: alap 1 – a hiányt az átvezénylés (epDraft) tölti fel; 0 = minden NPC-konvoj saját, nem nyilvántartott kíséretet kap) NPC-kísérők egyedi nyilvántartása kikötőnként (0/1; v1.14.554): a konvoj az indulási kikötő kész kísérőit viszi, célba érve ott maradnak és ott javulnak; az állomány a waPool táblázatig nő; 0 = a régi sorsolás',
   ePortShare: 'Az új WA-kísérők elosztása a kikötők között (kikötő:arány, vesszővel)',
-  epMix: 'Az NPC-kísérők osztály-aránya (osztály:súly, vesszővel; v1.14.740): a tipikus kísérőcsoport 2–3 romboló és kb. 6 korvett – alap FL:10, FM:2, BB:2, H:3, T:3 (kb. 60% korvett, 10% sloop, 30% romboló). A még nem szolgáló osztály kimarad. Az új kampánytól / újratöltéstől érvényes',
+  epMix: 'Az NPC-kísérők osztály-aránya (osztály:súly, vesszővel; v1.14.740): a tipikus kísérőcsoport 2–3 romboló és kb. 6 korvett – alap FL:10, FM:2, CS:3, GR:1, HS:1, LO:1, BB:2, ER:1, BI:1, H:3 – a T osztály (5 hajó) a játékosé, nincs benne. A még nem szolgáló osztály kimarad. Az új kampánytól / újratöltéstől érvényes',
   rosOn:
     'Kísérő-keret (0/1; v1.14.749): az összes kísérőhajó listája (rosN). Az NPC-állomány és a saját flotta is csak ebből kap hajót; az elsüllyedt hajó helyére nem jön másik; új NPC-kísérő csak akkor érkezik, ha a havi terv (waPool) nő – a már szolgálatban lévő, még fel nem használt hajók közül véletlenszerűen',
   rosN: 'Kísérő-keret: hajók száma osztályonként (osztály:db, vesszővel; v1.14.749). A valódi nevek a programban vannak; a többi hajó sorszámot kap. A változás új kampánytól érvényes',
@@ -41492,17 +41493,17 @@ const OPG = (() => {
     npcN = 0,
     NPCSOS = []; // NPCSOS: a mai vészjelzések (a nap végén az üzenetbe)
   /* NPC_ESC: a kíséret alap-osztályai, súlyozva (az ismétlés a súly). v1.14.740: ECO.epMix – a tipikus csoport 2–3 romboló és kb. 6 korvett,
-     alap „FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3,T:3” = kb. 60% korvett, 10% sloop, 30% romboló; a még nem szolgáló osztály kimarad (a többi arányosan nő) */
+     alap „FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3” = kb. 60% korvett, 10% sloop, 30% romboló; a még nem szolgáló osztály kimarad (a többi arányosan nő) */
   function npcEscList() {
     const L = [];
-    String(ECO.epMix || 'FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3,T:3')
+    String(ECO.epMix || 'FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3')
       .split(',')
       .map(x => x.split(':'))
       .forEach(([c, n]) => {
         c = (c || '').trim();
         if (D[c]) for (let i = 0; i < (+n | 0); i++) L.push(c);
       });
-    return L.length ? L : ['FL', 'FL', 'FM', 'BB', 'H', 'T'];
+    return L.length ? L : ['FL', 'FL', 'FM', 'BB', 'H']; // v1.14.756: T nélkül (a játékosé)
   }
   const nrnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   /* seaNext: a legrövidebb tengeri út következő cellája (BFS a célból). A kiinduló és a cél-kikötő körüli 1 cellás gyűrű is járható

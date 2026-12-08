@@ -2942,5 +2942,364 @@
    "id": "D83",
    "g": "RN"
   }
+ ],
+ "VW": [
+  {
+   "n": "Valentine",
+   "g": "Admiralty V leader",
+   "id": "L69",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Valhalla",
+   "g": "Admiralty V leader",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Valkyrie",
+   "g": "Admiralty V leader",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Valorous",
+   "g": "Admiralty V leader",
+   "id": "L00",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Vampire",
+   "g": "Admiralty V leader (RAN)",
+   "id": "D68",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Vimy",
+   "g": "Admiralty V",
+   "valt": "LRE"
+  },
+  {
+   "n": "Vanessa",
+   "g": "Admiralty V",
+   "valt": "LRE"
+  },
+  {
+   "n": "Vanity",
+   "g": "Admiralty V",
+   "id": "L38",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Vanoc",
+   "g": "Admiralty V",
+   "valt": "LRE"
+  },
+  {
+   "n": "Vanquisher",
+   "g": "Admiralty V",
+   "valt": "LRE"
+  },
+  {
+   "n": "Vectis",
+   "g": "Admiralty V",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Vega",
+   "g": "Admiralty V",
+   "id": "L41",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Vehement",
+   "g": "Admiralty V",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Velox",
+   "g": "Admiralty V",
+   "valt": "LRE"
+  },
+  {
+   "n": "Vendetta",
+   "g": "Admiralty V (RAN)",
+   "id": "D69",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Venetia",
+   "g": "Admiralty V",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Venturous",
+   "g": "Admiralty V",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Verdun",
+   "g": "Admiralty V",
+   "id": "L93",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Versatile",
+   "g": "Admiralty V",
+   "valt": "LRE"
+  },
+  {
+   "n": "Verulam",
+   "g": "Admiralty V",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Vesper",
+   "g": "Admiralty V",
+   "valt": "LRE"
+  },
+  {
+   "n": "Vidette",
+   "g": "Admiralty V",
+   "valt": "LRE"
+  },
+  {
+   "n": "Vimiera",
+   "g": "Admiralty V",
+   "id": "L29",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Violent",
+   "g": "Admiralty V",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Vittoria",
+   "g": "Admiralty V",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Vivacious",
+   "g": "Admiralty V",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Vivien",
+   "g": "Admiralty V",
+   "id": "L33",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Vortigern",
+   "g": "Admiralty V",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Voyager",
+   "g": "Admiralty W (RAN)",
+   "id": "D31",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Wakeful",
+   "g": "Admiralty W",
+   "id": "L91",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Walker",
+   "g": "Admiralty W",
+   "valt": "LRE"
+  },
+  {
+   "n": "Walpole",
+   "g": "Admiralty W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Walrus",
+   "g": "Admiralty W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Warwick",
+   "g": "Admiralty W",
+   "valt": "LRE"
+  },
+  {
+   "n": "Watchman",
+   "g": "Admiralty W",
+   "valt": "LRE"
+  },
+  {
+   "n": "Waterhen",
+   "g": "Admiralty W (RAN)",
+   "id": "D22",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Wessex",
+   "g": "Admiralty W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Westcott",
+   "g": "Admiralty W",
+   "valt": "LRE"
+  },
+  {
+   "n": "Westminster",
+   "g": "Admiralty W",
+   "id": "L40",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Whirlwind",
+   "g": "Admiralty W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Whitley",
+   "g": "Admiralty W",
+   "id": "L23",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Winchelsea",
+   "g": "Admiralty W",
+   "valt": "LRE"
+  },
+  {
+   "n": "Winchester",
+   "g": "Admiralty W",
+   "id": "L55",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Windsor",
+   "g": "Admiralty W",
+   "id": "L94",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Wolfhound",
+   "g": "Admiralty W",
+   "id": "L56",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Wrestler",
+   "g": "Admiralty W",
+   "valt": "LRE"
+  },
+  {
+   "n": "Wryneck",
+   "g": "Admiralty W",
+   "id": "L04",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Viceroy",
+   "g": "Thornycroft V&W",
+   "id": "L21",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Viscount",
+   "g": "Thornycroft V&W",
+   "valt": "LRE"
+  },
+  {
+   "n": "Wolsey",
+   "g": "Thornycroft V&W",
+   "id": "L02",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Woolston",
+   "g": "Thornycroft V&W",
+   "id": "L49",
+   "valt": "WAIR"
+  },
+  {
+   "n": "Wishart",
+   "g": "Thornycroft Modified W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Witch",
+   "g": "Thornycroft Modified W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Vansittart",
+   "g": "Admiralty Modified W",
+   "valt": "LRE"
+  },
+  {
+   "n": "Venomous",
+   "g": "Admiralty Modified W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Verity",
+   "g": "Admiralty Modified W",
+   "valt": "LRE"
+  },
+  {
+   "n": "Volunteer",
+   "g": "Admiralty Modified W",
+   "valt": "LRE"
+  },
+  {
+   "n": "Wanderer",
+   "g": "Admiralty Modified W",
+   "id": "D74",
+   "valt": "LRE"
+  },
+  {
+   "n": "Whitehall",
+   "g": "Admiralty Modified W",
+   "valt": "LRE"
+  },
+  {
+   "n": "Wren",
+   "g": "Admiralty Modified W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Veteran",
+   "g": "Admiralty Modified W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Whitshed",
+   "g": "Admiralty Modified W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Wild Swan",
+   "g": "Admiralty Modified W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Witherington",
+   "g": "Admiralty Modified W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Wivern",
+   "g": "Admiralty Modified W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Wolverine",
+   "g": "Admiralty Modified W",
+   "valt": "eredeti"
+  },
+  {
+   "n": "Worcester",
+   "g": "Admiralty Modified W",
+   "valt": "eredeti"
+  }
  ]
 }
