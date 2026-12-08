@@ -2298,5 +2298,147 @@
    "id": "U67",
    "g": "RIN"
   }
+ ],
+ "LO": [
+  {
+   "n": "Loch Achanalt",
+   "id": "K424",
+   "g": "RN (RCN 1944–45)"
+  },
+  {
+   "n": "Loch Fada",
+   "id": "K390",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Dunvegan",
+   "id": "K425",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Eck",
+   "id": "K422",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Achray",
+   "id": "K426",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Alvie",
+   "id": "K428",
+   "g": "RN (RCN 1944–45)"
+  },
+  {
+   "n": "Loch Ard",
+   "id": "K602",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Arkaig",
+   "id": "K603",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Boisdale",
+   "id": "K432",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Craggie",
+   "id": "K609",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Cree",
+   "id": "K430",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Fyne",
+   "id": "K429",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Glendhu",
+   "id": "K619",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Gorm",
+   "id": "K620",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Insh",
+   "id": "K433",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Katrine",
+   "id": "K625",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Killin",
+   "id": "K391",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Killisport",
+   "id": "K628",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Lomond",
+   "id": "K437",
+   "g": "RN"
+  },
+  {
+   "n": "Loch More",
+   "id": "K639",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Morlich",
+   "id": "K517",
+   "g": "RN (RCN 1944–45)"
+  },
+  {
+   "n": "Loch Quoich",
+   "id": "K434",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Ruthven",
+   "id": "K645",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Scavaig",
+   "id": "K648",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Shin",
+   "id": "K421",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Tarbert",
+   "id": "K431",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Tralaig",
+   "id": "K655",
+   "g": "RN"
+  },
+  {
+   "n": "Loch Veyatie",
+   "id": "K658",
+   "g": "RN"
+  }
  ]
 }
