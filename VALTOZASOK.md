@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.752 (2026-12-08) – Kísérő-keret: Grimsby névsor (13); a Castle két hiányzó hajója a törölt nevekből
 - v1.14.751 (2026-12-08) – Kísérő-keret: a Castle osztály névsora (42 hajó, átnevezések két névvel, a többi 2 sorszámmal)
 - v1.14.750 (2026-12-08) – Kísérő-keret: a River osztály névsora (141 hajó jelzéssel, az átadott hajók két névvel, a többi 10 sorszámmal)
 - v1.14.749 (2026-12-08) – Kísérő-keret: az összes kísérőhajó listája (valódi nevek + sorszám), az NPC és a saját hajók is csak ebből jönnek, nincs pótlás, új NPC-kísérő csak a terv növekedésekor; hiányzó kísérő → átvezénylés, a konvoj max. 7 napot vár; epDraft megszűnt; NPC lap: keret-oszlopok és névsor; a flottában a hajó neve

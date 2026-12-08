@@ -2222,6 +2222,81 @@
    "n": "Hever Castle / Copper Cliff",
    "id": "K495",
    "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Caldecot Castle",
+   "g": "törölt – a játékban megépül"
+  },
+  {
+   "n": "Dover Castle",
+   "g": "törölt – a játékban megépül"
+  }
+ ],
+ "GR": [
+  {
+   "n": "Grimsby",
+   "id": "U16",
+   "g": "RN"
+  },
+  {
+   "n": "Leith",
+   "id": "U36",
+   "g": "RN"
+  },
+  {
+   "n": "Lowestoft",
+   "id": "L59",
+   "g": "RN"
+  },
+  {
+   "n": "Wellington",
+   "id": "U65",
+   "g": "RN"
+  },
+  {
+   "n": "Londonderry",
+   "id": "U76",
+   "g": "RN"
+  },
+  {
+   "n": "Deptford",
+   "id": "L53",
+   "g": "RN"
+  },
+  {
+   "n": "Aberdeen",
+   "id": "L97",
+   "g": "RN"
+  },
+  {
+   "n": "Fleetwood",
+   "id": "U47",
+   "g": "RN"
+  },
+  {
+   "n": "Yarra",
+   "id": "U77",
+   "g": "RAN"
+  },
+  {
+   "n": "Swan",
+   "id": "U74",
+   "g": "RAN"
+  },
+  {
+   "n": "Parramatta",
+   "id": "U44",
+   "g": "RAN"
+  },
+  {
+   "n": "Warrego",
+   "id": "U73",
+   "g": "RAN"
+  },
+  {
+   "n": "Indus",
+   "id": "U67",
+   "g": "RIN"
   }
  ]
 }
