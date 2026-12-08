@@ -1304,5 +1304,712 @@
    "id": "U10",
    "g": "Royal Indian Navy"
   }
+ ],
+ "RV": [
+  {
+   "n": "Ballinderry",
+   "id": "K255",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Bann",
+   "id": "K256",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Chelmer",
+   "id": "K221",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Dart",
+   "id": "K21",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Derg",
+   "id": "K257",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Ettrick",
+   "id": "K254",
+   "g": "RN Group I, RCN"
+  },
+  {
+   "n": "Exe",
+   "id": "K92",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Itchen",
+   "id": "K227",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Jed",
+   "id": "K235",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Kale",
+   "id": "K241",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Ness",
+   "id": "K219",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Nith",
+   "id": "K215",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Ribble / Johan Maurits van Nassau",
+   "id": "K251",
+   "g": "RN Group I, Holland"
+  },
+  {
+   "n": "Rother",
+   "id": "K224",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Spey",
+   "id": "K246",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Swale",
+   "id": "K217",
+   "g": "RN Group I, Dél-afrikai"
+  },
+  {
+   "n": "Tay",
+   "id": "K232",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Test",
+   "id": "K239",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Teviot",
+   "id": "K222",
+   "g": "RN Group I, Dél-afrikai"
+  },
+  {
+   "n": "Trent",
+   "id": "K243",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Tweed",
+   "id": "K250",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Waveney",
+   "id": "K248",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Wear",
+   "id": "K230",
+   "g": "RN Group I"
+  },
+  {
+   "n": "Adur",
+   "id": "K296",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Aire",
+   "id": "K262",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Annan",
+   "id": "K297",
+   "g": "RN Group II, RCN"
+  },
+  {
+   "n": "Annan (második)",
+   "id": "K404",
+   "g": "RN Group II, RCN"
+  },
+  {
+   "n": "Avon",
+   "id": "K97",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Awe",
+   "id": "K526",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Barle",
+   "id": "K298",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Braid / L'Aventure",
+   "id": "K263",
+   "g": "RN Group II, Szabad francia"
+  },
+  {
+   "n": "Cam",
+   "id": "K264",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Cuckmere",
+   "id": "K299",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Deveron",
+   "id": "K265",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Dovey",
+   "id": "K523",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Evenlode",
+   "id": "K300",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Fal",
+   "id": "K266",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Findhorn",
+   "id": "K301",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Frome / L'Escarmouche",
+   "id": "K267",
+   "g": "RN Group II, Szabad francia"
+  },
+  {
+   "n": "Glenarm / Croix de Lorraine",
+   "id": "K258",
+   "g": "RN Group II, Szabad francia"
+  },
+  {
+   "n": "Halladale",
+   "id": "K417",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Helford",
+   "id": "K252",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Helmsdale",
+   "id": "K253",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Inver",
+   "id": "K302",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Lagan",
+   "id": "K259",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Lochy",
+   "id": "K365",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Lossie",
+   "id": "K303",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Meon",
+   "id": "K269",
+   "g": "RN Group II, RCN"
+  },
+  {
+   "n": "Monnow",
+   "id": "K441",
+   "g": "RN Group II, RCN"
+  },
+  {
+   "n": "Mourne",
+   "id": "K261",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Moyola / Tonkinois",
+   "id": "K260",
+   "g": "RN Group II, Szabad francia"
+  },
+  {
+   "n": "Nadder",
+   "id": "K392",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Nene",
+   "id": "K270",
+   "g": "RN Group II, RCN"
+  },
+  {
+   "n": "Odzani",
+   "id": "K356",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Parret",
+   "id": "K304",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Plym",
+   "id": "K271",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Ribble (második)",
+   "id": "K525",
+   "g": "RN Group II, RCN"
+  },
+  {
+   "n": "Shiel",
+   "id": "K305",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Taff",
+   "id": "K637",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Tavy",
+   "id": "K272",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Tees",
+   "id": "K293",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Teme",
+   "id": "K458",
+   "g": "RN Group II, RCN"
+  },
+  {
+   "n": "Torridge / La Surprise",
+   "id": "K292",
+   "g": "RN Group II, Szabad francia"
+  },
+  {
+   "n": "Towy",
+   "id": "K294",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Usk",
+   "id": "K295",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Windrush / La Découverte",
+   "id": "K370",
+   "g": "RN Group II, Szabad francia"
+  },
+  {
+   "n": "Wye",
+   "id": "K371",
+   "g": "RN Group II"
+  },
+  {
+   "n": "Barcoo",
+   "id": "K375",
+   "g": "RAN Group I"
+  },
+  {
+   "n": "Barwon",
+   "id": "K406",
+   "g": "RAN Group I"
+  },
+  {
+   "n": "Burdekin",
+   "id": "K376",
+   "g": "RAN Group I"
+  },
+  {
+   "n": "Diamantina",
+   "id": "K377",
+   "g": "RAN Group I"
+  },
+  {
+   "n": "Gascoyne",
+   "id": "K354",
+   "g": "RAN Group I"
+  },
+  {
+   "n": "Hawkesbury",
+   "id": "K363",
+   "g": "RAN Group I"
+  },
+  {
+   "n": "Lachlan",
+   "id": "K364",
+   "g": "RAN Group I"
+  },
+  {
+   "n": "Macquarie",
+   "id": "K532",
+   "g": "RAN Group I"
+  },
+  {
+   "n": "Condamine",
+   "id": "K698",
+   "g": "RAN Group II"
+  },
+  {
+   "n": "Culgoa",
+   "id": "K408",
+   "g": "RAN Group II"
+  },
+  {
+   "n": "Murchison",
+   "id": "K442",
+   "g": "RAN Group II"
+  },
+  {
+   "n": "Shoalhaven",
+   "id": "K535",
+   "g": "RAN Group II"
+  },
+  {
+   "n": "Antigonish",
+   "id": "K661",
+   "g": "RCN"
+  },
+  {
+   "n": "Beacon Hill",
+   "id": "K407",
+   "g": "RCN"
+  },
+  {
+   "n": "Buckingham",
+   "id": "K685",
+   "g": "RCN"
+  },
+  {
+   "n": "Cap de la Madeleine",
+   "id": "K663",
+   "g": "RCN"
+  },
+  {
+   "n": "Cape Breton",
+   "id": "K350",
+   "g": "RCN"
+  },
+  {
+   "n": "Capilano",
+   "id": "K409",
+   "g": "RCN"
+  },
+  {
+   "n": "Carlplace",
+   "id": "K664",
+   "g": "RCN"
+  },
+  {
+   "n": "Charlottetown",
+   "id": "K244",
+   "g": "RCN"
+  },
+  {
+   "n": "Chebogue",
+   "id": "K317",
+   "g": "RCN"
+  },
+  {
+   "n": "Coaticook",
+   "id": "K410",
+   "g": "RCN"
+  },
+  {
+   "n": "Dunver",
+   "id": "K03",
+   "g": "RCN"
+  },
+  {
+   "n": "Eastview",
+   "id": "K665",
+   "g": "RCN"
+  },
+  {
+   "n": "Fort Erie",
+   "id": "K670",
+   "g": "RCN"
+  },
+  {
+   "n": "Glace Bay",
+   "id": "K414",
+   "g": "RCN"
+  },
+  {
+   "n": "Grou",
+   "id": "K518",
+   "g": "RCN"
+  },
+  {
+   "n": "Hallowell",
+   "id": "K666",
+   "g": "RCN"
+  },
+  {
+   "n": "Inch Arran",
+   "id": "K667",
+   "g": "RCN"
+  },
+  {
+   "n": "Joliette",
+   "id": "K418",
+   "g": "RCN"
+  },
+  {
+   "n": "Jonquiere",
+   "id": "K318",
+   "g": "RCN"
+  },
+  {
+   "n": "Kirkland Lake",
+   "id": "K337",
+   "g": "RCN"
+  },
+  {
+   "n": "Kokanee",
+   "id": "K419",
+   "g": "RCN"
+  },
+  {
+   "n": "La Hulloise",
+   "id": "K668",
+   "g": "RCN"
+  },
+  {
+   "n": "Lanark",
+   "id": "K669",
+   "g": "RCN"
+  },
+  {
+   "n": "Lasalle",
+   "id": "K519",
+   "g": "RCN"
+  },
+  {
+   "n": "Lauzon",
+   "id": "K371",
+   "g": "RCN"
+  },
+  {
+   "n": "Levis",
+   "id": "K400",
+   "g": "RCN"
+  },
+  {
+   "n": "Longueuil",
+   "id": "K672",
+   "g": "RCN"
+  },
+  {
+   "n": "Magog",
+   "id": "K673",
+   "g": "RCN"
+  },
+  {
+   "n": "Matane",
+   "id": "K444",
+   "g": "RCN"
+  },
+  {
+   "n": "Montreal",
+   "id": "K319",
+   "g": "RCN"
+  },
+  {
+   "n": "New Glasgow",
+   "id": "K320",
+   "g": "RCN"
+  },
+  {
+   "n": "New Waterford",
+   "id": "K321",
+   "g": "RCN"
+  },
+  {
+   "n": "Orkney",
+   "id": "K448",
+   "g": "RCN"
+  },
+  {
+   "n": "Outremont",
+   "id": "K322",
+   "g": "RCN"
+  },
+  {
+   "n": "Penetang",
+   "id": "K676",
+   "g": "RCN"
+  },
+  {
+   "n": "Port Colborne",
+   "id": "K326",
+   "g": "RCN"
+  },
+  {
+   "n": "Poundmaker",
+   "id": "K675",
+   "g": "RCN"
+  },
+  {
+   "n": "Prestonian",
+   "id": "K662",
+   "g": "RCN"
+  },
+  {
+   "n": "Prince Rupert",
+   "id": "K324",
+   "g": "RCN"
+  },
+  {
+   "n": "Royal Mount",
+   "id": "K677",
+   "g": "RCN"
+  },
+  {
+   "n": "Runnymede",
+   "id": "K678",
+   "g": "RCN"
+  },
+  {
+   "n": "Saint John",
+   "id": "K456",
+   "g": "RCN"
+  },
+  {
+   "n": "Sea Cliff",
+   "id": "K344",
+   "g": "RCN"
+  },
+  {
+   "n": "Springhill",
+   "id": "K323",
+   "g": "RCN"
+  },
+  {
+   "n": "St. Catharines",
+   "id": "K325",
+   "g": "RCN"
+  },
+  {
+   "n": "St. Pierre",
+   "id": "K680",
+   "g": "RCN"
+  },
+  {
+   "n": "St. Stephen",
+   "id": "K454",
+   "g": "RCN"
+  },
+  {
+   "n": "Ste. Therese",
+   "id": "K366",
+   "g": "RCN"
+  },
+  {
+   "n": "Stettler",
+   "id": "K681",
+   "g": "RCN"
+  },
+  {
+   "n": "Stone Town",
+   "id": "K531",
+   "g": "RCN"
+  },
+  {
+   "n": "Stormont",
+   "id": "K327",
+   "g": "RCN"
+  },
+  {
+   "n": "Strathadam",
+   "id": "K682",
+   "g": "RCN"
+  },
+  {
+   "n": "Sussexvale",
+   "id": "K683",
+   "g": "RCN"
+  },
+  {
+   "n": "Swansea",
+   "id": "K328",
+   "g": "RCN"
+  },
+  {
+   "n": "Thetford Mines",
+   "id": "K459",
+   "g": "RCN"
+  },
+  {
+   "n": "Toronto",
+   "id": "K538",
+   "g": "RCN"
+  },
+  {
+   "n": "Valleyfield",
+   "id": "K329",
+   "g": "RCN"
+  },
+  {
+   "n": "Victoriaville",
+   "id": "K684",
+   "g": "RCN"
+  },
+  {
+   "n": "Waskesiu",
+   "id": "K330",
+   "g": "RCN"
+  },
+  {
+   "n": "Wentworth",
+   "id": "K331",
+   "g": "RCN"
+  },
+  {
+   "n": "Asheville",
+   "id": "PF-1",
+   "g": "USN"
+  },
+  {
+   "n": "Natchez",
+   "id": "PF-2",
+   "g": "USN"
+  }
  ]
 }
