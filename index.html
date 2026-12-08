@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.757</title>
+<title>CEG – Konvoj kísérő kampány v1.14.758</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3799,7 +3799,7 @@ function layKeys(k) {
     v = String(k).split('~')[1] || '',
     st = {};
   let m;
-  const re = /(G\d|Torp\d)([a-z0-9]+)/g;
+  const re = /(G\d|Torp\d|Engine\d)([a-z0-9]+)/g;
   while ((m = re.exec(v))) st[m[1]] = m[2];
   const out = [];
   let tw = 0,
@@ -3812,6 +3812,7 @@ function layKeys(k) {
   ['G1', 'G2', 'G3', 'G4', 'G5'].forEach(g => {
     const x = st[g] || '5in';
     if (g == 'G3') {
+      if (x == 'gfuel') return; // v1.14.758: a leszerelt löveg helyén nincs réteg
       if (b == 'H' || x == 'aa') {
         out.push('aa_G3');
         if (b == 'T' && x == 'aa') aab = 1;
@@ -10450,7 +10451,8 @@ function turnFor(s) {
   );
   // kiesett motorok száma csökkenti a max sebességet; a mai sebesség random(1; max)
   const ef = D[s.c].mod.reduce((a, m, i) => a + (m[0].startsWith('Engine') && s.st[i] >= 1 ? 1 : 0), 0),
-    mx = s.fu != null && s.fu <= CFG.fuelReserve ? 0 : Math.max(0, D[s.c].sp - ef);
+    spX = D[s.c].spX && Math.random() * 100 < D[s.c].spX ? 1 : 0, // v1.14.758: leszerelt 3. motor – körönként eséllyel mégis teljes sebesség
+    mx = s.fu != null && s.fu <= CFG.fuelReserve ? 0 : Math.max(0, D[s.c].sp + spX - ef);
   s.ef = ef; // elfogyott üzemanyag: nem tud mozogni
   s.mxs = mx;
   s.tgt = null;
@@ -10927,29 +10929,34 @@ const mi = (s, p) => D[s.c].mod.findIndex(m => m[0].startsWith(p));
    a lövegek keverhetők (nincs egységes kaliber-szabály), a csere oda-vissza bármikor (pénzért és napokért, kikötőben).
    Az évhez kötött lehetőségek: hedgehog (hh) ECO.hhYear-től, Squid (sq) ECO.sqYear-től (ECO.sqFx); a többi 1939-től (refitYear).
    Lehetőségek: tw = 2×4" DP ikerlöveg · hh = Hedgehog · aa = AA-pár · bomb = löveg helyett vízibomba · sq = Squid ·
-   tbomb / tfuel = torpedóvető leszerelve, helyette vízibomba / üzemanyag */
+   tbomb / tfuel = torpedóvető leszerelve, helyette vízibomba / üzemanyag ·
+   v1.14.758: gfuel = löveg leszerelve, helyette üzemanyag (+ECO.rfGunFuel tmf) ·
+              efuel = a 3. kazán/motor (Engine3) leszerelve, helyette üzemanyag (+ECO.rfEngFuel tmf); a max sebesség 1-gyel kisebb,
+                      de körönként ECO.rfEngSpX % eséllyel mégis az eredeti (36 csomó helyett kb. 28 csomó) */
 const REFIT = {
   T: {
-    slots: ['G1', 'G2', 'G3', 'G4', 'G5', 'Torp1', 'Torp2'],
+    slots: ['G1', 'G2', 'G3', 'G4', 'G5', 'Torp1', 'Torp2', 'Engine3'],
     opt: {
       G1: ['tw', 'hh'],
       G2: ['tw'],
-      G3: ['tw', 'aa'],
+      G3: ['tw', 'aa', 'gfuel'],
       G4: ['tw', 'aa', 'sq'],
       G5: ['tw', 'bomb', 'sq'],
       Torp1: ['tbomb', 'tfuel'],
-      Torp2: ['tbomb', 'tfuel']
+      Torp2: ['tbomb', 'tfuel'],
+      Engine3: ['efuel']
     }
   },
   H: {
-    slots: ['G1', 'G2', 'G4', 'G5', 'Torp1', 'Torp2'],
+    slots: ['G1', 'G2', 'G4', 'G5', 'Torp1', 'Torp2', 'Engine3'],
     opt: {
       G1: ['tw', 'hh'],
       G2: ['tw'],
       G4: ['tw', 'aa', 'sq'],
       G5: ['tw', 'bomb', 'sq'],
       Torp1: ['tbomb', 'tfuel'],
-      Torp2: ['tbomb', 'tfuel']
+      Torp2: ['tbomb', 'tfuel'],
+      Engine3: ['efuel']
     }
   }
 };
@@ -10963,6 +10970,8 @@ const rfPrice = x => (x === 'hh' ? ECO.refitHH : x === 'sq' ? ECO.sqCost : ECO.r
 const RF_LAB = {
   tbomb: 'Torpedóvető leszerelve (vízibomba)',
   tfuel: 'Torpedóvető leszerelve (üzemanyag)',
+  gfuel: 'Löveg leszerelve (üzemanyag)',
+  efuel: 'Motor leszerelve (üzemanyag, lassabb)',
   sq: 'Squid ASW mozsár (körkörös)',
   '5in': '1×5" DP',
   tw: '2×4" DP',
@@ -10973,6 +10982,9 @@ const RF_LAB = {
 /* rfLab: egy hely-érték felirata (a torpedóvető „eredeti” állapota és az átépítések mennyisége az ECO-ból) */
 function rfLab(s, x) {
   if (/^Torp/.test(s) && x === '5in') return 'Torpedóvető (eredeti)';
+  if (/^Engine/.test(s) && x === '5in') return 'Motor (eredeti)'; // v1.14.758
+  if (x === 'gfuel') return RF_LAB[x] + ' +' + ECO.rfGunFuel + ' tmf';
+  if (x === 'efuel') return RF_LAB[x] + ' +' + ECO.rfEngFuel + ' tmf, sebesség −1 (' + ECO.rfEngSpX + '% eséllyel teljes)';
   if (x === 'tbomb') return RF_LAB[x] + ' +' + ECO.rfTorpBomb;
   if (x === 'tfuel') return RF_LAB[x] + ' +' + ECO.rfTorpFuel + ' tmf';
   return RF_LAB[x];
@@ -11206,7 +11218,7 @@ function histRender() {
 function rfOfKey(k) {
   const rf = {},
     t = String(k || '').split('~')[1] || '',
-    re = /(G\d|Torp\d)([a-z0-9]+)/g;
+    re = /(G\d|Torp\d|Engine\d)([a-z0-9]+)/g;
   let m;
   while ((m = re.exec(t))) rf[m[1]] = m[2];
   return rf;
@@ -11219,7 +11231,7 @@ function varEnsure(c) {
   const b = k.split('~')[0];
   if (!D[b] || !REFIT[b]) return undefined;
   const rf = {},
-    re = /(G\d|Torp\d)([a-z0-9]+)/g;
+    re = /(G\d|Torp\d|Engine\d)([a-z0-9]+)/g;
   let m;
   while ((m = re.exec(k.split('~')[1]))) rf[m[1]] = m[2];
   buildVar(k, b, rf);
@@ -11231,7 +11243,7 @@ function clsName(c) {
     d = varEnsure(k) || D[k];
   if (k.indexOf('~') < 0) return (d && d.n) || k;
   const b = k.split('~')[0],
-    re = /(G\d|Torp\d)([a-z0-9]+)/g,
+    re = /(G\d|Torp\d|Engine\d)([a-z0-9]+)/g,
     L = [];
   let m;
   while ((m = re.exec(k.split('~')[1]))) L.push(m[1] + ': ' + rfLab(m[1], m[2]));
@@ -11253,6 +11265,13 @@ function buildVar(key, b, rf) {
     if (x == 'aa') bomb += +(ECO.rfBombAA != null ? ECO.rfBombAA : 50); // dupla AA (T Gun3 / T és H Gun4): +50 vízibomba (rfBombAA)
     if (x == 'bomb') bomb += +(ECO.rfBombG5 != null ? ECO.rfBombG5 : 50);
     if (x == 'tbomb') bomb += +(ECO.rfTorpBomb != null ? ECO.rfTorpBomb : 30);
+    if (x == 'gfuel') V.fuel = (+V.fuel || 0) + (+ECO.rfGunFuel || 0); // v1.14.758: löveg helyett üzemanyag
+    if (x == 'efuel') {
+      /* v1.14.758: a 3. motor helyett üzemanyag – a max sebesség 1-gyel kisebb, körönként rfEngSpX % eséllyel mégis a teljes */
+      V.fuel = (+V.fuel || 0) + (+ECO.rfEngFuel || 0);
+      V.sp = Math.max(1, (+B.sp || 1) - 1);
+      V.spX = +ECO.rfEngSpX || 0;
+    }
     if (x == 'tfuel')
       V.fuel =
         (+V.fuel || 0) + +(ECO.rfTorpFuel != null ? ECO.rfTorpFuel : 240); /* torpedóvető leszerelése: +vízibomba / +üzemanyag */
@@ -11260,7 +11279,7 @@ function buildVar(key, b, rf) {
     if (mi < 0) return;
     if (x == 'aa') mod[mi] = [s == 'G4' ? 'AA6-AA7' : 'AA4-AA5', 6];
     else if (x == 'hh') mod[mi] = ['Hedgehog', 6];
-    else if (x == 'bomb' || x == 'tbomb' || x == 'tfuel') mod.splice(mi, 1);
+    else if (x == 'bomb' || x == 'tbomb' || x == 'tfuel' || x == 'gfuel' || x == 'efuel') mod.splice(mi, 1);
     else if (x == 'sq') mod[mi] = ['Squid ' + s, 6];
   });
   B.gun.forEach(g => {
@@ -27967,6 +27986,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.758 (2026-12-08) – ÁTÉPÍTÉS: G3 helyett üzemanyag (+450 tmf, rfGunFuel) és Engine3 helyett üzemanyag (+600 tmf, rfEngFuel; max sebesség −1, körönként 50% eséllyel teljes – rfEngSpX); a T és a H Engine3 helye átépíthető
 //   v1.14.757 (2026-12-08) – ÁTÉPÍTÉS ÚJ SZABÁLY: helyenkénti tábla (REFIT[osztály].opt) – 1939-től minden, ami az évben létezik (hedgehog hhYear-től, Squid sqYear-től), a lövegek keverhetők, minden csere oda-vissza; törölve: rfVar, rfOneCal, rfG5tw, rfAA4, rfTorp, rfNorm / rfVarMigrate
 //   v1.14.756 (2026-12-08) – NPC-KÍSÉRŐK: a T osztály kikerült az epMix-ből – az 5 T-osztályú romboló a játékosé (vásárlás / Rang-kampány); a V&W névsor a repóban (adat/kiserok_nevek.json), az osztály még nincs a játékban
 //   v1.14.755 (2026-12-08) – KÍSÉRŐ-KERET: a romboló-osztályok névsora – H = Hunt Type I–IV együtt (86 hajó), T = 5 hajó (Shakespeare, Spenser, Wallace, Keppel, Broke); a keret H:86, T:5
@@ -28139,7 +28159,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.757';
+const VER = 'v1.14.758';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28725,6 +28745,9 @@ const ECO0 = {
   rfBombAA: 50,
   rfTorpBomb: 30,
   rfTorpFuel: 240,
+  rfGunFuel: 450 /* v1.14.758: löveg helyett üzemanyag (tmf) */,
+  rfEngFuel: 600 /* v1.14.758: a 3. motor helyett üzemanyag (tmf) */,
+  rfEngSpX: 50 /* v1.14.758: motor nélkül körönként ennyi % eséllyel mégis teljes sebesség */,
   rfTubes1: 3,
   fleetDesel: 1,
   startEgp: 0,
@@ -29350,6 +29373,9 @@ const ECO_L = {
   hhYear: 'Hedgehog elérhető ettől az évtől',
   rfBombTw: 'Vízibomba-készlet növekedés egy 1×5"→2×4" cserénél',
   rfBombG5: 'Vízibomba-készlet növekedés a Gun5 helyére (+vízibomba)',
+  rfGunFuel: 'Átépítés (v1.14.758): a leszerelt löveg (G3) helyére ennyi tmf üzemanyag',
+  rfEngFuel: 'Átépítés (v1.14.758): a leszerelt 3. motor (Engine3) helyére ennyi tmf üzemanyag; a max sebesség 1-gyel kisebb',
+  rfEngSpX: 'Átépítés (v1.14.758): a 3. motor nélkül körönként ennyi % eséllyel mégis a teljes sebesség (36 helyett kb. 28 csomó: 2 cella, 50% eséllyel 3)',
   hfBest: 'HF/DF legjobb elérhető minőség (fejlesztéssel eddig javítható)',
   upgLo: 'Fejlesztés ideje min (nap)',
   upgHi: 'Fejlesztés ideje max (nap)',
@@ -36538,6 +36564,9 @@ const CAMP = {
           'rfShowCost',
           'rfTorpBomb',
           'rfTorpFuel',
+          'rfGunFuel',
+          'rfEngFuel',
+          'rfEngSpX',
           'rfTubes1',
           'refitCost',
           'refitHH',
