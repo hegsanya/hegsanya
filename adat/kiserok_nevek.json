@@ -2011,5 +2011,217 @@
    "id": "PF-2",
    "g": "USN"
   }
+ ],
+ "CS": [
+  {
+   "n": "Hadleigh Castle",
+   "id": "K355",
+   "g": "RN"
+  },
+  {
+   "n": "Kenilworth Castle",
+   "id": "K420",
+   "g": "RN"
+  },
+  {
+   "n": "Allington Castle",
+   "id": "K689",
+   "g": "RN"
+  },
+  {
+   "n": "Bamborough Castle",
+   "id": "K412",
+   "g": "RN"
+  },
+  {
+   "n": "Caistor Castle",
+   "id": "K690",
+   "g": "RN"
+  },
+  {
+   "n": "Denbigh Castle",
+   "id": "K696",
+   "g": "RN"
+  },
+  {
+   "n": "Farnham Castle",
+   "id": "K413",
+   "g": "RN"
+  },
+  {
+   "n": "Hedingham Castle / Orangeville",
+   "id": "K491",
+   "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Lancaster Castle",
+   "id": "K691",
+   "g": "RN"
+  },
+  {
+   "n": "Maiden Castle",
+   "id": "K443",
+   "g": "RN"
+  },
+  {
+   "n": "Norham Castle / Humberstone",
+   "id": "K497",
+   "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Oakham Castle",
+   "id": "K530",
+   "g": "RN"
+  },
+  {
+   "n": "Pembroke Castle / Tillsonburg",
+   "id": "K496",
+   "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Rayleigh Castle",
+   "id": "K695",
+   "g": "RN"
+  },
+  {
+   "n": "Alnwick Castle",
+   "id": "K405",
+   "g": "RN"
+  },
+  {
+   "n": "Barnard Castle",
+   "id": "K594",
+   "g": "RN"
+  },
+  {
+   "n": "Flint Castle",
+   "id": "K383",
+   "g": "RN"
+  },
+  {
+   "n": "Guildford Castle / Hespeler",
+   "id": "K489",
+   "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Knaresborough Castle",
+   "id": "K389",
+   "g": "RN"
+  },
+  {
+   "n": "Launceston Castle",
+   "id": "K397",
+   "g": "RN"
+  },
+  {
+   "n": "Sandgate Castle / St. Thomas",
+   "id": "K488",
+   "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Tamworth Castle / Kincardine",
+   "id": "K490",
+   "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Walmer Castle / Leaside",
+   "id": "K492",
+   "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Leeds Castle",
+   "id": "K384",
+   "g": "RN"
+  },
+  {
+   "n": "Morpeth Castle",
+   "id": "K693",
+   "g": "RN"
+  },
+  {
+   "n": "Nunney Castle / Bowmanville",
+   "id": "K493",
+   "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Oxford Castle",
+   "id": "K692",
+   "g": "RN"
+  },
+  {
+   "n": "Pevensey Castle",
+   "id": "K449",
+   "g": "RN"
+  },
+  {
+   "n": "Rising Castle / Arnprior",
+   "id": "K494",
+   "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Scarborough Castle",
+   "id": "K536",
+   "g": "RN"
+  },
+  {
+   "n": "Sherborne Castle / Petrolia",
+   "id": "K498",
+   "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Tintagel Castle",
+   "id": "K399",
+   "g": "RN"
+  },
+  {
+   "n": "Wolvesey Castle / Huntsville",
+   "id": "K499",
+   "g": "RCN (átnevezve)"
+  },
+  {
+   "n": "Amberley Castle",
+   "id": "K386",
+   "g": "RN"
+  },
+  {
+   "n": "Berkeley Castle",
+   "id": "K387",
+   "g": "RN"
+  },
+  {
+   "n": "Carisbrooke Castle",
+   "id": "K379",
+   "g": "RN"
+  },
+  {
+   "n": "Dumbarton Castle",
+   "id": "K388",
+   "g": "RN"
+  },
+  {
+   "n": "Hurst Castle",
+   "id": "K416",
+   "g": "RN"
+  },
+  {
+   "n": "Portchester Castle",
+   "id": "K362",
+   "g": "RN"
+  },
+  {
+   "n": "Rushen Castle",
+   "id": "K372",
+   "g": "RN"
+  },
+  {
+   "n": "Shrewsbury Castle / Tunsberg Castle",
+   "id": "K374",
+   "g": "Norvég (átadva)"
+  },
+  {
+   "n": "Hever Castle / Copper Cliff",
+   "id": "K495",
+   "g": "RCN (átnevezve)"
+  }
  ]
 }
