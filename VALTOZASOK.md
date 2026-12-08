@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.743 (2026-12-08) – Új osztály: Egret sloop (ER) – rajz és hajótest-maszk, Black Swan modulok + G4 ikerlöveg (8×4"), 40 vízibomba (+15/év, max 90), Rang-kampány 2. fokozat, NPC-arány ER:1
 - v1.14.742 (2026-12-07) – Új osztály: Hastings sloop (HS) – rajz és hajótest-maszk, River-modulok, 2 egyes 4"-es löveg, 15 vízibomba (+15/év, max 90), Rang-kampány 1. fokozat, NPC-arány HS:1
 - v1.14.741 (2026-12-07) – Új osztály: Grimsby sloop (rajz, maszk, River-modulok ikerlövegekkel, 15 vízibomba évente +15 90-ig, Rang-kampány 1. fokozat)
 - v1.14.740 (2026-12-07) – Új Black Swan rajz és hajótest-maszk; NPC-kísérők osztály-aránya (epMix: 2–3 romboló + kb. 6 korvett)
