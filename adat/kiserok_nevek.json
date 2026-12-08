@@ -1074,5 +1074,235 @@
    "n": "Charlock",
    "g": "RN Modified Flower"
   }
+ ],
+ "HS": [
+  {
+   "n": "Folkestone",
+   "id": "L22",
+   "g": "RN / RIN"
+  },
+  {
+   "n": "Scarborough",
+   "id": "L25",
+   "g": "RN / RIN"
+  },
+  {
+   "n": "Hastings",
+   "id": "L27",
+   "g": "RN / RIN"
+  },
+  {
+   "n": "Penzance",
+   "id": "L28",
+   "g": "RN / RIN"
+  },
+  {
+   "n": "Hindustan",
+   "id": "L80",
+   "g": "RN / RIN"
+  }
+ ],
+ "ER": [
+  {
+   "n": "Auckland",
+   "g": "RN"
+  },
+  {
+   "n": "Pelican",
+   "g": "RN"
+  },
+  {
+   "n": "Egret",
+   "g": "RN"
+  }
+ ],
+ "BB": [
+  {
+   "n": "Flamingo",
+   "id": "U18",
+   "g": "RN"
+  },
+  {
+   "n": "Black Swan",
+   "id": "U57",
+   "g": "RN"
+  },
+  {
+   "n": "Erne",
+   "id": "U03",
+   "g": "RN"
+  },
+  {
+   "n": "Ibis",
+   "id": "U99",
+   "g": "RN"
+  },
+  {
+   "n": "Whimbrel",
+   "id": "U29",
+   "g": "RN"
+  },
+  {
+   "n": "Wild Goose",
+   "id": "U45",
+   "g": "RN"
+  },
+  {
+   "n": "Woodpecker",
+   "id": "U08",
+   "g": "RN"
+  },
+  {
+   "n": "Wren",
+   "id": "U28",
+   "g": "RN"
+  },
+  {
+   "n": "Sutlej",
+   "id": "U95",
+   "g": "Royal Indian Navy"
+  },
+  {
+   "n": "Jumna",
+   "id": "U21",
+   "g": "Royal Indian Navy"
+  },
+  {
+   "n": "Narbada",
+   "id": "U40",
+   "g": "Royal Indian Navy"
+  },
+  {
+   "n": "Godavari",
+   "id": "U52",
+   "g": "Royal Indian Navy"
+  }
+ ],
+ "BS": [
+  {
+   "n": "Chanticleer",
+   "id": "U05",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Crane",
+   "id": "U23",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Cygnet",
+   "id": "U38",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Kite",
+   "id": "U87",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Lapwing",
+   "id": "U62",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Lark",
+   "id": "U11",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Magpie",
+   "id": "U82",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Peacock",
+   "id": "U96",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Pheasant",
+   "id": "U49",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Redpole",
+   "id": "U69",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Snipe",
+   "id": "U20",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Sparrow",
+   "id": "U71",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Starling",
+   "id": "U66",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Woodcock",
+   "id": "U90",
+   "g": "RN 1940-es program"
+  },
+  {
+   "n": "Actaeon",
+   "id": "U07",
+   "g": "RN 1941-es program"
+  },
+  {
+   "n": "Amethyst",
+   "id": "U16",
+   "g": "RN 1941-es program"
+  },
+  {
+   "n": "Hart",
+   "id": "U58",
+   "g": "RN 1941-es program"
+  },
+  {
+   "n": "Hind",
+   "id": "U39",
+   "g": "RN 1941-es program"
+  },
+  {
+   "n": "Mermaid",
+   "id": "U30",
+   "g": "RN 1941-es program"
+  },
+  {
+   "n": "Alacrity",
+   "id": "U60",
+   "g": "RN 1941-es program"
+  },
+  {
+   "n": "Opossum",
+   "id": "U33",
+   "g": "RN 1941-es program"
+  },
+  {
+   "n": "Modeste",
+   "id": "U42",
+   "g": "RN 1941-es program"
+  },
+  {
+   "n": "Nereide",
+   "id": "U64",
+   "g": "RN 1941-es program"
+  },
+  {
+   "n": "Kistna",
+   "id": "U46",
+   "g": "Royal Indian Navy"
+  },
+  {
+   "n": "Cauvery",
+   "id": "U10",
+   "g": "Royal Indian Navy"
+  }
  ]
 }

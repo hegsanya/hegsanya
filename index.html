@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.748</title>
+<title>CEG – Konvoj kísérő kampány v1.14.749</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -28038,6 +28038,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.749 (2026-12-08) – KÍSÉRŐ-KERET (ECO.rosOn, rosN): az összes kísérőhajó listája (a felhasználó gyűjtötte nevekkel, a többi sorszámmal); az NPC-állomány és a saját flotta is csak ebből kap hajót, az elsüllyedt helyére nem jön másik, új NPC-kísérő csak a terv növekedésekor; a hiányzó kísérőket átvezénylés hozza, a konvoj legfeljebb ECO.epWait (7) napot vár; az epDraft („más hadszíntérről”) megszűnt; NPC lap: keret-oszlopok és névsor
 //   v1.14.748 (2026-12-08) – SZOLGÁLATI DÁTUMOK: a kedvezőbb változat (Black Swan, sloopok, Flower 1939-től; Flower mod. 1940-06, River és B.S. mod. 1942-01); NPC LAP: kísérő-osztályok rajzzal, fokozattal, szolgálati állapottal és NPC-darabszámmal (ECO.epClsList)
 //   v1.14.747 (2026-12-08) – SZOLGÁLATI DÁTUMOK a felhasználó adatai szerint (grpFrom: Black Swan 1940-01, Flower mod. 1941-11, River 1942-04, B.S. mod. 1943-03); RANG-KAMPÁNY: a Flotta lap „Kísérőcsoport / Tartalék” sora rejtve, tartalék-díj nincs
 //   v1.14.746 (2026-12-08) – ÚJ OSZTÁLY: Loch fregatt (LO, 1943-tól) – a River képével, maszkjával, modul-helyeivel és adataival; Rang-kampány: 1. fokozat; NPC-arány LO:1; a River nevéből az „(ideiglenes sablon)” törölve
@@ -28201,7 +28202,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.748';
+const VER = 'v1.14.749';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28637,7 +28638,9 @@ const ECO0 = {
   npcEscTorp: 100,
   ePool: 1 /* v1.14.625: alapból be (a mentett kampányokban is) */,
   epMix: 'FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3,T:3', // v1.14.740: az NPC-kísérők osztály-aránya (osztály:súly)
-  epDraft: 1 /* v1.14.625: átvezénylés, ha nincs elég kész kísérő */,
+  rosOn: 1 /* v1.14.749: kísérő-keret (hajólista) */,
+  rosN: 'FL:294,FM:53,CS:44,GR:13,HS:5,RV:151,LO:26,BB:12,BS:25,ER:3,BI:3,H:20,T:20', // v1.14.749: darab osztályonként (H, T ideiglenes)
+  epWait: 7 /* v1.14.749: a konvoj legfeljebb ennyi napot vár az átvezényelt kísérőkre */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
   epClsList: 1 /* v1.14.748: kísérő-osztályok rajzzal és szolgálati állapottal az NPC lapon */,
@@ -29094,8 +29097,11 @@ const ECO_L = {
     '(v1.14.625: alap 1 – a hiányt az átvezénylés (epDraft) tölti fel; 0 = minden NPC-konvoj saját, nem nyilvántartott kíséretet kap) NPC-kísérők egyedi nyilvántartása kikötőnként (0/1; v1.14.554): a konvoj az indulási kikötő kész kísérőit viszi, célba érve ott maradnak és ott javulnak; az állomány a waPool táblázatig nő; 0 = a régi sorsolás',
   ePortShare: 'Az új WA-kísérők elosztása a kikötők között (kikötő:arány, vesszővel)',
   epMix: 'Az NPC-kísérők osztály-aránya (osztály:súly, vesszővel; v1.14.740): a tipikus kísérőcsoport 2–3 romboló és kb. 6 korvett – alap FL:10, FM:2, BB:2, H:3, T:3 (kb. 60% korvett, 10% sloop, 30% romboló). A még nem szolgáló osztály kimarad. Az új kampánytól / újratöltéstől érvényes',
-  epDraft:
-    'Átvezénylés (0/1; v1.14.625, ePool mellett): ha az indulási kikötőben kevesebb a kész kísérő, mint amennyit a konvoj kap, a hiányt „más hadszíntérről átvezényelt” hajók töltik fel – így nincs kíséret nélküli NPC-konvoj. Az átvezényelt hajó típusa és fejlesztése (T / H átépítés) véletlen, az állapota 1/3–1/3–1/3: vadonatúj / megviselt (1–2 sérült modul) / roncs (3–4 sérült modul, de tengerre alkalmas); vízibomba 50–100 %, üzemanyag tele, 0 medál (újonc legénység). Utána a nyilvántartás része, mint a többi',
+  rosOn:
+    'Kísérő-keret (0/1; v1.14.749): az összes kísérőhajó listája (rosN). Az NPC-állomány és a saját flotta is csak ebből kap hajót; az elsüllyedt hajó helyére nem jön másik; új NPC-kísérő csak akkor érkezik, ha a havi terv (waPool) nő – a már szolgálatban lévő, még fel nem használt hajók közül véletlenszerűen',
+  rosN: 'Kísérő-keret: hajók száma osztályonként (osztály:db, vesszővel; v1.14.749). A valódi nevek a programban vannak; a többi hajó sorszámot kap. A változás új kampánytól érvényes',
+  epWait:
+    'Kísérőre várás (nap; v1.14.749): ha az indulási kikötőben nincs elég kész kísérő, a háttérben átvezénylés indul a legtöbb kész kísérővel rendelkező kikötőből, és az NPC-konvoj legfeljebb ennyi napot vár; utána azzal indul, ami ott van',
   ufFull:
     'U-flottilla lap (német oldal): alul a teljes nyilvántartás, mint a brit oldalon a Tengely lap – flottillák, havi összesítő, U-boatok (sérülés, bevetés, tengeren töltött napok), elsüllyedt U-boatok, német felszíni hajók (állapot, hely, sérülés), névsor, hajóosztályok (0/1; v1.14.640)',
   epList:
@@ -29530,6 +29536,35 @@ function shipCardHTML(c) {
     '</p><p><small>Egy modul KO-ra megy, ha a sérülése eléri az életét.</small></p>'
   );
 }
+/* ===== KÍSÉRŐ-KERET: A HAJÓLISTA (v1.14.749, ECO.rosOn) =====
+   A keret az összes jelenlegi és jövőbeli kísérőhajó listája (osztályonként ECO.rosN darab). Az NPC-állomány és a saját flotta is CSAK
+   ebből a listából kap hajót: ami nincs benne, az nem lesz a játékban; az elsüllyedt hajó helyére nem jön másik (a listán „elveszett”).
+   Egy osztály hajói az osztály szolgálati dátumától (grpFrom) vehetők elő. ROS_NAMES: a felhasználó gyűjtötte valódi nevek
+   (név vagy [név, hadrendi jelzés]); ahol kevesebb név van, mint darab, a többi sorszámot kap (pl. „Flower 216”). */
+const ROS_NAMES = {
+  FL: ["Agassiz", "Alberni", "Algoma", "Amherst", "Arrowhead", "Arvida", "Baddeck", "Barrie", "Battleford", "Bittersweet", "Brandon", "Buctouche", "Camrose", "Chambly", "Chicoutimi", "Chilliwack", "Cobalt", "Collingwood", "Dauphin", "Dawson", "Drumheller", "Dunvegan", "Edmundston", "Eyebright", "Fennel", "Galt", "Hepatica", "Kamloops", "Kamsack", "Kenogami", "Lethbridge", "Levis", "Louisburg", "Lunenburg", "Matapedia", "Mayflower", "Moncton", "Moose Jaw", "Morden", "Nanaimo", "Napanee", "Oakville", "Orillia", "Pictou", "Prescott", "Quesnel", "Rimouski", "Rosthern", "Sackville", "Saskatoon", "Shawinigan", "Shediac", "Sherbrooke", "Snowberry", "Sorel", "Spikenard", "Sudbury", "Summerside", "The Pas", "Trail", "Trillium", "Wetaskiwin", "Weyburn", "Windflower", "Brantford", "Calgary", "Charlottetown", "Dundas", "Fredericton", "Halifax", "Kitchener", "La Malbaie", "Midland", "New Westminster", "Port Arthur", "Regina", "Timmins", "Vancouver", "Ville de Quebec", "Woodstock", "Anemone", "Arbutus", "Asphodel", "Aubrietia", "Auricula", "Azalea", "Begonia", "Bluebell", "Campanula", "Candytuft", "Carnation", "Celandine", "Clematis", "Columbine", "Convolvulus", "Coreopsis", "Crocus", "Cyclamen", "Dianella", "Dahlia", "Delphinium", "Dianthus", "Gardenia", "Geranium", "Gladiolus", "Godetia", "Heliotrope", "Hollyhock", "Honeysuckle", "Hydrangea", "Jasmine", "Jonquil", "Larkspur", "Lavender", "Lobelia", "Marguerite", "Marigold", "Mignonette", "Mimosa", "Myosotis", "Narcissus", "Nigella", "Pentstemon", "Petunia", "Polyanthus", "Primrose", "Primula", "Salvia", "Snapdragon", "Snowdrop", "Sunflower", "Tulip", "Verbena", "Veronica", "Wallflower", "Zinnia", "Abelia", "Acanthus", "Aconite", "Alisma", "Alyssum", "Amaranthus", "Anchusa", "Arabis", "Armeria", "Aster", "Balsam", "Bellwort", "Bergamot", "Borage", "Bryony", "Burdock", "Buttercup", "Calendula", "Camellia", "Campion", "Chrysanthemum", "Clarkia", "Clover", "Coltsfoot", "Coriander", "Cowslip", "Eglantine", "Erica", "Fleur de Lys", "Freesia", "Fritillary", "Genista", "Gentian", "Gloxinia", "Heartsease", "Heather", "Hibiscus", "Hyacinth", "Hyderabad", "Kingcup", "Loosestrife", "Lotus", "Mallow", "Meadowsweet", "Monkshood", "Montbretia", "Nasturtium", "Orchis", "Oxlip", "Pennywort", "Peony", "Periwinkle", "Picotee", "Pimpernel", "Pink", "Poppy", "Potentilla", "Renonculus", "Rhododendron", "Rockrose", "Rose", "Samphire", "Saxifrage", "Snowflake", "Spiraea", "Starwort", "Stonecrop", "Sundew", "Sweetbriar", "Tamarisk", "Thyme", "Vervain", "Vetch", "Violet", "Woodruff", "La Malouine", "La Bastiaise", "La Dieppoise", "La Paimpolaise"],
+  FM: ["Atholl", "Cobourg", "Fergus", "Frontenac", "Guelph", "Hawkesbury", "Lindsay", "Louisburg (II)", "Norsyd", "North Bay", "Owen Sound", "Riviere du Loup", "St. Lambert", "Trentonian", "Whitby", "Forrest Hill", "Giffard", "Asbestos", "Beauharnois", "Belleville", "Lachute", "Merrittonia", "Parry Sound", "Peterborough", "Smiths Falls", "Stellarton", "Strathroy", "Thorlock", "West York", "Long Branch", "Mimico", "Comfrey", "Cornel", "Dittany", "Linaria", "Flax", "Honesty", "Mandrake", "Milfoil", "Musk", "Nepeta", "Privet", "Rosebay", "Smilax", "Statice", "Willowherb", "Betony", "Buddleia", "Burnet", "Ceanothus", "Bugloss", "Bullrush", "Charlock"],
+  HS: [["Folkestone", "L22"], ["Scarborough", "L25"], ["Hastings", "L27"], ["Penzance", "L28"], ["Hindustan", "L80"]],
+  ER: ["Auckland", "Pelican", "Egret"],
+  BB: [["Flamingo", "U18"], ["Black Swan", "U57"], ["Erne", "U03"], ["Ibis", "U99"], ["Whimbrel", "U29"], ["Wild Goose", "U45"], ["Woodpecker", "U08"], ["Wren", "U28"], ["Sutlej", "U95"], ["Jumna", "U21"], ["Narbada", "U40"], ["Godavari", "U52"]],
+  BS: [["Chanticleer", "U05"], ["Crane", "U23"], ["Cygnet", "U38"], ["Kite", "U87"], ["Lapwing", "U62"], ["Lark", "U11"], ["Magpie", "U82"], ["Peacock", "U96"], ["Pheasant", "U49"], ["Redpole", "U69"], ["Snipe", "U20"], ["Sparrow", "U71"], ["Starling", "U66"], ["Woodcock", "U90"], ["Actaeon", "U07"], ["Amethyst", "U16"], ["Hart", "U58"], ["Hind", "U39"], ["Mermaid", "U30"], ["Alacrity", "U60"], ["Opossum", "U33"], ["Modeste", "U42"], ["Nereide", "U64"], ["Kistna", "U46"], ["Cauvery", "U10"]]
+};
+/* ROS_LAB: a sorszámozott (név nélküli) hajók neve elé kerülő osztálynév */
+const ROS_LAB = {
+  FL: 'Flower',
+  FM: 'Flower mod.',
+  CS: 'Castle',
+  GR: 'Grimsby',
+  HS: 'Hastings',
+  RV: 'River',
+  LO: 'Loch',
+  BB: 'Black Swan',
+  BS: 'B.S. mod.',
+  ER: 'Egret',
+  BI: 'Bittern',
+  H: 'Admiral H',
+  T: 'Admiral T'
+};
 const FLEET_CLS = ['FL', 'FM', 'CS', 'GR', 'HS', 'RV', 'LO', 'BB', 'BS', 'ER', 'BI', 'H', 'T'];
 /* v1.14.517 (supOwn): a saját támogató cirkálók adatai – üzemanyag 12000 tmf, ár 10000 EGp, előtag CL / CA (fogyasztás, öregedés: mint a többi kísérőnél) */
 [
@@ -30285,7 +30320,7 @@ const CAMP = {
       else if (f.rq != null && f.rq < fl) f.rq = fl;
     });
   },
-  addShip(c, port, mode) {
+  addShip(c, port, mode, opt) {
     const k = D[c],
       p = k.pre;
     if (this.cnt[p] == null) this.cnt[p] = 1;
@@ -30329,6 +30364,19 @@ const CAMP = {
       if (q.cr) f.cr = q.cr;
       if (q.tp) f.tp = Math.max(f.tp | 0, q.tp); /* v1.14.570: a tapasztalat is */
       this.log.push('Az új hajó (' + f.id + ') a megmentett legénység tapasztalatát kapta (Medal ' + f.med + ').');
+    }
+    /* v1.14.749 (ECO.rosOn): a saját hajó is a kísérő-keretből jön (név, hadrendi jelzés) – az átvett NPC-kísérő (opt.noRos) már a keretben van */
+    if (!(opt && opt.noRos) && !this.mission) {
+      try {
+        if (OPG.rosIn(c)) {
+          const r = OPG.rosTake(c, 'own', f.id);
+          if (r) {
+            f.nm = r.n;
+            f.rid = r.id;
+            f.rk = r.k; // a keret-elem kulcsa (az azonosító – pl. C1 – újra kiosztható, a kulcs nem)
+          }
+        }
+      } catch (e) {}
     }
     this.fleet.push(f);
     return f;
@@ -30864,7 +30912,7 @@ const CAMP = {
         const [c, d] = x.split(':');
         if (c && d) from[c.trim()] = Date.parse(d.trim() + 'T00:00:00Z');
       });
-    const ok = c => !from[c] || OPG.dateMs() >= from[c];
+    const ok = c => (!from[c] || OPG.dateMs() >= from[c]) && this.rosOk(c); // v1.14.749: és van még a keretben
     let k = Math.min(ks[ks.length - 1], roll + mod);
     while (k > ks[0] && (!tab[k] || !ok(tab[k]))) k--;
     return { c: tab[k] && ok(tab[k]) ? tab[k] : tab[ks[0]], roll, mod };
@@ -35316,7 +35364,7 @@ const CAMP = {
   /* rkClsOfTier: a fokozat már szolgálatban lévő osztályai; ha egy sincs (pl. River 1942 előtt), a következő alacsonyabb fokozaté */
   rkClsOfTier(t) {
     for (let i = t; i >= 0; i--) {
-      const L = FLEET_CLS.filter(c => RANK_TIER[c] === i && this.rkClsOn(c));
+      const L = FLEET_CLS.filter(c => RANK_TIER[c] === i && this.rkClsOn(c) && this.rosOk(c)); // v1.14.749: és van még a keretben
       if (L.length) return L;
     }
     return ['FL'];
@@ -35324,6 +35372,14 @@ const CAMP = {
   rkTopCls() {
     const L = this.rkClsOfTier(this.rkNow().top);
     return L[Math.floor(Math.random() * L.length)] || 'FL';
+  },
+  /* rosOk (v1.14.749): van-e még fel nem használt hajó az osztályból a kísérő-keretben */
+  rosOk(c) {
+    try {
+      return OPG.rosHas(c);
+    } catch (e) {
+      return true;
+    }
   },
   rkRollCls() {
     const T = this.rkNow().top;
@@ -35378,6 +35434,10 @@ const CAMP = {
     return (this.replQ || []).length + (empty ? Math.min(1, g) : g);
   },
   rkBuyWhy(c) {
+    /* v1.14.749: a kísérő-keret – ha az osztály minden hajója szolgálatban van vagy elveszett, nincs több */
+    try {
+      if (!OPG.rosHas(c) && this.rkClsOn(c)) return 'elfogyott (a keretben nincs több ' + D[c].n + ')';
+    } catch (e) {}
     /* v1.14.745: a szolgálati dátum (grpFrom) minden módban számít – a Castle 1943 előtt sehol sem vehető */
     if (!this.rkClsOn(c)) return 'még nincs szolgálatban (' + new Date(this.rkClsFrom(c)).toISOString().slice(0, 10) + '-től)'; // v1.14.736
     if (!this.rkOn()) return '';
@@ -36102,7 +36162,8 @@ const CAMP = {
               ops.push('<button onclick="CAMP.upgrade(\'' + f.id + "',['hf'])\">HF/DF −1 (" + ECO.upgCost + ')</button>');
           }
           return [
-            '<a href="#" onclick="CAMP.showShip(\'' + f.id + '\');return false"><b>' + f.id + '</b></a>',
+            '<a href="#" onclick="CAMP.showShip(\'' + f.id + '\');return false"><b>' + f.id + '</b></a>' +
+              (f.nm ? '<br><small>' + f.nm + (f.rid ? ' (' + f.rid + ')' : '') + '</small>' : '') /* v1.14.749: a keretbeli név */,
             artImg(vcls(f), f.id, 90) + cname(f),
             f.loc === 'convoy' ? 'konvojjal' : f.loc,
             this.taskHTML(f, stx) /* v1.14.729: Feladat */,
@@ -36398,7 +36459,9 @@ const CAMP = {
           'worldWait',
           'npcEscTorp',
           'ePool',
-          'epDraft',
+          'rosOn',
+          'rosN',
+          'epWait',
           'epNews',
           'epList',
           'epClsList',
@@ -37478,7 +37541,6 @@ const CAMP = {
       const pv2 = +(/v1\.14\.(\d+)/.exec(o.v || '') || [0, 0])[1];
       if (o.eco && pv2 < 625) {
         ECO.ePool = 1;
-        ECO.epDraft = 1;
         ECO.epNews = 1;
       }
     } catch (e) {}
@@ -38433,21 +38495,52 @@ function epClsHTML(EP) {
       const b = bcls(x.c);
       cnt[b] = (cnt[b] | 0) + 1;
     });
+  /* v1.14.749: a kísérő-keret (hajólista) osztályonként: állapotok szerinti darabszám és a hajók neve */
+  let R = null;
+  try {
+    if (+ECO.rosOn) {
+      OPG.rosSync();
+      R = OPG.rosInit();
+    }
+  } catch (e) {}
+  const ST = { wait: 'várakozik', npc: 'NPC-kísérő', own: 'saját', lost: 'elsüllyedt', ret: 'kivonva' };
   const rows = FLEET_CLS.map(c => {
     const on = CAMP.rkClsOn(c),
       from = CAMP.rkClsFrom(c),
       st = on
         ? '<span class="stOk">● szolgálatban</span>'
         : '<span class="stNo">● nem elérhető</span> – ' + new Date(from).toISOString().slice(0, 10) + '-től';
+    const L = R ? R.filter(x => x.c === c) : [],
+      n = k => L.filter(x => x.st === k).length;
+    /* lenyitható névsor: név (jelzés) – állapot */
+    const names = L.length
+      ? '<details><summary>' +
+        L.length +
+        ' hajó</summary><small>' +
+        L.map(x => x.n + (x.id ? ' (' + x.id + ')' : '') + ' – ' + (x.st === 'wait' && !on ? 'még nem elérhető' : ST[x.st] || x.st)).join('<br>') +
+        '</small></details>'
+      : '–';
     return [
       artImg(c, c, 140),
       '<b>' + D[c].n + '</b>',
       RANK_TIER[c] != null ? RANK_TIER[c] + ' – ' + RANK_TIER_N[RANK_TIER[c]] : '',
       st,
-      cnt[c] | 0
+      R ? n('wait') : '–',
+      R ? n('npc') : cnt[c] | 0,
+      R ? n('own') : '–',
+      R ? n('lost') + n('ret') : '–',
+      names
     ];
   });
-  return '<h3>Kísérő-osztályok</h3>' + TB(['Rajz', 'Osztály', 'Fokozat', 'Állapot', 'NPC-állomány'], rows);
+  return (
+    '<h3>Kísérő-osztályok</h3>' +
+    (R
+      ? '<p><small>A keret az összes kísérőhajó listája: új hajó (NPC vagy saját) csak innen jön, az elsüllyedt helyére nem jön másik. Új NPC-kísérő akkor érkezik, ha a havi terv (' +
+        OPG.waPoolNow() +
+        ') nő.</small></p>'
+      : '') +
+    TB(['Rajz', 'Osztály', 'Fokozat', 'Állapot', 'Várakozik', 'NPC', 'Saját', 'Elveszett / kivonva', 'Hajók'], rows)
+  );
 }
 function epListHTML(EP, N) {
   const ST = { ready: 'kész', sea: 'konvojjal', repair: 'javítás', transit: 'úton a kikötőbe', lost: 'elsüllyedt', retired: 'kivonva' };
@@ -38481,7 +38574,7 @@ function epListHTML(EP, N) {
   const row = x0 => {
     const x = cur(x0);
     return [
-    x.pid,
+    x.pid + (x.nm ? '<br><small>' + x.nm + (x.rid ? ' (' + x.rid + ')' : '') + '</small>' : '') /* v1.14.749: a keretbeli név */,
     nm(x.c),
     where(x),
     ST[x.st] || x.st,
@@ -41858,20 +41951,105 @@ const OPG = (() => {
       .map(x => x.split(':'))
       .map(([k, v]) => [k.trim(), +v || 0])
       .filter(([k]) => PORTS[k]);
-  /* epCls (v1.14.739): véletlen kísérő-osztály a már szolgálatban lévők közül (grpFrom) */
+  /* ===== KÍSÉRŐ-KERET (v1.14.749, ECO.rosOn) – a hajólista állapota az EPOOL-ban (EPOOL.R), a kampánnyal együtt mentődik =====
+     Egy elem: { k: kulcs (pl. FL17), c: osztály, n: név, id: hadrendi jelzés, st: wait | npc | own | lost | ret, pid: NPC-azonosító, fid: saját hajó }
+       wait = a listán van, még nem állt szolgálatba · npc = NPC-kísérő · own = a játékos hajója · lost = elsüllyedt · ret = kivonták */
+  const rosOn = () => !!+ECO.rosOn;
+  /* rosCnt: a darabszámok az ECO.rosN beállításból (osztály → db) */
+  function rosCnt() {
+    const o = {};
+    String(ECO.rosN || '')
+      .split(',')
+      .map(x => x.split(':'))
+      .forEach(([c, n]) => {
+        c = (c || '').trim();
+        if (D[c]) o[c] = Math.max(0, +n | 0);
+      });
+    return o;
+  }
+  /* rosInit: a lista felépítése (egyszer, az első használatkor): előbb a valódi nevek, a hiányzók sorszámmal */
+  function rosInit() {
+    if (!EPOOL) EPOOL = { n: 0, L: [] };
+    if (EPOOL.R) return EPOOL.R;
+    const R = [],
+      C = rosCnt();
+    Object.keys(C).forEach(c => {
+      const N = ROS_NAMES[c] || [],
+        tot = Math.max(C[c], N.length);
+      for (let i = 0; i < tot; i++) {
+        const q = N[i],
+          nm = q == null ? (ROS_LAB[c] || c) + ' ' + (i + 1) : Array.isArray(q) ? q[0] : q,
+          id = Array.isArray(q) ? q[1] : '';
+        R.push({ k: c + (i + 1), c, n: nm, id, st: 'wait' });
+      }
+    });
+    EPOOL.R = R;
+    return R;
+  }
+  /* rosIn: az osztály a kereten belül gazdálkodik-e (a kereten kívüli osztályokra – pl. cirkálók – nincs korlát) */
+  const rosIn = c => rosOn() && rosCnt()[bcls(c)] != null;
+  /* rosFree: az osztály még fel nem használt, már szolgálatban lévő hajói */
+  function rosFree(c) {
+    if (!rosIn(c)) return [];
+    const b = bcls(c);
+    if (!CAMP.rkClsOn(b)) return [];
+    return rosInit().filter(x => x.c === b && x.st === 'wait');
+  }
+  /* rosHas: van-e még hajó az osztályból a keretben (a kereten kívüli osztálynál mindig igen) */
+  const rosHas = c => !rosIn(c) || rosFree(c).length > 0;
+  /* rosTake: egy véletlen hajó az osztály keretéből – who: 'npc' | 'own'; ref: az NPC-azonosító (pid) vagy a saját hajó azonosítója */
+  function rosTake(c, who, ref) {
+    const F = rosFree(c);
+    if (!F.length) return null;
+    const x = F[nrnd(0, F.length - 1)];
+    x.st = who;
+    if (who === 'npc') x.pid = ref;
+    else x.fid = ref;
+    return x;
+  }
+  /* rosSync: naponta – a lista állapota a valóság szerint: az elsüllyedt / kivont NPC-kísérő és a flottából eltűnt saját hajó
+     (ha a veszteségek közt van: elveszett; ha csak kikerült, pl. a WAC cseréje: visszakerül a várakozók közé) */
+  function rosSync() {
+    if (!rosOn() || !EPOOL || !EPOOL.R) return;
+    const P = {};
+    EPOOL.L.forEach(x => (P[x.pid] = x));
+    const F = {};
+    CAMP.fleet.forEach(f => {
+      if (f.rk) F[f.rk] = f;
+    });
+    const lostIds = new Set((CAMP.lostShips || []).map(q => q.id));
+    EPOOL.R.forEach(x => {
+      if (x.st === 'npc') {
+        const p = P[x.pid];
+        if (!p) x.st = 'wait';
+        else if (p.dead) x.st = p.retired ? 'ret' : 'lost';
+      } else if (x.st === 'own') {
+        const f = F[x.k]; // a saját hajó a keret-kulcs szerint (f.rk)
+        if (!f || f.loc === 'lost' || f.st === 'lost') x.st = lostIds.has(x.fid) || (f && (f.loc === 'lost' || f.st === 'lost')) ? 'lost' : 'wait';
+      }
+    });
+  }
+  /* epCls (v1.14.739): véletlen kísérő-osztály a már szolgálatban lévők közül (grpFrom), az epMix súlyai szerint;
+     v1.14.749: a kerettel csak az az osztály, amelyből még van fel nem használt hajó (ha egyik sincs: null) */
   function epCls() {
     let L = npcEscList();
     try {
       const A = L.filter(c => CAMP.rkClsOn(c));
       if (A.length) L = A;
     } catch (e) {}
+    if (rosOn()) {
+      L = L.filter(c => rosHas(c));
+      if (!L.length) return null;
+    }
     return L[nrnd(0, L.length - 1)];
   }
+  /* epMk: egy új NPC-kísérő rekord a kikötőben; v1.14.749: a keretből (név, hadrendi jelzés) – ha elfogyott, null */
   function epMk(port) {
-    const k = epCls(),
-      d = D[k] || {};
+    const k = epCls();
+    if (!k) return null;
+    const d = D[k] || {};
     EPOOL.n = (EPOOL.n | 0) + 1;
-    return {
+    const x = {
       pid: 'W' + EPOOL.n,
       c: k,
       base: port,
@@ -41886,15 +42064,32 @@ const OPG = (() => {
       conv: null,
       dead: false
     };
+    if (rosIn(k)) {
+      const r = rosTake(k, 'npc', x.pid);
+      if (!r) return null;
+      x.nm = r.n;
+      x.rid = r.id;
+    }
+    return x;
   }
-  /* epGrow: az állomány a waPool táblázatig nő (napi ellenőrzés) */
+  /* epGrow: az állomány a waPool tervhez igazodik (napi ellenőrzés).
+     v1.14.749 (rosOn): új kísérő CSAK akkor jön, ha a terv a korábbi legnagyobb értéke fölé nő (EPOOL.seen) – a növekmény a keretből,
+     véletlen osztállyal és kikötővel; az elsüllyedt hajó helyére nem jön másik. A régi mód (rosOn = 0): a terv szerinti létszámra töltés. */
   function epGrow() {
     if (!+ECO.ePool) return;
     if (!EPOOL) EPOOL = { n: 0, L: [] };
-    const live = EPOOL.L.filter(x => !x.dead).length,
-      want = waPoolNow() - CAMP.fleet.filter(f => f.loc !== 'lost').length; // v1.14.739: havi felfutás
+    const live = EPOOL.L.filter(x => !x.dead).length;
+    let want = waPoolNow() - (rosOn() ? 0 : CAMP.fleet.filter(f => f.loc !== 'lost').length); // v1.14.739: havi felfutás
+    if (rosOn()) {
+      rosInit();
+      rosSync();
+      if (EPOOL.seen == null) EPOOL.seen = live; // a régi mentésben: a mostani létszámtól számít
+      const plan = want;
+      want = live + Math.max(0, plan - EPOOL.seen); // csak a terv növekménye
+      EPOOL.seen = Math.max(EPOOL.seen, plan);
+    }
     /* v1.14.739: létszám felett (pl. a régi korlátlan átvezénylés után) a kikötőben álló kész hajók kivonása – előbb az átvezényeltek, naponta legfeljebb 20 */
-    if (live > want) {
+    if (!rosOn() && live > want) {
       const idle = EPOOL.L.filter(x => !x.dead && x.st === 'ready').sort((a, b) => (b.tr | 0) - (a.tr | 0));
       idle.slice(0, Math.min(20, live - want)).forEach(x => {
         x.dead = true;
@@ -41918,8 +42113,55 @@ const OPG = (() => {
         }
         r -= v;
       }
-      EPOOL.L.push(epMk(port));
+      const x = epMk(port);
+      if (!x) break; // a keret elfogyott
+      EPOOL.L.push(x);
+      if (rosOn()) CAMP.log.push('[NPC-kísérő] Új kísérő a keretből: ' + x.pid + ' ' + (x.nm || '') + ' (' + ((D[x.c] || {}).n || x.c) + ') → ' + port + '.');
     }
+  }
+  /* epCall (v1.14.749): átvezénylés a háttérben – n kész kísérő abból a kikötőből (vagy kikötőkből), ahol a legtöbb kész kísérő áll,
+     úton (transit) az igénylő kikötőbe; a már odatartók beszámítanak */
+  function epCall(port, n) {
+    if (!EPOOL || n <= 0 || !PORTS[port]) return 0;
+    const coming = EPOOL.L.filter(x => !x.dead && x.st === 'transit' && x.base === port).length;
+    let need = n - coming,
+      sent = 0;
+    while (need > 0) {
+      const by = {};
+      EPOOL.L.forEach(x => {
+        if (!x.dead && x.st === 'ready' && x.base !== port) (by[x.base] = by[x.base] || []).push(x);
+      });
+      const best = Object.keys(by).sort((a, b) => by[b].length - by[a].length)[0];
+      if (!best) break;
+      const x = by[best][0],
+        [br, bc] = parse(PORTS[best]);
+      x.base = port;
+      x.st = 'transit';
+      x.until = UDAY() + epDays(br, bc, port);
+      need--;
+      sent++;
+      CAMP.log.push('[NPC-kísérő] ' + x.pid + (x.nm ? ' ' + x.nm : '') + ' átvezényelve: ' + best + ' → ' + port + ' (' + epDays(br, bc, port) + ' nap).');
+    }
+    return sent;
+  }
+  /* epReady (v1.14.749): kész kísérők száma a kikötőben */
+  const epReady = port => (EPOOL ? EPOOL.L.filter(x => !x.dead && x.st === 'ready' && x.base === port).length : 0);
+  /* epWaitOk (v1.14.749): indulhat-e a konvoj a kikötőből n kísérővel – ha kevés a kész kísérő, átvezénylés indul és a konvoj vár
+     (útvonalanként EPOOL.wt[kód] = a várakozás első napja); ECO.epWait nap után azzal indul, ami ott van */
+  function epWaitOk(code, port, n) {
+    if (!rosOn() || !+ECO.ePool || !EPOOL || n <= 0) return true;
+    EPOOL.wt = EPOOL.wt || {};
+    if (epReady(port) >= n) {
+      delete EPOOL.wt[code];
+      return true;
+    }
+    epCall(port, n - epReady(port));
+    if (EPOOL.wt[code] == null) EPOOL.wt[code] = UDAY();
+    if (UDAY() - EPOOL.wt[code] >= (+ECO.epWait || 7)) {
+      delete EPOOL.wt[code];
+      return true;
+    }
+    return false;
   }
   /* epNote (v1.14.625, ECO.epNews): NPC-kísérő esemény a közös jelentésnaplóba (Szövetséges oldal, biztos tudás) */
   function epNote(x, ev, tx) {
@@ -41928,77 +42170,16 @@ const OPG = (() => {
       repAdd({ u: x.pid, side: 'A', ev, cell: x.base || '', how: 'obs', kn: { A: 'sure' }, tx });
     } catch (e) {}
   }
-  /* epDraft (v1.14.625, ECO.epDraft): „más hadszíntérről átvezényelt” kísérő – véletlen típus és fejlesztés, véletlen állapot (1/3 új, 1/3 megviselt,
-     1/3 roncs – de tengerre alkalmas: egy modul sem 6/6), vízibomba 50–100 %, üzemanyag tele, 0 medál. A nyilvántartásba kerül (tr = 1). */
-  function epDraft(port) {
-    const b = epCls(), // v1.14.739: a dátum szerint
-      rf = {};
-    /* fejlesztés: a T és H átépíthető helyei, az évnek megfelelő lehetőségekből, helyenként ~35 % eséllyel */
-    if (REFIT[b] && +ECO.rfVar) {
-      /* v1.14.658 (rfVar): csak szabályos változat – fele eséllyel átépített */
-      const hh = year >= (+ECO.hhYear || 1941);
-      if (Math.random() < 0.5) {
-        if (b === 'T') {
-          if (Math.random() < 0.5) rf.G5 = 'bomb';
-          else rf.Torp2 = 'tbomb';
-        } else ['G1', 'G2', 'G4', 'G5'].forEach(k => (rf[k] = 'tw'));
-      }
-      if (hh && Math.random() < 0.35) rf.G1 = 'hh';
-    } else if (REFIT[b])
-      REFIT[b].slots.forEach(sl => {
-        if (/^Torp/.test(sl)) return;
-        let a = (RF_OPT[sl] || []).slice();
-        if (year < (+ECO.hhYear || 1941)) a = a.filter(z => z !== 'hh');
-        if (a.length && Math.random() < 0.35) rf[sl] = a[nrnd(0, a.length - 1)];
-      });
-    const c = Object.keys(rf).length ? vcls({ cls: b, rf }) : b,
-      d = D[c] || {},
-      M = d.mod || [];
-    const x = epMk(port);
-    x.c = c;
-    x.tr = 1;
-    x.med = 0;
-    x.dmg = M.map(() => 0);
-    /* állapot: 0 = vadonatúj, 1 = megviselt (1–2 sérült modul), 2 = roncs (3–4 sérült modul) */
-    const k = nrnd(0, 2),
-      nd = k === 0 ? 0 : k === 1 ? nrnd(1, 2) : nrnd(3, 4),
-      idx = M.map((m, i) => i).filter(i => (M[i][1] | 0) > 1);
-    for (let j = 0; j < nd && idx.length; j++) {
-      const i = idx.splice(nrnd(0, idx.length - 1), 1)[0];
-      const mx = (M[i][1] | 0) - 1; // sérült, de nem kiesett (legfeljebb 5/6)
-      x.dmg[i] = k === 2 ? nrnd(Math.max(1, mx - 1), mx) : nrnd(1, Math.max(1, Math.ceil(mx / 2))); // roncs: súlyos (4–5/6), megviselt: enyhe (1–3/6)
-    }
-    const tot = M.reduce((a, m) => a + (m[1] | 0), 0) || 1,
-      sum = x.dmg.reduce((a, v) => a + v, 0);
-    x.hp = Math.max(10, Math.round(100 - (100 * sum) / tot));
-    x.b0 = d.bomb || 0;
-    x.b = Math.round(x.b0 * (0.5 + Math.random() * 0.5));
-    x.fu = x.fu0 = d.fuel || 3000;
-    x.st = 'ready';
-    EPOOL.L.push(x);
-    const stTx = ['vadonatúj', 'megviselt', 'roncs'][k];
-    CAMP.log.push('[NPC-kísérő] ' + x.pid + ' (' + (d.n || c) + ') átvezényelve más hadszíntérről → ' + port + ' (' + stTx + ', ' + x.hp + '%).');
-    epNote(x, 'transfer', 'Átvezényelve: ' + x.pid + ' ' + (d.n || c) + ' → ' + port + ' (' + stTx + ', épség ' + x.hp + '%, újonc legénység).');
-    return x;
-  }
   /* epTake: n kész kísérő a kikötőből egy konvojhoz → a konvoj esc-tömbjének elemei (a rekord azonosítójával: pid)
      v1.14.625 (ECO.epDraft): ha kevesebb a kész kísérő, a hiányt átvezényelt hajók töltik fel (n = 0: szándékosan nincs kíséret – pl. félúti átvétel) */
   function epTake(port, n, conv) {
     if (!+ECO.ePool || !EPOOL) return null;
     const R0 = EPOOL.L.filter(x => !x.dead && x.st === 'ready' && x.base === port).slice(0, Math.max(0, n));
-    /* v1.14.739: átvezénylés csak a terv erejéig – a veszteség az állományból jön; ha nincs elég, a konvoj kevesebb kísérővel indul */
-    if (+ECO.epDraft) {
-      const cap = waPoolNow() - CAMP.fleet.filter(f => f.loc !== 'lost').length;
-      let live = EPOOL.L.filter(x => !x.dead).length;
-      while (R0.length < n && live < cap) {
-        R0.push(epDraft(port));
-        live++;
-      }
-    }
+    /* v1.14.749: nincs „más hadszíntérről” pótlás – a hiányt az átvezénylés (epCall) hozza, addig a konvoj vár (epWaitOk) */
     return R0.map(x => {
       x.st = 'sea';
       x.conv = conv;
-      return { pid: x.pid, med: x.med | 0, tp: x.tp | 0, mx: x.mx, c: x.c, hp: x.hp, dmg: x.dmg.slice(), ko: [], b: x.b, b0: x.b0, fu: x.fu, fu0: x.fu0 }; /* v1.14.655: + TP; v1.14.680: + kopás (rozsda) */
+      return { pid: x.pid, nm: x.nm, med: x.med | 0, tp: x.tp | 0, mx: x.mx, c: x.c, hp: x.hp, dmg: x.dmg.slice(), ko: [], b: x.b, b0: x.b0, fu: x.fu, fu0: x.fu0 }; /* v1.14.655: + TP; v1.14.680: + kopás (rozsda) */
     });
   }
   /* epBack: a konvoj kísérője kikötőbe ér / visszafordul / hazamegy – a rekord frissül a konvojbeli állapotból */
@@ -42449,6 +42630,9 @@ const OPG = (() => {
     epGrow();
     const nE = nrnd(+ECO.npcELo || 2, Math.max(+ECO.npcELo || 2, +ECO.npcEHi || 5)),
       idN = 'N' + (npcN + 1);
+    /* v1.14.749: ha az indulási kikötőben kevés a kész kísérő, átvezénylés – a konvoj addig vár (legfeljebb ECO.epWait nap) */
+    const halfway = v[0] === 'Halifax' && ECO.midUntil && dateMs() < Date.parse(ECO.midUntil + 'T00:00:00Z');
+    if (+ECO.ePool && !halfway && !epWaitOk(code, v[0], nE)) return null;
     /* v1.14.554: a kísérők az indulási kikötő nyilvántartásából (a félúti időszakban a Halifaxból induló konvoj itt nem kap – az M oszlopnál veszi át) */
     const esc = +ECO.ePool
       ? epTake(v[0], v[0] === 'Halifax' && ECO.midUntil && dateMs() < Date.parse(ECO.midUntil + 'T00:00:00Z') ? 0 : nE, idN) || []
@@ -43554,11 +43738,12 @@ const OPG = (() => {
     (u.esc || []).forEach(e => {
       if (!D[e.c]) return;
       const pre = D[e.c].pre,
-        f = CAMP.addShip(e.c, 'convoy', 'repl');
+        f = CAMP.addShip(e.c, 'convoy', 'repl', { noRos: 1 }); // v1.14.749: a hajó már a keretben van (NPC)
       if (!e.pid) e.pid = 'E' + (CAMP.l2n = (CAMP.l2n | 0) + 1);
       CAMP.cnt[pre]--;
       f.id = e.pid; // a saját számozás nem változik; v1.14.586: nyilvántartás nélkül (ePool 0) E1, E2 … azonosító
       f.npcE = 1;
+      if (e.nm) f.nm = e.nm; // v1.14.749: a keretbeli név
       f.med = e.med | 0;
       if (e.dmg) f.dmg = e.dmg.slice();
       if (e.b != null) f.b = e.b;
@@ -50260,6 +50445,16 @@ const OPG = (() => {
     fuelStrand,
     npc: () => NPC,
     epool: () => EPOOL,
+    /* v1.14.749: kísérő-keret */
+    rosInit,
+    rosSync,
+    rosIn,
+    rosHas,
+    rosFree,
+    rosTake,
+    epReady,
+    epWaitOk,
+    epCall,
     etf: () => ETF,
     wac: () => WAC,
     wacReport: () => wacReport(),
