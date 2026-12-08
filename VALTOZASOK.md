@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.755 (2026-12-08) – Kísérő-keret: romboló névsorok – H = Hunt I–IV (86), T = 5 hajó; keret H:86, T:5
 - v1.14.754 (2026-12-08) – Kísérő-keret: Bittern névsor (3)
 - v1.14.753 (2026-12-08) – Kísérő-keret: Loch névsor (28 hajó, a keret 28-ra nőtt)
 - v1.14.752 (2026-12-08) – Kísérő-keret: Grimsby névsor (13); a Castle két hiányzó hajója a törölt nevekből

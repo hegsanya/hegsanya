@@ -2457,5 +2457,490 @@
    "id": "L07",
    "g": "RN"
   }
+ ],
+ "H": [
+  {
+   "n": "Atherstone",
+   "id": "L05",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Berkeley",
+   "id": "L17",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Cattistock",
+   "id": "L35",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Cleveland",
+   "id": "L46",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Cotswold",
+   "id": "L54",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Cottesmore",
+   "id": "L78",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Eglinton",
+   "id": "L87",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Exmoor (I)",
+   "id": "L61",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Fernie",
+   "id": "L11",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Garth",
+   "id": "L20",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Hambledon",
+   "id": "L37",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Holderness",
+   "id": "L48",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Mendip",
+   "id": "L60",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Meynell",
+   "id": "L82",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Pytchley",
+   "id": "L92",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Quantock",
+   "id": "L58",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Quorn",
+   "id": "L66",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Southdown",
+   "id": "L25",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Tynedale",
+   "id": "L96",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Whaddon",
+   "id": "L45",
+   "g": "Hunt Type I"
+  },
+  {
+   "n": "Avon Vale",
+   "id": "L06",
+   "g": "Hunt Type II",
+   "kesobb": "Aigaion / Görögország"
+  },
+  {
+   "n": "Badsworth",
+   "id": "L03",
+   "g": "Hunt Type II",
+   "kesobb": "Arendal / Norvégia"
+  },
+  {
+   "n": "Beaufort",
+   "id": "L14",
+   "g": "Hunt Type II",
+   "kesobb": "Haugesund / Norvégia"
+  },
+  {
+   "n": "Bedale",
+   "id": "L26",
+   "g": "Hunt Type II",
+   "kesobb": "ORP Ślązak / Lengyelország"
+  },
+  {
+   "n": "Bicester",
+   "id": "L34",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Blackmore",
+   "id": "L43",
+   "g": "Hunt Type II",
+   "kesobb": "Esbern Snare / Dánia"
+  },
+  {
+   "n": "Blankney",
+   "id": "L30",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Blencathra",
+   "id": "L24",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Bramham",
+   "id": "L51",
+   "g": "Hunt Type II",
+   "kesobb": "Themistocles / Görögország"
+  },
+  {
+   "n": "Brocklesby",
+   "id": "L42",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Calpe",
+   "id": "L71",
+   "g": "Hunt Type II",
+   "kesobb": "Rolf Krake / Dánia"
+  },
+  {
+   "n": "Chiddingfold",
+   "id": "L31",
+   "g": "Hunt Type II",
+   "kesobb": "INS Ganga / India"
+  },
+  {
+   "n": "Cowdray",
+   "id": "L52",
+   "g": "Hunt Type II",
+   "kesobb": "Admiral Hastings / Görögország"
+  },
+  {
+   "n": "Croome",
+   "id": "L62",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Dulverton",
+   "id": "L63",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Eridge",
+   "id": "L68",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Exmoor (II)",
+   "id": "L08",
+   "g": "Hunt Type II",
+   "kesobb": "Valdemar Sejr / Dánia"
+  },
+  {
+   "n": "Farndale",
+   "id": "L70",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Grove",
+   "id": "L77",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Heythrop",
+   "id": "L85",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Hursley",
+   "id": "L84",
+   "g": "Hunt Type II",
+   "kesobb": "Kriti / Görögország"
+  },
+  {
+   "n": "Hurworth",
+   "id": "L28",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Lamerton",
+   "id": "L88",
+   "g": "Hunt Type II",
+   "kesobb": "INS Gomati / India"
+  },
+  {
+   "n": "Lauderdale",
+   "id": "L95",
+   "g": "Hunt Type II",
+   "kesobb": "Aigaion / Görögország"
+  },
+  {
+   "n": "Ledbury",
+   "id": "L90",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Liddesdale",
+   "id": "L100",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Middleton",
+   "id": "L74",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Oakley (I)",
+   "id": "L72",
+   "g": "Hunt Type II",
+   "kesobb": "ORP Kujawiak / Lengyelország"
+  },
+  {
+   "n": "Oakley (II)",
+   "id": "L98",
+   "g": "Hunt Type II",
+   "kesobb": "Gneisenau / Nyugat-Németország"
+  },
+  {
+   "n": "Puckeridge",
+   "id": "L108",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Silverton",
+   "id": "L115",
+   "g": "Hunt Type II",
+   "kesobb": "ORP Krakowiak / Lengyelország"
+  },
+  {
+   "n": "Southwold",
+   "id": "L10",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Tetcott",
+   "id": "L99",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Wheatland",
+   "id": "L122",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Wilton",
+   "id": "L128",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Zetland",
+   "id": "L59",
+   "g": "Hunt Type II"
+  },
+  {
+   "n": "Airedale",
+   "id": "L07",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Albrighton",
+   "id": "L12",
+   "g": "Hunt Type III",
+   "kesobb": "Raule / Nyugat-Németország"
+  },
+  {
+   "n": "Aldenham",
+   "id": "L22",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Belvoir",
+   "id": "L32",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Blean",
+   "id": "L47",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Bleasdale",
+   "id": "L50",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Bolebroke",
+   "id": "L65",
+   "g": "Hunt Type III",
+   "kesobb": "Pindos / Görögország"
+  },
+  {
+   "n": "Border",
+   "id": "L67",
+   "g": "Hunt Type III",
+   "kesobb": "Adrias / Görögország"
+  },
+  {
+   "n": "Catterick",
+   "id": "L81",
+   "g": "Hunt Type III",
+   "kesobb": "Hastings / Görögország"
+  },
+  {
+   "n": "Derwent",
+   "id": "L83",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Easton",
+   "id": "L09",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Eggesford",
+   "id": "L15",
+   "g": "Hunt Type III",
+   "kesobb": "Brommy / Nyugat-Németország"
+  },
+  {
+   "n": "Eskdale",
+   "id": "L36",
+   "g": "Hunt Type III",
+   "kesobb": "Norvégia"
+  },
+  {
+   "n": "Glaisdale",
+   "id": "L44",
+   "g": "Hunt Type III",
+   "kesobb": "Narvik / Norvégia"
+  },
+  {
+   "n": "Goathland",
+   "id": "L27",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Haldon",
+   "id": "L19",
+   "g": "Hunt Type III",
+   "kesobb": "La Combattante / Szabad Franciaország"
+  },
+  {
+   "n": "Hatherleigh",
+   "id": "L53",
+   "g": "Hunt Type III",
+   "kesobb": "Kanaris / Görögország"
+  },
+  {
+   "n": "Haydon",
+   "id": "L75",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Holcombe",
+   "id": "L56",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Limbourne",
+   "id": "L57",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Melbreak",
+   "id": "L73",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Modbury",
+   "id": "L91",
+   "g": "Hunt Type III",
+   "kesobb": "Miaoulis / Görögország"
+  },
+  {
+   "n": "Penylan",
+   "id": "L89",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Rockwood",
+   "id": "L39",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Stevenstone",
+   "id": "L16",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Talybont",
+   "id": "L18",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Tanatside",
+   "id": "L69",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Wensleydale",
+   "id": "L86",
+   "g": "Hunt Type III"
+  },
+  {
+   "n": "Brecon",
+   "id": "L76",
+   "g": "Hunt Type IV"
+  },
+  {
+   "n": "Brissenden",
+   "id": "L79",
+   "g": "Hunt Type IV"
+  }
+ ],
+ "T": [
+  {
+   "n": "Shakespeare",
+   "id": "D10",
+   "g": "RN"
+  },
+  {
+   "n": "Spenser",
+   "id": "D87",
+   "g": "RN"
+  },
+  {
+   "n": "Wallace",
+   "id": "D56",
+   "g": "RN"
+  },
+  {
+   "n": "Keppel",
+   "id": "D84",
+   "g": "RN"
+  },
+  {
+   "n": "Broke",
+   "id": "D83",
+   "g": "RN"
+  }
  ]
 }

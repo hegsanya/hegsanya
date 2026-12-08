@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.754</title>
+<title>CEG – Konvoj kísérő kampány v1.14.755</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -28038,6 +28038,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.755 (2026-12-08) – KÍSÉRŐ-KERET: a romboló-osztályok névsora – H = Hunt Type I–IV együtt (86 hajó), T = 5 hajó (Shakespeare, Spenser, Wallace, Keppel, Broke); a keret H:86, T:5
 //   v1.14.754 (2026-12-08) – KÍSÉRŐ-KERET: a Bittern osztály névsora (Enchantress, Stork, Bittern)
 //   v1.14.753 (2026-12-08) – KÍSÉRŐ-KERET: a Loch osztály névsora (28 hajó; a keret 26-ról 28-ra; a háború utáni átnevezések és a bázishajóvá alakítottak kimaradnak)
 //   v1.14.752 (2026-12-08) – KÍSÉRŐ-KERET: a Grimsby osztály névsora (13 hajó); a Castle két hiányzó hajója a törölt nevekből (Caldecot Castle, Dover Castle)
@@ -28207,7 +28208,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.754';
+const VER = 'v1.14.755';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28644,7 +28645,7 @@ const ECO0 = {
   ePool: 1 /* v1.14.625: alapból be (a mentett kampányokban is) */,
   epMix: 'FL:10,FM:2,CS:3,GR:1,HS:1,LO:1,BB:2,ER:1,BI:1,H:3,T:3', // v1.14.740: az NPC-kísérők osztály-aránya (osztály:súly)
   rosOn: 1 /* v1.14.749: kísérő-keret (hajólista) */,
-  rosN: 'FL:294,FM:53,CS:44,GR:13,HS:5,RV:151,LO:28,BB:12,BS:25,ER:3,BI:3,H:20,T:20', // v1.14.749: darab osztályonként (H, T ideiglenes)
+  rosN: 'FL:294,FM:53,CS:44,GR:13,HS:5,RV:151,LO:28,BB:12,BS:25,ER:3,BI:3,H:86,T:5', // v1.14.755: darab osztályonként (H = Hunt I–IV együtt, T = Shakespeare-csoport)
   epWait: 7 /* v1.14.749: a konvoj legfeljebb ennyi napot vár az átvezényelt kísérőkre */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
@@ -29557,7 +29558,9 @@ const ROS_NAMES = {
   CS: [["Hadleigh Castle", "K355"], ["Kenilworth Castle", "K420"], ["Allington Castle", "K689"], ["Bamborough Castle", "K412"], ["Caistor Castle", "K690"], ["Denbigh Castle", "K696"], ["Farnham Castle", "K413"], ["Hedingham Castle / Orangeville", "K491"], ["Lancaster Castle", "K691"], ["Maiden Castle", "K443"], ["Norham Castle / Humberstone", "K497"], ["Oakham Castle", "K530"], ["Pembroke Castle / Tillsonburg", "K496"], ["Rayleigh Castle", "K695"], ["Alnwick Castle", "K405"], ["Barnard Castle", "K594"], ["Flint Castle", "K383"], ["Guildford Castle / Hespeler", "K489"], ["Knaresborough Castle", "K389"], ["Launceston Castle", "K397"], ["Sandgate Castle / St. Thomas", "K488"], ["Tamworth Castle / Kincardine", "K490"], ["Walmer Castle / Leaside", "K492"], ["Leeds Castle", "K384"], ["Morpeth Castle", "K693"], ["Nunney Castle / Bowmanville", "K493"], ["Oxford Castle", "K692"], ["Pevensey Castle", "K449"], ["Rising Castle / Arnprior", "K494"], ["Scarborough Castle", "K536"], ["Sherborne Castle / Petrolia", "K498"], ["Tintagel Castle", "K399"], ["Wolvesey Castle / Huntsville", "K499"], ["Amberley Castle", "K386"], ["Berkeley Castle", "K387"], ["Carisbrooke Castle", "K379"], ["Dumbarton Castle", "K388"], ["Hurst Castle", "K416"], ["Portchester Castle", "K362"], ["Rushen Castle", "K372"], ["Shrewsbury Castle / Tunsberg Castle", "K374"], ["Hever Castle / Copper Cliff", "K495"], "Caldecot Castle", "Dover Castle"],
   GR: [["Grimsby", "U16"], ["Leith", "U36"], ["Lowestoft", "L59"], ["Wellington", "U65"], ["Londonderry", "U76"], ["Deptford", "L53"], ["Aberdeen", "L97"], ["Fleetwood", "U47"], ["Yarra", "U77"], ["Swan", "U74"], ["Parramatta", "U44"], ["Warrego", "U73"], ["Indus", "U67"]],
   LO: [["Loch Achanalt", "K424"], ["Loch Fada", "K390"], ["Loch Dunvegan", "K425"], ["Loch Eck", "K422"], ["Loch Achray", "K426"], ["Loch Alvie", "K428"], ["Loch Ard", "K602"], ["Loch Arkaig", "K603"], ["Loch Boisdale", "K432"], ["Loch Craggie", "K609"], ["Loch Cree", "K430"], ["Loch Fyne", "K429"], ["Loch Glendhu", "K619"], ["Loch Gorm", "K620"], ["Loch Insh", "K433"], ["Loch Katrine", "K625"], ["Loch Killin", "K391"], ["Loch Killisport", "K628"], ["Loch Lomond", "K437"], ["Loch More", "K639"], ["Loch Morlich", "K517"], ["Loch Quoich", "K434"], ["Loch Ruthven", "K645"], ["Loch Scavaig", "K648"], ["Loch Shin", "K421"], ["Loch Tarbert", "K431"], ["Loch Tralaig", "K655"], ["Loch Veyatie", "K658"]],
-  BI: [["Enchantress", "L56"], ["Stork", "L81"], ["Bittern", "L07"]]
+  BI: [["Enchantress", "L56"], ["Stork", "L81"], ["Bittern", "L07"]],
+  H: [["Atherstone", "L05"], ["Berkeley", "L17"], ["Cattistock", "L35"], ["Cleveland", "L46"], ["Cotswold", "L54"], ["Cottesmore", "L78"], ["Eglinton", "L87"], ["Exmoor (I)", "L61"], ["Fernie", "L11"], ["Garth", "L20"], ["Hambledon", "L37"], ["Holderness", "L48"], ["Mendip", "L60"], ["Meynell", "L82"], ["Pytchley", "L92"], ["Quantock", "L58"], ["Quorn", "L66"], ["Southdown", "L25"], ["Tynedale", "L96"], ["Whaddon", "L45"], ["Avon Vale", "L06"], ["Badsworth", "L03"], ["Beaufort", "L14"], ["Bedale", "L26"], ["Bicester", "L34"], ["Blackmore", "L43"], ["Blankney", "L30"], ["Blencathra", "L24"], ["Bramham", "L51"], ["Brocklesby", "L42"], ["Calpe", "L71"], ["Chiddingfold", "L31"], ["Cowdray", "L52"], ["Croome", "L62"], ["Dulverton", "L63"], ["Eridge", "L68"], ["Exmoor (II)", "L08"], ["Farndale", "L70"], ["Grove", "L77"], ["Heythrop", "L85"], ["Hursley", "L84"], ["Hurworth", "L28"], ["Lamerton", "L88"], ["Lauderdale", "L95"], ["Ledbury", "L90"], ["Liddesdale", "L100"], ["Middleton", "L74"], ["Oakley (I)", "L72"], ["Oakley (II)", "L98"], ["Puckeridge", "L108"], ["Silverton", "L115"], ["Southwold", "L10"], ["Tetcott", "L99"], ["Wheatland", "L122"], ["Wilton", "L128"], ["Zetland", "L59"], ["Airedale", "L07"], ["Albrighton", "L12"], ["Aldenham", "L22"], ["Belvoir", "L32"], ["Blean", "L47"], ["Bleasdale", "L50"], ["Bolebroke", "L65"], ["Border", "L67"], ["Catterick", "L81"], ["Derwent", "L83"], ["Easton", "L09"], ["Eggesford", "L15"], ["Eskdale", "L36"], ["Glaisdale", "L44"], ["Goathland", "L27"], ["Haldon", "L19"], ["Hatherleigh", "L53"], ["Haydon", "L75"], ["Holcombe", "L56"], ["Limbourne", "L57"], ["Melbreak", "L73"], ["Modbury", "L91"], ["Penylan", "L89"], ["Rockwood", "L39"], ["Stevenstone", "L16"], ["Talybont", "L18"], ["Tanatside", "L69"], ["Wensleydale", "L86"], ["Brecon", "L76"], ["Brissenden", "L79"]],
+  T: [["Shakespeare", "D10"], ["Spenser", "D87"], ["Wallace", "D56"], ["Keppel", "D84"], ["Broke", "D83"]]
 };
 /* ROS_LAB: a sorszámozott (név nélküli) hajók neve elé kerülő osztálynév */
 const ROS_LAB = {
