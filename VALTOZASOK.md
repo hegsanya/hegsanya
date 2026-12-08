@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.760 (2026-12-08) – Kísérleti hajó: a játékos 12 hónappal a szolgálati dátum előtt is kaphat hajót a keretből; NPC-kísérők: lassabb elhasználódás (1-3) és felújítás javító kikötőben (60% alatt, 21 nap, +30)
 - v1.14.759 (2026-12-08) – Új osztály: V&W romboló (67 hajó, 3. fokozat, átépítési tábla, keret-változatok LRE/WAIR); a rajzokon a korlátok és kötélzet közti fehér átlátszó; az átépítés nem írja felül a keretbeli nevet
 - v1.14.758 (2026-12-08) – Átépítés: G3 helyett üzemanyag (+450 tmf), Engine3 helyett üzemanyag (+600 tmf, max sebesség −1, körönként 50% eséllyel teljes); V&W rajz feldolgozva (art/)
 - v1.14.757 (2026-12-08) – Átépítés: helyenkénti tábla, 1939-től minden ami létezik (hedgehog 1941, Squid 1943), lövegek keverhetők, minden csere oda-vissza; 5 beállítás és a régi változat-szabály törölve

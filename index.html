@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.759</title>
+<title>CEG – Konvoj kísérő kampány v1.14.760</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -28061,6 +28061,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.760 (2026-12-08) – KÍSÉRLETI HAJÓ: a játékos az osztály szolgálati dátuma előtt ECO.rosEarly (12) hónappal is kaphat / vehet hajót a keret várakozói közül (f.exp); NPC-KÍSÉRŐK: lassabb elhasználódás (epWear 1-3) és felújítás javító kikötőben (epOvh 60%, epOvhDays 21, epOvhGain +30)
 //   v1.14.759 (2026-12-08) – ÚJ OSZTÁLY: V&W romboló (VW, 67 hajó, 3. fokozat) – a felhasználó rajza és adatai, átépítési tábla (REFIT.VW), a keret-változatok (ROS_VAR: LRE 1942-től, WAIR) a hajóval érkeznek; RAJZOK: a korlátok és a kötélzet közti fehér átlátszó (a hajótesten kívül, a zászló marad); a keretbeli nevet az átépítés nem írja felül
 //   v1.14.758 (2026-12-08) – ÁTÉPÍTÉS: G3 helyett üzemanyag (+450 tmf, rfGunFuel) és Engine3 helyett üzemanyag (+600 tmf, rfEngFuel; max sebesség −1, körönként 50% eséllyel teljes – rfEngSpX); a T és a H Engine3 helye átépíthető
 //   v1.14.757 (2026-12-08) – ÁTÉPÍTÉS ÚJ SZABÁLY: helyenkénti tábla (REFIT[osztály].opt) – 1939-től minden, ami az évben létezik (hedgehog hhYear-től, Squid sqYear-től), a lövegek keverhetők, minden csere oda-vissza; törölve: rfVar, rfOneCal, rfG5tw, rfAA4, rfTorp, rfNorm / rfVarMigrate
@@ -28235,7 +28236,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.759';
+const VER = 'v1.14.760';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28651,7 +28652,10 @@ const ECO0 = {
   replRank: 'FL,FM,RV,BS',
   replUsed: '70-90',
   replDays: 5,
-  epWear: '2-5',
+  epWear: '1-3', // v1.14.760: lassabb elhasználódás (korábban 2-5)
+  epOvh: 60 /* v1.14.760: e felső határ alatt az NPC-kísérő felújításra megy (javító kikötőben) */,
+  epOvhDays: 21 /* v1.14.760: a felújítás napjai */,
+  epOvhGain: 30 /* v1.14.760: a felújítás ennyivel emeli a felső határt (legfeljebb 100) */,
   epRetire: 40,
   etfOn: 1,
   etfSpd: 2,
@@ -28674,6 +28678,7 @@ const ECO0 = {
   rosOn: 1 /* v1.14.749: kísérő-keret (hajólista) */,
   rosN: 'FL:294,FM:53,CS:44,GR:13,HS:5,RV:151,LO:28,BB:12,BS:25,ER:3,BI:3,H:86,VW:67,T:5', // v1.14.755: darab osztályonként (H = Hunt I–IV együtt, T = Shakespeare-csoport)
   epWait: 7 /* v1.14.749: a konvoj legfeljebb ennyi napot vár az átvezényelt kísérőkre */,
+  rosEarly: 12 /* v1.14.760: a játékos ennyi hónappal a szolgálati dátum előtt is kaphat hajót (kísérleti példány) */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
   epClsList: 1 /* v1.14.748: kísérő-osztályok rajzzal és szolgálati állapottal az NPC lapon */,
@@ -29103,6 +29108,9 @@ const ECO_L = {
   replDays: 'Csere: az új hajó szolgálatba állása (nap)',
   epWear: 'NPC-kísérő: a felső határ csökkenése utanként (pl. 2-5 pont)',
   epRetire: 'NPC-kísérő: e felső határ alatt kivonják (%)',
+  epOvh: 'NPC-kísérő felújítás (%; v1.14.760): ha a felső határa e alá csökken és a kikötőben van javító, felújításra megy (0 = nincs felújítás)',
+  epOvhDays: 'NPC-kísérő felújítás (v1.14.760): ennyi napig tart',
+  epOvhGain: 'NPC-kísérő felújítás (v1.14.760): ennyivel nő a felső határ (legfeljebb 100)',
   etfOn:
     'Tengeri találkozó (0/1; v1.14.559): a félúti időszakban az NPC-kísérők csoportként (ETF) hajóznak a találkozási pontra (Liverpoolból a keletre tartó konvojhoz; a visszaforduló csoport útközben átveszi a közeli keletre tartót); az OP-térképen szürke háromszög',
   etfSpd: 'Kísérőcsoport sebessége (cella / nap)',
@@ -29131,6 +29139,8 @@ const ECO_L = {
   rosOn:
     'Kísérő-keret (0/1; v1.14.749): az összes kísérőhajó listája (rosN). Az NPC-állomány és a saját flotta is csak ebből kap hajót; az elsüllyedt hajó helyére nem jön másik; új NPC-kísérő csak akkor érkezik, ha a havi terv (waPool) nő – a már szolgálatban lévő, még fel nem használt hajók közül véletlenszerűen',
   rosN: 'Kísérő-keret: hajók száma osztályonként (osztály:db, vesszővel; v1.14.749). A valódi nevek a programban vannak; a többi hajó sorszámot kap. A változás új kampánytól érvényes',
+  rosEarly:
+    'Kísérleti hajó (hónap; v1.14.760): a játékos (vásárlás, WAC-kiutalás, Rang-kampány) ennyi hónappal az osztály szolgálati dátuma előtt is kaphat hajót a keret várakozó hajói közül – „kísérleti példány”; az NPC-k csak a dátumtól (0 = nincs)',
   epWait:
     'Kísérőre várás (nap; v1.14.749): ha az indulási kikötőben nincs elég kész kísérő, a háttérben átvezénylés indul a legtöbb kész kísérővel rendelkező kikötőből, és az NPC-konvoj legfeljebb ennyi napot vár; utána azzal indul, ami ott van',
   ufFull:
@@ -30409,6 +30419,11 @@ const CAMP = {
             f.nm = r.n;
             f.rid = r.id;
             f.rk = r.k; // a keret-elem kulcsa (az azonosító – pl. C1 – újra kiosztható, a kulcs nem)
+            /* v1.14.760: a szolgálati dátum előtt kapott hajó kísérleti példány */
+            if (!this.rkClsOn(c)) {
+              f.exp = 1;
+              this.log.push('[Keret] ' + f.id + ' ' + r.n + ' (' + D[c].n + ') kísérleti példányként állt szolgálatba – az osztály csak ' + new Date(this.rkClsFrom(c)).toISOString().slice(0, 10) + '-től szolgál.');
+            }
             /* v1.14.759: történelmi változat – a hajó átépítve érkezik (a modul-sérülések a normFleet-tel igazodnak) */
             const rf = rosVarRf(r.v, this.rfYear());
             if (rf) {
@@ -30956,7 +30971,7 @@ const CAMP = {
         const [c, d] = x.split(':');
         if (c && d) from[c.trim()] = Date.parse(d.trim() + 'T00:00:00Z');
       });
-    const ok = c => (!from[c] || OPG.dateMs() >= from[c]) && this.rosOk(c); // v1.14.749: és van még a keretben
+    const ok = c => (!from[c] || this.rkClsOnP(c)) && this.rosOk(c); // v1.14.749: és van még a keretben; v1.14.760: kísérleti ablak
     let k = Math.min(ks[ks.length - 1], roll + mod);
     while (k > ks[0] && (!tab[k] || !ok(tab[k]))) k--;
     return { c: tab[k] && ok(tab[k]) ? tab[k] : tab[ks[0]], roll, mod };
@@ -35390,7 +35405,7 @@ const CAMP = {
   /* rkClsOfTier: a fokozat már szolgálatban lévő osztályai; ha egy sincs (pl. River 1942 előtt), a következő alacsonyabb fokozaté */
   rkClsOfTier(t) {
     for (let i = t; i >= 0; i--) {
-      const L = FLEET_CLS.filter(c => RANK_TIER[c] === i && this.rkClsOn(c) && this.rosOk(c)); // v1.14.749: és van még a keretben
+      const L = FLEET_CLS.filter(c => RANK_TIER[c] === i && this.rkClsOnP(c) && this.rosOk(c)); // v1.14.749: és van még a keretben; v1.14.760: kísérleti ablak
       if (L.length) return L;
     }
     return ['FL'];
@@ -35399,10 +35414,19 @@ const CAMP = {
     const L = this.rkClsOfTier(this.rkNow().top);
     return L[Math.floor(Math.random() * L.length)] || 'FL';
   },
+  /* rkClsOnP (v1.14.760): a JÁTÉKOS kaphatja-e már az osztályt – a szolgálati dátum előtt ECO.rosEarly hónappal is (kísérleti példány) */
+  rkClsOnP(c) {
+    if (this.rkClsOn(c)) return true;
+    const m = +ECO.rosEarly || 0;
+    if (!m) return false;
+    const d = new Date(this.rkClsFrom(c));
+    d.setUTCMonth(d.getUTCMonth() - m);
+    return OPG.dateMs() >= d.getTime();
+  },
   /* rosOk (v1.14.749): van-e még fel nem használt hajó az osztályból a kísérő-keretben */
   rosOk(c) {
     try {
-      return OPG.rosHas(c);
+      return OPG.rosHas(c, this.rkClsOnP(c)); // v1.14.760: a játékos a kísérleti ablakban is
     } catch (e) {
       return true;
     }
@@ -35462,10 +35486,22 @@ const CAMP = {
   rkBuyWhy(c) {
     /* v1.14.749: a kísérő-keret – ha az osztály minden hajója szolgálatban van vagy elveszett, nincs több */
     try {
-      if (!OPG.rosHas(c) && this.rkClsOn(c)) return 'elfogyott (a keretben nincs több ' + D[c].n + ')';
+      if (!OPG.rosHas(c, true) && this.rkClsOnP(c)) return 'elfogyott (a keretben nincs több ' + D[c].n + ')';
     } catch (e) {}
-    /* v1.14.745: a szolgálati dátum (grpFrom) minden módban számít – a Castle 1943 előtt sehol sem vehető */
-    if (!this.rkClsOn(c)) return 'még nincs szolgálatban (' + new Date(this.rkClsFrom(c)).toISOString().slice(0, 10) + '-től)'; // v1.14.736
+    /* v1.14.745: a szolgálati dátum (grpFrom) minden módban számít; v1.14.760: a játékos ECO.rosEarly hónappal előbb is (kísérleti) */
+    if (!this.rkClsOnP(c)) {
+      /* v1.14.760: a kísérleti példány dátuma is látszik (ECO.rosEarly hónappal a szolgálati dátum előtt) */
+      const from = new Date(this.rkClsFrom(c)),
+        ex = new Date(from.getTime());
+      ex.setUTCMonth(ex.getUTCMonth() - (+ECO.rosEarly || 0));
+      return (
+        'még nincs szolgálatban (' +
+        from.toISOString().slice(0, 10) +
+        '-től' +
+        (+ECO.rosEarly ? '; kísérleti példány ' + ex.toISOString().slice(0, 10) + '-től' : '') +
+        ')'
+      ); // v1.14.736
+    }
     if (!this.rkOn()) return '';
     const R = this.rkNow();
     if (rkTierOf(c) > R.top) return 'rangod felett';
@@ -36189,7 +36225,7 @@ const CAMP = {
           }
           return [
             '<a href="#" onclick="CAMP.showShip(\'' + f.id + '\');return false"><b>' + f.id + '</b></a>' +
-              (f.nm ? '<br><small>' + f.nm + (f.rid ? ' (' + f.rid + ')' : '') + '</small>' : '') /* v1.14.749: a keretbeli név */,
+              (f.nm ? '<br><small>' + f.nm + (f.rid ? ' (' + f.rid + ')' : '') + (f.exp ? ' · kísérleti' : '') + '</small>' : '') /* v1.14.749: a keretbeli név; v1.14.760: kísérleti */,
             artImg(vcls(f), f.id, 90) + cname(f),
             f.loc === 'convoy' ? 'konvojjal' : f.loc,
             this.taskHTML(f, stx) /* v1.14.729: Feladat */,
@@ -36468,6 +36504,9 @@ const CAMP = {
           'replDays',
           'epWear',
           'epRetire',
+          'epOvh',
+          'epOvhDays',
+          'epOvhGain',
           'etfOn',
           'etfSpd',
           'etfAtk',
@@ -36487,6 +36526,7 @@ const CAMP = {
           'ePool',
           'rosOn',
           'rosN',
+          'rosEarly',
           'epWait',
           'epNews',
           'epList',
@@ -38566,7 +38606,7 @@ function epClsHTML(EP) {
   );
 }
 function epListHTML(EP, N) {
-  const ST = { ready: 'kész', sea: 'konvojjal', repair: 'javítás', transit: 'úton a kikötőbe', lost: 'elsüllyedt', retired: 'kivonva' };
+  const ST = { ready: 'kész', sea: 'konvojjal', repair: 'javítás', ovh: 'felújítás', transit: 'úton a kikötőbe', lost: 'elsüllyedt', retired: 'kivonva' };
   const nm = c => clsName(c); /* v1.14.652: az átépített változat olvasható néven */
   /* hol van: kikötő, vagy a konvoj kódja és cellája */
   const where = x => {
@@ -42013,17 +42053,17 @@ const OPG = (() => {
   /* rosIn: az osztály a kereten belül gazdálkodik-e (a kereten kívüli osztályokra – pl. cirkálók – nincs korlát) */
   const rosIn = c => rosOn() && rosCnt()[bcls(c)] != null;
   /* rosFree: az osztály még fel nem használt, már szolgálatban lévő hajói */
-  function rosFree(c) {
+  function rosFree(c, early) {
     if (!rosIn(c)) return [];
     const b = bcls(c);
-    if (!CAMP.rkClsOn(b)) return [];
+    if (!CAMP.rkClsOn(b) && !early) return []; // v1.14.760: early = a játékos kísérleti ablaka (rkClsOnP)
     return rosInit().filter(x => x.c === b && x.st === 'wait');
   }
   /* rosHas: van-e még hajó az osztályból a keretben (a kereten kívüli osztálynál mindig igen) */
-  const rosHas = c => !rosIn(c) || rosFree(c).length > 0;
+  const rosHas = (c, early) => !rosIn(c) || rosFree(c, early).length > 0;
   /* rosTake: egy véletlen hajó az osztály keretéből – who: 'npc' | 'own'; ref: az NPC-azonosító (pid) vagy a saját hajó azonosítója */
   function rosTake(c, who, ref) {
-    const F = rosFree(c);
+    const F = rosFree(c, who === 'own' && CAMP.rkClsOnP(bcls(c))); // v1.14.760: a játékos a kísérleti ablakban is
     if (!F.length) return null;
     const x = F[nrnd(0, F.length - 1)];
     x.st = who;
@@ -42267,6 +42307,13 @@ const OPG = (() => {
         return;
       }
     }
+    /* v1.14.760 (ECO.epOvh): az elhasználódott hajó – ha a kikötőben van javító – felújításra megy (a kerettel nincs pótlás, így tovább szolgál) */
+    if (+ECO.ageCap && +ECO.epOvh && (x.mx == null ? 100 : x.mx) < +ECO.epOvh && PORTS_T[x.base] && PORTS_T[x.base].rep) {
+      x.st = 'ovh';
+      x.until = UDAY() + (+ECO.epOvhDays || 21);
+      epNote(x, 'ovh', 'Felújításra ment: ' + x.pid + ' ' + ((D[x.c] || {}).n || x.c) + ' (' + x.mx + '%), ' + x.base + ', ' + (+ECO.epOvhDays || 21) + ' nap.');
+      return;
+    }
     x.st = x.dmg.some(v => v > 0) || x.hp < 100 ? 'repair' : 'ready';
   }
   /* v1.14.558: a medál a nyilvántartásba is (az NPC-kísérő rekordja) */
@@ -42357,6 +42404,11 @@ const OPG = (() => {
     EPOOL.L.forEach(x => {
       if (x.dead) return;
       if (x.st === 'transit' && now >= x.until) epDock(x);
+      /* v1.14.760: a felújítás vége – a felső határ nő, a sérülést a javítás viszi tovább */
+      if (x.st === 'ovh' && now >= x.until) {
+        x.mx = Math.min(100, (x.mx == null ? 100 : x.mx) + (+ECO.epOvhGain || 30));
+        x.st = x.dmg.some(v => v > 0) || x.hp < 100 ? 'repair' : 'ready';
+      }
       if (x.st === 'repair') {
         const L = repPtsDmg(x.dmg, (D[x.c] || {}).mod || [], 1);
         x.hp = Math.round(
