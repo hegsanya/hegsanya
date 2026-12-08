@@ -1,0 +1,1078 @@
+{
+ "FL": [
+  {
+   "n": "Agassiz",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Alberni",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Algoma",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Amherst",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Arrowhead",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Arvida",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Baddeck",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Barrie",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Battleford",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Bittersweet",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Brandon",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Buctouche",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Camrose",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Chambly",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Chicoutimi",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Chilliwack",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Cobalt",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Collingwood",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Dauphin",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Dawson",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Drumheller",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Dunvegan",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Edmundston",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Eyebright",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Fennel",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Galt",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Hepatica",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Kamloops",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Kamsack",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Kenogami",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Lethbridge",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Levis",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Louisburg",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Lunenburg",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Matapedia",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Mayflower",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Moncton",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Moose Jaw",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Morden",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Nanaimo",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Napanee",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Oakville",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Orillia",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Pictou",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Prescott",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Quesnel",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Rimouski",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Rosthern",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Sackville",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Saskatoon",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Shawinigan",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Shediac",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Sherbrooke",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Snowberry",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Sorel",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Spikenard",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Sudbury",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Summerside",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "The Pas",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Trail",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Trillium",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Wetaskiwin",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Weyburn",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Windflower",
+   "g": "RCN 1. program"
+  },
+  {
+   "n": "Brantford",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Calgary",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Charlottetown",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Dundas",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Fredericton",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Halifax",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Kitchener",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "La Malbaie",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Midland",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "New Westminster",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Port Arthur",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Regina",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Timmins",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Vancouver",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Ville de Quebec",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Woodstock",
+   "g": "RCN későbbi programok"
+  },
+  {
+   "n": "Anemone",
+   "g": "RN"
+  },
+  {
+   "n": "Arbutus",
+   "g": "RN"
+  },
+  {
+   "n": "Asphodel",
+   "g": "RN"
+  },
+  {
+   "n": "Aubrietia",
+   "g": "RN"
+  },
+  {
+   "n": "Auricula",
+   "g": "RN"
+  },
+  {
+   "n": "Azalea",
+   "g": "RN"
+  },
+  {
+   "n": "Begonia",
+   "g": "RN"
+  },
+  {
+   "n": "Bluebell",
+   "g": "RN"
+  },
+  {
+   "n": "Campanula",
+   "g": "RN"
+  },
+  {
+   "n": "Candytuft",
+   "g": "RN"
+  },
+  {
+   "n": "Carnation",
+   "g": "RN"
+  },
+  {
+   "n": "Celandine",
+   "g": "RN"
+  },
+  {
+   "n": "Clematis",
+   "g": "RN"
+  },
+  {
+   "n": "Columbine",
+   "g": "RN"
+  },
+  {
+   "n": "Convolvulus",
+   "g": "RN"
+  },
+  {
+   "n": "Coreopsis",
+   "g": "RN"
+  },
+  {
+   "n": "Crocus",
+   "g": "RN"
+  },
+  {
+   "n": "Cyclamen",
+   "g": "RN"
+  },
+  {
+   "n": "Dianella",
+   "g": "RN"
+  },
+  {
+   "n": "Dahlia",
+   "g": "RN"
+  },
+  {
+   "n": "Delphinium",
+   "g": "RN"
+  },
+  {
+   "n": "Dianthus",
+   "g": "RN"
+  },
+  {
+   "n": "Gardenia",
+   "g": "RN"
+  },
+  {
+   "n": "Geranium",
+   "g": "RN"
+  },
+  {
+   "n": "Gladiolus",
+   "g": "RN"
+  },
+  {
+   "n": "Godetia",
+   "g": "RN"
+  },
+  {
+   "n": "Heliotrope",
+   "g": "RN"
+  },
+  {
+   "n": "Hollyhock",
+   "g": "RN"
+  },
+  {
+   "n": "Honeysuckle",
+   "g": "RN"
+  },
+  {
+   "n": "Hydrangea",
+   "g": "RN"
+  },
+  {
+   "n": "Jasmine",
+   "g": "RN"
+  },
+  {
+   "n": "Jonquil",
+   "g": "RN"
+  },
+  {
+   "n": "Larkspur",
+   "g": "RN"
+  },
+  {
+   "n": "Lavender",
+   "g": "RN"
+  },
+  {
+   "n": "Lobelia",
+   "g": "RN"
+  },
+  {
+   "n": "Marguerite",
+   "g": "RN"
+  },
+  {
+   "n": "Marigold",
+   "g": "RN"
+  },
+  {
+   "n": "Mignonette",
+   "g": "RN"
+  },
+  {
+   "n": "Mimosa",
+   "g": "RN"
+  },
+  {
+   "n": "Myosotis",
+   "g": "RN"
+  },
+  {
+   "n": "Narcissus",
+   "g": "RN"
+  },
+  {
+   "n": "Nigella",
+   "g": "RN"
+  },
+  {
+   "n": "Pentstemon",
+   "g": "RN"
+  },
+  {
+   "n": "Petunia",
+   "g": "RN"
+  },
+  {
+   "n": "Polyanthus",
+   "g": "RN"
+  },
+  {
+   "n": "Primrose",
+   "g": "RN"
+  },
+  {
+   "n": "Primula",
+   "g": "RN"
+  },
+  {
+   "n": "Salvia",
+   "g": "RN"
+  },
+  {
+   "n": "Snapdragon",
+   "g": "RN"
+  },
+  {
+   "n": "Snowdrop",
+   "g": "RN"
+  },
+  {
+   "n": "Sunflower",
+   "g": "RN"
+  },
+  {
+   "n": "Tulip",
+   "g": "RN"
+  },
+  {
+   "n": "Verbena",
+   "g": "RN"
+  },
+  {
+   "n": "Veronica",
+   "g": "RN"
+  },
+  {
+   "n": "Wallflower",
+   "g": "RN"
+  },
+  {
+   "n": "Zinnia",
+   "g": "RN"
+  },
+  {
+   "n": "Abelia",
+   "g": "RN további"
+  },
+  {
+   "n": "Acanthus",
+   "g": "RN további"
+  },
+  {
+   "n": "Aconite",
+   "g": "RN további"
+  },
+  {
+   "n": "Alisma",
+   "g": "RN további"
+  },
+  {
+   "n": "Alyssum",
+   "g": "RN további"
+  },
+  {
+   "n": "Amaranthus",
+   "g": "RN további"
+  },
+  {
+   "n": "Anchusa",
+   "g": "RN további"
+  },
+  {
+   "n": "Arabis",
+   "g": "RN további"
+  },
+  {
+   "n": "Armeria",
+   "g": "RN további"
+  },
+  {
+   "n": "Aster",
+   "g": "RN további"
+  },
+  {
+   "n": "Balsam",
+   "g": "RN további"
+  },
+  {
+   "n": "Bellwort",
+   "g": "RN további"
+  },
+  {
+   "n": "Bergamot",
+   "g": "RN további"
+  },
+  {
+   "n": "Borage",
+   "g": "RN további"
+  },
+  {
+   "n": "Bryony",
+   "g": "RN további"
+  },
+  {
+   "n": "Burdock",
+   "g": "RN további"
+  },
+  {
+   "n": "Buttercup",
+   "g": "RN további"
+  },
+  {
+   "n": "Calendula",
+   "g": "RN további"
+  },
+  {
+   "n": "Camellia",
+   "g": "RN további"
+  },
+  {
+   "n": "Campion",
+   "g": "RN további"
+  },
+  {
+   "n": "Chrysanthemum",
+   "g": "RN további"
+  },
+  {
+   "n": "Clarkia",
+   "g": "RN további"
+  },
+  {
+   "n": "Clover",
+   "g": "RN további"
+  },
+  {
+   "n": "Coltsfoot",
+   "g": "RN további"
+  },
+  {
+   "n": "Coriander",
+   "g": "RN további"
+  },
+  {
+   "n": "Cowslip",
+   "g": "RN további"
+  },
+  {
+   "n": "Eglantine",
+   "g": "RN további"
+  },
+  {
+   "n": "Erica",
+   "g": "RN további"
+  },
+  {
+   "n": "Fleur de Lys",
+   "g": "RN további"
+  },
+  {
+   "n": "Freesia",
+   "g": "RN további"
+  },
+  {
+   "n": "Fritillary",
+   "g": "RN további"
+  },
+  {
+   "n": "Genista",
+   "g": "RN további"
+  },
+  {
+   "n": "Gentian",
+   "g": "RN további"
+  },
+  {
+   "n": "Gloxinia",
+   "g": "RN további"
+  },
+  {
+   "n": "Heartsease",
+   "g": "RN további"
+  },
+  {
+   "n": "Heather",
+   "g": "RN további"
+  },
+  {
+   "n": "Hibiscus",
+   "g": "RN további"
+  },
+  {
+   "n": "Hyacinth",
+   "g": "RN további"
+  },
+  {
+   "n": "Hyderabad",
+   "g": "RN további"
+  },
+  {
+   "n": "Kingcup",
+   "g": "RN további"
+  },
+  {
+   "n": "Loosestrife",
+   "g": "RN további"
+  },
+  {
+   "n": "Lotus",
+   "g": "RN további"
+  },
+  {
+   "n": "Mallow",
+   "g": "RN további"
+  },
+  {
+   "n": "Meadowsweet",
+   "g": "RN további"
+  },
+  {
+   "n": "Monkshood",
+   "g": "RN további"
+  },
+  {
+   "n": "Montbretia",
+   "g": "RN további"
+  },
+  {
+   "n": "Nasturtium",
+   "g": "RN további"
+  },
+  {
+   "n": "Orchis",
+   "g": "RN további"
+  },
+  {
+   "n": "Oxlip",
+   "g": "RN további"
+  },
+  {
+   "n": "Pennywort",
+   "g": "RN további"
+  },
+  {
+   "n": "Peony",
+   "g": "RN további"
+  },
+  {
+   "n": "Periwinkle",
+   "g": "RN további"
+  },
+  {
+   "n": "Picotee",
+   "g": "RN további"
+  },
+  {
+   "n": "Pimpernel",
+   "g": "RN további"
+  },
+  {
+   "n": "Pink",
+   "g": "RN további"
+  },
+  {
+   "n": "Poppy",
+   "g": "RN további"
+  },
+  {
+   "n": "Potentilla",
+   "g": "RN további"
+  },
+  {
+   "n": "Renonculus",
+   "g": "RN további"
+  },
+  {
+   "n": "Rhododendron",
+   "g": "RN további"
+  },
+  {
+   "n": "Rockrose",
+   "g": "RN további"
+  },
+  {
+   "n": "Rose",
+   "g": "RN további"
+  },
+  {
+   "n": "Samphire",
+   "g": "RN további"
+  },
+  {
+   "n": "Saxifrage",
+   "g": "RN további"
+  },
+  {
+   "n": "Snowflake",
+   "g": "RN további"
+  },
+  {
+   "n": "Spiraea",
+   "g": "RN további"
+  },
+  {
+   "n": "Starwort",
+   "g": "RN további"
+  },
+  {
+   "n": "Stonecrop",
+   "g": "RN további"
+  },
+  {
+   "n": "Sundew",
+   "g": "RN további"
+  },
+  {
+   "n": "Sweetbriar",
+   "g": "RN további"
+  },
+  {
+   "n": "Tamarisk",
+   "g": "RN további"
+  },
+  {
+   "n": "Thyme",
+   "g": "RN további"
+  },
+  {
+   "n": "Vervain",
+   "g": "RN további"
+  },
+  {
+   "n": "Vetch",
+   "g": "RN további"
+  },
+  {
+   "n": "Violet",
+   "g": "RN további"
+  },
+  {
+   "n": "Woodruff",
+   "g": "RN további"
+  },
+  {
+   "n": "La Malouine",
+   "g": "Francia megrendelés"
+  },
+  {
+   "n": "La Bastiaise",
+   "g": "Francia megrendelés"
+  },
+  {
+   "n": "La Dieppoise",
+   "g": "Francia megrendelés"
+  },
+  {
+   "n": "La Paimpolaise",
+   "g": "Francia megrendelés"
+  }
+ ],
+ "FM": [
+  {
+   "n": "Atholl",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Cobourg",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Fergus",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Frontenac",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Guelph",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Hawkesbury",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Lindsay",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Louisburg (II)",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Norsyd",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "North Bay",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Owen Sound",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Riviere du Loup",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "St. Lambert",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Trentonian",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Whitby",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Forrest Hill",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Giffard",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Asbestos",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Beauharnois",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Belleville",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Lachute",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Merrittonia",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Parry Sound",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Peterborough",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Smiths Falls",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Stellarton",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Strathroy",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Thorlock",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "West York",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Long Branch",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Mimico",
+   "g": "RCN Modified Flower"
+  },
+  {
+   "n": "Comfrey",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Cornel",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Dittany",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Linaria",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Flax",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Honesty",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Mandrake",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Milfoil",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Musk",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Nepeta",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Privet",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Rosebay",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Smilax",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Statice",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Willowherb",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Betony",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Buddleia",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Burnet",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Ceanothus",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Bugloss",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Bullrush",
+   "g": "RN Modified Flower"
+  },
+  {
+   "n": "Charlock",
+   "g": "RN Modified Flower"
+  }
+ ]
+}
