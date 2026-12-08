@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.762</title>
+<title>CEG – Konvoj kísérő kampány v1.14.763</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -5264,9 +5264,10 @@ function dmgGrid(s, cmp) {
     cls = k.base || s.c,
     u =
       sideFor(s.c) ||
-      (MPDEF[cls]
+      (MPDEF[cls] || ART[bcls(cls)] || ART[ART_ALIAS[bcls(cls)]]
         ? artFor(s.c, s.id)
-        : ''); /* v1.14.400: ha a hajókártya rajza (ART) és kézzel beállított modul-helyek vannak, azt használja */
+        : ''); /* v1.14.400: ha a hajókártya rajza (ART) és kézzel beállított modul-helyek vannak, azt használja;
+                  v1.14.763: az új osztályok (saját rajz, automatikus modul-helyek) is a saját rajzukat kapják az egyszerű kontúr helyett */
   const H = u ? mpH('<img src="' + u + '"') : cls == 'VIIC' ? 100 : 154,
     W = 519,
     bw = 30,
@@ -28061,6 +28062,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.763 (2026-12-08) – SÉRÜLÉS-RÁCS: az új osztályok (Grimsby, Hastings, Egret, Bittern, Castle, Loch, V&W) a saját rajzukat kapják az egyszerű kontúr helyett
 //   v1.14.762 (2026-12-08) – KÍSÉRŐ-KERET: a játékos hajója a névsor első szabad, valódi nevű hajóját kapja (a jelzésével, ha van); az NPC továbbra is véletlenszerű
 //   v1.14.761 (2026-12-08) – JAVÍTÁS: az új kampány törli az előző kampány NPC-világát (NPC-konvojok, NPC-kísérők és hajólista, WAC-parancs, tengeri kísérőcsoportok) – eddig a régi 655 kísérő megmaradt
 //   v1.14.760 (2026-12-08) – KÍSÉRLETI HAJÓ: a játékos az osztály szolgálati dátuma előtt ECO.rosEarly (12) hónappal is kaphat / vehet hajót a keret várakozói közül (f.exp); NPC-KÍSÉRŐK: lassabb elhasználódás (epWear 1-3) és felújítás javító kikötőben (epOvh 60%, epOvhDays 21, epOvhGain +30)
@@ -28238,7 +28240,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.762';
+const VER = 'v1.14.763';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
