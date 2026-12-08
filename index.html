@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.756</title>
+<title>CEG – Konvoj kísérő kampány v1.14.757</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -10923,11 +10923,42 @@ function newTurn() {
 const mi = (s, p) => D[s.c].mod.findIndex(m => m[0].startsWith(p));
 // ===== ÁTÉPÍTÉS: a kísérő löveg-helyei (Gun1–Gun5) cserélhetők; az átépített hajó saját „változat-osztályt” kap (D['T~G1tw.G2tw…']) =====
 /* v1.14.267 (rfTorp): a két torpedóvető (Torp1, Torp2) is átépíthető hely: leszerelve +vízibomba (tbomb) vagy +üzemanyag (tfuel); az alapérték itt is '5in' = „eredeti” */
+/* v1.14.757: HELYENKÉNTI ÁTÉPÍTÉSI TÁBLA – minden hely (slot) saját lehetőségekkel; az eredeti ('5in') mindig visszaállítható,
+   a lövegek keverhetők (nincs egységes kaliber-szabály), a csere oda-vissza bármikor (pénzért és napokért, kikötőben).
+   Az évhez kötött lehetőségek: hedgehog (hh) ECO.hhYear-től, Squid (sq) ECO.sqYear-től (ECO.sqFx); a többi 1939-től (refitYear).
+   Lehetőségek: tw = 2×4" DP ikerlöveg · hh = Hedgehog · aa = AA-pár · bomb = löveg helyett vízibomba · sq = Squid ·
+   tbomb / tfuel = torpedóvető leszerelve, helyette vízibomba / üzemanyag */
 const REFIT = {
-  T: { slots: ['G1', 'G2', 'G3', 'G4', 'G5', 'Torp1', 'Torp2'] },
-  H: { slots: ['G1', 'G2', 'G4', 'G5', 'Torp1', 'Torp2'] }
+  T: {
+    slots: ['G1', 'G2', 'G3', 'G4', 'G5', 'Torp1', 'Torp2'],
+    opt: {
+      G1: ['tw', 'hh'],
+      G2: ['tw'],
+      G3: ['tw', 'aa'],
+      G4: ['tw', 'aa', 'sq'],
+      G5: ['tw', 'bomb', 'sq'],
+      Torp1: ['tbomb', 'tfuel'],
+      Torp2: ['tbomb', 'tfuel']
+    }
+  },
+  H: {
+    slots: ['G1', 'G2', 'G4', 'G5', 'Torp1', 'Torp2'],
+    opt: {
+      G1: ['tw', 'hh'],
+      G2: ['tw'],
+      G4: ['tw', 'aa', 'sq'],
+      G5: ['tw', 'bomb', 'sq'],
+      Torp1: ['tbomb', 'tfuel'],
+      Torp2: ['tbomb', 'tfuel']
+    }
+  }
 };
-const RF_OPT = { G1: ['tw', 'hh'], G2: ['tw'], G3: ['aa'], G4: ['tw'], G5: ['bomb'] };
+/* rfYearOk (v1.14.757): egy átépítési lehetőség elérhető-e az adott évben */
+function rfYearOk(x, yr) {
+  if (x === 'hh') return yr >= (+ECO.hhYear || 1941);
+  if (x === 'sq') return !!+ECO.sqFx && yr >= (+ECO.sqYear || 1943);
+  return true;
+}
 const rfPrice = x => (x === 'hh' ? ECO.refitHH : x === 'sq' ? ECO.sqCost : ECO.refitCost); // egy csere ára (EGp): hedgehog / Squid / sima
 const RF_LAB = {
   tbomb: 'Torpedóvető leszerelve (vízibomba)',
@@ -10952,33 +10983,6 @@ function tubCap(s) {
   if (!k || !k.base || !REFIT[k.base]) return 5;
   const n = k.mod.filter(m => m[0].startsWith('Torp')).length;
   return n >= 2 ? 5 : n == 1 ? +ECO.rfTubes1 || 0 : 0;
-}
-/* rfAllowedVar (v1.14.658, ECO.rfVar): egy hely lehetséges átépítései a változat-szabály szerint
-   T: G1 hedgehog (hhYear) · G3 AA-pár · G4 AA-pár (rfAA4) / Squid · G5 vízibomba (A) / Squid · Torp1 üzemanyag · Torp2 vízibomba (B) / üzemanyag
-   H: G1, G2, G4, G5 → 2×4″ (csak mind együtt – rfCalc ellenőrzi) · G1 hedgehog (1×5″ vagy 2×4″ helyett) · G4 AA-pár / Squid · G5 vízibomba / Squid · torpedóvetők le */
-function rfAllowedVar(b, s, c, yr) {
-  const hh = yr >= (+ECO.hhYear || 1941),
-    sq = !!ECO.sqFx && yr >= (+ECO.sqYear || 1943),
-    a = [];
-  if (/^Torp/.test(s)) {
-    if (c !== '5in' || !ECO.rfTorp) return [];
-    if (b === 'T') return s === 'Torp2' ? ['tbomb', 'tfuel'] : ['tfuel'];
-    return ['tbomb', 'tfuel'];
-  }
-  if (b === 'T') {
-    if (c !== '5in') return c !== 'sq' && (s === 'G4' || s === 'G5') && sq ? ['sq'] : [];
-    if (s === 'G1' && hh) a.push('hh');
-    if (s === 'G3') a.push('aa');
-    if (s === 'G4' && ECO.rfAA4) a.push('aa');
-    if (s === 'G5') a.push('bomb');
-  } else {
-    if (c === '5in') a.push('tw');
-    if (s === 'G1' && hh && (c === '5in' || c === 'tw')) a.push('hh');
-    if (s === 'G4' && ECO.rfAA4 && c === '5in') a.push('aa');
-    if (s === 'G5' && c === '5in') a.push('bomb');
-  }
-  if (c !== 'sq' && (s === 'G4' || s === 'G5') && sq) a.push('sq');
-  return a;
 }
 function rfList(rf, b) {
   return (REFIT[b] ? REFIT[b].slots : []).filter(s => rf && rf[s] && rf[s] != '5in');
@@ -11206,81 +11210,6 @@ function rfOfKey(k) {
   let m;
   while ((m = re.exec(t))) rf[m[1]] = m[2];
   return rf;
-}
-/* rfNorm (v1.14.658, ECO.rfVar): az átépítés szabályossá tétele – nincs löveg-keverés.
-   T: a 2×4″ (tw) visszaáll 1×5″-re; a Torp1 vízibomba-cseréje üzemanyagra vált (a B változat a Torp2);
-      ha az A (G5 vízibomba) és a B (Torp2 vízibomba) együtt van, a Torp2 üzemanyagra vált (a modulok ugyanazok maradnak).
-   H: a G1, G2, G4, G5 lövegek vagy mind 1×5″, vagy mind 2×4″ – a többség dönt (a hedgehog / AA / Squid / vízibomba hely nem számít). */
-function rfNorm(b, rf0) {
-  const rf = Object.assign({}, rf0 || {});
-  if (b === 'T') {
-    Object.keys(rf).forEach(k => {
-      if (rf[k] === 'tw') delete rf[k];
-    });
-    if (rf.Torp1 === 'tbomb') rf.Torp1 = 'tfuel';
-    if (rf.G5 === 'bomb' && rf.Torp2 === 'tbomb') rf.Torp2 = 'tfuel';
-  } else if (b === 'H') {
-    const G = ['G1', 'G2', 'G4', 'G5'],
-      tw = G.filter(k => rf[k] === 'tw'),
-      five = G.filter(k => !rf[k] || rf[k] === '5in');
-    if (tw.length && five.length) {
-      if (tw.length >= five.length) five.forEach(k => (rf[k] = 'tw'));
-      else tw.forEach(k => delete rf[k]);
-    }
-  }
-  return rf;
-}
-/* rfVarMigrate (v1.14.658): a mentésben lévő kevert átépítésű hajók szabályossá tétele (saját flotta, NPC-nyilvántartás, NPC-konvojok kísérői);
-   a modulok sorrendje nem változik (a tw / üzemanyag csere ugyanazt a modult hagyja), a vízibomba-készlet az új felső határig */
-function rfVarMigrate() {
-  if (typeof ECO === 'undefined' || !+ECO.rfVar) return;
-  const out = [];
-  const fixKey = c => {
-    const k = String(c || '');
-    if (k.indexOf('~') < 0) return k;
-    const b = k.split('~')[0],
-      rf = rfNorm(b, rfOfKey(k));
-    const nk = Object.keys(rf).length ? vcls({ cls: b, rf }) : b;
-    return nk;
-  };
-  try {
-    (CAMP.fleet || []).forEach(f => {
-      if (!REFIT[f.cls]) return;
-      const a = JSON.stringify(f.rf || {}),
-        n = rfNorm(f.cls, f.rf);
-      if (JSON.stringify(n) !== a) {
-        f.rf = n;
-        out.push(f.id);
-      }
-      if (f.rfNew) f.rfNew = rfNorm(f.cls, f.rfNew);
-      const cap = (D[vcls(f)] || {}).bomb;
-      if (cap != null && f.b > cap) f.b = cap;
-    });
-  } catch (e) {}
-  try {
-    const EP = OPG.epool();
-    if (EP && EP.L)
-      EP.L.forEach(x => {
-        const nk = fixKey(x.c);
-        if (nk !== x.c) {
-          out.push(x.pid);
-          x.c = nk;
-        }
-        varEnsure(x.c);
-        const cap = (D[x.c] || {}).bomb;
-        if (cap != null && x.b > cap) x.b = cap;
-      });
-    (OPG.npc() || []).forEach(u =>
-      (u.esc || []).forEach(e => {
-        const nk = fixKey(e.c);
-        if (nk !== e.c) e.c = nk;
-        varEnsure(e.c);
-        const cap = (D[e.c] || {}).bomb;
-        if (cap != null && e.b > cap) e.b = cap;
-      })
-    );
-  } catch (e) {}
-  if (out.length && CAMP.log) CAMP.log.push('[Átépítés] Szabályos változatra alakítva (nincs löveg-keverés): ' + out.join(', ') + '.');
 }
 /* varEnsure (v1.14.652): egy változat-kulcsból (pl. T~G1tw.G5bomb) a hajó-osztály (D[kulcs]) felépítése, ha még nincs meg –
    a mentett kampány betöltése után a nyilvántartás (NPC-kísérők) átépített hajóinak osztálya különben hiányzik */
@@ -28038,6 +27967,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.757 (2026-12-08) – ÁTÉPÍTÉS ÚJ SZABÁLY: helyenkénti tábla (REFIT[osztály].opt) – 1939-től minden, ami az évben létezik (hedgehog hhYear-től, Squid sqYear-től), a lövegek keverhetők, minden csere oda-vissza; törölve: rfVar, rfOneCal, rfG5tw, rfAA4, rfTorp, rfNorm / rfVarMigrate
 //   v1.14.756 (2026-12-08) – NPC-KÍSÉRŐK: a T osztály kikerült az epMix-ből – az 5 T-osztályú romboló a játékosé (vásárlás / Rang-kampány); a V&W névsor a repóban (adat/kiserok_nevek.json), az osztály még nincs a játékban
 //   v1.14.755 (2026-12-08) – KÍSÉRŐ-KERET: a romboló-osztályok névsora – H = Hunt Type I–IV együtt (86 hajó), T = 5 hajó (Shakespeare, Spenser, Wallace, Keppel, Broke); a keret H:86, T:5
 //   v1.14.754 (2026-12-08) – KÍSÉRŐ-KERET: a Bittern osztály névsora (Enchantress, Stork, Bittern)
@@ -28209,7 +28139,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.756';
+const VER = 'v1.14.757';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28793,11 +28723,6 @@ const ECO0 = {
   hhFitDays: 5,
   hhFrom: 1941,
   rfBombAA: 50,
-  rfOneCal: 1,
-  rfVar: 1 /* v1.14.658: átépítés változatokkal, löveg-keverés nélkül */,
-  rfG5tw: 1,
-  rfAA4: 1,
-  rfTorp: 1,
   rfTorpBomb: 30,
   rfTorpFuel: 240,
   rfTubes1: 3,
@@ -29311,17 +29236,9 @@ const ECO_L = {
   hhFrom: 'Hedgehog felszerelhető ettől az évtől (a T/H átépítés hhYear-jétől független)',
   rfBombAA:
     'Átépítés: a T (Admiral_5x5″) Gun3 → dupla AA cseréje ennyi vízibombát ad (alap 50); a H (Admiral_4x5″) eleve AA-s és nem kap (nála az átépítés a hatótávot növelte)',
-  rfOneCal:
-    'Átépítés: egy hajón egyféle kaliber lehet (0/1): dupla 4″ mellett nem maradhat szimpla 5″ (a Gun3 AA-pár, a Gun5 vízibomba vagy dupla 4″, a Gun1 hedgehog is lehet)',
-  rfTorp: 'Átépítés: a torpedóvetők (Torp1, Torp2) leszerelhetők (0/1): +vízibomba vagy +üzemanyag (HMCS Haida mintájára)',
   rfTorpBomb: 'Átépítés: egy leszerelt torpedóvető vízibomba-értéke (alap 30)',
   rfTorpFuel: 'Átépítés: egy leszerelt torpedóvető üzemanyag-értéke tmf-ben (alap 240)',
   rfTubes1: 'Átépítés: egy megmaradt torpedóvetővel hány cső tölthető körönként (alap 3; két vetővel 5; nincs vető = 0)',
-  rfAA4: 'Átépítés: a G4 1×5″ → dupla AA-pár (AA6-AA7) is lehetséges (0/1), (+rfBombAA vízibomba, T és H is)',
-  rfVar:
-    'Romboló-átépítés változatokkal (0/1; v1.14.658): T – A: G5 helyett +vízibomba, B: Torp2 helyett +vízibomba (a kettő együtt nem); H – A: mind a 4 löveg 1×120 → 2×105 (csak együtt); hedgehog a G1 helyére (hhYear-tól); AA-pár, Squid, torpedóvető → üzemanyag marad. Az átvezényelt hajókra is; bekapcsoláskor a mentett kevert hajók szabályosra alakulnak',
-  rfG5tw:
-    'Átépítés: a G5 (hátsó löveg) 1×5″ → 2×4″ (+vízibomba, mint a többi 2×4) is lehetséges (0/1); a G5 ezután már csak 2×4″ marad',
   fleetDesel:
     'Javításra / szervizre / fejlesztésre / átépítésre küldött hajó kikerül az indulásra kijelölt kísérők közül, és a max. kíséret-létszámba csak az indulásra képes kijelölt hajók számítanak (0/1)',
   egpInc: 'Bevételi szorzó (%; v1.14.720): minden EGp-bevétel (konvojpont, napi díj és napi elszámolás, bérlet, besegítés, WAC, küldetés, jutalmak) ennyi százaléka kerül jóváírásra; a kiadások (vásárlás, javítás, bomba) nem változnak. Alap 50 (fele), 100 = a régi',
@@ -32170,21 +32087,13 @@ const CAMP = {
       return 1939;
     }
   },
+  /* rfAllowed (v1.14.757): egy hely választható új értékei – a tábla lehetőségei (az évhez kötöttek csak attól az évtől)
+     és az eredeti ('5in'), a mostani érték kivételével; így minden csere visszacsinálható */
   rfAllowed(f, s) {
     const c = (f.rf && f.rf[s]) || '5in',
-      yr = this.rfYear();
-    if (+ECO.rfVar) return rfAllowedVar(f.cls, s, c, yr); /* v1.14.658: változatok, löveg-keverés nélkül */
-    if (/^Torp/.test(s)) return c === '5in' && ECO.rfTorp ? ['tbomb', 'tfuel'] : []; /* torpedóvető: leszerelés (rfTorp) */
-    let a = [];
-    if (c === '5in') {
-      a = RF_OPT[s].slice();
-      if (s === 'G5' && ECO.rfG5tw) a.unshift('tw');
-    } else if (c === 'tw' && s === 'G1') a = ['hh'];
-    if (yr < ECO.hhYear) a = a.filter(x => x !== 'hh');
-    if (c !== 'sq' && (s === 'G4' || s === 'G5') && ECO.sqFx && yr >= ECO.sqYear) a.push('sq');
-    /* v1.14.265 (rfAA4): a G4 1×5″ → dupla AA, (+rfBombAA vízibomba, T és H is) */ if (c === '5in' && s === 'G4' && ECO.rfAA4)
-      a.push('aa');
-    /* a már átépített (dupla 4″ / vízibomba) G4 / G5 helyről is lehet Squid: a vízibomba-készlet a végállapotból számolódik (−20 / −50) */ return a;
+      yr = this.rfYear(),
+      O = ((REFIT[f.cls] || {}).opt || {})[s] || [];
+    return ['5in'].concat(O.filter(x => rfYearOk(x, yr))).filter(x => x !== c);
   },
   rfCalc(f) {
     const B = REFIT[f.cls],
@@ -32201,14 +32110,10 @@ const CAMP = {
         if (x === 'hh') hh++;
       }
     });
-    const tw = B.slots.some(s => d[s] === 'tw'),
-      five = B.slots.some(s => /^G\d/.test(s) && (!d[s] || d[s] === '5in'));
     let days = n * ECO.refitDay;
     if (ECO.refitMax > 0) days = Math.min(days, ECO.refitMax);
-    const mix = !!((ECO.rfOneCal || +ECO.rfVar) && tw && five),
-      /* v1.14.658 (rfVar): a T A (G5 vízibomba) és B (Torp2 vízibomba) változata kizárja egymást – túl sok vízibomba a lövegek rovására */
-      ab = !!(+ECO.rfVar && f.cls === 'T' && d.G5 === 'bomb' && d.Torp2 === 'tbomb');
-    return { n, cost, days, ok: !mix && !ab, mix, ab };
+    /* v1.14.757: a lövegek keverhetők, minden csere visszacsinálható – nincs tiltott kombináció */
+    return { n, cost, days, ok: true };
   },
   // rfSuggest: névjavaslat az átépítési tervből: Admiral_<db>x<kaliber>″ [hegd] <típus> (pl. 3 dupla 4″ = 6x4″; a hedgehog „hegd”)
   rfSuggest(f, d) {
@@ -32231,7 +32136,7 @@ const CAMP = {
     return (
       pre +
       '_' +
-      (n4 ? n4 + 'x4″' : n5 + 'x5″') +
+      [n5 ? n5 + 'x5″' : '', n4 ? n4 + 'x4″' : ''].filter(Boolean).join('+') /* v1.14.757: vegyes kaliber is */ +
       (hh ? ' hegd' : '') +
       (sq ? ' Squid' : '') +
       (suf.startsWith(' ') ? suf : ' ' + suf)
@@ -32306,7 +32211,9 @@ const CAMP = {
       ECO.refitYear +
       '-tól; a hedgehog ' +
       ECO.hhYear +
-      '-tól). A csere nem vonható vissza; vagy szimpla 5", vagy dupla 4" ágyú lehet a hajón, a kettő nem keveredik.';
+      '-tól; a Squid ' +
+      ECO.sqYear +
+      '-tól). Helyenként bármi választható, ami abban az évben már létezik; a lövegek keverhetők, és minden csere visszacsinálható (az eredeti is egy csere).';
     if (f.st === 'refit') return h + '<br>Folyamatban, még ' + Math.max(0, f.rd - this.t) + ' nap.</div>';
     if (!this.inPort(f) || !P.upg || f.st !== 'ready')
       return (
@@ -32360,15 +32267,7 @@ const CAMP = {
       '\',this.value)"> <small>(javaslat az új lövegekből; átírhatod, az átépítés végén lép életbe)</small></div>';
     h +=
       '<div>' +
-      (c.ab
-        ? '<b style="color:#b3261e">Az A (G5 helyett vízibomba) és a B (Torp2 helyett vízibomba) változat együtt nem lehet – túl sok vízibomba a lövegek rovására.</b>'
-        : c.mix && +ECO.rfVar
-        ? '<b style="color:#b3261e">A lövegek csak együtt cserélhetők 2×4″-re (G1, G2, G4, G5 – a G1 helyén hedgehog, a G4 helyén AA-pár, a G5 helyén vízibomba vagy Squid lehet).</b>'
-        : c.mix
-        ? '<b style="color:#b3261e">Dupla 4" ágyúk mellett nem maradhat szimpla 5": a Gun3 (és a Gun4) legyen AA-pár (+' +
-          ECO.rfBombAA +
-          ' vízibomba, csak T), a Gun5 vízibomba vagy dupla 4" (a többi ágyú dupla 4" vagy hedgehog).</b>'
-        : c.n
+      (c.n
           ? 'Költség: <b>' +
             c.cost +
             ' EGp</b>, idő: <b>' +
@@ -36637,8 +36536,6 @@ const CAMP = {
         'Átépítés és Hedgehog',
         [
           'rfShowCost',
-          'rfAA4',
-          'rfTorp',
           'rfTorpBomb',
           'rfTorpFuel',
           'rfTubes1',
@@ -36650,10 +36547,7 @@ const CAMP = {
           'hhYear',
           'rfBombTw',
           'rfBombG5',
-          'rfBombAA',
-          'rfOneCal',
-          'rfVar',
-          'rfG5tw'
+          'rfBombAA'
         ]
       ],
       [
@@ -37578,7 +37472,6 @@ const CAMP = {
     if (o.cls) FLEET_CLS.forEach(c => Object.assign(D[c], o.cls[c] || {}));
     if (o.zone) Object.assign(ZONE, o.zone);
     if (o.op) OPG.load(o.op);
-    rfVarMigrate(); /* v1.14.658: kevert átépítések szabályossá */
     this.refresh();
   },
   /* load (v1.14.444): a betöltendő mentés szövege (js) – ha nem adod meg, a localStorage-ból. Ha a visszaállítás hibát dob, a mentés NEM vész el:

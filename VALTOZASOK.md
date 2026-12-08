@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.757 (2026-12-08) – Átépítés: helyenkénti tábla, 1939-től minden ami létezik (hedgehog 1941, Squid 1943), lövegek keverhetők, minden csere oda-vissza; 5 beállítás és a régi változat-szabály törölve
 - v1.14.756 (2026-12-08) – NPC-kísérők: a T osztály kikerült az epMix-ből (az 5 hajó a játékosé); V&W névsor a repóban (67 hajó, változat-jelöléssel)
 - v1.14.755 (2026-12-08) – Kísérő-keret: romboló névsorok – H = Hunt I–IV (86), T = 5 hajó; keret H:86, T:5
 - v1.14.754 (2026-12-08) – Kísérő-keret: Bittern névsor (3)
