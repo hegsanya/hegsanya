@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.746</title>
+<title>CEG – Konvoj kísérő kampány v1.14.747</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -28038,6 +28038,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.747 (2026-12-08) – SZOLGÁLATI DÁTUMOK a felhasználó adatai szerint (grpFrom: Black Swan 1940-01, Flower mod. 1941-11, River 1942-04, B.S. mod. 1943-03); RANG-KAMPÁNY: a Flotta lap „Kísérőcsoport / Tartalék” sora rejtve, tartalék-díj nincs
 //   v1.14.746 (2026-12-08) – ÚJ OSZTÁLY: Loch fregatt (LO, 1943-tól) – a River képével, maszkjával, modul-helyeivel és adataival; Rang-kampány: 1. fokozat; NPC-arány LO:1; a River nevéből az „(ideiglenes sablon)” törölve
 //   v1.14.745 (2026-12-08) – ÚJ OSZTÁLY: Castle korvett (CS, 1943-tól) – a felhasználó rajza és maszkja, Flower-modulok, DP1 (15 vízibomba) + 2 Squid (saját készlet: 4 lövés/mozsár = 8), hatótáv 9500; Rang-kampány: 0. fokozat; NPC-arány CS:3; a szolgálati dátum (grpFrom) a sima boltban is számít
 //   v1.14.744 (2026-12-08) – ÚJ OSZTÁLY: Bittern sloop (BI) – a felhasználó rajza és maszkja, Black Swan modulok és lövegek, 60 vízibomba évente +15 (90-ig), Rang-kampány: 2. fokozat; NPC-arány BI:1
@@ -28199,7 +28200,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.746';
+const VER = 'v1.14.747';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28576,7 +28577,7 @@ const ECO0 = {
   idleWarn: 7 /* v1.14.630 */,
   priceX: 2 /* v1.14.630: a hajóárak szorzója */,
   grpReplTab: '1:FL,2:FL,3:FM,4:RV,5:BS,6:H,7:T',
-  grpFrom: 'FM:1940-06-01,RV:1942-01-01,BS:1942-01-01,CS:1943-01-01,LO:1943-01-01',
+  grpFrom: 'BB:1940-01-01,FM:1941-11-01,RV:1942-04-01,BS:1943-03-01,CS:1943-01-01,LO:1943-01-01', // v1.14.747: a felhasználó dátumai (Black Swan, Flower mod., River, B.S. mod.)
   grpReplEgp: 1000,
   grpReplXp: 10,
   tpOn: 1,
@@ -30674,6 +30675,7 @@ const CAMP = {
   /* resDay (v1.14.629): a tartalék napi fenntartási díja (a csoportlétszám fölötti hajók után) */
   resDay() {
     if (!+ECO.resOn || this.mission) return;
+    if (this.rkOn()) return; // v1.14.747: a Rang-kampányban nincs tartalék-díj (a hajószámot a rang adja, a sor sem látszik)
     const c = this.grpCapNow();
     if (!c) return;
     const extra = Math.max(0, this.grpList().length - c),
@@ -35964,7 +35966,8 @@ const CAMP = {
     const fl = this.fltSorted(); /* v1.14.260: a rendezett sorrend (az oszlop-fejlécre kattintva) – a sorszínek is ezt követik */
     {
       const cap = this.grpCapNow();
-      if (cap)
+      /* v1.14.747: a Rang-kampányban a hajószámot a rang adja – a régi „Kísérőcsoport / Tartalék” sor ott nem látszik */
+      if (cap && !this.rkOn())
         h +=
           '<p><b>Kísérőcsoport:</b> ' +
           this.grpList().length +
