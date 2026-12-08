@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.760</title>
+<title>CEG – Konvoj kísérő kampány v1.14.761</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -28061,6 +28061,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.761 (2026-12-08) – JAVÍTÁS: az új kampány törli az előző kampány NPC-világát (NPC-konvojok, NPC-kísérők és hajólista, WAC-parancs, tengeri kísérőcsoportok) – eddig a régi 655 kísérő megmaradt
 //   v1.14.760 (2026-12-08) – KÍSÉRLETI HAJÓ: a játékos az osztály szolgálati dátuma előtt ECO.rosEarly (12) hónappal is kaphat / vehet hajót a keret várakozói közül (f.exp); NPC-KÍSÉRŐK: lassabb elhasználódás (epWear 1-3) és felújítás javító kikötőben (epOvh 60%, epOvhDays 21, epOvhGain +30)
 //   v1.14.759 (2026-12-08) – ÚJ OSZTÁLY: V&W romboló (VW, 67 hajó, 3. fokozat) – a felhasználó rajza és adatai, átépítési tábla (REFIT.VW), a keret-változatok (ROS_VAR: LRE 1942-től, WAIR) a hajóval érkeznek; RAJZOK: a korlátok és a kötélzet közti fehér átlátszó (a hajótesten kívül, a zászló marad); a keretbeli nevet az átépítés nem írja felül
 //   v1.14.758 (2026-12-08) – ÁTÉPÍTÉS: G3 helyett üzemanyag (+450 tmf, rfGunFuel) és Engine3 helyett üzemanyag (+600 tmf, rfEngFuel; max sebesség −1, körönként 50% eséllyel teljes – rfEngSpX); a T és a H Engine3 helye átépíthető
@@ -28236,7 +28237,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.760';
+const VER = 'v1.14.761';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -50751,6 +50752,14 @@ const OPG = (() => {
     day: () => day,
     init: () => {
       tut = null;
+      /* v1.14.761: új kampány – az előző kampány NPC-világa (NPC-konvojok, NPC-kísérő állomány és hajólista, WAC-parancs,
+         tengeri kísérőcsoportok) is törlődik; eddig megmaradt, ezért maradt meg a régi 655 kísérő és a hajólista nélküli nevek */
+      NPC = [];
+      npcN = 0;
+      EPOOL = null;
+      WAC = null;
+      ETF = [];
+      etfN = 0;
       hardOP();
       renderCfgOP();
       draw();
