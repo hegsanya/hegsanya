@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.761</title>
+<title>CEG – Konvoj kísérő kampány v1.14.762</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -28061,6 +28061,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.762 (2026-12-08) – KÍSÉRŐ-KERET: a játékos hajója a névsor első szabad, valódi nevű hajóját kapja (a jelzésével, ha van); az NPC továbbra is véletlenszerű
 //   v1.14.761 (2026-12-08) – JAVÍTÁS: az új kampány törli az előző kampány NPC-világát (NPC-konvojok, NPC-kísérők és hajólista, WAC-parancs, tengeri kísérőcsoportok) – eddig a régi 655 kísérő megmaradt
 //   v1.14.760 (2026-12-08) – KÍSÉRLETI HAJÓ: a játékos az osztály szolgálati dátuma előtt ECO.rosEarly (12) hónappal is kaphat / vehet hajót a keret várakozói közül (f.exp); NPC-KÍSÉRŐK: lassabb elhasználódás (epWear 1-3) és felújítás javító kikötőben (epOvh 60%, epOvhDays 21, epOvhGain +30)
 //   v1.14.759 (2026-12-08) – ÚJ OSZTÁLY: V&W romboló (VW, 67 hajó, 3. fokozat) – a felhasználó rajza és adatai, átépítési tábla (REFIT.VW), a keret-változatok (ROS_VAR: LRE 1942-től, WAIR) a hajóval érkeznek; RAJZOK: a korlátok és a kötélzet közti fehér átlátszó (a hajótesten kívül, a zászló marad); a keretbeli nevet az átépítés nem írja felül
@@ -28237,7 +28238,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.761';
+const VER = 'v1.14.762';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -42045,7 +42046,7 @@ const OPG = (() => {
           nm = q == null ? (ROS_LAB[c] || c) + ' ' + (i + 1) : Array.isArray(q) ? q[0] : q,
           id = Array.isArray(q) ? q[1] : '',
           v = Array.isArray(q) ? q[2] || '' : ''; // v1.14.759: történelmi változat (ROS_VAR), pl. LRE / WAIR
-        R.push({ k: c + (i + 1), c, n: nm, id, v, st: 'wait' });
+        R.push({ k: c + (i + 1), c, n: nm, id, v, st: 'wait', num: q == null ? 1 : 0 }); // num: sorszámos (név nélküli) hely
       }
     });
     EPOOL.R = R;
@@ -42066,7 +42067,12 @@ const OPG = (() => {
   function rosTake(c, who, ref) {
     const F = rosFree(c, who === 'own' && CAMP.rkClsOnP(bcls(c))); // v1.14.760: a játékos a kísérleti ablakban is
     if (!F.length) return null;
-    const x = F[nrnd(0, F.length - 1)];
+    /* v1.14.762: a játékos hajója a névsor első szabad, VALÓDI NEVŰ hajója (ha van még ilyen), az NPC véletlenszerű */
+    let x;
+    if (who === 'own') {
+      const isNum = y => y.num || new RegExp('^' + (ROS_LAB[y.c] || y.c).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\d+$').test(y.n);
+      x = F.find(y => !isNum(y)) || F[0];
+    } else x = F[nrnd(0, F.length - 1)];
     x.st = who;
     if (who === 'npc') x.pid = ref;
     else x.fid = ref;
