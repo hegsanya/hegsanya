@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.748 (2026-12-08) – Szolgálati dátumok: a kedvezőbb változat (Black Swan, sloopok, Flower 1939-től; Flower mod. 1940-06, River és B.S. mod. 1942-01); NPC lap: kísérő-osztályok rajzzal, fokozattal, szolgálati állapottal és NPC-darabszámmal (ECO.epClsList)
 - v1.14.747 (2026-12-08) – Szolgálati dátumok a felhasználó adatai szerint (Black Swan 1940-01, Flower mod. 1941-11, River 1942-04, B.S. mod. 1943-03); Rang-kampány: a Flotta lap „Kísérőcsoport / Tartalék” sora rejtve, tartalék-díj nincs
 - v1.14.746 (2026-12-08) – Új osztály: Loch fregatt (LO, 1943-tól) – a River képével, maszkjával, modul-helyeivel és adataival, Rang-kampány 1. fokozat, NPC-arány LO:1; a River nevéből az „(ideiglenes sablon)” törölve
 - v1.14.745 (2026-12-08) – Új osztály: Castle korvett (CS, 1943-tól) – rajz és maszk, Flower-modulok, DP1 (15 vízibomba) + 2 Squid (saját készlet 8 lövés), hatótáv 9500, Rang-kampány 0. fokozat, NPC-arány CS:3; a szolgálati dátum a sima boltban is számít

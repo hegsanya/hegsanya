@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.747</title>
+<title>CEG – Konvoj kísérő kampány v1.14.748</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -28038,6 +28038,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.748 (2026-12-08) – SZOLGÁLATI DÁTUMOK: a kedvezőbb változat (Black Swan, sloopok, Flower 1939-től; Flower mod. 1940-06, River és B.S. mod. 1942-01); NPC LAP: kísérő-osztályok rajzzal, fokozattal, szolgálati állapottal és NPC-darabszámmal (ECO.epClsList)
 //   v1.14.747 (2026-12-08) – SZOLGÁLATI DÁTUMOK a felhasználó adatai szerint (grpFrom: Black Swan 1940-01, Flower mod. 1941-11, River 1942-04, B.S. mod. 1943-03); RANG-KAMPÁNY: a Flotta lap „Kísérőcsoport / Tartalék” sora rejtve, tartalék-díj nincs
 //   v1.14.746 (2026-12-08) – ÚJ OSZTÁLY: Loch fregatt (LO, 1943-tól) – a River képével, maszkjával, modul-helyeivel és adataival; Rang-kampány: 1. fokozat; NPC-arány LO:1; a River nevéből az „(ideiglenes sablon)” törölve
 //   v1.14.745 (2026-12-08) – ÚJ OSZTÁLY: Castle korvett (CS, 1943-tól) – a felhasználó rajza és maszkja, Flower-modulok, DP1 (15 vízibomba) + 2 Squid (saját készlet: 4 lövés/mozsár = 8), hatótáv 9500; Rang-kampány: 0. fokozat; NPC-arány CS:3; a szolgálati dátum (grpFrom) a sima boltban is számít
@@ -28200,7 +28201,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.747';
+const VER = 'v1.14.748';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28577,7 +28578,7 @@ const ECO0 = {
   idleWarn: 7 /* v1.14.630 */,
   priceX: 2 /* v1.14.630: a hajóárak szorzója */,
   grpReplTab: '1:FL,2:FL,3:FM,4:RV,5:BS,6:H,7:T',
-  grpFrom: 'BB:1940-01-01,FM:1941-11-01,RV:1942-04-01,BS:1943-03-01,CS:1943-01-01,LO:1943-01-01', // v1.14.747: a felhasználó dátumai (Black Swan, Flower mod., River, B.S. mod.)
+  grpFrom: 'FM:1940-06-01,RV:1942-01-01,BS:1942-01-01,CS:1943-01-01,LO:1943-01-01', // v1.14.748: ellentmondásos forrásokból a kedvezőbb (korábbi) dátum; a Black Swan, a többi sloop és a Flower 1939-től
   grpReplEgp: 1000,
   grpReplXp: 10,
   tpOn: 1,
@@ -28639,6 +28640,7 @@ const ECO0 = {
   epDraft: 1 /* v1.14.625: átvezénylés, ha nincs elég kész kísérő */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
+  epClsList: 1 /* v1.14.748: kísérő-osztályok rajzzal és szolgálati állapottal az NPC lapon */,
   ufFull: 1 /* v1.14.640: teljes nyilvántartás az U-flottilla lapon */,
   ePortShare: 'Liverpool:60,Halifax:20,Gibraltár:15,Reykjavík:5',
   midUntil: '',
@@ -29098,6 +29100,8 @@ const ECO_L = {
     'U-flottilla lap (német oldal): alul a teljes nyilvántartás, mint a brit oldalon a Tengely lap – flottillák, havi összesítő, U-boatok (sérülés, bevetés, tengeren töltött napok), elsüllyedt U-boatok, német felszíni hajók (állapot, hely, sérülés), névsor, hajóosztályok (0/1; v1.14.640)',
   epList:
     'Kísérőlista az NPC lapon (0/1; v1.14.626, ePool mellett): minden WA-kísérő egyenként – hely, állapot, épség, sérült modulok, vízibomba, medál, kopás, átvezényelt-e; az állomány-terv (waPool) és a mai létszám; külön lenyitható az elveszett / kivont hajóké',
+  epClsList:
+    'Kísérő-osztályok az NPC lapon (0/1; v1.14.748): minden kísérő-osztály rajza, fokozata, szolgálati állapota (szolgálatban / nem elérhető, mikortól – grpFrom) és hány van belőle az NPC-állományban',
   epNews:
     'NPC-kísérő események a jelentésnaplóba (0/1; v1.14.625): átvezénylés, elsüllyedés, kivonás – a Napi jelentés Hírek lapján is',
   midUntil:
@@ -36397,6 +36401,7 @@ const CAMP = {
           'epDraft',
           'epNews',
           'epList',
+          'epClsList',
           'ufFull',
           'ePortShare',
           'epMix',
@@ -38291,6 +38296,7 @@ function npcView() {
       '</small></p>';
   }
   if (EP && +ECO.ePool && +ECO.epList) epH += epListHTML(EP, N);
+  if (+ECO.epClsList) epH += epClsHTML(EP); // v1.14.748: kísérő-osztályok rajzzal és szolgálati állapottal
   let h =
     '<h2>NPC-konvojok</h2>' +
     epH +
@@ -38416,6 +38422,33 @@ function npcView() {
 /* ===== v1.14.626 KÍSÉRŐLISTA (ECO.epList) – az NPC lapon, a „WA-kísérők kikötőnként” összesítő alatt =====
    Minden nyilvántartott WA-kísérő egy sor (mint az U-flottilla lapon az U-boatok). Az állomány-terv (ECO.waPool, évenként)
    és a mai létszám a táblázat fölött; az elveszett / kivont hajók külön, lenyitható táblázatban. A táblázatok rendezhetők. */
+/* epClsHTML (v1.14.748, ECO.epClsList): az összes kísérő-osztály egy táblázatban – rajz, név, Rang-kampány fokozat,
+   szolgálati állapot (a grpFrom dátum szerint: szolgálatban / nem elérhető, mikortól) és az élő NPC-kísérők száma osztályonként */
+function epClsHTML(EP) {
+  /* élő NPC-kísérők osztályonként (az átépített változat az alap-osztályához számít) */
+  const cnt = {};
+  if (EP && EP.L)
+    EP.L.forEach(x => {
+      if (x.dead) return;
+      const b = bcls(x.c);
+      cnt[b] = (cnt[b] | 0) + 1;
+    });
+  const rows = FLEET_CLS.map(c => {
+    const on = CAMP.rkClsOn(c),
+      from = CAMP.rkClsFrom(c),
+      st = on
+        ? '<span class="stOk">● szolgálatban</span>'
+        : '<span class="stNo">● nem elérhető</span> – ' + new Date(from).toISOString().slice(0, 10) + '-től';
+    return [
+      artImg(c, c, 140),
+      '<b>' + D[c].n + '</b>',
+      RANK_TIER[c] != null ? RANK_TIER[c] + ' – ' + RANK_TIER_N[RANK_TIER[c]] : '',
+      st,
+      cnt[c] | 0
+    ];
+  });
+  return '<h3>Kísérő-osztályok</h3>' + TB(['Rajz', 'Osztály', 'Fokozat', 'Állapot', 'NPC-állomány'], rows);
+}
 function epListHTML(EP, N) {
   const ST = { ready: 'kész', sea: 'konvojjal', repair: 'javítás', transit: 'úton a kikötőbe', lost: 'elsüllyedt', retired: 'kivonva' };
   const nm = c => clsName(c); /* v1.14.652: az átépített változat olvasható néven */
