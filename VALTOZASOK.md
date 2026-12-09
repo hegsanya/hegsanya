@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.769 (2026-12-09) – Felzárkózási parancs: a zónáját elhagyó kísérőt a parancsnok körönként eséllyel visszahívja (1:10 … 5:100%, +15% / további kint lévő, −20% sérült U-boatnál); a parancs alatt nincs üldözés; NPC-konvojban a te hajódra is, távolodásért 50% eséllyel −1 rangpont; jelzés a Hajókártyán
 - v1.14.768 (2026-12-09) – Hajókártya: a FULL speed kapcsoló alapból rejtve (CFG.fullSpdBtn)
 - v1.14.767 (2026-12-09) – Használt hajó: NPC-kísérő vásárlása a boltban (ahol hajód áll, a kikötő feleslegéből, roncs is javítóműhelyes kikötőben), ár az állapot szerint
 - v1.14.766 (2026-12-09) – Rang-kampány: előléptetéskor választás 3 kisorsolt osztály közül; veszteség-pótlás kikötőben álló NPC-kísérőből (állapotával, TP-jével)

@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.768</title>
+<title>CEG – Konvoj kísérő kampány v1.14.769</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7425,6 +7425,12 @@ const CFG0 = {
   wxSwirlP: 60,
   autoNoCol: 1,
   npcClose: 3,
+  rclOn: 1 /* v1.14.769: felzárkózási parancs */,
+  rclTab: '1:10,2:25,3:45,4:70,5:100' /* v1.14.769: a zónán kívüli cellák → visszahívási esély % (körönként) */,
+  rclMore: 15 /* v1.14.769: + % minden további, zónáján kívüli kísérő után */,
+  rclHeavy: 20 /* v1.14.769: − %, ha az üldözött U-boat súlyosan sérült */,
+  rclPen: 1 /* v1.14.769: rangpont-levonás a parancs megszegéséért */,
+  rclPenP: 50 /* v1.14.769: a levonás esélye (%) */,
   sfTpArc: 1,
   airMerchP: 70,
   sumAuto: 1,
@@ -8911,6 +8917,12 @@ const SETUP = [
     'AI / NPC kísérők: U-boat üldözés',
     [
       ['npcClose', 'Önvédelem: az ennyi cellán belüli U-boatot a póráztól függetlenül is üldözi'],
+      ['rclOn', 'FELZÁRKÓZÁSI PARANCS (0/1; v1.14.769): a zónáját elhagyó kísérőt a parancsnok körönként rclTab szerinti eséllyel visszahívja (nem maradhat rés a kíséreten); a parancs addig él, amíg vissza nem ér a zónájába, addig nem üldöz. Az AI-kísérőkre mindig, a te hajódra csak NPC-konvojban vonatkozik (a saját konvojodban azt teszel, amit akarsz)'],
+      ['rclTab', 'Felzárkózási parancs esélye (v1.14.769): a zóna szélétől mért cellák → % körönként (pl. 1:10,2:25,3:45,4:70,5:100; az utolsó a legnagyobb távolság – azon túl mindig parancs)'],
+      ['rclMore', 'Felzárkózási parancs (v1.14.769): + ennyi % minden további, szintén a zónáján kívül járó kísérő után'],
+      ['rclHeavy', 'Felzárkózási parancs (v1.14.769): − ennyi %, ha a legközelebbi U-boat súlyosan sérült (moduljai legalább 30%-a sérült) – a parancsnok hagyja befejezni'],
+      ['rclPen', 'Felzárkózási parancs (v1.14.769): ennyi rangpont levonás, ha a te hajód a parancs alatt távolodik a zónájától, pedig lett volna nem távolodó választás (Rang-kampány)'],
+      ['rclPenP', 'Felzárkózási parancs (v1.14.769): a rangpont-levonás esélye (%)'],
       ['npcDetect', 'Ennyi cellán belül veszi észre az U-boatot és fordul felé – brit oldalon (az NPC és a saját AI-ra bízott kísérő is)'],
       ['npcDetectX', 'Ugyanez német kampányban (v1.14.650): a brit AI kísérő ennyi cellán belül fordul az U-boat felé – a nagyobb érték egy emberi brit játékos taktikáját utánozza (a köd / fogAI továbbra is korlátoz)'],
       ['npcLeash', 'Póráz: ennyi cellára távolodhat a zónájától üldözéskor'],
@@ -13097,6 +13109,7 @@ function chd(k) {
   const d = s.dice[k];
   if (!d || d.used || s.idx >= need(s)) return;
   if (diceBlk(s, d)) return; /* v1.14.421: közös tiltás (kumulált korlát, 90° csak első lépésként) */
+  rclPick(s, d); // v1.14.769: volt-e nem távolodó választás (a felzárkózási parancs büntetéséhez)
   d.used = true;
   if (d.stop) {
     s.ch[s.idx] = 'S';
@@ -13191,8 +13204,10 @@ function ch(i, d) {
         : ' (szél: csak fordul)';
   else {
     snake(s);
+    const rcl0 = s.rcl ? rclOut(s) : 0; // v1.14.769: a felzárkózási parancs alatti lépés ellenőrzéséhez
     s.x = nx;
     s.y = ny;
+    if (s.rcl) rclStep(s, rcl0, rclOut(s));
     bst(s.id).mv++;
     pathNote(s);
     s.used = [];
@@ -17329,6 +17344,112 @@ function aiDiceStop(e) {
     e.idx++;
   }
 }
+/* ===== FELZÁRKÓZÁSI PARANCS (v1.14.769, CFG.rclOn) =====
+   rclOut(e): hány cellára van a kísérő a zónája szélén kívül (a konvoj viszonyítási rendszerében; 0 = a zónájában).
+   rclTurn(): minden kör elején – a zónáján kívüli kísérőt a parancsnok rclTab szerinti eséllyel visszahívja (+rclMore minden további
+   kint járó kísérő után, −rclHeavy ha a legközelebbi U-boat súlyosan sérült). A parancs (e.rcl) addig él, amíg a hajó vissza nem ér:
+   addig nem üldöz és nem vadászik (így nem forgolódik ide-oda). Az AI-kísérőkre mindig, a játékos hajójára csak NPC-konvojban. */
+function rclOut(e, x, y) {
+  if (!e || !e.zid || !ZONE[e.zid]) return 0;
+  if (x == null) {
+    x = e.x;
+    y = e.y;
+  }
+  const cm = cmd(),
+    z = ZONE[e.zid],
+    ca = (z[0] + z[2]) / 2,
+    cb = (z[1] + z[3]) / 2,
+    hx = Math.abs(z[2] - z[0]) / 2,
+    hy = Math.abs(z[3] - z[1]) / 2,
+    [p, q] = loc(x - cm.x, y - cm.y);
+  return Math.max(0, Math.ceil(Math.max(Math.abs(p - ca) - hx, Math.abs(q - cb) - hy)));
+}
+/* rclWho: vonatkozik-e a parancs a hajóra (AI-kísérő; a játékosé csak NPC-konvojban) */
+function rclWho(e) {
+  if (!e || e.t != 'E' || e.en || !e.zid || e.sunk) return false;
+  if (aiOn(e)) return true;
+  return typeof CAMP !== 'undefined' && !!CAMP.battle && !!CAMP.ev && !!CAMP.ev.npc;
+}
+function rclP(e, others) {
+  const T = {};
+  let mx = 0;
+  String(CFG.rclTab || '')
+    .split(',')
+    .map(x => x.split(':').map(Number))
+    .forEach(([d, p]) => {
+      if (d > 0 && !isNaN(p)) {
+        T[d] = p;
+        mx = Math.max(mx, d);
+      }
+    });
+  const d = rclOut(e);
+  if (!d) return 0;
+  if (d >= mx) return 100;
+  let p = T[d] != null ? T[d] : 0;
+  p += (+CFG.rclMore || 0) * others;
+  /* a legközelebbi U-boat súlyosan sérült: hagyja befejezni */
+  const u = ships.filter(q => q.t == 'U').sort((a, b) => cheb(e, a) - cheb(e, b))[0];
+  if (u && u.dmg && u.dmg.length && u.dmg.filter(v => v > 0).length / u.dmg.length >= 0.3) p -= +CFG.rclHeavy || 0;
+  return Math.max(0, Math.min(100, p));
+}
+function rclTurn() {
+  if (!+CFG.rclOn) return;
+  const E = ships.filter(rclWho),
+    out = E.filter(e => rclOut(e) > 0);
+  E.forEach(e => {
+    const d = rclOut(e);
+    if (e.rcl && !d) {
+      e.rcl = false;
+      say(e.id + ': visszaért a zónájába – a felzárkózási parancs teljesült.');
+      if (typeof rlAdd === 'function') rlAdd(e.id + ': a helyemen vagyok', 'rc');
+      return;
+    }
+    if (e.rcl || !d) return;
+    const p = rclP(e, out.length - 1);
+    if (p > 0 && Math.random() * 100 < p) {
+      e.rcl = true;
+      e.chaseN = 0;
+      say(e.id + ': ⚑ FELZÁRKÓZÁSI PARANCS – ' + d + ' cellára vagy a zónádtól (' + Math.round(p) + '%); vissza a helyedre, a kíséreten nem lehet rés.');
+      if (typeof rlAdd === 'function') rlAdd('Commodore → ' + e.id + ': felzárkózni! (' + d + ' cella a zónától)', 'ra');
+    }
+  });
+}
+/* rclStep (v1.14.769): a játékos hajója a parancs alatt távolodik-e a zónájától – ha volt nem távolodó választása, rclPenP % eséllyel
+   rclPen rangpont levonás (Rang-kampány). A választás: kanyar-kockánál a még fel nem használt kockák (és a STOP), egyébként bármely irány. */
+function rclStep(s, d0, d1) {
+  const alt = s.rclAlt == null ? true : !!s.rclAlt; // a kockánál beállítva (rclPick); szabad / irány-módban mindig van más irány
+  s.rclAlt = null;
+  if (!+CFG.rclOn || !s || !s.rcl || aiOn(s) || d1 <= d0) return;
+  if (!alt) {
+    say(s.id + ': csak távolodó lépés volt – a felzárkózási parancs alatt nincs következmény.');
+    return;
+  }
+  const n = +CFG.rclPen || 0;
+  if (!n || Math.random() * 100 >= (+CFG.rclPenP || 0)) {
+    say(s.id + ': a felzárkózási parancs ellenére távolodik – ezúttal nincs következmény.');
+    return;
+  }
+  try {
+    if (CAMP.rkOn && CAMP.rkOn()) {
+      CAMP.rk.p = Math.max(0, (CAMP.rk.p || 0) - n);
+      CAMP.log.push('[Rang] −' + n + ' rangpont (parancsszegés: ' + s.id + ' távolodott a felzárkózási parancs alatt) – ' + CAMP.rk.p + '/' + CAMP.rkNeedOf(CAMP.rk.lv) + '.');
+    }
+  } catch (e) {}
+  say(s.id + ': ⚑ PARANCSSZEGÉS – távolodsz a zónádtól a felzárkózási parancs alatt: −' + n + ' rangpont.');
+  if (typeof rlAdd === 'function') rlAdd('Commodore → ' + s.id + ': parancsszegés, jelentem!', 'rc');
+}
+/* rclPick (v1.14.769): kanyar-kockánál a választás előtt – volt-e a még választható kockák (a most választott is) között
+   nem távolodó lehetőség (STOP = helyben marad, ez sem távolodik) */
+function rclPick(s, d) {
+  if (!s || !s.rcl || !s.dice) return;
+  const now = rclOut(s),
+    C = s.dice.filter(k => !k.used || k === d);
+  s.rclAlt = C.some(k => {
+    if (k.stop) return true;
+    const w = DV[nd(s.dir + k.v)];
+    return !!w && rclOut(s, s.x + w[0], s.y + w[1]) <= now;
+  });
+}
 function aiTurnE(e) {
   if (e.done) return;
   sel = e;
@@ -17358,7 +17479,7 @@ function aiTurnE(e) {
   });
   const zdE = zd(e.x, e.y),
     near = tg && td <= CFG.npcClose,
-    chase = tg && td <= npcDet() && (e.chaseN || 0) < CFG.npcChase && (zdE <= CFG.npcLeash || near);
+    chase = !e.rcl && tg && td <= npcDet() && (e.chaseN || 0) < CFG.npcChase && (zdE <= CFG.npcLeash || near); // v1.14.769: felzárkózási parancs alatt nem üldöz
   e.aiWhy = tg
     ? tg.id +
       ' ' +
@@ -17422,6 +17543,10 @@ function aiTurnE(e) {
       ba = age;
       hunt = { x: m.x, y: m.y, id: q.id, age };
     });
+  }
+  if (e.rcl) {
+    hunt = null; // v1.14.769: felzárkózási parancs – vissza a zónába
+    e.aiWhy = '⚑ felzárkózási parancs: vissza a zónába (' + rclOut(e) + ' cella)';
   }
   if (hunt) e.aiWhy = 'vadászat: ' + hunt.id + ' utolsó ismert helye ' + addr(hunt.x, hunt.y) + ' (' + hunt.age + ' köre)';
   e.det = null;
@@ -21818,6 +21943,11 @@ function step() {
   try {
     rkTurn(); // v1.14.723: Rang-kampány – a jelzés (újabb NPC-átvétel)
   } catch (e) {}
+  try {
+    rclTurn(); // v1.14.769: felzárkózási parancs
+  } catch (e) {
+    console.error('[rcl]', e);
+  }
   tacClk();
   alogTurn(); /* v1.14.301: köri fejléc + U-boat állapot az elemzési naplóba */
   // időjárás-függő STOP: a kocka maximuma lezárja a csatát
@@ -23702,6 +23832,15 @@ function card() {
     if (dm && sidesOn && !s.rep)
       h +=
         '<div style="margin-top:4px;background:rgba(211,47,47,.14);border:1px solid #d32f2f;border-radius:6px;padding:2px 6px">⚠ <b>Sérült modul</b> – a javítás a másik oldalon: <button onclick="setCardSide(1)">🔧 Sérülések</button></div>'; /* az Irányítás oldalon csak figyelmeztetés */
+    if (s.rcl && +CFG.rclOn)
+      h +=
+        '<div style="margin-top:6px;background:rgba(255,193,7,.22);border:1px solid #f9a825;border-radius:6px;padding:4px 6px">⚑ <b>Felzárkózási parancs</b> – vissza a zónádba (' +
+        rclOut(s) +
+        ' cella). Távolodó lépés: ' +
+        CFG.rclPenP +
+        '% eséllyel −' +
+        CFG.rclPen +
+        ' rangpont (ha volt más választásod).</div>'; /* v1.14.769 */
     if (!s.done)
       h += CFG.kStick
         ? '<!--kesz-->'
@@ -28087,6 +28226,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.769 (2026-12-09) – FELZÁRKÓZÁSI PARANCS (CFG.rclOn, rclTab, rclMore, rclHeavy, rclPen, rclPenP): a zónáját elhagyó kísérőt a parancsnok körönként eséllyel visszahívja (rclTurn); a parancs alatt nincs üldözés; a játékos hajójára NPC-konvojban is, távolodó lépésért rangpont-levonás (rclStep); jelzés a Hajókártyán
 //   v1.14.768 (2026-12-09) – HAJÓKÁRTYA: a FULL speed kapcsoló alapból rejtve (CFG.fullSpdBtn 0)
 //   v1.14.767 (2026-12-09) – HASZNÁLT HAJÓ (ECO.usedOn, usedLo/Hi, usedDmgX, usedMin): a boltban NPC-kísérők is megvehetők – ahol hajód áll, a kikötő feleslegéből, javítóműhelyes kikötőben roncs is; ár = új ár × kopás% × (1 − 0,7 × sérült modul arány), min. 10%; npcToOwn közös a WAC-pótlással
 //   v1.14.766 (2026-12-09) – RANG-KAMPÁNY: előléptetéskor választás a WAC 3 kisorsolt osztálya közül (ECO.rkChoice, rkPickShow / rkPickGo, Rang doboz gomb); veszteség-pótlás egy kikötőben álló NPC-kísérőből a saját állapotával (ECO.rkReplNpc, rkTakeNpc)
@@ -28270,7 +28410,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.768';
+const VER = 'v1.14.769';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
