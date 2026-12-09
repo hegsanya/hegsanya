@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.769</title>
+<title>CEG – Konvoj kísérő kampány v1.14.770</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -23554,6 +23554,12 @@ function card() {
     fogEmitUI(s) +
     detUI(s); /* cardWrap: az alapadatok lent, a „Részletek” alatt (kinyitható) */
   if (!+CFG.cardWrap) h += infoH;
+  /* v1.14.770: a zóna rajzolása a Hajókártyáról is (a taktikai lap „Kísérő-zóna” gombja – $('bd') – hívódik); kézi és automata kísérőnél is */
+  if (s.t == 'E' && !s.en && s.zid && s === sel)
+    h +=
+      '<div style="margin-top:6px"><button onclick="$(\'bd\').click();card()">' +
+      (typeof dm !== 'undefined' && dm ? '✏ Rajzolj egy téglalapot a pályán… (mégse: kattints ide)' : '✏ Zóna rajzolása') +
+      '</button></div>';
   if (man) {
     h +=
       CFG.diceMode && s.dice && s.t != 'A'
@@ -28226,6 +28232,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.770 (2026-12-09) – HAJÓKÁRTYA: „✏ Zóna rajzolása” gomb a kijelölt kísérőnél (a taktikai lap zóna-rajzoló gombját hívja)
 //   v1.14.769 (2026-12-09) – FELZÁRKÓZÁSI PARANCS (CFG.rclOn, rclTab, rclMore, rclHeavy, rclPen, rclPenP): a zónáját elhagyó kísérőt a parancsnok körönként eséllyel visszahívja (rclTurn); a parancs alatt nincs üldözés; a játékos hajójára NPC-konvojban is, távolodó lépésért rangpont-levonás (rclStep); jelzés a Hajókártyán
 //   v1.14.768 (2026-12-09) – HAJÓKÁRTYA: a FULL speed kapcsoló alapból rejtve (CFG.fullSpdBtn 0)
 //   v1.14.767 (2026-12-09) – HASZNÁLT HAJÓ (ECO.usedOn, usedLo/Hi, usedDmgX, usedMin): a boltban NPC-kísérők is megvehetők – ahol hajód áll, a kikötő feleslegéből, javítóműhelyes kikötőben roncs is; ár = új ár × kopás% × (1 − 0,7 × sérült modul arány), min. 10%; npcToOwn közös a WAC-pótlással
@@ -28410,7 +28417,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.769';
+const VER = 'v1.14.770';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
