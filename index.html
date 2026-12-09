@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.772</title>
+<title>CEG – Konvoj kísérő kampány v1.14.773</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4610,6 +4610,8 @@ function modSkill(m) {
 /* MOD_ROLE: a képesség alap-felelőse (a felhasználó táblája szerint: Kormány és Radar → Navigátor, Szonár / HF-DF → Elsőtiszt, AA → Tüzér) */
 const MOD_ROLE = { GUN: 'TUZ', SZO: 'ELS', RAD: 'NAV', ORS: 'NAV', GEP: 'GEP', TOR: 'TOR', LEG: 'ORV' };
 const offOn = () => typeof ECO !== 'undefined' && !!+ECO.offOn;
+/* offStartV (v1.14.773): induló képesség – 30 és 90 közé szorítva (30 alatt nem lenne beosztható) */
+const offStartV = () => Math.max(30, Math.min(90, +ECO.offStart || 50));
 /* offShip: a tisztikar gazdája – kampányban a flotta hajója (a csatában is ugyanaz az objektum), különben a csata-hajó */
 function offShip(id) {
   try {
@@ -4625,7 +4627,8 @@ function offGet(o) {
   if (!o) return null;
   if (!o.tk)
     o.tk = {
-      L: OFF_ROLES.map(([r]) => ({ r, sk: { [OFF_TRAIN[r][0]]: 30 }, fr: 100, w: OFF_WATCH[r], tr: null })),
+      /* v1.14.773: az első képesség induló értéke ECO.offStart (alap 50% = az AI szintje, szorzó 1,00) */
+      L: OFF_ROLES.map(([r]) => ({ r, sk: { [OFF_TRAIN[r][0]]: offStartV() }, fr: 100, w: OFF_WATCH[r], tr: null })),
       asg: {}
     };
   return o.tk;
@@ -28471,6 +28474,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.773 (2026-12-09) – Tisztikar: ECO.offStart (alap 50%) – az első képesség induló értéke; 50 = AI szint, a játékos tisztikara csak a saját flottában van
 //   v1.14.772 (2026-12-09) – TISZTIKAR 1. lépés (ECO.offOn, offTrainUp, offDutyUp): 7 tiszt hajónként, képességek, képzési terv (nyugodt napon indul, megszakítható), modul-beosztás (csak aki tudja), őrség A/B/C; Hajókártya „🎓 Tisztikar” lap és Flotta lap; a csatára még nem hat
 //   v1.14.771 (2026-12-09) – HAJÓKÁRTYA: a „✏ Rajzolás” gomb a Részletek „Zóna eltolása” sorába került (a nyilak mellé); a külön gomb megszűnt
 //   v1.14.770 (2026-12-09) – HAJÓKÁRTYA: „✏ Zóna rajzolása” gomb a kijelölt kísérőnél (a taktikai lap zóna-rajzoló gombját hívja)
@@ -28658,7 +28662,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.772';
+const VER = 'v1.14.773';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -29271,6 +29275,7 @@ const ECO0 = {
   rkCvRank: 2, // saját konvoj legalább ettől a rangtól (2 = sorhajóhadnagy)
   rkCvMin: '1939:1,1940:2,1941:3,1942:4,1943:5', // saját konvoj: ennyi kész kísérő kell egy kikötőben (évenként)
   offOn: 1 /* v1.14.772: tisztikar (Hajókártya 3. lap, Flotta lap) */,
+  offStart: 50 /* v1.14.773: induló képesség % (50 = AI szint) */,
   offTrainUp: 2 /* v1.14.772: képzés: +% naponta */,
   offDutyUp: 1 /* v1.14.772: szolgálat a tengeren: +% naponta */,
   rkChoice: 3 /* v1.14.766: előléptetéskor ennyi kisorsolt osztály közül választhatsz (1 = nincs választás) */,
@@ -29805,6 +29810,8 @@ const ECO_L = {
   rkCvMin: 'Rang-kampány: saját konvojhoz ennyi kész kísérőnek kell egy kikötőben állnia (év:db, a történelmi minimum; alap 1939:1, 1940:2, 1941:3, 1942:4, 1943:5)',
   offOn:
     'Tisztikar (0/1; v1.14.772): minden saját hajónak 7 tisztje van (Kapitány, Elsőtiszt, Tüzér, Navigátor, Gépész, Torpedós, Orvos) képességekkel, képzési tervvel, őrség-beosztással; a Hajókártya „🎓 Tisztikar” lapján és a Flotta lap hajó-részletében. 1. lépés: nyilvántartás és képzés – a csatára még nem hat',
+  offStart:
+    'Tisztikar (v1.14.773): a tisztek első képességének induló értéke % (30–90). 50 = az AI szintje (szorzó 1,00): az új hajó így 100%-kal indul, képzéssel fölé jut, fáradtan és új képesség betanulása közben alá esik. 30 = az új hajót előbb be kell gyakorolni. Csak új tisztikarra hat',
   offTrainUp: 'Tisztikar (v1.14.772): képzés közben naponta ennyi %-ot halad (30%-tól beosztható; az előző képzés 50%-ától nyílik a következő)',
   offDutyUp: 'Tisztikar (v1.14.772): a tengeren töltött napon a modulhoz beosztott tiszt abban a képességben ennyi %-ot fejlődik (felső határ 90%)',
   rkChoice:
@@ -37119,7 +37126,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'offOn', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'offOn', 'offStart', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
