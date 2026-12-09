@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.774</title>
+<title>CEG – Konvoj kísérő kampány v1.14.775</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4570,7 +4570,7 @@ function mastFind(u) {
    Az „Irányítás” oldalon marad minden vezérlés (grafika, lépés, fegyverek, torpedó, alapadatok…); a „Sérülések” oldalon a tervrajz-nézet (modul-rács), a javítás és a modul-táblák.
    cardTabs: a két fül (a sérült modulok száma pirosan); setCardSide: oldalváltás (a választás mentődik: CFG.cardSide) */
 /* ===== TISZTIKAR (v1.14.772, ECO.offOn) – 1. lépés: nyilvántartás és képzés, a csatára még NEM hat =====
-   Minden saját hajónak 8 tisztje van (OFF_ROLES). Képességek (OFF_SK) 0–90%; induláskor mindenki csak az első képzését tudja (ECO.offStart, alap 50%).
+   Minden saját hajónak 9 tisztje van (OFF_ROLES). Képességek (OFF_SK) 0–90%; induláskor mindenki csak az első képzését tudja (ECO.offStart, alap 50%).
    Képzés (OFF_TRAIN sorrendben): nyugodt napon (kikötőben vagy legfeljebb W2) indítható, bármikor félbeszakítható; naponta +ECO.offTrainUp %,
    30%-tól „tudja” (beosztható). A következő képzés csak akkor nyílik, ha az előző legalább 50%. Szolgálat: a tengeren töltött napon
    a modulhoz beosztott tiszt abban a képességben +ECO.offDutyUp %. Modul → képesség: modSkill; alap beosztás: MOD_ROLE. Őrség: A / B / C (8 órás).
@@ -4583,7 +4583,8 @@ const OFF_ROLES = [
   ['NAV', 'Navigátor'],
   ['GEP', 'Gépész'],
   ['TOR', 'Torpedós'],
-  ['ORV', 'Orvos']
+  ['ORV', 'Orvos'],
+  ['KOR', 'Kormányos'] /* v1.14.775: Coxswain – rangidős altiszt, harcban a kormánynál; modul: Kormány */
 ];
 const OFF_SK = { ORS: 'Őrség', LEG: 'Legénység', SZO: 'Szonár', RAD: 'Radar', GUN: 'Löveg', TOR: 'Torpedó', GEP: 'Gépház' };
 const OFF_TRAIN = {
@@ -4594,9 +4595,10 @@ const OFF_TRAIN = {
   NAV: ['RAD', 'SZO', 'ORS', 'GEP'],
   GEP: ['GEP', 'LEG', 'ORS'],
   TOR: ['TOR', 'ORS', 'GUN', 'SZO'],
-  ORV: ['LEG', 'ORS']
+  ORV: ['LEG', 'ORS'],
+  KOR: ['ORS', 'LEG'] /* v1.14.775 */
 };
-const OFF_WATCH = { KAP: 'A', ELS: 'B', JEL: 'B', NAV: 'C', TUZ: 'A', TOR: 'B', GEP: 'C', ORV: 'A' };
+const OFF_WATCH = { KOR: 'C', KAP: 'A', ELS: 'B', JEL: 'B', NAV: 'C', TUZ: 'A', TOR: 'B', GEP: 'C', ORV: 'A' };
 /* modSkill: a modulhoz szükséges képesség (a modul nevéből) */
 function modSkill(m) {
   m = String(m || '');
@@ -4609,8 +4611,8 @@ function modSkill(m) {
   if (/^Legénység/.test(m)) return 'LEG';
   return null;
 }
-/* MOD_ROLE: a képesség alap-felelőse (Kormány és Radar → Navigátor, Szonár / HF-DF → Jelzőtiszt (v1.14.774), AA → Tüzér) */
-const MOD_ROLE = { GUN: 'TUZ', SZO: 'JEL' /* v1.14.774: Jelzőtiszt (Szonár, HF/DF) */, RAD: 'NAV', ORS: 'NAV', GEP: 'GEP', TOR: 'TOR', LEG: 'ORV' };
+/* MOD_ROLE: a képesség alap-felelőse (Radar → Navigátor, Kormány (Őrség képesség) → Kormányos (v1.14.775), Szonár / HF-DF → Jelzőtiszt (v1.14.774), AA → Tüzér) */
+const MOD_ROLE = { GUN: 'TUZ', SZO: 'JEL' /* v1.14.774: Jelzőtiszt (Szonár, HF/DF) */, RAD: 'NAV', ORS: 'KOR' /* v1.14.775 */, GEP: 'GEP', TOR: 'TOR', LEG: 'ORV' };
 const offOn = () => typeof ECO !== 'undefined' && !!+ECO.offOn;
 /* offStartV (v1.14.773): induló képesség – 30 és 90 közé szorítva (30 alatt nem lenne beosztható) */
 const offStartV = () => Math.max(30, Math.min(90, +ECO.offStart || 50));
@@ -28492,6 +28494,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.775 (2026-12-09) – Tisztikar: új Kormányos (Kormány modul; Őrség → Legénység; C őrség); régi mentésben pótlódik
 //   v1.14.774 (2026-12-09) – Tisztikar: új Jelzőtiszt (Szonár, HF/DF; képzés: Szonár → Radar → Őrség); Elsőtiszt: Őrség → Legénység → Szonár → Radar; régi mentésben pótlódik
 //   v1.14.773 (2026-12-09) – Tisztikar: ECO.offStart (alap 50%) – az első képesség induló értéke; 50 = AI szint, a játékos tisztikara csak a saját flottában van
 //   v1.14.772 (2026-12-09) – TISZTIKAR 1. lépés (ECO.offOn, offTrainUp, offDutyUp): 7 tiszt hajónként, képességek, képzési terv (nyugodt napon indul, megszakítható), modul-beosztás (csak aki tudja), őrség A/B/C; Hajókártya „🎓 Tisztikar” lap és Flotta lap; a csatára még nem hat
@@ -28681,7 +28684,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.774';
+const VER = 'v1.14.775';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -29828,7 +29831,7 @@ const ECO_L = {
   rkCvRank: 'Rang-kampány: saját konvojt legalább ettől a rangtól kaphatsz (0 = korvetthadnagy … 6 = kommodor; alap 2 = sorhajóhadnagy)',
   rkCvMin: 'Rang-kampány: saját konvojhoz ennyi kész kísérőnek kell egy kikötőben állnia (év:db, a történelmi minimum; alap 1939:1, 1940:2, 1941:3, 1942:4, 1943:5)',
   offOn:
-    'Tisztikar (0/1; v1.14.772): minden saját hajónak 8 tisztje van (Kapitány, Elsőtiszt, Jelzőtiszt, Tüzér, Navigátor, Gépész, Torpedós, Orvos) képességekkel, képzési tervvel, őrség-beosztással; a Hajókártya „🎓 Tisztikar” lapján és a Flotta lap hajó-részletében. 1. lépés: nyilvántartás és képzés – a csatára még nem hat',
+    'Tisztikar (0/1; v1.14.772): minden saját hajónak 9 tisztje van (Kapitány, Elsőtiszt, Jelzőtiszt, Tüzér, Navigátor, Gépész, Torpedós, Orvos, Kormányos) képességekkel, képzési tervvel, őrség-beosztással; a Hajókártya „🎓 Tisztikar” lapján és a Flotta lap hajó-részletében. 1. lépés: nyilvántartás és képzés – a csatára még nem hat',
   offStart:
     'Tisztikar (v1.14.773): a tisztek első képességének induló értéke % (30–90). 50 = az AI szintje (szorzó 1,00): az új hajó így 100%-kal indul, képzéssel fölé jut, fáradtan és új képesség betanulása közben alá esik. 30 = az új hajót előbb be kell gyakorolni. Csak új tisztikarra hat',
   offTrainUp: 'Tisztikar (v1.14.772): képzés közben naponta ennyi %-ot halad (30%-tól beosztható; az előző képzés 50%-ától nyílik a következő)',
