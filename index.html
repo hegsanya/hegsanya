@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.767</title>
+<title>CEG – Konvoj kísérő kampány v1.14.768</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7198,6 +7198,7 @@ const CFG0 = {
   blue: 0,
   kStick: 1,
   kFull: 1,
+  fullSpdBtn: 0 /* v1.14.768: a FULL speed kapcsoló a Hajókártyán (alap: rejtve) */,
   opMapDark: 0,
   fxBombLate: 1,
   opFuelCalc: 1,
@@ -8712,6 +8713,7 @@ const SETUP = [
         'Hajókártya: a felső KÉSZ gomb ragadós (görgetéskor is látszik), a Javítás alatti második KÉSZ elmarad (0/1; v1.14.215)'
       ],
       ['kFull', 'Hajókártya: a KÉSZ gomb a kártya teljes szélességű (0/1; v1.14.214)'],
+      ['fullSpdBtn', 'Hajókártya: FULL speed kapcsoló (0/1; v1.14.768) – alapból rejtve (a konvoj-világba nem illik, szabad mozgásnál nem kell); 0-nál a hajó nem megy FULL speeddel'],
       [
         'opMapDark',
         'OP térkép sötét témában (0/1; v1.14.212): 0 = a normál térkép (éles partvonalak), 1 = sötétített térkép; az OP sávon a „Térkép” gomb is váltja'
@@ -23704,11 +23706,13 @@ function card() {
       h += CFG.kStick
         ? '<!--kesz-->'
         : '<div style="margin-top:6px"><button class="go" onclick="finChk()">Kész</button></div>'; /* kStick: csak a felső (ragadós) KÉSZ marad */
-    if (s.t != 'A')
+    /* v1.14.768 (CFG.fullSpdBtn): a FULL speed kapcsoló alapból rejtve */
+    if (s.t != 'A' && +CFG.fullSpdBtn)
       h +=
         '<br><label><input type="checkbox" ' +
         (s.full ? 'checked ' : '') +
         'onchange="fs(this.checked)"> FULL speed (következő körtől)</label>';
+    else if (s.full && !+CFG.fullSpdBtn) s.full = false; // rejtett kapcsolónál nincs FULL speed
   }
   if (+CFG.cardWrap)
     h +=
@@ -28083,6 +28087,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.768 (2026-12-09) – HAJÓKÁRTYA: a FULL speed kapcsoló alapból rejtve (CFG.fullSpdBtn 0)
 //   v1.14.767 (2026-12-09) – HASZNÁLT HAJÓ (ECO.usedOn, usedLo/Hi, usedDmgX, usedMin): a boltban NPC-kísérők is megvehetők – ahol hajód áll, a kikötő feleslegéből, javítóműhelyes kikötőben roncs is; ár = új ár × kopás% × (1 − 0,7 × sérült modul arány), min. 10%; npcToOwn közös a WAC-pótlással
 //   v1.14.766 (2026-12-09) – RANG-KAMPÁNY: előléptetéskor választás a WAC 3 kisorsolt osztálya közül (ECO.rkChoice, rkPickShow / rkPickGo, Rang doboz gomb); veszteség-pótlás egy kikötőben álló NPC-kísérőből a saját állapotával (ECO.rkReplNpc, rkTakeNpc)
 //   v1.14.765 (2026-12-09) – RÖVID HATÓTÁVÚ HAJÓ (ECO.oceanFu 4500, oceanRt ON,HX,PQ,QP): a 3-as sebességű, 4500 tmf alatti hajó (pl. eredeti V&W) nem kísérhet Halifax / Murmanszk konvojt – sem NPC-ként (epTake / epCall / epWaitOk útvonal szerint), sem a játékos konvojában (canSail, Feladat-ok); üzemanyag-átépítéssel mehet
@@ -28265,7 +28270,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.767';
+const VER = 'v1.14.768';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
