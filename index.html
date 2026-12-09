@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.764</title>
+<title>CEG – Konvoj kísérő kampány v1.14.765</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -11030,6 +11030,25 @@ const ROS_VAR = {
   LRE: { from: 1942, rf: yr => Object.assign({ G3: 'gfuel', Engine3: 'efuel', Torp1: 'tbomb' }, yr >= (+ECO.hhYear || 1941) ? { G1: 'hh' } : {}) },
   WAIR: { from: 1939, rf: () => ({ G1: 'tw', G4: 'tw', Torp1: 'tbomb', Torp2: 'tbomb' }) }
 };
+/* ===== RÖVID HATÓTÁVÚ HAJÓ (v1.14.765, ECO.oceanFu / ECO.oceanRt) =====
+   A gyors (3-as sebességű) hajó csatában cellánként fogyaszt, így többet éget; ha a teljes üzemanyaga ECO.oceanFu alatt van,
+   „rövid hatótávú”: az óceáni útvonalakra (ECO.oceanRt – Halifax, Murmanszk) nem osztható be, sem NPC-ként, sem a játékos konvojába.
+   Átépítéssel (G3 / Engine3 / torpedóvető helyett üzemanyag) a határ fölé emelhető. Ugyanaz a szabály a játékosra és az NPC-kre. */
+function shortLeg(c) {
+  const k = D[c];
+  if (!k || !+ECO.oceanFu) return false;
+  return (+k.sp || 0) >= 3 && (+k.fuel || 0) < +ECO.oceanFu;
+}
+/* oceanRoute: az útvonal (konvoj-kód, pl. ON12, HX3, PQ7) óceáni-e */
+function oceanRoute(code) {
+  const r = String(code || '')
+    .replace(/\d+$/, '')
+    .toUpperCase();
+  return !!r && String(ECO.oceanRt || '')
+    .split(',')
+    .map(x => x.trim().toUpperCase())
+    .includes(r);
+}
 /* rosVarRf (v1.14.759): egy keret-elem változatának átépítése az adott évben (vagy null, ha még eredeti) */
 function rosVarRf(v, yr) {
   const q = v && ROS_VAR[v];
@@ -28064,6 +28083,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.765 (2026-12-09) – RÖVID HATÓTÁVÚ HAJÓ (ECO.oceanFu 4500, oceanRt ON,HX,PQ,QP): a 3-as sebességű, 4500 tmf alatti hajó (pl. eredeti V&W) nem kísérhet Halifax / Murmanszk konvojt – sem NPC-ként (epTake / epCall / epWaitOk útvonal szerint), sem a játékos konvojában (canSail, Feladat-ok); üzemanyag-átépítéssel mehet
 //   v1.14.764 (2026-12-08) – HAJÓKÁRTYA: az NPC-kísérő is a keretbeli nevét mutatja (az azonosító – W12 – marad)
 //   v1.14.763 (2026-12-08) – SÉRÜLÉS-RÁCS: az új osztályok (Grimsby, Hastings, Egret, Bittern, Castle, Loch, V&W) a saját rajzukat kapják az egyszerű kontúr helyett
 //   v1.14.762 (2026-12-08) – KÍSÉRŐ-KERET: a játékos hajója a névsor első szabad, valódi nevű hajóját kapja (a jelzésével, ha van); az NPC továbbra is véletlenszerű
@@ -28243,7 +28263,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.764';
+const VER = 'v1.14.765';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28685,6 +28705,8 @@ const ECO0 = {
   rosOn: 1 /* v1.14.749: kísérő-keret (hajólista) */,
   rosN: 'FL:294,FM:53,CS:44,GR:13,HS:5,RV:151,LO:28,BB:12,BS:25,ER:3,BI:3,H:86,VW:67,T:5', // v1.14.755: darab osztályonként (H = Hunt I–IV együtt, T = Shakespeare-csoport)
   epWait: 7 /* v1.14.749: a konvoj legfeljebb ennyi napot vár az átvezényelt kísérőkre */,
+  oceanFu: 4500 /* v1.14.765: e teljes üzemanyag alatt a 3-as sebességű hajó rövid hatótávú */,
+  oceanRt: 'ON,HX,PQ,QP' /* v1.14.765: óceáni útvonalak (rövid hatótávú hajó nem mehet) */,
   rosEarly: 12 /* v1.14.760: a játékos ennyi hónappal a szolgálati dátum előtt is kaphat hajót (kísérleti példány) */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
@@ -29146,6 +29168,9 @@ const ECO_L = {
   rosOn:
     'Kísérő-keret (0/1; v1.14.749): az összes kísérőhajó listája (rosN). Az NPC-állomány és a saját flotta is csak ebből kap hajót; az elsüllyedt hajó helyére nem jön másik; új NPC-kísérő csak akkor érkezik, ha a havi terv (waPool) nő – a már szolgálatban lévő, még fel nem használt hajók közül véletlenszerűen',
   rosN: 'Kísérő-keret: hajók száma osztályonként (osztály:db, vesszővel; v1.14.749). A valódi nevek a programban vannak; a többi hajó sorszámot kap. A változás új kampánytól érvényes',
+  oceanFu:
+    'Rövid hatótávú hajó (tmf; v1.14.765): a 3-as sebességű (romboló) hajó, amelynek a teljes üzemanyaga ez alatt van, nem kísérhet óceáni konvojt (oceanRt) – sem NPC-ként, sem a játékos konvojában; üzemanyag-átépítéssel (G3, Engine3, torpedóvető) a határ fölé emelhető (0 = nincs ilyen szabály)',
+  oceanRt: 'Óceáni útvonalak (v1.14.765): ezekre a konvojokra rövid hatótávú hajó nem osztható be (alap: ON, HX – Halifax; PQ, QP – Murmanszk)',
   rosEarly:
     'Kísérleti hajó (hónap; v1.14.760): a játékos (vásárlás, WAC-kiutalás, Rang-kampány) ennyi hónappal az osztály szolgálati dátuma előtt is kaphat hajót a keret várakozó hajói közül – „kísérleti példány”; az NPC-k csak a dátumtól (0 = nincs)',
   epWait:
@@ -30540,6 +30565,7 @@ const CAMP = {
       !this.worn(f) &&
       !!this.voy &&
       f.loc === this.voy.from &&
+      !(oceanRoute(this.voy.code) && shortLeg(vcls(f))) /* v1.14.765: rövid hatótávú hajó nem mehet óceáni konvojjal */ &&
       (f.st === 'ready' || (f.st === 'repair' && ECO.repMode !== 'fixed'))
     );
   },
@@ -35891,7 +35917,11 @@ const CAMP = {
       k: 'conv',
       t: '🚢 Saját konvojjal' + (v && !v.sailed ? ' (' + v.code + ' → ' + v.to + ')' : ''),
       ok: this.canSail(f) && !!v && !v.sailed,
-      why: !v || v.sailed ? 'nincs tervezett saját konvoj' : this.worn(f) ? 'elhasználódott' : f.loc !== v.from ? 'a konvoj innen nem indul (' + v.from + ')' : 'nem kész'
+      why: !v || v.sailed
+        ? 'nincs tervezett saját konvoj'
+        : oceanRoute(v.code) && shortLeg(vcls(f))
+          ? 'rövid hatótáv (' + D[vcls(f)].fuel + ' tmf < ' + ECO.oceanFu + ') – üzemanyag-átépítéssel (G3, Engine3, torpedóvető) mehet' /* v1.14.765 */
+          : this.worn(f) ? 'elhasználódott' : f.loc !== v.from ? 'a konvoj innen nem indul (' + v.from + ')' : 'nem kész'
     });
     O.push({ k: 'tf', t: '⚔ Kötelékbe', ok: rd && !this.worn(f), why: rd ? 'elhasználódott' : 'nem kész' });
     if (+ECO.lendOn && +ECO.npcOn && !f.npcE) O.push({ k: 'lend', t: '📤 Bérbe a következő NPC-konvojhoz', ok: rd, why: 'nem kész' });
@@ -36534,6 +36564,8 @@ const CAMP = {
           'rosOn',
           'rosN',
           'rosEarly',
+          'oceanFu',
+          'oceanRt',
           'epWait',
           'epNews',
           'epList',
@@ -42206,15 +42238,15 @@ const OPG = (() => {
   }
   /* epCall (v1.14.749): átvezénylés a háttérben – n kész kísérő abból a kikötőből (vagy kikötőkből), ahol a legtöbb kész kísérő áll,
      úton (transit) az igénylő kikötőbe; a már odatartók beszámítanak */
-  function epCall(port, n) {
+  function epCall(port, n, code) {
     if (!EPOOL || n <= 0 || !PORTS[port]) return 0;
-    const coming = EPOOL.L.filter(x => !x.dead && x.st === 'transit' && x.base === port).length;
+    const coming = EPOOL.L.filter(x => !x.dead && x.st === 'transit' && x.base === port && epFits(x, code)).length;
     let need = n - coming,
       sent = 0;
     while (need > 0) {
       const by = {};
       EPOOL.L.forEach(x => {
-        if (!x.dead && x.st === 'ready' && x.base !== port) (by[x.base] = by[x.base] || []).push(x);
+        if (!x.dead && x.st === 'ready' && x.base !== port && epFits(x, code)) (by[x.base] = by[x.base] || []).push(x); // v1.14.765: csak az útvonalra alkalmas
       });
       const best = Object.keys(by).sort((a, b) => by[b].length - by[a].length)[0];
       if (!best) break;
@@ -42230,17 +42262,17 @@ const OPG = (() => {
     return sent;
   }
   /* epReady (v1.14.749): kész kísérők száma a kikötőben */
-  const epReady = port => (EPOOL ? EPOOL.L.filter(x => !x.dead && x.st === 'ready' && x.base === port).length : 0);
+  const epReady = (port, code) => (EPOOL ? EPOOL.L.filter(x => !x.dead && x.st === 'ready' && x.base === port && epFits(x, code)).length : 0); // v1.14.765: útvonal szerint
   /* epWaitOk (v1.14.749): indulhat-e a konvoj a kikötőből n kísérővel – ha kevés a kész kísérő, átvezénylés indul és a konvoj vár
      (útvonalanként EPOOL.wt[kód] = a várakozás első napja); ECO.epWait nap után azzal indul, ami ott van */
   function epWaitOk(code, port, n) {
     if (!rosOn() || !+ECO.ePool || !EPOOL || n <= 0) return true;
     EPOOL.wt = EPOOL.wt || {};
-    if (epReady(port) >= n) {
+    if (epReady(port, code) >= n) {
       delete EPOOL.wt[code];
       return true;
     }
-    epCall(port, n - epReady(port));
+    epCall(port, n - epReady(port, code), code);
     if (EPOOL.wt[code] == null) EPOOL.wt[code] = UDAY();
     if (UDAY() - EPOOL.wt[code] >= (+ECO.epWait || 7)) {
       delete EPOOL.wt[code];
@@ -42257,9 +42289,11 @@ const OPG = (() => {
   }
   /* epTake: n kész kísérő a kikötőből egy konvojhoz → a konvoj esc-tömbjének elemei (a rekord azonosítójával: pid)
      v1.14.625 (ECO.epDraft): ha kevesebb a kész kísérő, a hiányt átvezényelt hajók töltik fel (n = 0: szándékosan nincs kíséret – pl. félúti átvétel) */
-  function epTake(port, n, conv) {
+  /* epFits (v1.14.765): a kísérő mehet-e az útvonalon (óceáni útvonalon rövid hatótávú nem) */
+  const epFits = (x, code) => !code || !oceanRoute(code) || !shortLeg(x.c);
+  function epTake(port, n, conv, code) {
     if (!+ECO.ePool || !EPOOL) return null;
-    const R0 = EPOOL.L.filter(x => !x.dead && x.st === 'ready' && x.base === port).slice(0, Math.max(0, n));
+    const R0 = EPOOL.L.filter(x => !x.dead && x.st === 'ready' && x.base === port && epFits(x, code)).slice(0, Math.max(0, n));
     /* v1.14.749: nincs „más hadszíntérről” pótlás – a hiányt az átvezénylés (epCall) hozza, addig a konvoj vár (epWaitOk) */
     return R0.map(x => {
       x.st = 'sea';
@@ -42732,7 +42766,7 @@ const OPG = (() => {
     if (+ECO.ePool && !halfway && !epWaitOk(code, v[0], nE)) return null;
     /* v1.14.554: a kísérők az indulási kikötő nyilvántartásából (a félúti időszakban a Halifaxból induló konvoj itt nem kap – az M oszlopnál veszi át) */
     const esc = +ECO.ePool
-      ? epTake(v[0], v[0] === 'Halifax' && ECO.midUntil && dateMs() < Date.parse(ECO.midUntil + 'T00:00:00Z') ? 0 : nE, idN) || []
+      ? epTake(v[0], v[0] === 'Halifax' && ECO.midUntil && dateMs() < Date.parse(ECO.midUntil + 'T00:00:00Z') ? 0 : nE, idN, code) || []
       : Array.from({ length: waEscN(nE) }, () => {
           const k = epCls(),
             d = D[k] || {};
@@ -42775,7 +42809,8 @@ const OPG = (() => {
       ? epTake(
           v.from,
           v.from === 'Halifax' && ECO.midUntil && dateMs() < Date.parse(ECO.midUntil + 'T00:00:00Z') ? 0 : nE,
-          'N' + (npcN + 1)
+          'N' + (npcN + 1),
+          String(v.code || '') // v1.14.765: óceáni útvonalon rövid hatótávú nem
         ) || []
       : Array.from({ length: waEscN(nE) }, () => {
           const k = epCls(),
