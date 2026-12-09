@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.775</title>
+<title>CEG – Konvoj kísérő kampány v1.14.776</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7686,7 +7686,7 @@ const CFG0 = {
   autoNoCol: 1,
   npcClose: 3,
   rclOn: 1 /* v1.14.769: felzárkózási parancs */,
-  rclTab: '1:10,2:25,3:45,4:70,5:100' /* v1.14.769: a zónán kívüli cellák → visszahívási esély % (körönként) */,
+  rclTab: '4:10,5:20,6:30,7:40,8:50,9:60,10:70,11:80,12:90,13:100' /* v1.14.776 (volt: 1:10,2:25,3:45,4:70,5:100): a zónán kívüli cellák → visszahívási esély % (körönként) */,
   rclMore: 15 /* v1.14.769: + % minden további, zónáján kívüli kísérő után */,
   rclHeavy: 20 /* v1.14.769: − %, ha az üldözött U-boat súlyosan sérült */,
   rclPen: 1 /* v1.14.769: rangpont-levonás a parancs megszegéséért */,
@@ -9178,7 +9178,7 @@ const SETUP = [
     [
       ['npcClose', 'Önvédelem: az ennyi cellán belüli U-boatot a póráztól függetlenül is üldözi'],
       ['rclOn', 'FELZÁRKÓZÁSI PARANCS (0/1; v1.14.769): a zónáját elhagyó kísérőt a parancsnok körönként rclTab szerinti eséllyel visszahívja (nem maradhat rés a kíséreten); a parancs addig él, amíg vissza nem ér a zónájába, addig nem üldöz. Az AI-kísérőkre mindig, a te hajódra csak NPC-konvojban vonatkozik (a saját konvojodban azt teszel, amit akarsz)'],
-      ['rclTab', 'Felzárkózási parancs esélye (v1.14.769): a zóna szélétől mért cellák → % körönként (pl. 1:10,2:25,3:45,4:70,5:100; az utolsó a legnagyobb távolság – azon túl mindig parancs)'],
+      ['rclTab', 'Felzárkózási parancs esélye (v1.14.769): a zóna szélétől mért cellák → % körönként (alap v1.14.776: 4:10 … 13:100 – 3 celláig szabad; az utolsó a legnagyobb távolság – azon túl mindig parancs)'],
       ['rclMore', 'Felzárkózási parancs (v1.14.769): + ennyi % minden további, szintén a zónáján kívül járó kísérő után'],
       ['rclHeavy', 'Felzárkózási parancs (v1.14.769): − ennyi %, ha a legközelebbi U-boat súlyosan sérült (moduljai legalább 30%-a sérült) – a parancsnok hagyja befejezni'],
       ['rclPen', 'Felzárkózási parancs (v1.14.769): ennyi rangpont levonás, ha a te hajód a parancs alatt távolodik a zónájától, pedig lett volna nem távolodó választás (Rang-kampány)'],
@@ -10313,6 +10313,19 @@ try {
 /* v1.14.387: egyszeri átállás – a vihar extra rajz-animációja (wxSmSwirl) alapból ki: a mentett 60 → 0 */
 /* v1.14.451: a tutorial bennragadt ideiglenes beállításai (ismertetőjel: stopBase = 100000 – ezt csak a gyakorlat állítja) → vissza az alapértékre (egyszer):
    konvoj mérete 14 / 14 → 20 / 50, STOP-alap → 80, támogató hajók → be, AI agresszivitás 7 → 6. Az AI-kapcsolókat és a kézi dobást nem bántjuk (lehet saját döntés). */
+/* v1.14.776: a felzárkózási parancs új alap-táblája – a mentett régi alapérték (1:10,2:25,3:45,4:70,5:100) egyszer az újra áll; a saját beállítást nem bántjuk */
+try {
+  if (localStorage.getItem('ceg_mig776') !== '1') {
+    const j = JSON.parse(localStorage.getItem('ceg_cfg') || '{}'),
+      NEW = '4:10,5:20,6:30,7:40,8:50,9:60,10:70,11:80,12:90,13:100';
+    if (j.rclTab === '1:10,2:25,3:45,4:70,5:100') {
+      CFG.rclTab = NEW;
+      j.rclTab = NEW;
+      localStorage.setItem('ceg_cfg', JSON.stringify(j));
+    }
+    localStorage.setItem('ceg_mig776', '1');
+  }
+} catch (e) {}
 /* v1.14.662: az elszakadás csak a pálya szélén – a mentett régi alapérték (uBreakD 10) egyszer 50-re áll */
 try {
   if (localStorage.getItem('ceg_mig662') !== '1') {
@@ -17642,9 +17655,11 @@ function rclP(e, others) {
         mx = Math.max(mx, d);
       }
     });
-  const d = rclOut(e);
+  const d = rclOut(e),
+    mn = Math.min(...Object.keys(T).map(Number));
   if (!d) return 0;
   if (d >= mx) return 100;
+  if (d < mn) return 0; // v1.14.776: a táblázat első távolsága alatt szabad (a +rclMore sem jár)
   let p = T[d] != null ? T[d] : 0;
   p += (+CFG.rclMore || 0) * others;
   /* a legközelebbi U-boat súlyosan sérült: hagyja befejezni */
@@ -28494,6 +28509,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.776 (2026-12-09) – Felzárkózási parancs: rclTab alap 4:10,5:20 … 13:100 (3 celláig szabad, a +rclMore sem jár)
 //   v1.14.775 (2026-12-09) – Tisztikar: új Kormányos (Kormány modul; Őrség → Legénység; C őrség); régi mentésben pótlódik
 //   v1.14.774 (2026-12-09) – Tisztikar: új Jelzőtiszt (Szonár, HF/DF; képzés: Szonár → Radar → Őrség); Elsőtiszt: Őrség → Legénység → Szonár → Radar; régi mentésben pótlódik
 //   v1.14.773 (2026-12-09) – Tisztikar: ECO.offStart (alap 50%) – az első képesség induló értéke; 50 = AI szint, a játékos tisztikara csak a saját flottában van
@@ -28684,7 +28700,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.775';
+const VER = 'v1.14.776';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
