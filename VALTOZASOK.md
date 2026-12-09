@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.772 (2026-12-09) – Tisztikar 1. lépés: 7 tiszt hajónként, képességek, képzési terv (nyugodt napon indul, megszakítható; +2%/nap), szolgálat a tengeren +1%/nap, modul-beosztás csak aki tudja (≥30%), őrség A/B/C; Hajókártya „🎓 Tisztikar” lap + Flotta lap; ECO.offOn, offTrainUp, offDutyUp; a csatára még nem hat
 - v1.14.771 (2026-12-09) – Hajókártya: a „✏ Rajzolás” gomb a „Zóna eltolása” sorba került a nyilak mellé
 - v1.14.770 (2026-12-09) – Hajókártya: „✏ Zóna rajzolása” gomb a kijelölt kísérőnél
 - v1.14.769 (2026-12-09) – Felzárkózási parancs: a zónáját elhagyó kísérőt a parancsnok körönként eséllyel visszahívja (1:10 … 5:100%, +15% / további kint lévő, −20% sérült U-boatnál); a parancs alatt nincs üldözés; NPC-konvojban a te hajódra is, távolodásért 50% eséllyel −1 rangpont; jelzés a Hajókártyán
