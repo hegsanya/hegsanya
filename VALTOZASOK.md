@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.767 (2026-12-09) – Használt hajó: NPC-kísérő vásárlása a boltban (ahol hajód áll, a kikötő feleslegéből, roncs is javítóműhelyes kikötőben), ár az állapot szerint
 - v1.14.766 (2026-12-09) – Rang-kampány: előléptetéskor választás 3 kisorsolt osztály közül; veszteség-pótlás kikötőben álló NPC-kísérőből (állapotával, TP-jével)
 - v1.14.765 (2026-12-09) – Rövid hatótávú hajó: a 3-as sebességű, 4500 tmf alatti hajó nem kísérhet Halifax / Murmanszk konvojt (NPC és játékos is); üzemanyag-átépítéssel mehet
 - v1.14.764 (2026-12-08) – Hajókártya: az NPC-kísérő is a keretbeli nevét mutatja

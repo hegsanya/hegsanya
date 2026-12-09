@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.766</title>
+<title>CEG – Konvoj kísérő kampány v1.14.767</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -28083,6 +28083,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.767 (2026-12-09) – HASZNÁLT HAJÓ (ECO.usedOn, usedLo/Hi, usedDmgX, usedMin): a boltban NPC-kísérők is megvehetők – ahol hajód áll, a kikötő feleslegéből, javítóműhelyes kikötőben roncs is; ár = új ár × kopás% × (1 − 0,7 × sérült modul arány), min. 10%; npcToOwn közös a WAC-pótlással
 //   v1.14.766 (2026-12-09) – RANG-KAMPÁNY: előléptetéskor választás a WAC 3 kisorsolt osztálya közül (ECO.rkChoice, rkPickShow / rkPickGo, Rang doboz gomb); veszteség-pótlás egy kikötőben álló NPC-kísérőből a saját állapotával (ECO.rkReplNpc, rkTakeNpc)
 //   v1.14.765 (2026-12-09) – RÖVID HATÓTÁVÚ HAJÓ (ECO.oceanFu 4500, oceanRt ON,HX,PQ,QP): a 3-as sebességű, 4500 tmf alatti hajó (pl. eredeti V&W) nem kísérhet Halifax / Murmanszk konvojt – sem NPC-ként (epTake / epCall / epWaitOk útvonal szerint), sem a játékos konvojában (canSail, Feladat-ok); üzemanyag-átépítéssel mehet
 //   v1.14.764 (2026-12-08) – HAJÓKÁRTYA: az NPC-kísérő is a keretbeli nevét mutatja (az azonosító – W12 – marad)
@@ -28264,7 +28265,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.766';
+const VER = 'v1.14.767';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -28931,6 +28932,11 @@ const ECO0 = {
   rescueSpd: 1,
   shopCnt: 1,
   shopMulti: 1, // v1.14.721: a kapható hajók véletlen kikötőkben állnak (a vétel ott történik)
+  usedOn: 1 /* v1.14.767: használt (NPC-) hajó vásárlása */,
+  usedLo: 1,
+  usedHi: 3 /* v1.14.767: egyszerre ennyi használt ajánlat a boltban */,
+  usedDmgX: 70 /* v1.14.767: az ár csökkenése a sérült modulok arányában (%) */,
+  usedMin: 10 /* v1.14.767: a használt hajó legalacsonyabb ára (az új ár %-a) */,
   shopLo: 1,
   shopHi: 3,
   crewOn: 1,
@@ -29482,6 +29488,12 @@ const ECO_L = {
   shopMulti:
     'Hajóbolt kikötőnként (0/1; v1.14.721): a kapható hajók mindegyike egy kisorsolt kikötőben áll (azok közül, ahol a Kikötők táblában „Vásárolhat” = 1); a Vétel gomb mellett a kikötő neve, a hajó ott kerül a flottádba – onnan NPC-konvojjal vagy kötelékként viheted el. 0 = a régi: a hajó a következő saját konvoj indulási kikötőjébe kerül, és csak ott lehet venni, ha az boltos kikötő',
   shopLo: 'Hajóbolt: legalább ennyi db kapható osztályonként (alap 1)',
+  usedOn:
+    'Használt hajó (0/1; v1.14.767): a boltban NPC-kísérők is megvehetők – csak abban a kikötőben, ahol hajód áll, és csak a kikötő feleslegéből (a következő konvoj kísérete marad); javítóműhelyes kikötőben roncs (javítás / felújítás alatt álló) is. A hajó a nevével, átépítésével, sérülésével, kopásával és TP-jével jön',
+  usedLo: 'Használt hajó (v1.14.767): legalább ennyi ajánlat a bolt frissítésekor',
+  usedHi: 'Használt hajó (v1.14.767): legfeljebb ennyi ajánlat a bolt frissítésekor',
+  usedDmgX: 'Használt hajó ára (%; v1.14.767): ár = új ár × kopás% × (1 − usedDmgX% × a sérült modulok aránya)',
+  usedMin: 'Használt hajó ára (v1.14.767): legalább az új ár ennyi %-a',
   shopHi: 'Hajóbolt: legfeljebb ennyi db kapható osztályonként (alap 3)',
   crewOn:
     'Megmentett legénység (0/1; v1.14.284): az elsüllyedt kísérő kimentett legénysége jutalmat ad (crewEgp) és a tapasztalatát (Medal, pályafutás) a következő vásárolt kísérő kapja; 0 = a mentés nem ad semmit',
@@ -31103,32 +31115,8 @@ const CAMP = {
       sameC = pool.filter(x => bcls(x.c) === want),
       L = sameC.length ? sameC : pool,
       x = L[Math.floor(Math.random() * L.length)];
-    const c = bcls(x.c),
-      f = this.addShip(c, port, 'buy', { noRos: 1 });
+    const f = this.npcToOwn(x, port, q.med | 0);
     if (!f) return null;
-    /* az átépítés (változat), a sérülés a változat modul-listája szerint (a normFleet igazítja) */
-    const rf = rfOfKey(x.c);
-    if (Object.keys(rf).length) f.rf = rf;
-    const kv = D[x.c] || D[c];
-    f.mn = kv.mod.map(m => m[0]);
-    f.dmg = (x.dmg || []).slice();
-    if (x.b != null) f.b = x.b;
-    if (x.fu != null) f.fu = x.fu;
-    f.age = x.mx == null ? 100 : x.mx;
-    f.tp = x.tp | 0;
-    f.med = q.med | 0;
-    f.nm = x.nm || f.nm;
-    f.rid = x.rid || '';
-    /* a keret-elem: npc → own (a kulcs a hajón), az NPC-rekord kikerül az állományból */
-    const R = E.R || [],
-      r = R.find(y => y.st === 'npc' && y.pid === x.pid);
-    if (r) {
-      r.st = 'own';
-      r.fid = f.id;
-      f.rk = r.k;
-    }
-    E.L = E.L.filter(y => y !== x);
-    this.normFleet();
     this.log.push(
       '[Rang-kampány] Az elveszett ' +
         (q.id || '') +
@@ -31150,6 +31138,38 @@ const CAMP = {
         '.' +
         (f.med ? ' A kapitány medáljai (' + f.med + ') vele mentek.' : '')
     );
+    return f;
+  },
+  /* npcToOwn (v1.14.767): egy NPC-kísérő rekordból a játékos hajója – a saját állapotával (átépítés, sérülés, vízibomba, üzemanyag,
+     kopás, TP, név); med: a kapitány medáljai (null = a vásárlás szokásos legénysége). A keret-elem 'own' lesz, a rekord kikerül az állományból. */
+  npcToOwn(x, port, med) {
+    const E = OPG.epool(),
+      c = bcls(x.c),
+      f = this.addShip(c, port, 'buy', { noRos: 1 });
+    if (!f) return null;
+    /* az átépítés (változat), a sérülés a változat modul-listája szerint (a normFleet igazítja) */
+    const rf = rfOfKey(x.c);
+    if (Object.keys(rf).length) f.rf = rf;
+    const kv = D[x.c] || D[c];
+    f.mn = kv.mod.map(m => m[0]);
+    f.dmg = (x.dmg || []).slice();
+    if (x.b != null) f.b = x.b;
+    if (x.fu != null) f.fu = x.fu;
+    f.age = x.mx == null ? 100 : x.mx;
+    f.tp = x.tp | 0;
+    if (med != null) f.med = med;
+    f.nm = x.nm || f.nm;
+    f.rid = x.rid || '';
+    /* a keret-elem: npc → own (a kulcs a hajón), az NPC-rekord kikerül az állományból */
+    const R = E.R || [],
+      r = R.find(y => y.st === 'npc' && y.pid === x.pid);
+    if (r) {
+      r.st = 'own';
+      r.fid = f.id;
+      f.rk = r.k;
+    }
+    E.L = E.L.filter(y => y !== x);
+    this.normFleet();
     return f;
   },
   // buyArrive: konvoj beérkezése (kulcs: 'voy:KÓD' / 'npc:ID') – az ide várt pótlások megérkeznek
@@ -31300,6 +31320,99 @@ const CAMP = {
     });
     this.shop.at = {};
     FLEET_CLS.forEach(c => this.shopAt(c)); // v1.14.721: a kapható hajók kikötői
+    this.shop.used = this.usedRoll(); // v1.14.767: használt (NPC-) hajók
+  },
+  /* ===== HASZNÁLT HAJÓ (v1.14.767, ECO.usedOn) =====
+     usedRoll: az ajánlatok sorsolása a bolt frissítésekor – csak azokban a kikötőkben, ahol hajód áll (vagy ahonnan a konvojod indul);
+     a kikötő megtartja a következő konvoj kíséretét (npcEHi kész kísérő), csak az ezen felüli kész hajó eladó; javítóműhelyes kikötőben
+     a javítás / felújítás alatt álló NPC-hajó is (roncs). Egyszerre usedLo–usedHi ajánlat. */
+  usedRoll() {
+    const E = +ECO.usedOn && !this.mission ? OPG.epool() : null;
+    if (!E || !E.L) return [];
+    const P = new Set(this.fleet.filter(f => this.inPort(f)).map(f => f.loc));
+    if (this.voy && !this.voy.sailed) P.add(this.voy.from);
+    const keep = Math.max(0, +ECO.npcEHi || 5),
+      C = [];
+    P.forEach(p => {
+      const L = E.L.filter(x => !x.dead && x.base === p && FLEET_CLS.includes(bcls(x.c)));
+      L.filter(x => x.st === 'ready')
+        .slice(keep)
+        .forEach(x => C.push({ pid: x.pid, port: p }));
+      if (PORTS_T[p] && PORTS_T[p].rep) L.filter(x => x.st === 'repair' || x.st === 'ovh').forEach(x => C.push({ pid: x.pid, port: p, wreck: 1 }));
+    });
+    for (let i = C.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [C[i], C[j]] = [C[j], C[i]];
+    }
+    return C.slice(0, R(Math.max(0, +ECO.usedLo || 0), Math.max(+ECO.usedLo || 0, +ECO.usedHi || 3)));
+  },
+  /* usedPrice: ár = új ár × kopás% × (1 − usedDmgX% × sérült modulok aránya), legalább usedMin% */
+  usedPrice(x) {
+    const c = bcls(x.c),
+      n = (x.dmg || []).length || 1,
+      bad = (x.dmg || []).filter(v => v > 0).length,
+      mx = x.mx == null ? 100 : x.mx,
+      q = (mx / 100) * (1 - ((+ECO.usedDmgX || 0) / 100) * (bad / n));
+    return Math.round(D[c].price * Math.max((+ECO.usedMin || 10) / 100, q));
+  },
+  /* usedWhy: miért nem vehető (üres = vehető) – a rang fokozata és hajószáma, a flotta létszáma, a pénz, és hogy a hajó még ott áll-e */
+  usedWhy(o) {
+    const E = OPG.epool(),
+      x = E && E.L.find(y => y.pid === o.pid);
+    if (!x || x.dead || x.base !== o.port || !(x.st === 'ready' || (o.wreck && (x.st === 'repair' || x.st === 'ovh')))) return 'már nincs itt';
+    const c = bcls(x.c);
+    if (this.rkOn()) {
+      const R = this.rkNow();
+      if (rkTierOf(c) > R.top) return 'rangod felett';
+      if (this.rkFleet().length + this.rkPending() >= R.k) return 'a rangod szerinti ' + R.k + ' hajó megvan';
+    }
+    const cap = this.fleetCap();
+    if (cap && this.grpList().length >= cap) return 'a flottád létszáma teljes';
+    if (this.egp < this.usedPrice(x)) return 'kevés az EGp';
+    return '';
+  },
+  /* usedHTML: a használt ajánlatok táblázata a Flotta lapon */
+  usedHTML() {
+    if (!+ECO.usedOn || !this.shop) return '';
+    const E = OPG.epool(),
+      U = this.shop.used || [];
+    const rows = U.map((o, i) => {
+      const x = E && E.L.find(y => y.pid === o.pid);
+      if (!x) return null;
+      const c = bcls(x.c),
+        w = this.usedWhy(o),
+        bad = (x.dmg || []).filter(v => v > 0).length;
+      return [
+        artImg(c, c, 90) + '<b>' + (x.nm || x.pid) + '</b>' + (x.rid ? ' (' + x.rid + ')' : '') + '<br><small>' + (D[x.c] || D[c]).n + ' · ' + x.pid + '</small>',
+        o.port,
+        o.wreck ? '🔧 roncs (' + (x.st === 'ovh' ? 'felújítás' : 'javítás') + ' alatt)' : 'kész',
+        (x.mx == null ? 100 : x.mx) + '%',
+        bad + ' / ' + (x.dmg || []).length,
+        x.tp | 0,
+        this.usedPrice(x) + ' <small>(új: ' + this.price(c) + ')</small>',
+        (w ? '<small style="color:#b71c1c">' + w + '</small><br>' : '') +
+          '<button ' + (w ? 'disabled ' : '') + 'onclick="CAMP.buyUsed(' + i + ')">Vétel</button>'
+      ];
+    }).filter(Boolean);
+    return (
+      '<h3>Használt hajók (NPC-állományból)</h3><p><small>Csak ahol hajód áll, a kikötő feleslegéből; az ár az állapot szerint. A hajó a nevével, átépítésével, sérülésével és TP-jével jön; a roncsot neked kell megjavítanod. Az ajánlat a bolttal együtt frissül.</small></p>' +
+      (rows.length ? TB(['Hajó', 'Kikötő', 'Állapot', 'Kopás', 'Sérült modul', 'TP', 'Ár (EGp)', ''], rows) : '<p><small>Most nincs használt ajánlat.</small></p>')
+    );
+  },
+  /* buyUsed: a használt hajó megvétele – az NPC-rekord a játékos hajója lesz (npcToOwn) */
+  buyUsed(i) {
+    const U = (this.shop && this.shop.used) || [],
+      o = U[i];
+    if (!o || this.usedWhy(o)) return;
+    const x = OPG.epool().L.find(y => y.pid === o.pid),
+      pr = this.usedPrice(x);
+    this.egp -= pr;
+    U.splice(i, 1);
+    const f = this.npcToOwn(x, o.port, null);
+    if (f) this.log.push('Használt hajó: ' + f.id + ' ' + (f.nm || '') + ' (' + D[vcls(f)].n + ', korábban ' + x.pid + '), ' + pr + ' EGp, ' + o.port + '; kopás ' + f.age + '%, sérült modul ' + f.dmg.filter(v => v > 0).length + '.');
+    this.save();
+    this.refresh();
+    this.fleetView();
   },
   /* ===== v1.14.721 (ECO.shopMulti): HAJÓBOLT KIKÖTŐNKÉNT =====
      shopPorts: a ma nyitott, boltos kikötők (Kikötők tábla: Vásárolhat = 1);
@@ -36526,6 +36639,7 @@ const CAMP = {
           ];
         })
       );
+    h += this.usedHTML(); // v1.14.767: használt (NPC-) hajók
     h +=
       '<h3>Egyéb hajók a játékban (nem kaphatók)</h3><p><small>Kattints a névre az adatlapért.</small></p>' +
       TB(
@@ -36897,7 +37011,7 @@ const CAMP = {
       ],
       [
         'Mentés és vontatás',
-        ['thrTele', 'rescueOn', 'rescueSpd', 'shopCnt', 'shopLo', 'shopHi', 'crewOn', 'crewEgp', 'crewMed', 'wreckDays']
+        ['thrTele', 'rescueOn', 'rescueSpd', 'shopCnt', 'shopLo', 'shopHi', 'usedOn', 'usedLo', 'usedHi', 'usedDmgX', 'usedMin', 'crewOn', 'crewEgp', 'crewMed', 'wreckDays']
       ],
       ['Küldetések', ['evSkipEGp', 'misP', 'misMax', 'misDays', 'misN', 'misRad', 'misEGp', 'misShips']],
       ['Bérelt hajók', ['rentDie', 'rentCls', 'rentMax']]
