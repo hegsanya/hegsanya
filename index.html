@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.789</title>
+<title>CEG – Konvoj kísérő kampány v1.14.790</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4726,6 +4726,9 @@ function offAct(id, act, a, b) {
   } else if (act === 'nW') {
     offBrInit(o, O);
     O.nW = +a === 2 ? 2 : 3; // v1.14.785: 2 vagy 3 őrség
+  } else if (act === 'auto') {
+    O.auto = O.auto ? 0 : 1; // v1.14.790: automata elv
+    say(o.id + ': tisztikar – ' + (O.auto ? 'AUTOMATA ELV (a játék vezeti: riadó, pihentetés, hídbeosztás, képzés).' : 'kézi vezetés.'));
   } else if (act === 'eng') {
     O.eng = O.eng === 0 ? 1 : 0; // v1.14.785: Gépész a gépnél / pihen
     say(o.id + ': a Gépész ' + (O.eng ? 'a gépnél.' : 'pihenni megy – a gépek javítása bizonytalanabb.'));
@@ -4913,6 +4916,62 @@ function offModM(o, O, m) {
 const offMine = s => offOn() && s && s.t == 'E' && !s.en && !s.npc && !s.sup && !aiOn(s) && !(typeof $ === 'function' && $('fo') && $('fo').checked);
 /* offAdv (v1.14.786): HALADÓ szint (ECO.offLevel = 2) – tiszt nélkül a modul nem működik */
 const offAdv = () => +ECO.offLevel === 2;
+/* ===== ELV – AUTOMATA TISZTIKAR-VEZETÉS (v1.14.790, Tisztikar 4. lépés) =====
+   Hajónként választható (O.auto = 1): a játék vezeti a tisztikart a játékos helyett, egy kiegyensúlyozott elv szerint:
+   – csatában: ismert U-boat offAutoR cellán belül → minden modul riadó; csak repülő → a löveg és a légvédelem riadó; offAutoQ körig nincs fenyegetés → riadó vége;
+     a 35% alá fáradt riadós tiszt modulja készültségre vált; a Gépész 30% alatt pihen, 80% felett visszamegy;
+   – OP-napon: az üres híd-posztokat a szabad, képzett tisztekkel tölti fel; nyugodt napon a pihent (≥ 60%), képzés nélküli tisztek elkezdik a következő képzést. */
+function offAutoTurn(e, o, O) {
+  if (!O.auto) return;
+  const R_ = +ECO.offAutoR || 6,
+    near = q => ships.includes(q) && cheb(e, q) <= R_ && (typeof aiK !== 'function' || aiK(e, q)),
+    U = ships.some(q => q.t == 'U' && near(q)),
+    A = ships.some(q => q.t == 'A' && near(q)),
+    mods = offMods(o).filter(m => modSkill(m) && !offPostOf(m) && !/^Engine/.test(m));
+  if (U || A) {
+    O.quiet = 0;
+    mods.forEach(m => {
+      const want = U || /^(G\d|AA)/.test(m) ? 2 : 0,
+        of = offOf(O, offWho(O, m));
+      if (want === 2 && of && of.fr < 35) O.ready[m] = 1; // fáradt: csak készültség
+      else if (want && !O.ready[m]) O.ready[m] = want;
+    });
+  } else if (O.alarm || mods.some(m => O.ready[m])) {
+    O.quiet = (O.quiet || 0) + 1;
+    if (O.quiet >= (+ECO.offAutoQ || 3)) {
+      mods.forEach(m => delete O.ready[m]);
+      O.quiet = 0;
+    }
+  }
+  O.alarm = mods.some(m => O.ready[m] === 2);
+  const g = offOf(O, 'GEP');
+  if (g) {
+    if (O.eng !== 0 && g.fr < 30) O.eng = 0;
+    else if (O.eng === 0 && g.fr >= 80) O.eng = 1;
+  }
+}
+function offAutoDay(o, O) {
+  if (!O.auto) return;
+  offBrInit(o, O);
+  const W = offWatches(O),
+    busy = r => W.some(w => OFF_POSTS.some(([p]) => (O.br[w] || {})[p] === r));
+  W.forEach(w =>
+    OFF_POSTS.forEach(([p, , k]) => {
+      if (!offHasPost(o, p) || (O.br[w] || {})[p]) return;
+      const c = O.L.filter(x => x.r !== 'GEP' && !busy(x.r) && (x.sk[k] || 0) >= 30).sort((a, b) => offMul(b, k) - offMul(a, k))[0];
+      if (c) (O.br[w] = O.br[w] || {})[p] = c.r;
+    })
+  );
+  if (offCalm(o))
+    O.L.forEach(of => {
+      if (of.tr || of.fr < 60) return;
+      const k = offNext(of);
+      if (k) {
+        of.tr = k;
+        of.sk[k] = of.sk[k] || 0;
+      }
+    });
+}
 /* offTurn: taktikai körönként – fáradás / pihenés (50% eséllyel), őrségváltás jelzése */
 function offTurn() {
   if (!offOn() || typeof ships === 'undefined') return;
@@ -4929,6 +4988,9 @@ function offTurn() {
       const w = offWatchNow(O);
       if (w && O.lastW && w !== O.lastW) say('🎓 ' + e.id + ': őrségváltás – a(z) ' + w + ' őrség áll a hídra.');
       O.lastW = w;
+      try {
+        offAutoTurn(e, o, O); // v1.14.790: automata elv
+      } catch (x) {}
       O.L.forEach(of => {
         if (Math.random() * 100 >= (+ECO.offRndP || 50)) return; // nem mindenki egyformán, minden körben
         if (offDuty(o, O, of)) of.fr -= (+ECO.offFatT || 2) * mD * (offAlarmed(o, O, of) ? +ECO.offAlarmX || 2 : 1) * offCrewM(e) * rnd();
@@ -5161,6 +5223,9 @@ function offDay(o, atSea) {
       }
     }
   });
+  try {
+    offAutoDay(o, O); // v1.14.790: automata elv – híd feltöltése, képzés indítása
+  } catch (e) {}
   /* v1.14.785: fáradás / pihenés az OP-napon – a híd-szolgálat (posztonként) 3 / nW arányban fáraszt (2 őrségnél másfélszer annyi), a Gépész a gépnél */
   offBrInit(o, O);
   const W = offWatches(O),
@@ -5243,6 +5308,14 @@ function offHTML(id) {
     (W.length === 2 ? ' selected' : '') +
     '>2 őrség</option></select>' +
     (wNow ? '<b>Most: ' + wNow + ' őrség</b>' : '') +
+    /* v1.14.790: automata elv */
+    '<button title="automata elv: a játék vezeti a tisztikart (riadó U-boat / repülő közelében, fáradtnál készültség, Gépész pihentetése, üres híd-posztok feltöltése, képzés nyugodt napon)" onclick="offAct(' +
+    q(id) +
+    ",'auto')\" style=\"" +
+    (O.auto ? 'background:#1565c0;color:#fff' : '') +
+    '">' +
+    (O.auto ? '🤖 Automata elv' : '✋ Kézi vezetés') +
+    '</button>' +
     (g
       ? '<button title="a Gépész a gépnél van (fárad) vagy pihen (a motor-javítás bizonytalanabb)" onclick="offAct(' +
         q(id) +
@@ -26029,7 +26102,7 @@ function fogHear(o, t, d, w) {
       cr = (uNzOn(t) ? t.nz | 0 : t.crk ? CFG.uCrack : 0) + dz;
     if (!(fogSp(t) > 0) && !t.crk && !(t.nz > 0) && !(CFG.uDmgStill && dz > 0)) return false; // dz: a sérülészaj (v1.14.207); álló U-boatnál csak uDmgStill=1 mellett hallható
     /*a ropogó U-boat az álló helyzetében is hallható*/ return (
-      d <= Math.max(0, FOG_HE[Math.min(5, fogSp(o))][Math.min(8, t.dep)] + cr - earW(w)) && earOk(o, t.id, d)
+      d <= Math.max(0, FOG_HE[Math.min(5, fogSp(o))][Math.min(8, t.dep)] + cr - earW(w) + (typeof offSensR === 'function' ? offSensR(o, 'SZO') : 0)) && earOk(o, t.id, d) // v1.14.790: + a szonáros tiszt (hallgatózás)
     );
   } // a kísérő (szonár) hallja a lépő U-boatot; ha az áll, nem hallható
   return false;
@@ -26531,7 +26604,8 @@ function fogFrame() {
       ships.forEach(u => {
         if (u.t != 'U' || u.dep != 0 || !(fogSp(u) > 0) || !FOGH.has(u)) return;
         const d = cheb(e, u);
-        if (d < nd && d <= CFG.fogHfR) {
+        if (d < nd && d <= CFG.fogHfR + offSensR(e, 'SZO')) {
+          /* v1.14.790: a HF/DF irány a szonár-poszt szerint (haladó szinten üres poszttal nincs irány) */
           nd = d;
           nu = u;
         }
@@ -27837,7 +27911,7 @@ function rlSense(o, t) {
     return [2, 'radar '];
   if (fogEm(o, 'S') && CFG.fogSonR > 0 && sub && d <= Math.max(0, CFG.fogSonR + xpR(o, w) - w + offSensR(o, 'SZO'))) return [3, 'szonár '];
   if (CFG.fogEar && fogHear(o, t, d, w)) return [4, 'propeller zaj '];
-  if (o.okH && t.t == 'U' && t.dep == 0 && fogSp(t) > 0 && d <= CFG.fogHfR && typeof FOGH !== 'undefined' && FOGH.has(t))
+  if (o.okH && t.t == 'U' && t.dep == 0 && fogSp(t) > 0 && d <= CFG.fogHfR + offSensR(o, 'SZO') && typeof FOGH !== 'undefined' && FOGH.has(t)) // v1.14.790: HF/DF a szonár-poszt szerint
     return [5, 'HF/DF '];
   return null;
 }
@@ -29444,6 +29518,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.790 (2026-12-10) – Tisztikar 4. lépés: AUTOMATA ELV hajónként (riadó U-boat / repülő közelében, fáradtnál készültség, Gépész pihentetése, üres híd-posztok feltöltése, képzés nyugodt napon; ECO.offAutoR, offAutoQ); a passzív hallgatózás és a HF/DF irány is a szonár-poszt szerint
 //   v1.14.789 (2026-12-10) – Tisztikar – szenzorok: radar / aktív szonár hatótáv ±1 cella a poszt szorzója szerint (körönként; haladó szinten üres poszttal nem érzékel) – offSensR; Orvos: a Legénység javításának esélye az ő szorzójával
 //   v1.14.788 (2026-12-10) – Tisztikar – légvédelem és repülőre lövés: 1:2 → 1:1 (+1) / 1:3 (−1) (offAirRng); célzó lövés (gunMark): képzett tüzérnél a szomszéd cellában lévő cél is találat, fáradtnál a találat elcsúszik; haladó szinten legénységgel a légvédelem nem lő
 //   v1.14.787 (2026-12-10) – Tisztikar – FEGYVEREK (ECO.offWpnMax 30): löveg ±1 lehetőség (1:4 / 1:6), vízibomba teljes tartományban ±1 a cél felé / el, torpedó TDC 1:(N ∓ 1); esély = |szorzó − 1| (max 30%, fel és le egyformán); haladó szinten legénységgel nem lő / nem élesedik
@@ -29648,7 +29723,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.789';
+const VER = 'v1.14.790';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -30267,6 +30342,8 @@ const ECO0 = {
   offFatT: 2 /* v1.14.783 (volt 1): taktikai kör: szolgálat fáradása – 50% eséllyel */,
   offRestT: 1 /* v1.14.783 (volt 0,5): taktikai kör: pihenés – 50% eséllyel */,
   offRndP: 50 /* v1.14.783: a köri fáradás / pihenés esélye % */,
+  offAutoR: 6 /* v1.14.790: automata elv: fenyegetés távolsága (cella) */,
+  offAutoQ: 3 /* v1.14.790: automata elv: ennyi nyugodt kör után vége a riadónak */,
   offWpnMax: 30 /* v1.14.787: a fegyver-eltolás legnagyobb esélye % (fel és le egyformán) */,
   offLevel: 1 /* v1.14.786: 1 = normál (tiszt nélkül ×0,6–1,0), 2 = haladó (tiszt nélkül nem működik) */,
   offEngRest: 0.5 /* v1.14.785: pihenő Gépésznél a motor-javítás szorzója */,
@@ -30814,6 +30891,8 @@ const ECO_L = {
   offFatT: 'Tisztikar – fáradás (v1.14.782): taktikai körönként a szolgálatban lévő tiszt ennyi %-ot fárad (W3 ×1,5, W4 ×2, riadóban ×offAlarmX; 0,5–1,5 szórás). Szolgálatban: akinek most van az őrsége (A 00–08, B 08–16, C 16–24), riadóban mindenki, készültségben a modul felelőse',
   offRestT: 'Tisztikar – fáradás (v1.14.782): taktikai körönként a pihenő tiszt ennyi %-ot frissül (W4 ×0,5)',
   offRndP: 'Tisztikar – fáradás (v1.14.783): taktikai körönként ennyi % eséllyel fárad / pihen egy tiszt (nem mindenki egyformán, minden körben); az offFatT / offRestT ehhez igazítva duplázva',
+  offAutoR: 'Tisztikar – automata elv (v1.14.790; hajónként a Tisztikar lapon „🤖 Automata elv”): ennyi cellán belüli ismert U-boat → minden modul riadó; csak repülő → a löveg és a légvédelem riadó. A 35% alá fáradt riadós tiszt modulja készültségre vált; a Gépész 30% alatt pihen, 80%-tól visszamegy; OP-napon az üres híd-posztokat feltölti, nyugodt napon a pihent tisztek képzést kezdenek',
+  offAutoQ: 'Tisztikar – automata elv (v1.14.790): ennyi fenyegetés nélküli kör után vége a riadónak',
   offWpnMax: 'Tisztikar – fegyverek (v1.14.787): az eltolás esélye = |szorzó − 1|, legfeljebb ennyi % (felfelé és lefelé egyformán). Löveg: ±1 mellé-lehetőség (pl. 1:4 / 1:6 az 1:5 helyett); vízibomba (csak teljes mélység-tartományú dobásnál): a mellé ment bomba a cél felé csúszik / a találat elcsúszik; torpedó (TDC 1:N): 1:(N − 1) / 1:(N + 1)',
   offLevel: 'Tisztikar SZINT (v1.14.786): 1 = NORMÁL – tiszt nélkül a modul gyengébben működik (körönként véletlen ×0,6–1,0), tiszttel a szorzója ((tudás + frissesség) / 150; ×1,00 = AI); a kanyar-kockák kockánként (1 − szorzó) eséllyel elvesznek, ha mind elveszett: kormányhiba, egyenesen. 2 = HALADÓ – tiszt nélkül a modul nem működik: üres kormány → egyenesen, üres szenzor-poszt → nincs szenzor-kocka, a fegyverekhez készültség / riadó kell',
   offEngRest: 'Tisztikar (v1.14.785): ha a Gépész pihen, a motorok javításának siker-sávja ennyiszeres (a szakemberei dolgoznak, de nélküle nem olyan hatékonyan); a gépnél az ő szorzója ((tudás + frissesség) / 150) számít',
@@ -38134,7 +38213,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offRndP', 'offWpnMax', 'offLevel', 'offEngRest', 'offNoneP', 'offAlarmP', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offRndP', 'offAutoR', 'offAutoQ', 'offWpnMax', 'offLevel', 'offEngRest', 'offNoneP', 'offAlarmP', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
