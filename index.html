@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.791</title>
+<title>CEG – Konvoj kísérő kampány v1.14.792</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4725,7 +4725,8 @@ function offAct(id, act, a, b) {
     if (dup && dup.length) say(offRoleN(b) + ' több őrségben is áll (' + [w].concat(dup).join(', ') + ') – kétszer annyit fárad.');
   } else if (act === 'nW') {
     offBrInit(o, O);
-    O.nW = +a === 2 ? 2 : 3; // v1.14.785: 2 vagy 3 őrség
+    O.nW = Math.max(2, Math.min(4, +a || 3)); // v1.14.785 / 792: 2, 3 vagy 4 őrség
+    O.br.D = O.br.D || {};
   } else if (act === 'auto') {
     O.auto = O.auto ? 0 : 1; // v1.14.790: automata elv
     say(o.id + ': tisztikar – ' + (O.auto ? 'AUTOMATA ELV (a játék vezeti: riadó, pihentetés, hídbeosztás, képzés).' : 'kézi vezetés.'));
@@ -4796,11 +4797,20 @@ function offHasPost(o, p) {
   return offMods(o).some(m => offPostOf(m) === p);
 }
 /* offWatches: az őrségek nevei a rendszer szerint */
-const offWatches = O => ((O && +O.nW) === 2 ? ['A', 'B'] : ['A', 'B', 'C']);
+/* offWatches (v1.14.792): 2 őrség (2 × 12 óra), 3 őrség (3 × 8), 4 őrség (4 × 6 – pl. hosszú W4 viharban, kevesebb fáradás fejenként) */
+const offWatches = O => ['A', 'B', 'C', 'D'].slice(0, Math.max(2, Math.min(4, +(O && O.nW) || 3)));
+/* offWatchH: egy őrség hossza órában; offWatchT: az őrség időszaka szövegként */
+const offWatchH = O => 24 / offWatches(O).length;
+function offWatchT(O, w) {
+  const h = offWatchH(O),
+    i = offWatches(O).indexOf(w),
+    f = x => String(Math.round(x)).padStart(2, '0');
+  return f(i * h) + '–' + f((i + 1) * h);
+}
 /* offBrInit: az alap hídbeosztás (első használatkor / régi mentésnél) – aki tudja, a legjobb sorrendben; ha a C őrség nem tölthető fel, 2 őrség */
 function offBrInit(o, O) {
   if (O.br) return;
-  O.br = { A: {}, B: {}, C: {} };
+  O.br = { A: {}, B: {}, C: {}, D: {} };
   const pref = {
     KOR: ['KOR', 'ELS', 'KAP', 'TOR'],
     RAD: ['NAV', 'TUZ', 'KAP'],
@@ -4986,15 +4996,19 @@ function offTurn() {
       if (!O) return;
       offBrInit(o, O);
       const w = offWatchNow(O);
-      if (w && O.lastW && w !== O.lastW) say('🎓 ' + e.id + ': őrségváltás – a(z) ' + w + ' őrség áll a hídra.');
+      if (w && O.lastW && w !== O.lastW) say('🎓 ' + e.id + ': őrségváltás – a(z) ' + w + ' őrség (' + offWatchT(O, w) + ') áll a hídra.');
       O.lastW = w;
       try {
         offAutoTurn(e, o, O); // v1.14.790: automata elv
       } catch (x) {}
       O.L.forEach(of => {
-        if (Math.random() * 100 >= (+ECO.offRndP || 50)) return; // nem mindenki egyformán, minden körben
-        if (offDuty(o, O, of)) of.fr -= (+ECO.offFatT || 2) * mD * (offAlarmed(o, O, of) ? +ECO.offAlarmX || 2 : 1) * offCrewM(e) * rnd();
-        else of.fr += (+ECO.offRestT || 1) * mR;
+        /* v1.14.792: ÓRÁS rendszer – egy kör = 24 / (a nap köreinek száma) óra (W4-ben akár 6 óra); szolgálatban offFatD / 8 % óránként,
+           pihenőn offRestD / 16 % óránként; offRndP % eséllyel (akkor a várható érték megtartásával felszorozva) */
+        const pr = Math.max(1, +ECO.offRndP || 50);
+        if (Math.random() * 100 >= pr) return; // nem mindenki egyformán, minden körben
+        const hr = (24 / Math.max(1, typeof dayT === 'function' ? dayT() : 33)) * (100 / pr);
+        if (offDuty(o, O, of)) of.fr -= ((+ECO.offFatD || 10) / 8) * hr * mD * (offAlarmed(o, O, of) ? +ECO.offAlarmX || 2 : 1) * offCrewM(e) * rnd();
+        else of.fr += ((+ECO.offRestD || 15) / 16) * hr * mR;
         of.fr = Math.max(0, Math.min(100, of.fr));
       });
     });
@@ -5239,8 +5253,10 @@ function offDay(o, atSea) {
       rnd = () => 0.8 + Math.random() * 0.4;
     O.L.forEach(of => {
       if (atSea) {
-        const duty = posts(of) * (3 / W.length) + (of.r === 'GEP' && O.eng !== 0 ? 1 : 0);
-        of.fr += (+ECO.offRestD || 15) * mR * rnd() - (+ECO.offFatD || 10) * mD * duty * rnd();
+        /* v1.14.792: órás rendszer – szolgálati órák = posztok × őrség-hossz (+ Gépész a gépnél 8 óra); a többi óra pihenés */
+        const dutyH = Math.min(24, posts(of) * offWatchH(O) + (of.r === 'GEP' && O.eng !== 0 ? 8 : 0)),
+          restH = 24 - dutyH;
+        of.fr += ((+ECO.offRestD || 15) / 16) * restH * mR * rnd() - ((+ECO.offFatD || 10) / 8) * dutyH * mD * rnd();
       } else of.fr += 3 * (+ECO.offRestD || 15);
       of.fr = Math.max(0, Math.min(100, of.fr));
     });
@@ -5255,9 +5271,10 @@ function offDay(o, atSea) {
       OFF_POSTS.forEach(([p, , k]) => {
         const r = offHasPost(o, p) && (O.br[w] || {})[p],
           of = r && offOf(O, r);
-        if (!of || seen[r + k] || of.tr === k || (of.sk[k] || 0) < 30) return;
-        seen[r + k] = 1;
-        up(of, k, +ECO.offDutyUp || 1);
+        if (!of || of.tr === k || (of.sk[k] || 0) < 30) return;
+        /* v1.14.792: a szolgálati órák szerint tanul – offDutyUp % / 8 óra (2 őrségnél 12 óra → ×1,5; két őrségben állva kétszer) */
+        seen[r + k] = (seen[r + k] || 0) + 1;
+        up(of, k, ((+ECO.offDutyUp || 1) * offWatchH(O)) / 8);
       })
     );
     const g = offOf(O, 'GEP');
@@ -5299,15 +5316,12 @@ function offHTML(id) {
     '">' +
     (O.alarm ? '🔔 RIADÓ (vége)' : '🔔 Harci riadó') +
     '</button>' +
-    '<select title="őrség-rendszer: 3 őrség (8 órás) vagy 2 őrség (12 órás, többet fáradnak)" onchange="offAct(' +
+    '<select title="őrség-rendszer: a 24 óra felosztása – 2 őrség (12 óra, többet tanulnak és fáradnak), 3 őrség (8 óra), 4 őrség (6 óra, pl. hosszú viharban; 12 poszt kell, egy tiszt több őrségben is állhat)" onchange="offAct(' +
     q(id) +
     ",'nW',this.value)\">" +
-    '<option value="3"' +
-    (W.length === 3 ? ' selected' : '') +
-    '>3 őrség</option><option value="2"' +
-    (W.length === 2 ? ' selected' : '') +
-    '>2 őrség</option></select>' +
-    (wNow ? '<b>Most: ' + wNow + ' őrség</b>' : '') +
+    [2, 3, 4].map(n => '<option value="' + n + '"' + (W.length === n ? ' selected' : '') + '>' + n + ' őrség (' + 24 / n + ' óra)</option>').join('') +
+    '</select>' +
+    (wNow ? '<b>Most: ' + wNow + ' őrség (' + offWatchT(O, wNow) + ')</b>' : '') +
     /* v1.14.790: automata elv */
     '<button title="automata elv: a játék vezeti a tisztikart (riadó U-boat / repülő közelében, fáradtnál készültség, Gépész pihentetése, üres híd-posztok feltöltése, képzés nyugodt napon)" onclick="offAct(' +
     q(id) +
@@ -29518,6 +29532,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.792 (2026-12-10) – Tisztikar ÓRÁS rendszer: 2 / 3 / 4 őrség (12 / 8 / 6 óra; új D őrség); a fáradás és a pihenés óránként (egy taktikai kör = 24 / a nap köreinek száma óra – W4-ben a rövid nap is helyes), a tanulás a szolgálati órák szerint (2 őrségnél ×1,5)
 //   v1.14.791 (2026-12-10) – Tisztikar: az „Őrség” képesség neve Kormányzás (az őrség a műszak: A / B / C)
 //   v1.14.790 (2026-12-10) – Tisztikar 4. lépés: AUTOMATA ELV hajónként (riadó U-boat / repülő közelében, fáradtnál készültség, Gépész pihentetése, üres híd-posztok feltöltése, képzés nyugodt napon; ECO.offAutoR, offAutoQ); a passzív hallgatózás és a HF/DF irány is a szonár-poszt szerint
 //   v1.14.789 (2026-12-10) – Tisztikar – szenzorok: radar / aktív szonár hatótáv ±1 cella a poszt szorzója szerint (körönként; haladó szinten üres poszttal nem érzékel) – offSensR; Orvos: a Legénység javításának esélye az ő szorzójával
@@ -29724,7 +29739,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.791';
+const VER = 'v1.14.792';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -30887,10 +30902,10 @@ const ECO_L = {
     'Tisztikar (0/1; v1.14.772): minden saját hajónak 9 tisztje van (Kapitány, Elsőtiszt, Jelzőtiszt, Tüzér, Navigátor, Gépész, Torpedós, Orvos, Kormányos) képességekkel, képzési tervvel, őrség-beosztással; a Hajókártya „🎓 Tisztikar” lapján és a Flotta lap hajó-részletében. 1. lépés: nyilvántartás és képzés – a csatára még nem hat',
   offStart:
     'Tisztikar (v1.14.773): a tisztek első képességének induló értéke % (30–90). 50 = az AI szintje (szorzó 1,00): az új hajó így 100%-kal indul, képzéssel fölé jut, fáradtan és új képesség betanulása közben alá esik. 30 = az új hajót előbb be kell gyakorolni. Csak új tisztikarra hat',
-  offFatD: 'Tisztikar – fáradás (v1.14.782): a tengeren töltött OP-napon a szolgálat ennyi % frissességet visz el (W3 ×1,5, W4 ×2; ±20%)',
-  offRestD: 'Tisztikar – fáradás (v1.14.782): a tengeren töltött OP-napon a pihenés ennyi %-ot ad vissza (W4 ×0,5); kikötőben ennek háromszorosát',
-  offFatT: 'Tisztikar – fáradás (v1.14.782): taktikai körönként a szolgálatban lévő tiszt ennyi %-ot fárad (W3 ×1,5, W4 ×2, riadóban ×offAlarmX; 0,5–1,5 szórás). Szolgálatban: akinek most van az őrsége (A 00–08, B 08–16, C 16–24), riadóban mindenki, készültségben a modul felelőse',
-  offRestT: 'Tisztikar – fáradás (v1.14.782): taktikai körönként a pihenő tiszt ennyi %-ot frissül (W4 ×0,5)',
+  offFatD: 'Tisztikar – fáradás (v1.14.792, órás rendszer): 8 óra szolgálat ennyi % frissességet visz el (óránként ennek 1/8-a; W3 ×1,5, W4 ×2, riadóban ×offAlarmX). A taktikai körben egy kör = 24 / a nap köreinek száma óra; az OP-napon a szolgálati órák = posztok × őrség-hossz',
+  offRestD: 'Tisztikar – fáradás (v1.14.792, órás rendszer): 16 óra pihenés ennyi %-ot ad vissza (óránként ennek 1/16-a; W4 ×0,5); kikötőben a nap 3 × ennyit',
+  offFatT: 'Tisztikar (v1.14.783–791; v1.14.792 óta NEM használt – órás rendszer: offFatD): régi leírás: taktikai körönként a szolgálatban lévő tiszt ennyi %-ot fárad (W3 ×1,5, W4 ×2, riadóban ×offAlarmX; 0,5–1,5 szórás). Szolgálatban: akinek most van az őrsége (A 00–08, B 08–16, C 16–24), riadóban mindenki, készültségben a modul felelőse',
+  offRestT: 'Tisztikar (v1.14.782–791; v1.14.792 óta NEM használt – órás rendszer: offRestD): régi leírás: taktikai körönként a pihenő tiszt ennyi %-ot frissül (W4 ×0,5)',
   offRndP: 'Tisztikar – fáradás (v1.14.783): taktikai körönként ennyi % eséllyel fárad / pihen egy tiszt (nem mindenki egyformán, minden körben); az offFatT / offRestT ehhez igazítva duplázva',
   offAutoR: 'Tisztikar – automata elv (v1.14.790; hajónként a Tisztikar lapon „🤖 Automata elv”): ennyi cellán belüli ismert U-boat → minden modul riadó; csak repülő → a löveg és a légvédelem riadó. A 35% alá fáradt riadós tiszt modulja készültségre vált; a Gépész 30% alatt pihen, 80%-tól visszamegy; OP-napon az üres híd-posztokat feltölti, nyugodt napon a pihent tisztek képzést kezdenek',
   offAutoQ: 'Tisztikar – automata elv (v1.14.790): ennyi fenyegetés nélküli kör után vége a riadónak',
@@ -30901,7 +30916,7 @@ const ECO_L = {
   offAlarmP: 'Tisztikar (v1.14.783): harci riadóban a modulok teljesítménye ennyi %-kal nő (de a fáradás offAlarmX-szeres)',
   offAlarmX: 'Tisztikar – fáradás (v1.14.782): harci riadóban a fáradás szorzója (a riadó a teljes hajóra vonatkozik, mindenki a helyén)',
   offTrainUp: 'Tisztikar (v1.14.772): képzés közben naponta ennyi %-ot halad (30%-tól beosztható; az előző képzés 50%-ától nyílik a következő)',
-  offDutyUp: 'Tisztikar (v1.14.772): a tengeren töltött napon a modulhoz beosztott tiszt abban a képességben ennyi %-ot fejlődik (felső határ 90%)',
+  offDutyUp: 'Tisztikar (v1.14.772; v1.14.792 órás): 8 óra híd-szolgálat ennyi %-ot fejleszt a poszt képességében (2 őrségnél 12 óra → 1,5-szer annyi; felső határ 90%)',
   rkChoice:
     'Rang-kampány (v1.14.766): előléptetéskor ennyi különböző, a WAC által kisorsolt osztály közül választhatsz (a rangod szerinti legjobb fokozatig, az erősebb nagyobb eséllyel; 1 = nincs választás, a sorsolt hajó jön)',
   rkReplNpc:
