@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.777 (2026-12-10) – Felzárkózási parancs: villogó ⚑ FELZÁRKÓZÁS lámpa a Hajókártya grafikájának tetején (CFG.rclLamp); kattintásra a parancs-sávhoz (vagy a kártya aljára) ugrik
 - v1.14.776 (2026-12-09) – Felzárkózási parancs: rclTab alap 4:10,5:20 … 13:100 (3 celláig szabad, ott a +rclMore sem jár); a mentett régi alapérték egyszer átáll
 - v1.14.775 (2026-12-09) – Tisztikar: új Kormányos (Coxswain; Kormány modul, Őrség → Legénység, C őrség); régi mentésben pótlódik
 - v1.14.774 (2026-12-09) – Tisztikar: új Jelzőtiszt (Szonár, HF/DF; Szonár → Radar → Őrség), Elsőtiszt: Őrség → Legénység → Szonár → Radar; ha az alap-felelős nem tudja a képességet, a legjobban tudó kapja (Kormány → Kapitány); régi mentésben a Jelzőtiszt pótlódik

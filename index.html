@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.776</title>
+<title>CEG – Konvoj kísérő kampány v1.14.777</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -5047,6 +5047,27 @@ function stepBoxOn(s) {
     (s.t == 'E' || s.t == 'U')
   );
 }
+/* rclLamp (v1.14.777, CFG.rclLamp): villogó figyelmeztető lámpa a Hajókártya grafikájának tetején (középen), amíg a felzárkózási parancs él;
+   kattintásra az Irányítás lapra vált (ha kell), és a kártya aljára görget, a parancs-sávhoz (#rclBan) */
+function rclLamp(s) {
+  if (!s || !s.rcl || !+CFG.rclOn || !+CFG.rclLamp) return '';
+  return (
+    '<style>@keyframes rclBl{50%{opacity:.35}}</style>' +
+    '<div onclick="rclJump()" title="Felzárkózási parancs érkezett – kattints a részletekért" ' +
+    'style="position:absolute;top:4px;left:50%;transform:translateX(-50%);cursor:pointer;z-index:3;' +
+    'background:#f9a825;color:#000;border:2px solid #000;border-radius:12px;padding:1px 8px;font-size:12px;font-weight:bold;' +
+    'box-shadow:0 0 8px #ffeb3b;animation:rclBl 1s infinite">⚑ FELZÁRKÓZÁS</div>'
+  );
+}
+function rclJump() {
+  if (+CFG.cardSide) setCardSide(0); // a parancs-sáv az Irányítás lapon van
+  setTimeout(() => {
+    /* a parancs-sáv (kézi irányításnál); ha nincs (pl. AI-ra bízott hajó), a kártya alja */
+    const c = document.getElementById('card'),
+      b = document.getElementById('rclBan') || (c && c.lastElementChild);
+    if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 30);
+}
 function cardBadges(s, k, noStep) {
   if (!+CFG.cardBadge || !k || !(s.t == 'E' || s.t == 'U')) return '';
   const pill =
@@ -7691,6 +7712,7 @@ const CFG0 = {
   rclHeavy: 20 /* v1.14.769: − %, ha az üldözött U-boat súlyosan sérült */,
   rclPen: 1 /* v1.14.769: rangpont-levonás a parancs megszegéséért */,
   rclPenP: 50 /* v1.14.769: a levonás esélye (%) */,
+  rclLamp: 1 /* v1.14.777: figyelmeztető lámpa a Hajókártya grafikáján (kattintásra a parancs-sávhoz ugrik) */,
   sfTpArc: 1,
   airMerchP: 70,
   sumAuto: 1,
@@ -9183,6 +9205,7 @@ const SETUP = [
       ['rclHeavy', 'Felzárkózási parancs (v1.14.769): − ennyi %, ha a legközelebbi U-boat súlyosan sérült (moduljai legalább 30%-a sérült) – a parancsnok hagyja befejezni'],
       ['rclPen', 'Felzárkózási parancs (v1.14.769): ennyi rangpont levonás, ha a te hajód a parancs alatt távolodik a zónájától, pedig lett volna nem távolodó választás (Rang-kampány)'],
       ['rclPenP', 'Felzárkózási parancs (v1.14.769): a rangpont-levonás esélye (%)'],
+      ['rclLamp', 'Felzárkózási parancs (0/1; v1.14.777): villogó ⚑ figyelmeztető lámpa a Hajókártya grafikájának tetején, amíg a parancs él; kattintásra a kártya aljára ugrik, a parancs-sávhoz'],
       ['npcDetect', 'Ennyi cellán belül veszi észre az U-boatot és fordul felé – brit oldalon (az NPC és a saját AI-ra bízott kísérő is)'],
       ['npcDetectX', 'Ugyanez német kampányban (v1.14.650): a brit AI kísérő ennyi cellán belül fordul az U-boat felé – a nagyobb érték egy emberi brit játékos taktikáját utánozza (a köd / fogAI továbbra is korlátoz)'],
       ['npcLeash', 'Póráz: ennyi cellára távolodhat a zónájától üldözéskor'],
@@ -23663,7 +23686,7 @@ function card() {
     const pic2 = s.t == 'U' && stepBoxOn(s) ? '<div style="padding-top:46px">' + pic + '</div>' : pic; // v1.14.483: az U-boat képe lejjebb csúszik, hogy a lépés-négyzet ne takarja (a mélység-oszlop miatt van hely)
     const fo = fireOv(s),
       tl = ''; // v1.14.485: tűz / füst a képen (v1.14.486: a süllyedő hajó dőlés helyett félig víz alatt)
-    const bdg = cardBadges(s, k) + diceOv(s) + roseOv(s) + fo,
+    const bdg = cardBadges(s, k) + diceOv(s) + roseOv(s) + fo + rclLamp(s) /* v1.14.777 */,
       show = bdg
         ? '<div' + tl + ' style="position:relative;display:inline-block;max-width:100%">' + pic2 + bdg + '</div>'
         : pic2; /* a medál-szám (bal felső) és az üzemanyag-jelző (jobb felső) a grafikán */
@@ -24113,7 +24136,7 @@ function card() {
         '<div style="margin-top:4px;background:rgba(211,47,47,.14);border:1px solid #d32f2f;border-radius:6px;padding:2px 6px">⚠ <b>Sérült modul</b> – a javítás a másik oldalon: <button onclick="setCardSide(1)">🔧 Sérülések</button></div>'; /* az Irányítás oldalon csak figyelmeztetés */
     if (s.rcl && +CFG.rclOn)
       h +=
-        '<div style="margin-top:6px;background:rgba(255,193,7,.22);border:1px solid #f9a825;border-radius:6px;padding:4px 6px">⚑ <b>Felzárkózási parancs</b> – vissza a zónádba (' +
+        '<div id="rclBan" style="margin-top:6px;background:rgba(255,193,7,.22);border:1px solid #f9a825;border-radius:6px;padding:4px 6px">⚑ <b>Felzárkózási parancs</b> – vissza a zónádba (' +
         rclOut(s) +
         ' cella). Távolodó lépés: ' +
         CFG.rclPenP +
@@ -28509,6 +28532,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.777 (2026-12-10) – Felzárkózási parancs: villogó ⚑ lámpa a Hajókártya grafikáján (CFG.rclLamp), kattintásra a parancs-sávhoz ugrik
 //   v1.14.776 (2026-12-09) – Felzárkózási parancs: rclTab alap 4:10,5:20 … 13:100 (3 celláig szabad, a +rclMore sem jár)
 //   v1.14.775 (2026-12-09) – Tisztikar: új Kormányos (Kormány modul; Őrség → Legénység; C őrség); régi mentésben pótlódik
 //   v1.14.774 (2026-12-09) – Tisztikar: új Jelzőtiszt (Szonár, HF/DF; képzés: Szonár → Radar → Őrség); Elsőtiszt: Őrség → Legénység → Szonár → Radar; régi mentésben pótlódik
@@ -28700,7 +28724,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.776';
+const VER = 'v1.14.777';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
