@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.782</title>
+<title>CEG – Konvoj kísérő kampány v1.14.783</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4785,11 +4785,113 @@ function offTurn() {
         O = o && o.tk;
       if (!O) return;
       O.L.forEach(of => {
-        if (offDuty(o, O, of)) of.fr -= (+ECO.offFatT || 1) * mD * (O.alarm ? +ECO.offAlarmX || 2 : 1) * rnd();
-        else of.fr += (+ECO.offRestT || 0.5) * mR;
+        /* v1.14.783: 50% eséllyel (ECO.offRndP) – nem minden tiszt fárad / pihen egyformán minden körben */
+        if (Math.random() * 100 >= (+ECO.offRndP || 50)) return;
+        if (offDuty(o, O, of)) of.fr -= (+ECO.offFatT || 2) * mD * (O.alarm ? +ECO.offAlarmX || 2 : 1) * rnd();
+        else of.fr += (+ECO.offRestT || 1) * mR;
         of.fr = Math.max(0, Math.min(100, of.fr));
       });
     });
+}
+/* ===== TISZTIKAR 3. LÉPÉS (v1.14.783): hatás a kockákra – csak a játékos kézi hajóján (az AI mindig 100%) =====
+   offModP(o, O, m): a modul felelősének teljesítménye % = tudás × frissesség-szorzó, riadóban + ECO.offAlarmP %.
+   offDice(s): a kanyar-kockák dobása után:
+     – KORMÁNY (Kormányos / őrség): teljesítmény 50% felett (P − 50)% esély egy PLUSZ kockára; a hely mindig látszik (áthúzva, ha most nem jött);
+       50% alatt (50 − P)% esély, hogy egy alapkocka elvész (áthúzva látszik);
+     – SZENZOR-kockák (Szonár / Radar / HF-DF joker-kocka): a kezelő tiszt 50% alatti teljesítményénél (50 − P)% eséllyel elvész (áthúzva). */
+function offModP(o, O, m) {
+  const k = modSkill(m);
+  if (!k) return 50;
+  const of = offOf(O, offWho(O, m));
+  return Math.min(100, offPerf(of, k) * (O.alarm ? 1 + (+ECO.offAlarmP || 10) / 100 : 1));
+}
+const offMine = s => offOn() && s && s.t == 'E' && !s.en && !s.npc && !s.sup && !aiOn(s);
+function offDice(s, rudder) {
+  if (!offMine(s) || !s.dice) return;
+  const o = offShip(s.id),
+    O = o && offGet(o);
+  if (!O) return;
+  const mods = offMods(o),
+    kor = mods.find(m => /^Kormány/.test(m)) || 'Kormány',
+    P = offModP(o, O, kor),
+    who = offRoleN(offWho(O, kor) || 'KOR');
+  if (P >= 50) {
+    const ch = Math.round(P - 50),
+      got = Math.random() * 100 < ch,
+      f = rollDie();
+    s.dice.push({
+      k: f[0],
+      v: rudder ? 0 : f[1],
+      stop: f[0] == 'S',
+      used: !got,
+      lab: f[2],
+      src: 'o',
+      sn: who + ' ' + Math.round(P) + '% – esély ' + ch + '%',
+      ox: got ? 'got' : 'miss'
+    });
+  } else {
+    const ch = Math.round(50 - P);
+    if (Math.random() * 100 < ch) {
+      const d = s.dice.find(x => x.src == 'b' && !x.used);
+      if (d && s.dice.filter(x => !x.used).length > 1) {
+        d.used = true;
+        d.ox = 'lost';
+        d.sn = who + ' ' + Math.round(P) + '% – elveszett (' + ch + '% esély)';
+      }
+    }
+  }
+  /* szenzor-kockák */
+  s.dice.forEach(d => {
+    if (d.src != 'x' || d.used) return;
+    const m = mods.find(x => String(d.sn || '').startsWith(x.split('-')[0].replace(/\d.*$/, ''))) || mods.find(x => String(d.sn || '').startsWith(x));
+    if (!m) return;
+    const p = offModP(o, O, m);
+    if (p < 50 && Math.random() * 100 < 50 - p) {
+      d.used = true;
+      d.ox = 'lost';
+      d.sn = (d.sn || '') + ' – elveszett (kezelő ' + Math.round(p) + '%)';
+    }
+  });
+}
+/* offStrip: tömör tisztikar-sáv a Hajókártya Irányítás lapján (csatában) – őrség, riadó, a fontos modulok teljesítménye */
+function offStrip(s) {
+  if (!offMine(s)) return '';
+  const o = offShip(s.id),
+    O = o && offGet(o);
+  if (!O) return '';
+  const w = offWatchNow(),
+    mods = offMods(o),
+    pick = [mods.find(m => /^Kormány/.test(m)), mods.find(m => /^Sonar/.test(m)), mods.find(m => /^G\d/.test(m)), mods.find(m => /^(DP|Hedgehog|Squid)/.test(m))].filter(Boolean),
+    chip = m => {
+      const p = Math.round(offModP(o, O, m)),
+        of = offOf(O, offWho(O, m)),
+        c = p >= 60 ? '#2e7d32' : p >= 45 ? '#b8860b' : '#b3261e',
+        duty = w && of ? (offDuty(o, O, of) ? '' : ' 💤') : '';
+      return (
+        '<span title="' +
+        m +
+        ': ' +
+        (of ? offRoleN(of.r) + ', tudás ' + Math.round(of.sk[modSkill(m)] || 0) + '%, frissesség ' + Math.round(of.fr) + '%' : 'nincs kezelő') +
+        '" style="display:inline-block;border:1px solid ' +
+        c +
+        ';color:' +
+        c +
+        ';border-radius:10px;padding:0 6px;margin:1px;font-size:11px;font-weight:bold">' +
+        m.replace(/-.*$/, '') +
+        ' ' +
+        p +
+        '%' +
+        duty +
+        '</span>'
+      );
+    };
+  return (
+    '<div style="margin-top:4px;font-size:11px">🎓 ' +
+    (w ? '<b>' + w + ' őrség</b> ' : '') +
+    (O.alarm ? '<b style="color:#d32f2f">🔔 RIADÓ</b> ' : '') +
+    pick.map(chip).join('') +
+    ' <a href="#" onclick="setCardSide(2);return false">részletek</a></div>'
+  );
 }
 /* offDay (v1.14.772): naponta – képzés (+offTrainUp), szolgálat a tengeren (+offDutyUp a beosztott modul képességében); felső határ 90% */
 function offDay(o, atSea) {
@@ -4919,7 +5021,7 @@ function offHTML(id) {
       '</div>';
   return (
     '<div class="offTab">' +
-    '<p><small>🎓 Tisztikar (1–2. lépés: képzés, fáradás – a csatára még nem hat). Modulhoz csak az a tiszt osztható be, aki a képességet legalább 30%-on tudja. Képzés csak nyugodt napon (kikötő vagy ≤ W2) indítható, bármikor megszakítható; naponta +' +
+    '<p><small>🎓 Tisztikar (v1.14.783: a csatában a Kormány teljesítménye 50% felett (P − 50)% esélyt ad egy plusz kanyar-kockára, 50% alatt (50 − P)% eséllyel elvesz egy alapkockát; a gyenge szenzor-kezelő a szenzor-kockát veheti el). Modulhoz csak az a tiszt osztható be, aki a képességet legalább 30%-on tudja. Képzés csak nyugodt napon (kikötő vagy ≤ W2) indítható, bármikor megszakítható; naponta +' +
     (+ECO.offTrainUp || 2) +
     '%. Szolgálat a tengeren: +' +
     (+ECO.offDutyUp || 1) +
@@ -11252,6 +11354,11 @@ function turnFor(s) {
     (s.jokD || []).forEach(j =>
       s.dice.push({ k: j.f[0], v: rudder ? 0 : j.f[1], stop: j.f[0] == 'S', used: false, lab: j.f[2], src: 'x', sn: j.src })
     ); // a szenzor-Joker plusz kocka (a Radar / Szonár / HF-DF színével)
+    try {
+      offDice(s, rudder); // v1.14.783: tisztikar – plusz / elvesztett kocka
+    } catch (e) {
+      console.error('[offDice]', e);
+    }
     if (needMax(s) < 1) s.dice = [];
   } /* v1.14.423: mozgásképtelen hajónak (motor- / üzemanyag- / akku-kiesés) nincs kockája */ else s.dice = null;
   if (U) {
@@ -13522,6 +13629,7 @@ function diceCol(src, sn) {
   if (!+CFG.diceCol) return '#fff';
   const n = String(sn || '');
   if (src == 'm') return '#ffd54f';
+  if (src == 'o') return '#80deea'; // v1.14.783: tiszt-kocka
   if (src == 'x' || src == 'j') {
     if (n.startsWith('Radar')) return '#81c784';
     if (n.startsWith('Son')) return '#64b5f6';
@@ -13530,7 +13638,7 @@ function diceCol(src, sn) {
   }
   return '#fff';
 }
-const DICE_SRC = { b: 'alap kocka', m: 'medál kocka', x: 'szenzor-kocka', j: 'Joker-irány' };
+const DICE_SRC = { b: 'alap kocka', m: 'medál kocka', x: 'szenzor-kocka', j: 'Joker-irány', o: 'tiszt-kocka (Kormány)' };
 // diceOv (v1.14.421, diceCard): a kanyar-kockák a kártya grafikájának tetején egymás mellett (kattintásra a kocka felhasználása, mint a gombokon);
 //  v1.14.422: forrás szerinti szín (diceCol), a Joker-irányok (★) is kockaként, alattuk a hátralévő lépések száma (megtett / mai max).
 function diceOv(s) {
@@ -13571,7 +13679,11 @@ function diceOv(s) {
         ': ' +
         d.lab +
         (d.stop ? '' : ' → ' + AR[nx]) +
-        (d.used
+        (d.ox == 'miss'
+          ? ' – a tisztikar most nem adta meg'
+          : d.ox == 'lost'
+            ? ' – a tisztikar miatt elveszett'
+            : d.used
           ? ' – felhasználva'
           : off
             ? ' – most nem választható' + (+CFG.diceNo90 && Math.abs(d.v) == 2 && s.idx > 0 ? ' (90° csak az első lépés)' : '')
@@ -24504,6 +24616,7 @@ function card() {
     if (dm && sidesOn && !s.rep)
       h +=
         '<div style="margin-top:4px;background:rgba(211,47,47,.14);border:1px solid #d32f2f;border-radius:6px;padding:2px 6px">⚠ <b>Sérült modul</b> – a javítás a másik oldalon: <button onclick="setCardSide(1)">🔧 Sérülések</button></div>'; /* az Irányítás oldalon csak figyelmeztetés */
+    h += offStrip(s); // v1.14.783: tisztikar-sáv
     if (s.rcl && +CFG.rclOn)
       h +=
         '<div id="rclBan" style="margin-top:6px;background:rgba(255,193,7,.22);border:1px solid #f9a825;border-radius:6px;padding:4px 6px">⚑ <b>Felzárkózási parancs</b> – vissza a zónádba (' +
@@ -28959,6 +29072,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.783 (2026-12-10) – TISZTIKAR 3. lépés (a): kocka-hatás (offDice) – Kormány: plusz tiszt-kocka (P − 50)% eséllyel, mindig látható helye (áthúzva, ha most nem jött), 50% alatt elvesztett alapkocka; szenzor-kocka elvesztése gyenge kezelőnél; riadó +offAlarmP %; köri fáradás 50% eséllyel (offRndP); tisztikar-sáv a Hajókártyán
 //   v1.14.782 (2026-12-10) – TISZTIKAR 2. lépés: fáradás / pihenés (OP-nap és taktikai kör, W3 / W4), 3 őrség csatában (A / B / C, váltás jelzése), harci riadó (teljes hajó), készültség (modulonként); teljesítmény = tudás × frissesség-szorzó (offFrM); ECO.offFatD, offRestD, offFatT, offRestT, offAlarmX
 //   v1.14.781 (2026-12-10) – TÁMADÁSI PARANCS JELÖLÉSE (CFG.atkMark): a te hajódnak kiosztott U-boat piros célkereszttel (⚔), felzárkózási parancs alatt szürke (⚑)
 //   v1.14.780 (2026-12-10) – Zóna-elrendezés sebesség szerint (CFG.zSpd): lassúak előre / oldalra, gyorsak hátra, sok lassúnál G; ELHAGYOTT ZÓNA (zEmpOn, zEmpD 3, zEmpPen 2): U-boat torpedó egy elcsatangolt kísérő zónájából – jelentés, a játékosnál rangpont-levonás; csak 4+ kísérőnél
@@ -29156,7 +29270,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.782';
+const VER = 'v1.14.783';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -29772,8 +29886,10 @@ const ECO0 = {
   offStart: 50 /* v1.14.773: induló képesség % (50 = AI szint) */,
   offFatD: 10 /* v1.14.782: OP-nap: szolgálat fáradása (frissesség %) */,
   offRestD: 15 /* v1.14.782: OP-nap: pihenés (kikötőben ×3) */,
-  offFatT: 1 /* v1.14.782: taktikai kör: szolgálat fáradása */,
-  offRestT: 0.5 /* v1.14.782: taktikai kör: pihenés */,
+  offFatT: 2 /* v1.14.783 (volt 1): taktikai kör: szolgálat fáradása – 50% eséllyel */,
+  offRestT: 1 /* v1.14.783 (volt 0,5): taktikai kör: pihenés – 50% eséllyel */,
+  offRndP: 50 /* v1.14.783: a köri fáradás / pihenés esélye % */,
+  offAlarmP: 10 /* v1.14.783: riadóban + teljesítmény % */,
   offAlarmX: 2 /* v1.14.782: riadóban a fáradás szorzója */,
   offTrainUp: 2 /* v1.14.772: képzés: +% naponta */,
   offDutyUp: 1 /* v1.14.772: szolgálat a tengeren: +% naponta */,
@@ -30315,6 +30431,8 @@ const ECO_L = {
   offRestD: 'Tisztikar – fáradás (v1.14.782): a tengeren töltött OP-napon a pihenés ennyi %-ot ad vissza (W4 ×0,5); kikötőben ennek háromszorosát',
   offFatT: 'Tisztikar – fáradás (v1.14.782): taktikai körönként a szolgálatban lévő tiszt ennyi %-ot fárad (W3 ×1,5, W4 ×2, riadóban ×offAlarmX; 0,5–1,5 szórás). Szolgálatban: akinek most van az őrsége (A 00–08, B 08–16, C 16–24), riadóban mindenki, készültségben a modul felelőse',
   offRestT: 'Tisztikar – fáradás (v1.14.782): taktikai körönként a pihenő tiszt ennyi %-ot frissül (W4 ×0,5)',
+  offRndP: 'Tisztikar – fáradás (v1.14.783): taktikai körönként ennyi % eséllyel fárad / pihen egy tiszt (nem mindenki egyformán, minden körben); az offFatT / offRestT ehhez igazítva duplázva',
+  offAlarmP: 'Tisztikar (v1.14.783): harci riadóban a modulok teljesítménye ennyi %-kal nő (de a fáradás offAlarmX-szeres)',
   offAlarmX: 'Tisztikar – fáradás (v1.14.782): harci riadóban a fáradás szorzója (a riadó a teljes hajóra vonatkozik, mindenki a helyén)',
   offTrainUp: 'Tisztikar (v1.14.772): képzés közben naponta ennyi %-ot halad (30%-tól beosztható; az előző képzés 50%-ától nyílik a következő)',
   offDutyUp: 'Tisztikar (v1.14.772): a tengeren töltött napon a modulhoz beosztott tiszt abban a képességben ennyi %-ot fejlődik (felső határ 90%)',
@@ -37630,7 +37748,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offRndP', 'offAlarmP', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
