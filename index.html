@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.792</title>
+<title>CEG – Konvoj kísérő kampány v1.14.793</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4696,7 +4696,9 @@ function offAct(id, act, a, b) {
   offBrInit(o, O); // v1.14.787: a hídbeosztás mindig legyen meg (régi mentés / első használat)
   if (act === 'asg') {
     const of = offOf(O, b);
-    if (b && (!of || (of.sk[modSkill(a)] || 0) < 30)) return say(offRoleN(b) + ' nem tudja ezt a modult kezelni (' + OFF_SK[modSkill(a)] + ' képesség kell, legalább 30%).');
+    if (b && !of) return;
+    /* v1.14.793: bárki beosztható – 30% alatt tanulóként (gyengén kezeli, de munka közben tanul) */
+    if (b && (of.sk[modSkill(a)] || 0) < 30) say(offRoleN(b) + ' tanulóként kezeli: ' + a + ' (' + OFF_SK[modSkill(a)] + ' ' + Math.round(of.sk[modSkill(a)] || 0) + '%).');
     if (!b || b === MOD_ROLE[modSkill(a)]) delete O.asg[a];
     else O.asg[a] = b;
   } else if (act === 'tr') {
@@ -4717,7 +4719,9 @@ function offAct(id, act, a, b) {
     const [w, p] = String(a).split(':'),
       of = b && offOf(O, b),
       k = offPostSk(p);
-    if (b && (!of || (of.sk[k] || 0) < 30)) return say(offRoleN(b) + ' nem tudja a(z) ' + offPostN(p) + ' posztot (' + OFF_SK[k] + ' legalább 30% kell).');
+    if (b && !of) return;
+    /* v1.14.793: bárki beosztható – 30% alatt TANULÓ: a poszt gyenge (a szorzó a kis tudással számol), de a szolgálati órákban gyorsan tanul */
+    if (b && (of.sk[k] || 0) < 30) say(offRoleN(b) + ' tanulóként áll a(z) ' + w + ' őrség ' + offPostN(p) + ' posztján (' + OFF_SK[k] + ' ' + Math.round(of.sk[k] || 0) + '%).');
     O.br[w] = O.br[w] || {};
     if (b) O.br[w][p] = b;
     else delete O.br[w][p];
@@ -5271,10 +5275,18 @@ function offDay(o, atSea) {
       OFF_POSTS.forEach(([p, , k]) => {
         const r = offHasPost(o, p) && (O.br[w] || {})[p],
           of = r && offOf(O, r);
-        if (!of || of.tr === k || (of.sk[k] || 0) < 30) return;
-        /* v1.14.792: a szolgálati órák szerint tanul – offDutyUp % / 8 óra (2 őrségnél 12 óra → ×1,5; két őrségben állva kétszer) */
+        if (!of || of.tr === k) return;
+        /* v1.14.792: a szolgálati órák szerint tanul – offDutyUp % / 8 óra (2 őrségnél 12 óra → ×1,5; két őrségben állva kétszer);
+           v1.14.793: a TANULÓ (30% alatt) a képzés ütemében (offTrainUp % / 8 óra) */
+        const v0 = of.sk[k] || 0,
+          rate = v0 < 30 ? +ECO.offTrainUp || 2 : +ECO.offDutyUp || 1;
         seen[r + k] = (seen[r + k] || 0) + 1;
-        up(of, k, ((+ECO.offDutyUp || 1) * offWatchH(O)) / 8);
+        up(of, k, (rate * offWatchH(O)) / 8);
+        if (v0 < 30 && of.sk[k] >= 30) {
+          try {
+            CAMP.log.push('[Tisztikar] ' + o.id + ' ' + offRoleN(of.r) + ': a szolgálatban megtanulta – ' + OFF_SK[k] + ' (30%).');
+          } catch (e) {}
+        }
       })
     );
     const g = offOf(O, 'GEP');
@@ -5346,8 +5358,9 @@ function offHTML(id) {
     const cells = posts.map(([p, , k]) => {
       const r = (O.br[w] || {})[p],
         of = r && offOf(O, r),
-        opts = O.L.filter(x => (x.sk[k] || 0) >= 30 && x.r !== 'GEP')
-          .map(x => '<option value="' + x.r + '"' + (x.r === r ? ' selected' : '') + '>' + offRoleN(x.r) + ' (' + pc(x.sk[k]) + '%)</option>')
+        /* v1.14.793: bárki választható; 30% alatt „tanuló” */
+        opts = O.L.filter(x => x.r !== 'GEP' || x.r === r)
+          .map(x => '<option value="' + x.r + '"' + (x.r === r ? ' selected' : '') + '>' + offRoleN(x.r) + ' (' + pc(x.sk[k]) + '%' + ((x.sk[k] || 0) < 30 ? ' – tanuló' : '') + ')</option>')
           .join(''),
         away = of && offAtMod(o, O, r),
         m = of && !away ? offMul(of, k) : null;
@@ -5386,9 +5399,7 @@ function offHTML(id) {
   const rowsM = mm.map(m => {
     const k = modSkill(m),
       r = offWho(O, m),
-      opts = O.L.filter(x => (x.sk[k] || 0) >= 30)
-        .map(x => '<option value="' + x.r + '"' + (x.r === r ? ' selected' : '') + '>' + offRoleN(x.r) + ' (' + pc(x.sk[k]) + '%)</option>')
-        .join('');
+      opts = O.L.map(x => '<option value="' + x.r + '"' + (x.r === r ? ' selected' : '') + '>' + offRoleN(x.r) + ' (' + pc(x.sk[k]) + '%' + ((x.sk[k] || 0) < 30 ? ' – tanuló' : '') + ')</option>').join('');
     return [
       m,
       opts ? '<select onchange="offAct(' + q(id) + ",'asg'," + q(m) + ',this.value)">' + opts + '</select>' : '<small>senki sem tudja</small>',
@@ -5421,7 +5432,12 @@ function offHTML(id) {
         const v = of.sk[k] || 0,
           st = v >= 30 ? pc(v) + '%' : of.tr === k ? '📘 ' + pc(v) + '%' : v > 0 ? '⏸ ' + pc(v) + '%' : '–';
         return '<small>' + (i + 1) + '. ' + OFF_SK[k] + ' ' + st + '</small>';
-      }).join('<br>'),
+      }).join('<br>') +
+        /* v1.14.793: a terven kívül (szolgálatban) szerzett tudás */
+        Object.keys(of.sk)
+          .filter(k => !T.includes(k) && (of.sk[k] || 0) > 0)
+          .map(k => '<br><small>+ ' + OFF_SK[k] + ' ' + pc(of.sk[k]) + '%' + (of.sk[k] < 30 ? ' (tanuló)' : '') + '</small>')
+          .join(''),
       btn = of.tr
         ? '<button onclick="offAct(' + q(id) + ",'trx'," + q(of.r) + ')">⏹ Megszakít</button>'
         : nx
@@ -29532,6 +29548,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.793 (2026-12-10) – Tisztikar: bárki bármelyik posztra / modulhoz beosztható – 30% alatt TANULÓ (gyenge szorzó, de a szolgálati órákban a képzés ütemében tanul); a terven kívül szerzett tudás is látszik
 //   v1.14.792 (2026-12-10) – Tisztikar ÓRÁS rendszer: 2 / 3 / 4 őrség (12 / 8 / 6 óra; új D őrség); a fáradás és a pihenés óránként (egy taktikai kör = 24 / a nap köreinek száma óra – W4-ben a rövid nap is helyes), a tanulás a szolgálati órák szerint (2 őrségnél ×1,5)
 //   v1.14.791 (2026-12-10) – Tisztikar: az „Őrség” képesség neve Kormányzás (az őrség a műszak: A / B / C)
 //   v1.14.790 (2026-12-10) – Tisztikar 4. lépés: AUTOMATA ELV hajónként (riadó U-boat / repülő közelében, fáradtnál készültség, Gépész pihentetése, üres híd-posztok feltöltése, képzés nyugodt napon; ECO.offAutoR, offAutoQ); a passzív hallgatózás és a HF/DF irány is a szonár-poszt szerint
@@ -29739,7 +29756,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.792';
+const VER = 'v1.14.793';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
