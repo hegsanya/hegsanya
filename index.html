@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.786</title>
+<title>CEG – Konvoj kísérő kampány v1.14.787</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4693,6 +4693,7 @@ function offAct(id, act, a, b) {
   const o = offShip(id),
     O = offGet(o);
   if (!O) return;
+  offBrInit(o, O); // v1.14.787: a hídbeosztás mindig legyen meg (régi mentés / első használat)
   if (act === 'asg') {
     const of = offOf(O, b);
     if (b && (!of || (of.sk[modSkill(a)] || 0) < 30)) return say(offRoleN(b) + ' nem tudja ezt a modult kezelni (' + OFF_SK[modSkill(a)] + ' képesség kell, legalább 30%).');
@@ -4908,7 +4909,8 @@ function offModM(o, O, m) {
   if (!of) return empty(m); // v1.14.786: tiszt nélkül (legénység) – normál: ×0,6–1,0, haladó: nem működik
   return offMul(of, k) * (O.ready[m] === 2 ? 1 + (+ECO.offAlarmP || 10) / 100 : 1);
 }
-const offMine = s => offOn() && s && s.t == 'E' && !s.en && !s.npc && !s.sup && !aiOn(s);
+/* offMine: a tisztikar csak a játékos KÉZZEL irányított saját hajóján hat (automata kíséretnél – „fo” – az AI viszi: ×1,00) */
+const offMine = s => offOn() && s && s.t == 'E' && !s.en && !s.npc && !s.sup && !aiOn(s) && !(typeof $ === 'function' && $('fo') && $('fo').checked);
 /* offAdv (v1.14.786): HALADÓ szint (ECO.offLevel = 2) – tiszt nélkül a modul nem működik */
 const offAdv = () => +ECO.offLevel === 2;
 /* offTurn: taktikai körönként – fáradás / pihenés (50% eséllyel), őrségváltás jelzése */
@@ -5057,6 +5059,44 @@ function offStrip(s) {
   const g = offOf(O, 'GEP');
   if (g) h += offMulChip('Gép', offModM(o, O, 'Engine1'), 'Gépész ' + (O.eng === 0 ? 'pihen (a javítás esélye kisebb)' : 'a gépnél') + ', frissesség ' + Math.round(g.fr) + '%', O.eng === 0 ? ' 💤' : '');
   return h + ' <a href="#" onclick="setCardSide(2);return false">részletek</a></div>';
+}
+/* ===== FEGYVEREK ÉS A TISZTIKAR (v1.14.787) – csak a játékos kézi hajóján =====
+   offWpnM(s, re): a fegyver-modul szorzója (az első, a mintára illő modul): legénységgel normál szinten ×0,6–1,0, haladón 0 (nem működik).
+   offShift(m): eltolódik-e a dobás ebben a lövésben: esély = min(offWpnMax, |m − 1|) → +1 (képzett) / −1 (fáradt) / 0.
+   – LÖVEG: +1 → eggyel kevesebb „mellé” lehetőség (pl. 1:5 helyett 1:4), −1 → eggyel több (1:6); haladón legénységgel nem lő.
+   – VÍZIBOMBA (csak a teljes mélység-tartományban dobott bombánál; szűkített sávnál nincs hatás): +1 → a mellé ment bomba ±1-gyel a cél felé csúszik
+     (ha így talál, találat); −1 → a találat ±1-gyel elcsúszik (mellé). Haladón legénységgel nem élesedik.
+   – TORPEDÓ (hadihajó-cél, TDC 1:N): +1 → 1:(N − 1), −1 → 1:(N + 1); haladón legénységgel nem élesedik. */
+function offWpnM(s, re) {
+  if (!offMine(s)) return 1;
+  const o = offShip(s.id),
+    O = o && offGet(o);
+  if (!O) return 1;
+  const m = offMods(o).find(x => re.test(x));
+  return m ? offModM(o, O, m) : 1;
+}
+function offShift(m) {
+  const ch = Math.min((+ECO.offWpnMax || 30) / 100, Math.abs(m - 1));
+  if (!(ch > 0) || Math.random() >= ch) return 0;
+  return m > 1 ? 1 : -1;
+}
+/* offDcAdj: a vízibomba robbanási mélységének eltolása a tisztikar szerint (lásd fent); visszaad: [mélység, megjegyzés] */
+function offDcAdj(s, u, dx, dy, bd, bnd) {
+  if (!s || !offMine(s)) return [bd, ''];
+  const full = bnd[0] <= 1 && bnd[1] >= dMax();
+  if (!full) return [bd, ''];
+  const m = offWpnM(s, /^(DP|Hedgehog|Squid)/),
+    sh = offShift(m),
+    hit = bdHit(dx, dy, bd, u.dep);
+  if (sh > 0 && !hit) {
+    for (const d of [bd + 1, bd - 1].sort((a, b) => Math.abs(a - u.dep) - Math.abs(b - u.dep)))
+      if (d >= bnd[0] && d <= bnd[1] && bdHit(dx, dy, d, u.dep)) return [d, ' (képzett kezelő ×' + m.toFixed(2) + ': a cél felé csúszott, ' + bd + ' → ' + d + ')'];
+  }
+  if (sh < 0 && hit) {
+    for (const d of [bd + 1, bd - 1].sort((a, b) => Math.abs(b - u.dep) - Math.abs(a - u.dep)))
+      if (d >= bnd[0] && d <= bnd[1] && !bdHit(dx, dy, d, u.dep)) return [d, ' (fáradt / képzetlen kezelő ×' + m.toFixed(2) + ': elcsúszott, ' + bd + ' → ' + d + ')'];
+  }
+  return [bd, ''];
 }
 /* offRepM (v1.14.785): a motor-javítás szorzója a játékos hajóján (a fix() hívja) */
 function offRepM(s, i) {
@@ -12920,14 +12960,22 @@ function seg(tp, k0) {
               ) < CFG.tmHit
             : R(
                 1,
-                CFG.twBase * Math.max(1, t.spd || 1) + (par ? CFG.twPar : df % 2),
+                Math.max(
+                  2,
+                  CFG.twBase * Math.max(1, t.spd || 1) +
+                    (par ? CFG.twPar : df % 2) -
+                    /* v1.14.787: tisztikar – a kísérő torpedósa: +1 → 1:(N − 1), −1 → 1:(N + 1) */
+                    (tp.o && typeof offShift === 'function' && offMine(tp.o) ? offShift(offWpnM(tp.o, /^Torp/)) : 0)
+                ),
                 'Torpedó ' + addr(x, y) + ' → ' + t.id + ' (TDC, sebesség ' + (t.spd || 0) + ')',
                 'találat, ha = 1',
                 tp.o,
                 v => (v == 1 ? 'TALÁLAT' : 'mellé')
               ) == 1;
       /* v1.14.648 (tpUOn): az U-boat elhibázott torpedója – a tapasztalat második esélye (mint a kísérő elhibázott lövésénél) */
-      const okX = ok || (tp.o && tp.o.t == 'U' && xpSv(tp.o, 'torpedó'));
+      /* v1.14.787: haladó szinten legénységgel a kísérő torpedója nem élesedik */
+      const dud = tp.o && tp.o.t == 'E' && typeof offMine === 'function' && offMine(tp.o) && offWpnM(tp.o, /^Torp/) <= 0;
+      const okX = !dud && (ok || (tp.o && tp.o.t == 'U' && xpSv(tp.o, 'torpedó')));
       if (okX) {
         bst(tp.o.id).tph++;
         if (t.t == 'M') bst(tp.o.id).tphM++;
@@ -14268,8 +14316,8 @@ function blast(u, b) {
     dx = nc[0],
     dy = nc[1],
     near = dx <= 1 && dy <= 1,
-    bnd = bdRange(b),
-    bd = R(
+    bnd = bdRange(b);
+  let bd = R(
       bnd[0],
       bnd[1],
       near
@@ -14307,7 +14355,12 @@ function blast(u, b) {
         Math.max(dx, dy) +
         '): robbanási mélység'
     );
-  let t = ' (robbanás mélysége ' + bd + ')';
+  /* v1.14.787: tisztikar – haladó szinten legénységgel nem élesedik; teljes tartományú dobásnál a kezelő tolja ±1-gyel */
+  const bS = find(b[3]);
+  if (near && bS && offMine(bS) && offWpnM(bS, /^(DP|Hedgehog|Squid)/) <= 0) return ' (a vízibomba nem élesedett – nincs kezelő, haladó szint)';
+  const oAdj = near ? offDcAdj(bS, u, dx, dy, bd, bnd) : [bd, ''];
+  bd = oAdj[0];
+  let t = ' (robbanás mélysége ' + bd + ')' + oAdj[1];
   const H = bdHit(dx, dy, bd, u.dep) || (near && xpSv(find(b[3]), 'vízibomba')); /* v1.14.571: tapasztalat */
   /* v1.14.672 (dcAnim): a közeli bomba rögzítése a vízibomba-szőnyeghez (BV – csak a kiértékelés alatt gyűjt) */
   const bvRec = near && Array.isArray(BV) ? { v: bd, dep: u.dep, hit: !!H, mod: null, by: b[3] } : null;
@@ -14641,6 +14694,14 @@ function shootCore(s, gi, t, cell) {
       return s.id + ' ' + D[s.c].gun[gi][0] + ': a hullámzás miatt nem tudott lőni.';
     }
   }
+  /* v1.14.787: tisztikar – haladó szinten legénységgel a löveg nem lő; különben a kezelő eltolja a dobás alsó határát (±1 lehetőség) */
+  const oM = offWpnM(s, new RegExp('^' + String(g[2] || g[0]).replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + '$'));
+  if (oM <= 0) {
+    s.gu[gi] = 1;
+    gunRec(s, gi, { v: '–', res: 'nincs kezelő', tg: t.id });
+    return s.id + ' ' + g[0] + ': nincs kezelő a lövegnél (haladó szint – készültség / riadó kell).';
+  }
+  const oSh = t.t != 'A' ? offShift(oM) : 0;
   if (+CFG.gunMark && t.t != 'A') {
     const tx = gmShoot(s, gi, t, cell, rg, cal);
     if (s.gu[gi]) gunRec(s, gi, { v: '🎯', res: 'célzás (a következő kör elején dől el)', tg: t.id });
@@ -14649,8 +14710,11 @@ function shootCore(s, gi, t, cell) {
   s.gu[gi] = 1;
   bst(s.id).sh++;
   if (typeof CAMP !== 'undefined' && CAMP.mission && s.id === 'D2') CAMP.mission.acts++;
-  const gm = gMin(rg),
+  const gm0 = gMin(rg),
+    /* v1.14.787: a tisztikar eltolása: +1 → eggyel kevesebb mellé-lehetőség, −1 → eggyel több */
+    gm = oSh > 0 && gm0 + 1 < dist ? gm0 + 1 : oSh < 0 && gm0 > 0 ? gm0 - 1 : gm0,
     dt = t.t == 'A' ? Math.max(gm, dist) : dist; // repülőnél a 0 távolság = gunMin célszám
+  if (gm !== gm0) say(s.id + ' ' + g[0] + ': ' + (gm > gm0 ? 'képzett tüzér – jobb esély' : 'fáradt / képzetlen tüzér – rosszabb esély') + ' (×' + oM.toFixed(2) + ').');
   const r = R(
     gm,
     rg,
@@ -29330,6 +29394,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.787 (2026-12-10) – Tisztikar – FEGYVEREK (ECO.offWpnMax 30): löveg ±1 lehetőség (1:4 / 1:6), vízibomba teljes tartományban ±1 a cél felé / el, torpedó TDC 1:(N ∓ 1); esély = |szorzó − 1| (max 30%, fel és le egyformán); haladó szinten legénységgel nem lő / nem élesedik
 //   v1.14.786 (2026-12-10) – Tisztikar SZINT (ECO.offLevel): normál – tiszt nélkül ×0,6–1,0, a kanyar-kockák kockánként (1 − szorzó) eséllyel elvesznek, ha mind: kormányhiba, egyenesen; haladó – tiszt nélkül nem működik (üres kormány: egyenesen, üres szenzor-poszt: nincs szenzor-kocka, fegyver legénységgel 0)
 //   v1.14.785 (2026-12-10) – TISZTIKAR átalakítás: HÍD-beosztás (őrség × Kormány / Radar / Szonár), 2 vagy 3 őrség hajónként; szorzó = (tudás + frissesség) / 150 (×1,00 = AI); üres poszt véletlen ×0,6–1,0, üres kormány: egyenesen; modulok tiszt nélkül ×1,00, készültség / riadó a felelőssel; Gépész a gépnél / pihen (motor-javítás × offEngRest); OP-napi fáradás a híd-szolgálat szerint; képzési sorrend: Tüzér 2. Radar, Orvos 2. Szonár, Kapitány 2. Radar
 //   v1.14.784 (2026-12-10) – Tisztikar: modulonként őrség / készültség / riadó (a riadó gomb mindet riadóba, utána egyenként mérsékelhető); a modult a csatában a szolgálatban lévő tiszt kezeli – ha a felelős pihen, a szolgálatban lévő őrség legjobbja (váltótárs), ha senki sem tudja: offNoneP 20%; a Legénység sérülése gyorsítja a fáradást (offCrewM)
@@ -29531,7 +29596,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.786';
+const VER = 'v1.14.787';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -30150,6 +30215,7 @@ const ECO0 = {
   offFatT: 2 /* v1.14.783 (volt 1): taktikai kör: szolgálat fáradása – 50% eséllyel */,
   offRestT: 1 /* v1.14.783 (volt 0,5): taktikai kör: pihenés – 50% eséllyel */,
   offRndP: 50 /* v1.14.783: a köri fáradás / pihenés esélye % */,
+  offWpnMax: 30 /* v1.14.787: a fegyver-eltolás legnagyobb esélye % (fel és le egyformán) */,
   offLevel: 1 /* v1.14.786: 1 = normál (tiszt nélkül ×0,6–1,0), 2 = haladó (tiszt nélkül nem működik) */,
   offEngRest: 0.5 /* v1.14.785: pihenő Gépésznél a motor-javítás szorzója */,
   offNoneP: 20 /* v1.14.784: képzett kezelő nélküli modul teljesítménye % */,
@@ -30696,6 +30762,7 @@ const ECO_L = {
   offFatT: 'Tisztikar – fáradás (v1.14.782): taktikai körönként a szolgálatban lévő tiszt ennyi %-ot fárad (W3 ×1,5, W4 ×2, riadóban ×offAlarmX; 0,5–1,5 szórás). Szolgálatban: akinek most van az őrsége (A 00–08, B 08–16, C 16–24), riadóban mindenki, készültségben a modul felelőse',
   offRestT: 'Tisztikar – fáradás (v1.14.782): taktikai körönként a pihenő tiszt ennyi %-ot frissül (W4 ×0,5)',
   offRndP: 'Tisztikar – fáradás (v1.14.783): taktikai körönként ennyi % eséllyel fárad / pihen egy tiszt (nem mindenki egyformán, minden körben); az offFatT / offRestT ehhez igazítva duplázva',
+  offWpnMax: 'Tisztikar – fegyverek (v1.14.787): az eltolás esélye = |szorzó − 1|, legfeljebb ennyi % (felfelé és lefelé egyformán). Löveg: ±1 mellé-lehetőség (pl. 1:4 / 1:6 az 1:5 helyett); vízibomba (csak teljes mélység-tartományú dobásnál): a mellé ment bomba a cél felé csúszik / a találat elcsúszik; torpedó (TDC 1:N): 1:(N − 1) / 1:(N + 1)',
   offLevel: 'Tisztikar SZINT (v1.14.786): 1 = NORMÁL – tiszt nélkül a modul gyengébben működik (körönként véletlen ×0,6–1,0), tiszttel a szorzója ((tudás + frissesség) / 150; ×1,00 = AI); a kanyar-kockák kockánként (1 − szorzó) eséllyel elvesznek, ha mind elveszett: kormányhiba, egyenesen. 2 = HALADÓ – tiszt nélkül a modul nem működik: üres kormány → egyenesen, üres szenzor-poszt → nincs szenzor-kocka, a fegyverekhez készültség / riadó kell',
   offEngRest: 'Tisztikar (v1.14.785): ha a Gépész pihen, a motorok javításának siker-sávja ennyiszeres (a szakemberei dolgoznak, de nélküle nem olyan hatékonyan); a gépnél az ő szorzója ((tudás + frissesség) / 150) számít',
   offNoneP: 'Tisztikar (v1.14.784; v1.14.785 óta nem használt – az üres híd-poszt véletlen ×0,6–1,0): ha a szolgálatban lévő őrségben senki sem tudja a modul képességét (legalább 30%), a modul teljesítménye ennyi % (képzetlen kéz) – a felelőst készültségbe / riadóba állítva a helyén marad',
@@ -38015,7 +38082,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offRndP', 'offLevel', 'offEngRest', 'offNoneP', 'offAlarmP', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offRndP', 'offWpnMax', 'offLevel', 'offEngRest', 'offNoneP', 'offAlarmP', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
