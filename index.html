@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.779</title>
+<title>CEG – Konvoj kísérő kampány v1.14.780</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7710,6 +7710,10 @@ const CFG0 = {
   zLay: 1 /* v1.14.779: létszám szerinti zóna-elrendezés */,
   zLayO: 'B|B,G|A,C,G|A,C,F,H|A,B,C,F,H|A,B,C,F,G,H|A,B,C,F,G,H,D|A,B,C,F,G,H,D,E' /* v1.14.779: óceáni elrendezés 1…8 kísérőre */,
   zLayC: 'B|B,G|A,D,E|A,C,D,E|A,B,D,E,G|A,B,D,E,F,H|A,B,D,E,F,H,G|A,B,D,E,F,H,G,C' /* v1.14.779: part menti elrendezés */,
+  zSpd: 1 /* v1.14.780: lassúak előre / oldalra, gyorsak hátra */,
+  zEmpOn: 1 /* v1.14.780: elhagyott zóna jelzése / büntetése */,
+  zEmpD: 3 /* v1.14.780: ennyi cellánál messzebb = elhagyta a zónát */,
+  zEmpPen: 2 /* v1.14.780: rangpont-levonás a játékos hajójának */,
   zWidth: 50 /* v1.14.779: az A B C / F G H zónák szélessége a táblázat szerintinek ennyi %-a */,
   zFwdO: 150 /* v1.14.779: óceáni konvojnál az elülső zónák mélysége % */,
   zCoastW: 6 /* v1.14.779: ennyi oszlopig part menti a konvoj */,
@@ -9222,6 +9226,10 @@ const SETUP = [
       ['zLay', 'ZÓNA-ELRENDEZÉS (0/1; v1.14.779): a csata elején a kísérők zónái a konvoj tényleges méretéhez és a kísérők számához igazodnak – 7 × 6-os rács a konvoj körül, 8 állás: A B C elöl (bal, közép, jobb), D E oldalt, F G H hátul; az 1. hely (a te hajód) B. 0 = a régi 6 fix zóna'],
       ['zLayO', 'Zóna-elrendezés (v1.14.779): ÓCEÁNI (széles) konvoj – „|”-lal elválasztva 1, 2, 3 … kísérőre a betűk (pl. 3 kísérő: A,C,G)'],
       ['zLayC', 'Zóna-elrendezés (v1.14.779): PART MENTI (keskeny, hosszú) konvoj – ugyanígy (pl. 3 kísérő: A,D,E)'],
+      ['zSpd', 'Zóna-elrendezés (0/1; v1.14.780): a lassú hajók előre és oldalra (B, A, C, D, E), a gyorsak hátra (F, H) kerülnek, hogy gyorsan fel tudjanak zárkózni; ha sok a lassú, a következő hely a G. 0 = a hely-sorrend szerint (az 1. hely B)'],
+      ['zEmpOn', 'ELHAGYOTT ZÓNA (0/1; v1.14.780): ha egy U-boat egy kísérő zónájából lő torpedót, miközben az a kísérő zEmpD cellánál messzebb jár – a kísérő legnagyobb hibája: jelentés, a te hajódnál rangpont-levonás. Csak 4 vagy több kísérőnél (kevesebbnél a zónát elhagyva is üldözni kell)'],
+      ['zEmpD', 'Elhagyott zóna (v1.14.780): a kísérő ennyi cellánál messzebb jár a zónája szélétől = elhagyta'],
+      ['zEmpPen', 'Elhagyott zóna (v1.14.780): ennyi rangpont levonás, ha a te hajód zónájából támadnak (Rang-kampány)'],
       ['zWidth', 'Zóna-elrendezés (v1.14.779): az elülső és hátsó zónák (A B C, F G H) szélessége a táblázat szerinti 3 oszlopnak ennyi %-a (a közepük marad). 100 = a teljes, átfedő táblázat; 50 = keskenyebb, átfedés nélkül – szimulációban (6 AI-kísérő, 16 csata) a 100% kb. kétszer annyi teherhajót vesztett'],
       ['zFwdO', 'Zóna-elrendezés (v1.14.779): óceáni konvojnál az elülső zónák (A B C) mélysége ennyi % – a széles konvojnak alig van oldala, az elöl álló kísérő előre siethet'],
       ['zCoastW', 'Zóna-elrendezés (v1.14.779): ennyi oszlopos (vagy keskenyebb) konvoj számít part mentinek'],
@@ -10631,6 +10639,7 @@ function cvRelayout() {
    Helyi koordináták: b = menetirány (+ = előre), a = keresztirány (+ = bal / port oldal). */
 const ZL_PRI = ['B', 'G', 'A', 'C', 'F', 'H', 'D', 'E'];
 const ZLET = {}; // zóna-azonosító → betű (A–H)
+const ZL_SLOW = ['B', 'A', 'C', 'D', 'E', 'G', 'F', 'H']; // v1.14.780: a lassútól a gyors felé (zSpd)
 function zLayCoast() {
   try {
     return cvPlan(ships.filter(q => q.t == 'M').length).W <= (+CFG.zCoastW || 6);
@@ -10707,11 +10716,21 @@ function zLayApply(nRent) {
     used[z] = 1;
     order.push(z);
   });
+  /* v1.14.780 (CFG.zSpd): a lassú hajók előre / oldalra (B A C D E), a gyorsak hátra (F H) – hogy gyorsan fel tudjanak zárkózni;
+     ha sok a lassú, a következő hely a G (hátul középen). Azonos sebességnél a hely-sorrend (SLOT_ORDER) dönt. */
+  const slotI = z => (SLOT_ORDER.indexOf(z) < 0 ? 9 : SLOT_ORDER.indexOf(z));
+  const spOf = z => {
+    const e = E.find(q => q.zid === z);
+    const c = e ? e.c : ECO.rentCls;
+    return ((D[c] || {}).sp || 2) * 1;
+  };
+  let Lx = L;
+  if (+CFG.zSpd) Lx = L.slice().sort((a, b) => ZL_SLOW.indexOf(a) - ZL_SLOW.indexOf(b));
   order
     .slice()
-    .sort((a, b) => (SLOT_ORDER.indexOf(a) < 0 ? 9 : SLOT_ORDER.indexOf(a)) - (SLOT_ORDER.indexOf(b) < 0 ? 9 : SLOT_ORDER.indexOf(b)))
+    .sort((a, b) => (+CFG.zSpd ? spOf(a) - spOf(b) : 0) || slotI(a) - slotI(b))
     .forEach((z, i) => {
-      const ch = L[i] || L[L.length - 1],
+      const ch = Lx[i] || Lx[Lx.length - 1],
         r = ch && zLayRect(ch);
       if (!r) return;
       ZONE[z] = r;
@@ -12547,6 +12566,9 @@ function fire(b) {
         : ' [nincs több FAT, G7e indult]'
       : '';
   evAdd({ t: 'tpShot', id: s.id, ut: s.t, back: !!b, kind: tp.lut ? 'LUT' : tp.fat ? 'FAT' : 'G7e' }); // v1.14.432: kilövés-esemény
+  try {
+    zEmptyChk(s); // v1.14.780: elhagyott zónából támad-e
+  } catch (e) {}
   let m = s.id + ': ' + (tp.lut ? 'LUT ' : tp.fat ? 'FAT ' : '') + 'torpedó ' + (b ? 'hátra ' : 'előre ') + AR[d] + tpNote;
   const r = seg(tp, 1);
   fatFx(tp, 1);
@@ -17888,6 +17910,34 @@ function respOk(e, x, y) {
   if (!C.length) C = E;
   C.sort((a, b2) => zoneDist(a, x, y) - zoneDist(b2, x, y));
   return C.slice(0, n).includes(e);
+}
+/* ===== ELHAGYOTT ZÓNA (v1.14.780, CFG.zEmpOn) =====
+   zEmptyChk(u): amikor egy U-boat torpedót lő, és egy kísérő ZÓNÁJÁBÓL teszi, miközben az a kísérő zEmpD cellánál messzebb jár a zónájától
+   („elcsatangolt”) – ez a kísérő legnagyobb hibája. Csak 4 vagy több kísérőnél (aiFew felett): kevesebbnél a zónát elhagyva is üldözni kell.
+   A játékos hajójánál a Rang-kampányban −zEmpPen rangpont; az AI-kísérőnél csak jelentés. Kísérőnként és körönként egyszer. */
+function zEmptyChk(u) {
+  if (!+CFG.zEmpOn || !u || u.t != 'U') return;
+  const E = ships.filter(o => o.t == 'E' && !o.en && !o.sup && o.zid && !o.sunk && ZONE[o.zid]);
+  if (E.length <= (+CFG.aiFew || 3)) return;
+  const cm = cmd();
+  E.forEach(e => {
+    if (!inZ(ZONE[e.zid], u.x - cm.x, u.y - cm.y)) return;
+    if (rclOut(e) <= (+CFG.zEmpD || 3)) return;
+    if (e.zEmpT === turn) return;
+    e.zEmpT = turn;
+    const own = !aiOn(e) && !e.npc,
+      n = own ? +CFG.zEmpPen || 0 : 0;
+    let pen = '';
+    try {
+      if (n && CAMP.rkOn && CAMP.rkOn()) {
+        CAMP.rk.p = Math.max(0, (CAMP.rk.p || 0) - n);
+        CAMP.log.push('[Rang] −' + n + ' rangpont (elhagyott zóna: ' + u.id + ' a ' + e.id + ' üresen hagyott zónájából támadott) – ' + CAMP.rk.p + '/' + CAMP.rkNeedOf(CAMP.rk.lv) + '.');
+        pen = ' −' + n + ' rangpont.';
+      }
+    } catch (x) {}
+    say('⚠ ELHAGYOTT ZÓNA: ' + u.id + ' a ' + e.id + ' zónájából támad, a kísérő ' + rclOut(e) + ' cellára elcsatangolt.' + pen);
+    if (typeof rlAdd === 'function') rlAdd('Commodore → ' + e.id + ': az ön zónájából támadnak! (' + u.id + ')', 'rc');
+  });
 }
 function rclTurn() {
   if (!+CFG.rclOn) return;
@@ -28739,6 +28789,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.780 (2026-12-10) – Zóna-elrendezés sebesség szerint (CFG.zSpd): lassúak előre / oldalra, gyorsak hátra, sok lassúnál G; ELHAGYOTT ZÓNA (zEmpOn, zEmpD 3, zEmpPen 2): U-boat torpedó egy elcsatangolt kísérő zónájából – jelentés, a játékosnál rangpont-levonás; csak 4+ kísérőnél
 //   v1.14.779 (2026-12-10) – ZÓNA-ELRENDEZÉS (CFG.zLay, zLayO, zLayC, zFwdO, zCoastW, zRowMin, zSideMin): 7×6-os rács a konvoj tényleges mérete szerint, 8 állás (A–H), létszám és konvoj-típus szerinti elrendezés; FELELŐSSÉG: saját zóna mindig, előtte → elöl állók, konvojban → bárki, mögötte → oldalt / hátul állók; kevés kísérő (aiFew 3): mindenki mindenre
 //   v1.14.778 (2026-12-10) – FELELŐSSÉGI OLDAL (CFG.aiResp 2): egy U-boatra csak a hozzá legközelebbi zónájú kísérők mennek (a saját érzékelési körükön túl is), a többiek maradnak; póráz = felzárkózási parancs (npcLeash csak rclOn = 0-nál); súlyos sérülés = egy modul 6/6 (uMaxHit); szöveges beállítás szerkeszthető (rclTab)
 //   v1.14.777 (2026-12-10) – Felzárkózási parancs: villogó ⚑ lámpa a Hajókártya grafikáján (CFG.rclLamp), kattintásra a parancs-sávhoz ugrik
@@ -28933,7 +28984,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.779';
+const VER = 'v1.14.780';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

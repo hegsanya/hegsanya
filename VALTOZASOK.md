@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.780 (2026-12-10) – Zóna-elrendezés sebesség szerint (CFG.zSpd): lassúak előre / oldalra, gyorsak hátra, sok lassúnál G; ELHAGYOTT ZÓNA (zEmpOn, zEmpD 3, zEmpPen 2): U-boat torpedó egy elcsatangolt kísérő zónájából – jelentés, a játékosnál rangpont-levonás; csak 4+ kísérőnél
 - v1.14.779 (2026-12-10) – ZÓNA-ELRENDEZÉS (CFG.zLay, zLayO, zLayC, zWidth 50, zFwdO 150, zCoastW, zRowMin, zSideMin): 7×6-os rács a konvoj tényleges mérete szerint, 8 állás (A–H), létszám és konvoj-típus szerinti elrendezés; FELELŐSSÉG: saját zóna mindig, előtte → elöl állók, konvojban → bárki, mögötte → oldalt / hátul állók; kevés kísérő (aiFew 3): mindenki mindenre
 - v1.14.778 (2026-12-10) – FELELŐSSÉGI OLDAL (CFG.aiResp 2): egy U-boatra csak a hozzá legközelebbi zónájú 2 kísérő megy (a saját érzékelési körén túl is, ha ismert), a többiek maradnak (önvédelem 3 cellán belül); póráz = felzárkózási parancs (a parancs alá nem esőknek a tábla legnagyobb távolsága; npcLeash csak rclOn = 0-nál); súlyos U-boat = egy modul teljesen sérült (6/6); a szöveges beállítások (rclTab) szövegmezőben szerkeszthetők
 - v1.14.777 (2026-12-10) – Felzárkózási parancs: villogó ⚑ FELZÁRKÓZÁS lámpa a Hajókártya grafikájának tetején (CFG.rclLamp); kattintásra a parancs-sávhoz (vagy a kártya aljára) ugrik
