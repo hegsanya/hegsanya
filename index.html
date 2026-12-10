@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.777</title>
+<title>CEG – Konvoj kísérő kampány v1.14.778</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7706,6 +7706,7 @@ const CFG0 = {
   wxSwirlP: 60,
   autoNoCol: 1,
   npcClose: 3,
+  aiResp: 2 /* v1.14.778: felelősségi oldal – egy fenyegetésre ennyi, a hozzá legközelebbi zónájú kísérő megy (0 = ki) */,
   rclOn: 1 /* v1.14.769: felzárkózási parancs */,
   rclTab: '4:10,5:20,6:30,7:40,8:50,9:60,10:70,11:80,12:90,13:100' /* v1.14.776 (volt: 1:10,2:25,3:45,4:70,5:100): a zónán kívüli cellák → visszahívási esély % (körönként) */,
   rclMore: 15 /* v1.14.769: + % minden további, zónáján kívüli kísérő után */,
@@ -9202,13 +9203,14 @@ const SETUP = [
       ['rclOn', 'FELZÁRKÓZÁSI PARANCS (0/1; v1.14.769): a zónáját elhagyó kísérőt a parancsnok körönként rclTab szerinti eséllyel visszahívja (nem maradhat rés a kíséreten); a parancs addig él, amíg vissza nem ér a zónájába, addig nem üldöz. Az AI-kísérőkre mindig, a te hajódra csak NPC-konvojban vonatkozik (a saját konvojodban azt teszel, amit akarsz)'],
       ['rclTab', 'Felzárkózási parancs esélye (v1.14.769): a zóna szélétől mért cellák → % körönként (alap v1.14.776: 4:10 … 13:100 – 3 celláig szabad; az utolsó a legnagyobb távolság – azon túl mindig parancs)'],
       ['rclMore', 'Felzárkózási parancs (v1.14.769): + ennyi % minden további, szintén a zónáján kívül járó kísérő után'],
-      ['rclHeavy', 'Felzárkózási parancs (v1.14.769): − ennyi %, ha a legközelebbi U-boat súlyosan sérült (moduljai legalább 30%-a sérült) – a parancsnok hagyja befejezni'],
+      ['rclHeavy', 'Felzárkózási parancs (v1.14.769): − ennyi %, ha a legközelebbi U-boat súlyosan sérült (v1.14.778: legalább egy modulja teljesen sérült, pl. akkumulátor 6/6) – a parancsnok hagyja befejezni'],
       ['rclPen', 'Felzárkózási parancs (v1.14.769): ennyi rangpont levonás, ha a te hajód a parancs alatt távolodik a zónájától, pedig lett volna nem távolodó választás (Rang-kampány)'],
       ['rclPenP', 'Felzárkózási parancs (v1.14.769): a rangpont-levonás esélye (%)'],
       ['rclLamp', 'Felzárkózási parancs (0/1; v1.14.777): villogó ⚑ figyelmeztető lámpa a Hajókártya grafikájának tetején, amíg a parancs él; kattintásra a kártya aljára ugrik, a parancs-sávhoz'],
       ['npcDetect', 'Ennyi cellán belül veszi észre az U-boatot és fordul felé – brit oldalon (az NPC és a saját AI-ra bízott kísérő is)'],
       ['npcDetectX', 'Ugyanez német kampányban (v1.14.650): a brit AI kísérő ennyi cellán belül fordul az U-boat felé – a nagyobb érték egy emberi brit játékos taktikáját utánozza (a köd / fogAI továbbra is korlátoz)'],
-      ['npcLeash', 'Póráz: ennyi cellára távolodhat a zónájától üldözéskor'],
+      ['npcLeash', 'Póráz (régi): ennyi cellára távolodhat a zóna közepétől üldözéskor – v1.14.778 óta csak akkor érvényes, ha a felzárkózási parancs (rclOn) ki van kapcsolva; bekapcsolva a rclTab a póráz'],
+      ['aiResp', 'FELELŐSSÉGI OLDAL (v1.14.778): egy észlelt U-boatra (vagy az utolsó ismert helyére) csak ennyi kísérő megy – azok, akiknek a zónája a konvojhoz képest a legközelebb van hozzá (pl. jobb oldali U-boatra a jobb oldaliak); a többiek a zónájukban maradnak (önvédelmi sugáron belül bárki támad). A felelős kísérő a saját érzékelési körén túli, de ismert U-boatért is megy. 0 = ki (mindenki a hozzá legközelebbire)'],
       ['npcChase', 'Legfeljebb ennyi körig üldöz egyfolytában']
     ]
   ],
@@ -9813,13 +9815,19 @@ function renderCfg() {
             l +
             cfgKeyHint(k) +
             '</td>' +
+            /* v1.14.778: szöveges alapértékű beállítás (pl. rclTab „4:10,5:20,…”) szövegmezőben szerkeszthető */
+            (typeof CFG0[k] === 'string'
+              ? '<td><input type="text" value="' + String(CFG[k]).replace(/"/g, '&quot;') + '" style="width:220px" onchange="setCfg(\'' + k + '\',this.value)"></td><td>alap: ' + CFG0[k] + '</td></tr>'
+              : '') +
+            (typeof CFG0[k] === 'string' ? '<!--' : '') +
             '<td><input type="number" value="' +
             CFG[k] +
             '" style="width:76px" onchange="setCfg(\'' +
             k +
             '\',this.value)"></td><td>alap: ' +
             CFG0[k] +
-            '</td></tr>'
+            '</td></tr>' +
+            (typeof CFG0[k] === 'string' ? '-->' : '')
         )
         .join('') +
       '</table></div>'
@@ -9941,7 +9949,7 @@ function cardFadeApply() {
   document.documentElement.style.setProperty('--cfo', String(Math.max(10, Math.min(90, +CFG.cardFadeO || 35)) / 100));
 }
 function setCfg(k, v) {
-  CFG[k] = +v;
+  CFG[k] = typeof CFG0[k] === 'string' ? String(v).trim() : +v; // v1.14.778: szöveges beállítás szövegként marad
   if (k == 'cardFade' || k == 'cardFadeO') cardFadeApply();
   if (k == 'rLog' || k == 'rLogShow')
     setTimeout(function () {
@@ -15569,16 +15577,21 @@ function aiScanHtml(s) {
     let ch = '–';
     if (isU && !s.sup) {
       const cn = s.chaseN || 0;
+      /* v1.14.778: felelősségi oldal (aiResp) és felzárkózási parancs (rclOn) szerinti magyarázat */
+      const rs = respOk(s, q.x, q.y),
+        lsh = +CFG.rclOn ? (rclWho(s) ? !s.rcl : rclOut(s) < rclMaxD() || d <= CFG.npcClose) : zdE <= CFG.npcLeash || d <= CFG.npcClose;
       ch =
-        q === nearest
-          ? d > npcDet()
+        d > CFG.npcClose && !rs
+          ? 'nem: nem az ő oldala (a ' + CFG.aiResp + ' legközelebbi zónájú kísérő felel érte)'
+          : d > npcDet() && !(rs && +CFG.aiResp > 0)
             ? 'nem: túl messze (' + d + ' > ' + npcDet() + ')'
             : cn >= CFG.npcChase
               ? 'nem: az üldözési limit lejárt (' + cn + '/' + CFG.npcChase + ')'
-              : zdE <= CFG.npcLeash || d <= CFG.npcClose
-                ? '<b style="color:#2e7d32">igen' + (zdE > CFG.npcLeash ? ' (önvédelmi sugáron belül)' : '') + '</b>'
-                : 'nem: póráz (zóna-középtől ' + zdE.toFixed(1) + ' > ' + CFG.npcLeash + ')'
-          : 'a legközelebbi U-boatot követi';
+              : lsh
+                ? '<b style="color:#2e7d32">igen' + (d <= CFG.npcClose && !rs ? ' (önvédelem)' : rs && +CFG.aiResp > 0 ? ' (az ő oldala)' : '') + '</b>'
+                : +CFG.rclOn
+                  ? 'nem: felzárkózási parancs'
+                  : 'nem: póráz (zóna-középtől ' + zdE.toFixed(1) + ' > ' + CFG.npcLeash + ')';
     }
     return (
       '<tr><td>' +
@@ -15616,7 +15629,9 @@ function aiScanHtml(s) {
     ' · <b>zóna-középtől: ' +
     zdE.toFixed(1) +
     '</b>' +
-    (!s.sup ? ' (póráz ' + CFG.npcLeash + ', önvédelmi sugár ' + CFG.npcClose + ')' : '') +
+    (!s.sup
+      ? ' (póráz ' + (+CFG.rclOn ? 'felzárkózási parancs, a zóna szélétől' : CFG.npcLeash) + ', önvédelmi sugár ' + CFG.npcClose + (+CFG.aiResp > 0 ? ', felelős kísérők: ' + CFG.aiResp : '') + ')'
+      : '') +
     ' · Commodore-tól: ' +
     cmD +
     ' · észlelési táv: ' +
@@ -17487,7 +17502,7 @@ function missionSetup(n) {
     ') ellen harcolnak. Te a D2-vel szabadon jöhetsz-mehetsz (nincs dedikált helyed): kapcsolódj be a harcba, dobj vizibombát vagy lőj az U-boatra!'
   );
 }
-// aiTurnE: NPC kísérő AI: a zónájában marad, a közeli U-boatot korlátozott ideig üldözi (póráz: npcLeash cella a zónától, npcChase kör), bombáz és lő; a védelem az elsődleges
+// aiTurnE: NPC kísérő AI: a zónájában marad, a közeli U-boatot korlátozott ideig üldözi (npcChase kör; v1.14.778: csak az ő oldalán lévőt – aiResp –, póráz: felzárkózási parancs), bombáz és lő; a védelem az elsődleges
 // aiDrop: az AI kísérő minden cella-lépés után megnézi, hogy U-boat van-e mögötte 1–2 cellán belül (a haladási irányhoz képest hátul); ha igen, lépésenként egy vízibombát dob a hátsó (irány+3 / +4 / +5) cellák közül a legközelebbibe, amíg van bomba és hely
 // automata kíséret támadása: vízibomba lépés közben (csak hátul ≤2), a végén ágyú + torpedó (a zónába visszatérő kísérő is védekezik)
 function autoAtk(e, mv) {
@@ -17666,6 +17681,17 @@ function rclWho(e) {
   if (aiOn(e)) return true;
   return typeof CAMP !== 'undefined' && !!CAMP.battle && !!CAMP.ev && !!CAMP.ev.npc;
 }
+/* rclMaxD (v1.14.778): a felzárkózási tábla legnagyobb távolsága (azon túl mindig parancs) – a parancs alá nem eső AI-kísérők pórázaként is */
+function rclMaxD() {
+  let mx = 0;
+  String(CFG.rclTab || '')
+    .split(',')
+    .forEach(x => {
+      const d = +x.split(':')[0];
+      if (d > mx) mx = d;
+    });
+  return mx || 13;
+}
 function rclP(e, others) {
   const T = {};
   let mx = 0;
@@ -17685,10 +17711,28 @@ function rclP(e, others) {
   if (d < mn) return 0; // v1.14.776: a táblázat első távolsága alatt szabad (a +rclMore sem jár)
   let p = T[d] != null ? T[d] : 0;
   p += (+CFG.rclMore || 0) * others;
-  /* a legközelebbi U-boat súlyosan sérült: hagyja befejezni */
+  /* a legközelebbi U-boat súlyosan sérült: hagyja befejezni (v1.14.778: súlyos = legalább egy modulja teljesen sérült, pl. akkumulátor 6/6) */
   const u = ships.filter(q => q.t == 'U').sort((a, b) => cheb(e, a) - cheb(e, b))[0];
-  if (u && u.dmg && u.dmg.length && u.dmg.filter(v => v > 0).length / u.dmg.length >= 0.3) p -= +CFG.rclHeavy || 0;
+  if (uMaxHit(u)) p -= +CFG.rclHeavy || 0;
   return Math.max(0, Math.min(100, p));
+}
+/* uMaxHit (v1.14.778): van-e az U-boatnak teljesen sérült (pl. 6/6) modulja – ilyenkor életveszélyben van, megéri üldözni */
+function uMaxHit(u) {
+  if (!u || !u.dmg) return false;
+  const L = ((D[u.c] || D.VIIC || {}).mod || []);
+  return u.dmg.some((v, i) => L[i] && v >= L[i][1]);
+}
+/* ===== FELELŐSSÉGI OLDAL (v1.14.778, CFG.aiResp) =====
+   respOk(e, x, y): az (x, y) helyen lévő fenyegetés (U-boat vagy utolsó ismert helye) azé a CFG.aiResp kísérőé, akiknek a zónája
+   (a konvojhoz viszonyítva) a legközelebb van hozzá. Csak ők üldözik / vadásszák; a többiek a zónájukban maradnak (önvédelem: npcClose).
+   aiResp = 0: kikapcsolva (mindenki a hozzá legközelebbi ismert U-boatra megy, a régi szabály). */
+function respOk(e, x, y) {
+  const n = +CFG.aiResp || 0;
+  if (n <= 0) return true;
+  const E = ships.filter(o => o.t == 'E' && !o.en && !o.sup && o.zid && !o.sunk && ZONE[o.zid]);
+  if (E.length <= n) return true;
+  E.sort((a, b) => zoneDist(a, x, y) - zoneDist(b, x, y));
+  return E.slice(0, n).includes(e);
 }
 function rclTurn() {
   if (!+CFG.rclOn) return;
@@ -17766,18 +17810,23 @@ function aiTurnE(e) {
     const [p, q] = loc(x - cm.x, y - cm.y);
     return Math.hypot(p - ca, q - cb);
   };
+  /* v1.14.778: célpont – a legközelebbi ismert U-boat, de csak az, amelyikért ez a kísérő felel (respOk), vagy ami önvédelmi sugáron belül van */
   let tg = null,
     td = 1e9;
   us.forEach(u => {
     const d = cheb(e, u);
-    if (d < td) {
-      td = d;
-      tg = u;
-    }
+    if (d >= td) return;
+    if (d > CFG.npcClose && !respOk(e, u.x, u.y)) return; // nem az ő oldala: a zónájában marad
+    td = d;
+    tg = u;
   });
   const zdE = zd(e.x, e.y),
     near = tg && td <= CFG.npcClose,
-    chase = !e.rcl && tg && td <= npcDet() && (e.chaseN || 0) < CFG.npcChase && (zdE <= CFG.npcLeash || near); // v1.14.769: felzárkózási parancs alatt nem üldöz
+    resp = tg && +CFG.aiResp > 0 && respOk(e, tg.x, tg.y),
+    /* v1.14.778: a felelős kísérő a saját érzékelési körén túli (de ismert) U-boatért is megy; a póráz a felzárkózási parancs
+       (rclTab, a zóna szélétől) – csak kikapcsolt parancsnál (rclOn = 0) marad a régi npcLeash a zóna közepétől */
+    leashOk = +CFG.rclOn ? (rclWho(e) ? true : rclOut(e) < rclMaxD() || near) : zdE <= CFG.npcLeash || near, // parancs nélküli (pl. a saját automata) kísérő: a tábla legnagyobb távolsága a póráz
+    chase = !e.rcl && tg && (td <= npcDet() || resp) && (e.chaseN || 0) < CFG.npcChase && leashOk; // v1.14.769: felzárkózási parancs alatt nem üldöz
   e.aiWhy = tg
     ? tg.id +
       ' ' +
@@ -17786,19 +17835,20 @@ function aiTurnE(e) {
       (tg.dep || 0) +
       '; zónaközép-távolság ' +
       zdE.toFixed(1) +
-      ' (póráz ' +
-      CFG.npcLeash +
-      '); ' +
+      (resp ? ' (az ő oldala)' : near ? ' (önvédelem)' : '') +
+      '; ' +
       (chase
         ? 'üldözi'
-        : td > npcDet()
+        : e.rcl
+          ? 'felzárkózási parancs'
+          : td > npcDet() && !resp
           ? 'érzékelési körön kívül'
           : (e.chaseN || 0) >= CFG.npcChase
             ? 'üldözési limit lejárt'
             : 'póráz miatt nem üldözi')
     : 'nincs U-boat';
   if (chase) e.chaseN = (e.chaseN || 0) + 1;
-  else if (!tg || td > npcDet()) e.chaseN = 0;
+  else if (!tg || (td > npcDet() && !resp)) e.chaseN = 0;
   /* v1.14.703 (CFG.rLogChase): az üldözés kezdete és vége a Rádiónaplóba (állapotváltáskor egyszer) */
   if (+CFG.rLogChase && typeof rlAdd === 'function') {
     if (chase && !e.rlCh) rlAdd(e.id + ': kontakt – üldözöm (' + td + ' cella)', 'ra');
@@ -17823,6 +17873,7 @@ function aiTurnE(e) {
     let bd = 1e9;
     FOGD.forEach(d => {
       const k = Math.max(Math.abs(d.x - e.x), Math.abs(d.y - e.y));
+      if (k > CFG.npcClose && !respOk(e, d.x, d.y)) return; // v1.14.778: nem az ő oldala
       if (k >= 1 && k < bd) {
         bd = k;
         hunt = { x: d.x, y: d.y, id: d.by, age: 0 };
@@ -17838,6 +17889,7 @@ function aiTurnE(e) {
       const age = turn - m.turn;
       if (age > CFG.fogMem || age >= ba) return;
       if (Math.max(Math.abs(m.x - e.x), Math.abs(m.y - e.y)) < 1) return;
+      if (Math.max(Math.abs(m.x - e.x), Math.abs(m.y - e.y)) > CFG.npcClose && !respOk(e, m.x, m.y)) return; // v1.14.778: nem az ő oldala
       ba = age;
       hunt = { x: m.x, y: m.y, id: q.id, age };
     });
@@ -28532,6 +28584,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.778 (2026-12-10) – FELELŐSSÉGI OLDAL (CFG.aiResp 2): egy U-boatra csak a hozzá legközelebbi zónájú kísérők mennek (a saját érzékelési körükön túl is), a többiek maradnak; póráz = felzárkózási parancs (npcLeash csak rclOn = 0-nál); súlyos sérülés = egy modul 6/6 (uMaxHit); szöveges beállítás szerkeszthető (rclTab)
 //   v1.14.777 (2026-12-10) – Felzárkózási parancs: villogó ⚑ lámpa a Hajókártya grafikáján (CFG.rclLamp), kattintásra a parancs-sávhoz ugrik
 //   v1.14.776 (2026-12-09) – Felzárkózási parancs: rclTab alap 4:10,5:20 … 13:100 (3 celláig szabad, a +rclMore sem jár)
 //   v1.14.775 (2026-12-09) – Tisztikar: új Kormányos (Kormány modul; Őrség → Legénység; C őrség); régi mentésben pótlódik
@@ -28724,7 +28777,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.777';
+const VER = 'v1.14.778';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
