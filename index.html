@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.787</title>
+<title>CEG – Konvoj kísérő kampány v1.14.788</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -5079,6 +5079,16 @@ function offShift(m) {
   const ch = Math.min((+ECO.offWpnMax || 30) / 100, Math.abs(m - 1));
   if (!(ch > 0) || Math.random() >= ch) return 0;
   return m > 1 ? 1 : -1;
+}
+/* offAirRng (v1.14.788): a „lelövi, ha = n” dobás tartománya a tisztikar szerint – +1: egy mellé-érték kiesik (1:2 → 1:1 = biztos lelövés,
+   ami a legjobb kezelőnél is legfeljebb 30% eséllyel jön), −1: egy mellé-érték hozzájön (1:2 → 1:3). Visszaad: [alsó, felső]. */
+function offAirRng(lo, hi, hitV, sh) {
+  if (sh > 0) {
+    if (lo !== hitV && lo < hi) return [lo + 1, hi];
+    if (hi !== hitV && lo < hi) return [lo, hi - 1];
+  }
+  if (sh < 0) return lo > 0 ? [lo - 1, hi] : [lo, hi + 1];
+  return [lo, hi];
 }
 /* offDcAdj: a vízibomba robbanási mélységének eltolása a tisztikar szerint (lásd fent); visszaad: [mélység, megjegyzés] */
 function offDcAdj(s, u, dx, dy, bd, bnd) {
@@ -14701,8 +14711,9 @@ function shootCore(s, gi, t, cell) {
     gunRec(s, gi, { v: '–', res: 'nincs kezelő', tg: t.id });
     return s.id + ' ' + g[0] + ': nincs kezelő a lövegnél (haladó szint – készültség / riadó kell).';
   }
-  const oSh = t.t != 'A' ? offShift(oM) : 0;
+  const oSh = offShift(oM); // v1.14.788: repülőre is (légvédelmi lövés)
   if (+CFG.gunMark && t.t != 'A') {
+    s._gmSh = oSh; // v1.14.788: a célzó lövésnél a kiértékeléskor számít (szomszéd cella találat / találat elcsúszik)
     const tx = gmShoot(s, gi, t, cell, rg, cal);
     if (s.gu[gi]) gunRec(s, gi, { v: '🎯', res: 'célzás (a következő kör elején dől el)', tg: t.id });
     return tx;
@@ -14712,12 +14723,14 @@ function shootCore(s, gi, t, cell) {
   if (typeof CAMP !== 'undefined' && CAMP.mission && s.id === 'D2') CAMP.mission.acts++;
   const gm0 = gMin(rg),
     /* v1.14.787: a tisztikar eltolása: +1 → eggyel kevesebb mellé-lehetőség, −1 → eggyel több */
-    gm = oSh > 0 && gm0 + 1 < dist ? gm0 + 1 : oSh < 0 && gm0 > 0 ? gm0 - 1 : gm0,
-    dt = t.t == 'A' ? Math.max(gm, dist) : dist; // repülőnél a 0 távolság = gunMin célszám
-  if (gm !== gm0) say(s.id + ' ' + g[0] + ': ' + (gm > gm0 ? 'képzett tüzér – jobb esély' : 'fáradt / képzetlen tüzér – rosszabb esély') + ' (×' + oM.toFixed(2) + ').');
+    dt = t.t == 'A' ? Math.max(gm0, dist) : dist, // repülőnél a 0 távolság = gunMin célszám
+    aR = t.t == 'A' ? offAirRng(gm0, rg, dt, oSh) : null,
+    gm = aR ? aR[0] : oSh > 0 && gm0 + 1 < dist ? gm0 + 1 : oSh < 0 && gm0 > 0 ? gm0 - 1 : gm0,
+    rgX = aR ? aR[1] : rg;
+  if (gm !== gm0 || rgX !== rg) say(s.id + ' ' + g[0] + ': ' + (oSh > 0 ? 'képzett tüzér – jobb esély' : 'fáradt / képzetlen tüzér – rosszabb esély') + ' (×' + oM.toFixed(2) + ').');
   const r = R(
     gm,
-    rg,
+    rgX,
     dist <= rg ? s.id + ' ' + g[0] + ' → ' + t.id + ' (táv. ' + dist + ')' : null,
     t.t == 'A' ? 'lelövés, ha = ' + dt : 'találat, ha ≥ ' + dist,
     s,
@@ -15011,7 +15024,8 @@ function gmShoot(s, gi, t, cell, rg, cal) {
   s.gu[gi] = 1;
   bst(s.id).sh++;
   if (typeof CAMP !== 'undefined' && CAMP.mission && s.id === 'D2') CAMP.mission.acts++;
-  GM.push({ sid: s.id, gi, gn: g[0], tid: t.id, x: c[0], y: c[1], cal, turn });
+  GM.push({ sid: s.id, gi, gn: g[0], tid: t.id, x: c[0], y: c[1], cal, turn, osh: s._gmSh || 0 }); // v1.14.788: osh = tisztikar-eltolás
+  s._gmSh = 0;
   return (
     s.id +
     ' ' +
@@ -15038,8 +15052,16 @@ function gmResolve() {
       out.push(p.sid + ' ' + p.gn + ': a célcella ' + addr(p.x, p.y) + ' – a lövő vagy a cél már nincs a pályán.');
       return;
     }
-    const hit = occ(t, p.x, p.y) && (t.dep == null || t.dep == 0),
+    let hit = occ(t, p.x, p.y) && (t.dep == null || t.dep == 0),
       m = p.sid + ' ' + p.gn + ' → ' + t.id + ' (célcella ' + addr(p.x, p.y) + ', a cél: ' + addr(t.x, t.y) + ')';
+    /* v1.14.788: tisztikar – képzett tüzér: a szomszéd cellában lévő célt is eltalálja; fáradt / képzetlen: a találat elcsúszik */
+    if (p.osh > 0 && !hit && (t.dep == null || t.dep == 0) && Math.max(Math.abs(t.x - p.x), Math.abs(t.y - p.y)) <= 1) {
+      hit = true;
+      m += ' [képzett tüzér: a cél felé korrigált]';
+    } else if (p.osh < 0 && hit) {
+      hit = false;
+      m += ' [fáradt / képzetlen tüzér: elcsúszott]';
+    }
     if (!hit) {
       evGun(s, t, false);
       out.push(m + ' – nem talált.');
@@ -15613,7 +15635,9 @@ function aaShot(e, li, a) {
   e.gu[100 + li] = (e.gu[100 + li] || 0) + 1;
   bst(e.id).sh++;
   const dd = Math.max(gMin(rg), d),
-    v = R(gMin(rg), rg, e.id + ' ' + mn + ' (légvédelem) → ' + a.id + ' (táv. ' + d + ')', 'lelövi, ha = ' + dd, e, v =>
+    /* v1.14.788: tisztikar – a légvédelmi kezelő: +1 → egy mellé-érték kiesik (1:2 → 1:1), −1 → egy hozzájön (1:2 → 1:3) */
+    aR = offAirRng(gMin(rg), rg, dd, offShift(offWpnM(e, new RegExp('^' + mn.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + '$')))),
+    v = R(aR[0], aR[1], e.id + ' ' + mn + ' (légvédelem) → ' + a.id + ' (táv. ' + d + ')', 'lelövi, ha = ' + dd, e, v =>
       v == dd ? aHitL() : 'nem talált'
     );
   e._pk = e.id + '#' + mn;
@@ -15638,6 +15662,8 @@ function aaFire(li, aid) {
     rg = Math.max(1, +CFG.aaRng || 2),
     d = cheb(e, a);
   if (!/^AA/.test(mn) || !modOk(e, li) || (e.gu[100 + li] || 0) >= n || d > rg) return;
+  /* v1.14.788: haladó szinten legénységgel a légvédelem nem lő */
+  if (offWpnM(e, new RegExp('^' + mn.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + '$')) <= 0) return say(e.id + ' ' + mn + ': nincs kezelő a légvédelemnél (haladó szint – készültség / riadó kell).');
   const res = [];
   while ((e.gu[100 + li] || 0) < n) {
     const r = aaShot(e, li, a);
@@ -29394,6 +29420,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.788 (2026-12-10) – Tisztikar – légvédelem és repülőre lövés: 1:2 → 1:1 (+1) / 1:3 (−1) (offAirRng); célzó lövés (gunMark): képzett tüzérnél a szomszéd cellában lévő cél is találat, fáradtnál a találat elcsúszik; haladó szinten legénységgel a légvédelem nem lő
 //   v1.14.787 (2026-12-10) – Tisztikar – FEGYVEREK (ECO.offWpnMax 30): löveg ±1 lehetőség (1:4 / 1:6), vízibomba teljes tartományban ±1 a cél felé / el, torpedó TDC 1:(N ∓ 1); esély = |szorzó − 1| (max 30%, fel és le egyformán); haladó szinten legénységgel nem lő / nem élesedik
 //   v1.14.786 (2026-12-10) – Tisztikar SZINT (ECO.offLevel): normál – tiszt nélkül ×0,6–1,0, a kanyar-kockák kockánként (1 − szorzó) eséllyel elvesznek, ha mind: kormányhiba, egyenesen; haladó – tiszt nélkül nem működik (üres kormány: egyenesen, üres szenzor-poszt: nincs szenzor-kocka, fegyver legénységgel 0)
 //   v1.14.785 (2026-12-10) – TISZTIKAR átalakítás: HÍD-beosztás (őrség × Kormány / Radar / Szonár), 2 vagy 3 őrség hajónként; szorzó = (tudás + frissesség) / 150 (×1,00 = AI); üres poszt véletlen ×0,6–1,0, üres kormány: egyenesen; modulok tiszt nélkül ×1,00, készültség / riadó a felelőssel; Gépész a gépnél / pihen (motor-javítás × offEngRest); OP-napi fáradás a híd-szolgálat szerint; képzési sorrend: Tüzér 2. Radar, Orvos 2. Szonár, Kapitány 2. Radar
@@ -29596,7 +29623,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.787';
+const VER = 'v1.14.788';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
