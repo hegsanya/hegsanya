@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.796 (2026-12-10) – HIBA: az érvénytelen mentett rclTab (a v1.14.778 előtti számmezőbe írt szöveg) azonnali visszahívást adott – javítva; VADÁSZAT (CFG.rclHunt, rclHuntR 4): kontaktnál, ha a felelősségi szabály szerint ő felel, a tábla legnagyobb távolságáig nincs visszahívás
 - v1.14.795 (2026-12-10) – Tisztikar: a Kapitány (a játékos) kikerül, 8 tiszt; PLUSZ TISZT felvétele kikötőben (újonc 300 EGp / tapasztalt 600 EGp 70%; az Elsőtiszt kivételével; sloop / korvett +2, romboló +3; ECO.offHireEgp, offHireExp)
 - v1.14.794 (2026-12-10) – Tisztikar: KAPITÁNY = a játékos – ⚓ a hídon / 💤 pihen (egy gomb; riadóban mindig a hídon, az automata elv is hívja); Parancsnoklás a rangból (50% → 90% Kommodorként); a hídon a hajó minden szorzója ± (a kapitány szorzója − 1) / 2
 - v1.14.793 (2026-12-10) – Tisztikar: bárki bármelyik híd-posztra / modulhoz beosztható – 30% alatt TANULÓ (gyenge szorzó, de a szolgálati órákban a képzés ütemében tanul, 30%-nál naplóbejegyzés); a terven kívül szerzett tudás is látszik a tiszt sorában

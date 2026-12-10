@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.795</title>
+<title>CEG – Konvoj kísérő kampány v1.14.796</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8425,6 +8425,8 @@ const CFG0 = {
   rclHeavy: 20 /* v1.14.769: − %, ha az üldözött U-boat súlyosan sérült */,
   rclPen: 1 /* v1.14.769: rangpont-levonás a parancs megszegéséért */,
   rclPenP: 50 /* v1.14.769: a levonás esélye (%) */,
+  rclHunt: 1 /* v1.14.796: kontaktnál (vadászat) nincs visszahívás a tábla legnagyobb távolságáig */,
+  rclHuntR: 4 /* v1.14.796: a vadászat kontakt-távolsága (cella) */,
   rclLamp: 1 /* v1.14.777: figyelmeztető lámpa a Hajókártya grafikáján (kattintásra a parancs-sávhoz ugrik) */,
   sfTpArc: 1,
   airMerchP: 70,
@@ -9918,6 +9920,8 @@ const SETUP = [
       ['rclHeavy', 'Felzárkózási parancs (v1.14.769): − ennyi %, ha a legközelebbi U-boat súlyosan sérült (v1.14.778: legalább egy modulja teljesen sérült, pl. akkumulátor 6/6) – a parancsnok hagyja befejezni'],
       ['rclPen', 'Felzárkózási parancs (v1.14.769): ennyi rangpont levonás, ha a te hajód a parancs alatt távolodik a zónájától, pedig lett volna nem távolodó választás (Rang-kampány)'],
       ['rclPenP', 'Felzárkózási parancs (v1.14.769): a rangpont-levonás esélye (%)'],
+      ['rclHunt', 'Felzárkózási parancs (0/1; v1.14.796): VADÁSZAT – ha a kísérőnek kontaktja van (ismert U-boat rclHuntR cellán belül), és a felelősségi szabály szerint ő felel érte (saját zóna / előtte / konvojban / mögötte; nincs nála jobb helyzetű kísérő), a tábla legnagyobb távolságáig (alap 13) nem hívják vissza'],
+      ['rclHuntR', 'Felzárkózási parancs (v1.14.796): a vadászat kontakt-távolsága (cella)'],
       ['rclLamp', 'Felzárkózási parancs (0/1; v1.14.777): villogó ⚑ figyelmeztető lámpa a Hajókártya grafikájának tetején, amíg a parancs él; kattintásra a kártya aljára ugrik, a parancs-sávhoz'],
       ['npcDetect', 'Ennyi cellán belül veszi észre az U-boatot és fordul felé – brit oldalon (az NPC és a saját AI-ra bízott kísérő is)'],
       ['npcDetectX', 'Ugyanez német kampányban (v1.14.650): a brit AI kísérő ennyi cellán belül fordul az U-boat felé – a nagyobb érték egy emberi brit játékos taktikáját utánozza (a köd / fogAI továbbra is korlátoz)'],
@@ -11070,6 +11074,10 @@ try {
 /* v1.14.387: egyszeri átállás – a vihar extra rajz-animációja (wxSmSwirl) alapból ki: a mentett 60 → 0 */
 /* v1.14.451: a tutorial bennragadt ideiglenes beállításai (ismertetőjel: stopBase = 100000 – ezt csak a gyakorlat állítja) → vissza az alapértékre (egyszer):
    konvoj mérete 14 / 14 → 20 / 50, STOP-alap → 80, támogató hajók → be, AI agresszivitás 7 → 6. Az AI-kapcsolókat és a kézi dobást nem bántjuk (lehet saját döntés). */
+/* v1.14.796: érvénytelen mentett rclTab (a régi számmezőbe írt szöveg → NaN / null) → az alap-tábla */
+try {
+  if (!/\d+\s*:\s*\d+/.test(String(CFG.rclTab || ''))) CFG.rclTab = '4:10,5:20,6:30,7:40,8:50,9:60,10:70,11:80,12:90,13:100';
+} catch (e) {}
 /* v1.14.776: a felzárkózási parancs új alap-táblája – a mentett régi alapérték (1:10,2:25,3:45,4:70,5:100) egyszer az újra áll; a saját beállítást nem bántjuk */
 try {
   if (localStorage.getItem('ceg_mig776') !== '1') {
@@ -18598,10 +18606,12 @@ function rclMaxD() {
     });
   return mx || 13;
 }
+/* RCL_DEF (v1.14.796): az alap-tábla – ha a mentett rclTab érvénytelen (pl. a v1.14.778 előtti számmezőbe írt szöveg NaN-ná vált), ezt használja */
+const RCL_DEF = '4:10,5:20,6:30,7:40,8:50,9:60,10:70,11:80,12:90,13:100';
 function rclP(e, others) {
   const T = {};
   let mx = 0;
-  String(CFG.rclTab || '')
+  String(/\d+\s*:\s*\d+/.test(String(CFG.rclTab || '')) ? CFG.rclTab : RCL_DEF)
     .split(',')
     .map(x => x.split(':').map(Number))
     .forEach(([d, p]) => {
@@ -18615,12 +18625,20 @@ function rclP(e, others) {
   if (!d) return 0;
   if (d >= mx) return 100;
   if (d < mn) return 0; // v1.14.776: a táblázat első távolsága alatt szabad (a +rclMore sem jár)
+  /* v1.14.796: VADÁSZAT – ha a kísérőnek kontaktja van (ismert U-boat rclHuntR cellán belül), és a felelősségi szabály szerint ő felel érte
+     (saját zóna / előtte / konvojban / mögötte, és nincs nála jobb helyzetű kísérő – respOk), a tábla legnagyobb távolságáig nem hívják vissza */
+  if (+CFG.rclHunt && rclHunting(e)) return 0;
   let p = T[d] != null ? T[d] : 0;
   p += (+CFG.rclMore || 0) * others;
   /* a legközelebbi U-boat súlyosan sérült: hagyja befejezni (v1.14.778: súlyos = legalább egy modulja teljesen sérült, pl. akkumulátor 6/6) */
   const u = ships.filter(q => q.t == 'U').sort((a, b) => cheb(e, a) - cheb(e, b))[0];
   if (uMaxHit(u)) p -= +CFG.rclHeavy || 0;
   return Math.max(0, Math.min(100, p));
+}
+/* rclHunting (v1.14.796): vadászik-e a kísérő – van-e ismert U-boat rclHuntR cellán belül, amiért ő felel */
+function rclHunting(e) {
+  const R_ = +CFG.rclHuntR || 4;
+  return ships.some(u => u.t == 'U' && cheb(e, u) <= R_ && (typeof aiK !== 'function' || aiK(e, u)) && respOk(e, u.x, u.y));
 }
 /* uMaxHit (v1.14.778): van-e az U-boatnak teljesen sérült (pl. 6/6) modulja – ilyenkor életveszélyben van, megéri üldözni */
 function uMaxHit(u) {
@@ -29608,6 +29626,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.796 (2026-12-10) – HIBA: az érvénytelen mentett rclTab (a régi számmezőbe írt szöveg) azonnali visszahívást adott – javítva (alap-tábla); VADÁSZAT (CFG.rclHunt, rclHuntR 4): kontaktnál, ha a felelősségi szabály szerint ő felel, a tábla legnagyobb távolságáig nincs visszahívás
 //   v1.14.795 (2026-12-10) – Tisztikar: a Kapitány (a játékos) kikerül – 8 tiszt; PLUSZ TISZT felvétele kikötőben (300 EGp újonc / 600 EGp tapasztalt 70%; az Elsőtiszt kivételével; sloop / korvett +2, romboló +3; ECO.offHireEgp, offHireExp)
 //   v1.14.794 (2026-12-10) – Tisztikar: KAPITÁNY = a játékos – a hídon / pihen (egy gomb; riadóban a hídon); Parancsnoklás a rangból (50–90%); a hídon a hajó minden szorzója ± (a kapitány szorzója − 1) / 2
 //   v1.14.793 (2026-12-10) – Tisztikar: bárki bármelyik posztra / modulhoz beosztható – 30% alatt TANULÓ (gyenge szorzó, de a szolgálati órákban a képzés ütemében tanul); a terven kívül szerzett tudás is látszik
@@ -29818,7 +29837,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.795';
+const VER = 'v1.14.796';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
