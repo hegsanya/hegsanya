@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.798</title>
+<title>CEG – Konvoj kísérő kampány v1.14.799</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -29649,6 +29649,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.799 (2026-12-10) – Rang-kampány: az előléptetés a ponthatárnál azonnal jár; a minimális szolgálati idő (rkMinSea) csak az új hajó kiutalását tartja vissza (a hátralévő napok után, a következő kikötőben)
 //   v1.14.798 (2026-12-10) – Tisztikar: a képzés szabadon választható (bármelyik képesség, ami 90% alatt van; a képzési terv csak ajánlott sorrend, a következője előre kiválasztva)
 //   v1.14.797 (2026-12-10) – Felzárkózási tábla egyszerű formában: rclTab = 'szabad-biztos' (alap 3-13; köztük arányosan; a második legfeljebb 15); a régi forma is érvényes, a régi alap-tábla 3-13-ra áll
 //   v1.14.796 (2026-12-10) – HIBA: az érvénytelen mentett rclTab (a régi számmezőbe írt szöveg) azonnali visszahívást adott – javítva (alap-tábla); VADÁSZAT (CFG.rclHunt, rclHuntR 4): kontaktnál, ha a felelősségi szabály szerint ő felel, a tábla legnagyobb távolságáig nincs visszahívás
@@ -29862,7 +29863,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.798';
+const VER = 'v1.14.799';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31018,7 +31019,7 @@ const ECO_L = {
   rkStep: 'Rang-kampány: minden további rang ennyivel több pontba kerül (alap 50 → 100, 150, 200, 250, 300, 350)',
   rkSink: 'Rang-kampány: egy elsüllyesztett U-boat vagy felszíni hadihajó (bármelyik általad irányított hajóval) a mostani ponthatár ennyi %-át adja (v1.14.737; alap 50 = fél rang; 100 = soron kívüli előléptetés, 0 = nincs pont érte)',
   rkLossHalf: 'Rang-kampány: az irányításod alatt elsüllyedt (rangon belüli) NPC-hajó felezi a mostani rangpontodat (0/1; v1.14.737) – a befagyasztás (rkFreeze) mellett; lefokozás nincs',
-  rkMinSea: 'Rang-kampány: minimális szolgálati idő – előléptetés csak ennyi tengeri nap után a mostani rangban (v1.14.737; alap 60; a te napjaid, nem hajónként – a pontok közben gyűlnek)',
+  rkMinSea: 'Rang-kampány: minimális szolgálati idő (v1.14.737; v1.14.799 óta): az előléptetés a pontokkal azonnal jár, de az ÚJ HAJÓT csak ennyi tengeri nap szolgálat után kapod meg (a mostani rangban számolva; alap 60)',
   rkAir: 'Rang-kampány: rangpont egy lelőtt repülőért (alap 10 = egy rang tizede)',
   rkDay: 'Rang-kampány: rangpont naponta, ha legalább egy saját hajód a tengeren van – naponta egyszer, akárhány hajód van kint (alap 1; az átvett NPC-hajóval töltött nap nem számít)',
   rkCvRank: 'Rang-kampány: saját konvojt legalább ettől a rangtól kaphatsz (0 = korvetthadnagy … 6 = kommodor; alap 2 = sorhajóhadnagy)',
@@ -37193,17 +37194,20 @@ const CAMP = {
     return this.rkSeaLv() >= (+ECO.rkMinSea || 0);
   },
   rkCheck() {
-    if (!this.rkOn() || this.rkFrozen() || !this.rkMinOk()) return;
+    if (!this.rkOn() || this.rkFrozen()) return;
     const up = [];
-    /* egyszerre egy rang: az előléptetés után az új rang szolgálati ideje nulláról indul, így a ciklus megáll (ha rkMinSea > 0) */
-    while ((this.rk.p || 0) >= this.rkNeedOf(this.rk.lv) && this.rk.lv < RANKS.length - 1 && this.rkMinOk()) {
+    /* v1.14.799: az ELŐLÉPTETÉS a pontokkal azonnal jár (egyszerre egy rang); a minimális szolgálati idő (rkMinSea) csak az ÚJ HAJÓ
+       kiutalását tartja vissza: a régi hajón a hátralévő napokat még le kell szolgálni (rk.give[].sea = ettől a tengeri naptól adható) */
+    if ((this.rk.p || 0) >= this.rkNeedOf(this.rk.lv) && this.rk.lv < RANKS.length - 1) {
+      const left = Math.max(0, (+ECO.rkMinSea || 0) - this.rkSeaLv());
       this.rk.p -= this.rkNeedOf(this.rk.lv);
       this.rk.lv++;
       this.rk.sea0 = this.rk.sea | 0; // v1.14.737: az új rang szolgálati ideje innen számít
       this.rk.hist = this.rk.hist || [];
       this.rk.hist.push({ d: this.rkDayNow(), lv: this.rk.lv });
       up.push(RANKS[this.rk.lv]);
-      this.rk.give = (this.rk.give || []).concat([{ lv: this.rk.lv }]); // v1.14.724: rangonként egy kiutalás a következő kikötőben
+      this.rk.give = (this.rk.give || []).concat([{ lv: this.rk.lv, sea: (this.rk.sea | 0) + left }]); // v1.14.724: rangonként egy kiutalás a következő kikötőben
+      this.rk.leftMsg = left;
     }
     if (this.rk.lv >= RANKS.length - 1) this.rk.p = Math.min(this.rk.p, this.rkNeedOf(this.rk.lv)); // a legfelső rangon a pont nem nő tovább
     if (!up.length) return;
@@ -37229,7 +37233,9 @@ const CAMP = {
             R.k +
             '</b>; a legerősebb típus, amellyel rangpontot gyűjt: <b>' +
             RANK_TIER_N[R.top] +
-            '</b>.</p><p>Az új hajót a WAC a következő kikötőben utalja ki' + (R.k <= 1 ? ' (a régi helyett; a medáljai veled jönnek)' : ' (a flottád mellé)') + '.</p>'
+            '</b>.</p><p>Az új hajót a WAC ' +
+            (this.rk.leftMsg > 0 ? 'a mostani hajón hátralévő <b>' + this.rk.leftMsg + ' tengeri nap</b> szolgálat után, ' : '') +
+            'a következő kikötőben utalja ki' + (R.k <= 1 ? ' (a régi helyett; a medáljai veled jönnek)' : ' (a flottád mellé)') + '.</p>'
         });
       } catch (e) {}
     }, 900);
@@ -37307,12 +37313,14 @@ const CAMP = {
   },
   rkDeliver() {
     if (!this.rkOn() || !(this.rk.give || []).length) return;
+    /* v1.14.799: csak a már esedékes kiutalás (a régi hajón letöltött szolgálati idő után) */
+    if (!this.rk.give.some(g => (this.rk.sea | 0) >= (g.sea | 0))) return;
     const inP = this.rkFleet().filter(f => this.inPort(f));
     /* a következő kikötőben (amikor egy hajód kikötőben áll); v1.14.735: ha nincs egy hajód sem, a WAC Liverpoolban adja */
     if (!inP.length && this.rkFleet().length) return;
     const port = inP.length ? inP[0].loc : 'Liverpool',
-      G = this.rk.give;
-    this.rk.give = [];
+      G = this.rk.give.filter(g => (this.rk.sea | 0) >= (g.sea | 0));
+    this.rk.give = this.rk.give.filter(g => (this.rk.sea | 0) < (g.sea | 0));
     /* minden előléptetés egy kiutalás – a saját rangja szerinti típussal és darabszámmal (egyszerre több előléptetésnél is) */
     G.forEach(g => this.rkGiveOne(RANKS[Math.min(RANKS.length - 1, g.lv | 0)], port));
   },
@@ -37548,7 +37556,12 @@ const CAMP = {
       ' · szolgálati idő a rangban: ' +
       (top ? this.rkSeaLv() + ' nap' : '<b class="' + (this.rkMinOk() ? 'stOk' : 'stNo') + '">' + this.rkSeaLv() + ' / ' + (+ECO.rkMinSea || 0) + ' nap</b>') +
       (fz ? ' · <b class="stNo">előléptetés befagyasztva még ' + fz + ' napig</b>' : '') +
-      ((this.rk.give || []).length ? ' · <b>új hajó vár a következő kikötőben</b>' : '') +
+      ((this.rk.give || []).length
+        ? (() => {
+            const w = Math.max(0, Math.min(...this.rk.give.map(g => (g.sea | 0) - (this.rk.sea | 0))));
+            return w > 0 ? ' · <b>új hajó ' + w + ' tengeri nap szolgálat után</b> (a mostani hajón)' : ' · <b>új hajó vár a következő kikötőben</b>';
+          })()
+        : '') +
       ' · saját konvoj: ' +
       (this.rkCvWhy() || 'lehet') +
       ' · elsüllyesztés: ' +
