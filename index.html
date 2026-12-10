@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.800</title>
+<title>CEG – Konvoj kísérő kampány v1.14.801</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -11438,6 +11438,17 @@ function zLayShare(ch, occ) {
   if (!R_.length) return zLayRect(ch);
   return [Math.min(...R_.map(r => r[0])), Math.min(...R_.map(r => r[1])), Math.max(...R_.map(r => r[2])), Math.max(...R_.map(r => r[3]))];
 }
+/* zLayAll (v1.14.801): a nyolc állás együtt – a konvoj teljes környéke (a támogató szabad vadász járőr-területe); zóna-elrendezés nélkül null */
+function zLayAll() {
+  if (!+CFG.zLay) return null;
+  try {
+    const R_ = ZL_RING.map(zLayRect).filter(Boolean);
+    if (!R_.length) return null;
+    return [Math.min(...R_.map(r => r[0])), Math.min(...R_.map(r => r[1])), Math.max(...R_.map(r => r[2])), Math.max(...R_.map(r => r[3]))];
+  } catch (e) {
+    return null;
+  }
+}
 /* zLayApply: a csata elején (0. kör) a kísérők zónáit a létszám szerinti elrendezésre állítja, és a kísérőket a zónájukba teszi.
    nRent: a később érkező bérelt hajók (d25) helyei is beszámítanak. */
 function zLayApply(nRent) {
@@ -18522,7 +18533,7 @@ function aiDrop(e) {
 // zoneDist: a (x, y) cella távolsága a kísérő ZÓNÁJÁNAK KÖZEPÉTŐL (a zóna a Commodore-hoz képest, a konvoj irányába forgatva van megadva)
 function zoneDist(e, x, y) {
   const cm = cmd(),
-    z = (e.zid && ZONE[e.zid]) || [-3, -3, 3, 3],
+    z = (e.zid && ZONE[e.zid]) || (e.sup && zLayAll()) || [-3, -3, 3, 3], // v1.14.801: a támogató (szabad vadász) a konvoj teljes környékén
     ca = (z[0] + z[2]) / 2,
     cb = (z[1] + z[3]) / 2,
     [p, q] = loc(x - cm.x, y - cm.y);
@@ -18716,6 +18727,7 @@ function zPart(e) {
 function respOk(e, x, y) {
   const n = +CFG.aiResp || 0;
   if (n <= 0) return true;
+  if (e && e.sup) return true; // v1.14.801: a támogató szabad vadász – minden ismert U-boat az övé
   const cm = cmd();
   if (e.zid && ZONE[e.zid] && inZ(ZONE[e.zid], x - cm.x, y - cm.y)) return true; // a saját zónájában
   const E = ships.filter(o => o.t == 'E' && !o.en && !o.sup && o.zid && !o.sunk && ZONE[o.zid]);
@@ -18825,7 +18837,7 @@ function aiTurnE(e) {
   }
   const us = ships.filter(q => q.t == 'U' && aiK(e, q)),
     cm = cmd(),
-    z = (e.zid && ZONE[e.zid]) || [-3, -3, 3, 3],
+    z = (e.zid && ZONE[e.zid]) || (e.sup && zLayAll()) || [-3, -3, 3, 3], // v1.14.801: a támogató (szabad vadász) a konvoj teljes környékén
     ca = (z[0] + z[2]) / 2,
     cb = (z[1] + z[3]) / 2,
     cd = +dr.value;
@@ -29671,6 +29683,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.801 (2026-12-10) – A támogató romboló SZABAD VADÁSZ: nincs zónája, a konvoj teljes környékén járőrözik (zLayAll), és minden ismert U-boatért felel (respOk)
 //   v1.14.800 (2026-12-10) – Zóna-elrendezés: ÁLLÁSOK SZÉTOSZTÁSA (CFG.zShare) – az üres állásokat a gyűrűn legközelebbi kísérő kapja; 1 kísérőnél az egész konvoj-környék a zónája
 //   v1.14.799 (2026-12-10) – Rang-kampány: az előléptetés a ponthatárnál azonnal jár; a minimális szolgálati idő (rkMinSea) csak az új hajó kiutalását tartja vissza (a hátralévő napok után, a következő kikötőben)
 //   v1.14.798 (2026-12-10) – Tisztikar: a képzés szabadon választható (bármelyik képesség, ami 90% alatt van; a képzési terv csak ajánlott sorrend, a következője előre kiválasztva)
@@ -29886,7 +29899,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.800';
+const VER = 'v1.14.801';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
