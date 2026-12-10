@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.797</title>
+<title>CEG – Konvoj kísérő kampány v1.14.798</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4723,9 +4723,11 @@ function offAct(id, act, a, b) {
     if (!b || b === MOD_ROLE[modSkill(a)]) delete O.asg[a];
     else O.asg[a] = b;
   } else if (act === 'tr') {
+    /* v1.14.798: SZABAD választás – b = a képesség (bármelyik, ami még 90% alatt van); b nélkül az ajánlott sorrend következő eleme */
     const of = offOf(O, a),
-      k = of && offNext(of);
-    if (!k) return say('Nincs elérhető képzés (az előző képzésnek legalább 50%-osnak kell lennie).');
+      k = of && (b && OFF_SK[b] ? b : offNext(of));
+    if (!k) return say('Válassz képzést.');
+    if ((of.sk[k] || 0) >= 90) return say(offRoleN(a) + ': ' + OFF_SK[k] + ' már 90% – nincs mit tanulni.');
     if (!offCalm(o)) return say('Képzést csak nyugodt napon lehet kezdeni (kikötőben vagy legfeljebb W2 időben).');
     of.tr = k;
     of.sk[k] = of.sk[k] || 0;
@@ -5476,9 +5478,25 @@ function offHTML(id) {
           .join(''),
       btn = of.tr
         ? '<button onclick="offAct(' + q(id) + ",'trx'," + q(of.r) + ')">⏹ Megszakít</button>'
-        : nx
-          ? '<button onclick="offAct(' + q(id) + ",'tr'," + q(of.r) + ')">▶ ' + OFF_SK[nx] + '</button>'
-          : '',
+        : /* v1.14.798: bármelyik képzés választható (az ajánlott sorrend következője előre kiválasztva) */
+          '<select id="offTr_' +
+          id +
+          '_' +
+          of.r +
+          '">' +
+          Object.keys(OFF_SK)
+            .filter(k => (of.sk[k] || 0) < 90)
+            .map(k => '<option value="' + k + '"' + (k === nx ? ' selected' : '') + '>' + OFF_SK[k] + ' (' + pc(of.sk[k]) + '%)' + (k === nx ? ' – ajánlott' : '') + '</option>')
+            .join('') +
+          '</select> <button onclick="offAct(' +
+          q(id) +
+          ",'tr'," +
+          q(of.r) +
+          ",document.getElementById('offTr_" +
+          id +
+          '_' +
+          of.r +
+          "').value)\">▶ Képzés</button>",
       job = [];
     W.forEach(w => posts.forEach(([p, n]) => (O.br[w] || {})[p] === of.r && job.push(w + ' ' + n)));
     mm.forEach(m => O.ready[m] && offWho(O, m) === of.r && job.push(m.replace(/-.*$/, '') + (O.ready[m] === 2 ? ' 🔔' : ' ⏱')));
@@ -5492,7 +5510,7 @@ function offHTML(id) {
     ];
   });
   h +=
-    '<p style="margin:6px 0 2px"><b>🎓 Tisztek</b> <small>– képzés nyugodt napon (kikötő vagy ≤ W2), naponta +' +
+    '<p style="margin:6px 0 2px"><b>🎓 Tisztek</b> <small>– bármelyik képzés választható (a képzési terv csak ajánlott sorrend); képzés nyugodt napon (kikötő vagy ≤ W2), naponta +' +
     (+ECO.offTrainUp || 2) +
     '%; 30%-tól beosztható; szolgálat a tengeren +' +
     (+ECO.offDutyUp || 1) +
@@ -29631,6 +29649,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.798 (2026-12-10) – Tisztikar: a képzés szabadon választható (bármelyik képesség, ami 90% alatt van; a képzési terv csak ajánlott sorrend, a következője előre kiválasztva)
 //   v1.14.797 (2026-12-10) – Felzárkózási tábla egyszerű formában: rclTab = 'szabad-biztos' (alap 3-13; köztük arányosan; a második legfeljebb 15); a régi forma is érvényes, a régi alap-tábla 3-13-ra áll
 //   v1.14.796 (2026-12-10) – HIBA: az érvénytelen mentett rclTab (a régi számmezőbe írt szöveg) azonnali visszahívást adott – javítva (alap-tábla); VADÁSZAT (CFG.rclHunt, rclHuntR 4): kontaktnál, ha a felelősségi szabály szerint ő felel, a tábla legnagyobb távolságáig nincs visszahívás
 //   v1.14.795 (2026-12-10) – Tisztikar: a Kapitány (a játékos) kikerül – 8 tiszt; PLUSZ TISZT felvétele kikötőben (300 EGp újonc / 600 EGp tapasztalt 70%; az Elsőtiszt kivételével; sloop / korvett +2, romboló +3; ECO.offHireEgp, offHireExp)
@@ -29843,7 +29862,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.797';
+const VER = 'v1.14.798';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
