@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.796</title>
+<title>CEG – Konvoj kísérő kampány v1.14.797</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8420,7 +8420,7 @@ const CFG0 = {
   zSideMin: 4 /* v1.14.779: a szélső oszlop (D / E) legalább ennyi cella */,
   aiResp: 2 /* v1.14.778: felelősségi oldal – egy fenyegetésre ennyi, a hozzá legközelebbi zónájú kísérő megy (0 = ki) */,
   rclOn: 1 /* v1.14.769: felzárkózási parancs */,
-  rclTab: '4:10,5:20,6:30,7:40,8:50,9:60,10:70,11:80,12:90,13:100' /* v1.14.776 (volt: 1:10,2:25,3:45,4:70,5:100): a zónán kívüli cellák → visszahívási esély % (körönként) */,
+  rclTab: '3-13' /* v1.14.797 (volt: 4:10 … 13:100 – ugyanaz): 3 celláig szabad, 13-nál biztos visszahívás, köztük arányosan; v1.14.776 (volt: 1:10,2:25,3:45,4:70,5:100): a zónán kívüli cellák → visszahívási esély % (körönként) */,
   rclMore: 15 /* v1.14.769: + % minden további, zónáján kívüli kísérő után */,
   rclHeavy: 20 /* v1.14.769: − %, ha az üldözött U-boat súlyosan sérült */,
   rclPen: 1 /* v1.14.769: rangpont-levonás a parancs megszegéséért */,
@@ -9915,7 +9915,7 @@ const SETUP = [
     [
       ['npcClose', 'Önvédelem: az ennyi cellán belüli U-boatot a póráztól függetlenül is üldözi'],
       ['rclOn', 'FELZÁRKÓZÁSI PARANCS (0/1; v1.14.769): a zónáját elhagyó kísérőt a parancsnok körönként rclTab szerinti eséllyel visszahívja (nem maradhat rés a kíséreten); a parancs addig él, amíg vissza nem ér a zónájába, addig nem üldöz. Az AI-kísérőkre mindig, a te hajódra csak NPC-konvojban vonatkozik (a saját konvojodban azt teszel, amit akarsz)'],
-      ['rclTab', 'Felzárkózási parancs esélye (v1.14.769): a zóna szélétől mért cellák → % körönként (alap v1.14.776: 4:10 … 13:100 – 3 celláig szabad; az utolsó a legnagyobb távolság – azon túl mindig parancs)'],
+      ['rclTab', 'Felzárkózási parancs (v1.14.797): „szabad-biztos” cella a zóna szélétől, pl. 3-13 = 3 celláig szabad, 13 cellánál biztos (100%) a visszahívás, köztük arányosan (8 cellánál 50%). Az első szám kisebb, a második legfeljebb 15. (A régi „4:10,5:20,…” forma is érvényes.)'],
       ['rclMore', 'Felzárkózási parancs (v1.14.769): + ennyi % minden további, szintén a zónáján kívül járó kísérő után'],
       ['rclHeavy', 'Felzárkózási parancs (v1.14.769): − ennyi %, ha a legközelebbi U-boat súlyosan sérült (v1.14.778: legalább egy modulja teljesen sérült, pl. akkumulátor 6/6) – a parancsnok hagyja befejezni'],
       ['rclPen', 'Felzárkózási parancs (v1.14.769): ennyi rangpont levonás, ha a te hajód a parancs alatt távolodik a zónájától, pedig lett volna nem távolodó választás (Rang-kampány)'],
@@ -11076,7 +11076,9 @@ try {
    konvoj mérete 14 / 14 → 20 / 50, STOP-alap → 80, támogató hajók → be, AI agresszivitás 7 → 6. Az AI-kapcsolókat és a kézi dobást nem bántjuk (lehet saját döntés). */
 /* v1.14.796: érvénytelen mentett rclTab (a régi számmezőbe írt szöveg → NaN / null) → az alap-tábla */
 try {
-  if (!/\d+\s*:\s*\d+/.test(String(CFG.rclTab || ''))) CFG.rclTab = '4:10,5:20,6:30,7:40,8:50,9:60,10:70,11:80,12:90,13:100';
+  const t = String(CFG.rclTab || '').trim();
+  if (!/^\d+\s*-\s*\d+$/.test(t) && !/\d+\s*:\s*\d+/.test(t)) CFG.rclTab = '3-13';
+  if (t === '4:10,5:20,6:30,7:40,8:50,9:60,10:70,11:80,12:90,13:100') CFG.rclTab = '3-13'; // v1.14.797: a régi alap-tábla = 3-13
 } catch (e) {}
 /* v1.14.776: a felzárkózási parancs új alap-táblája – a mentett régi alapérték (1:10,2:25,3:45,4:70,5:100) egyszer az újra áll; a saját beállítást nem bántjuk */
 try {
@@ -18596,30 +18598,33 @@ function rclWho(e) {
   return typeof CAMP !== 'undefined' && !!CAMP.battle && !!CAMP.ev && !!CAMP.ev.npc;
 }
 /* rclMaxD (v1.14.778): a felzárkózási tábla legnagyobb távolsága (azon túl mindig parancs) – a parancs alá nem eső AI-kísérők pórázaként is */
-function rclMaxD() {
-  let mx = 0;
-  String(CFG.rclTab || '')
-    .split(',')
-    .forEach(x => {
-      const d = +x.split(':')[0];
-      if (d > mx) mx = d;
-    });
-  return mx || 13;
-}
-/* RCL_DEF (v1.14.796): az alap-tábla – ha a mentett rclTab érvénytelen (pl. a v1.14.778 előtti számmezőbe írt szöveg NaN-ná vált), ezt használja */
-const RCL_DEF = '4:10,5:20,6:30,7:40,8:50,9:60,10:70,11:80,12:90,13:100';
-function rclP(e, others) {
-  const T = {};
-  let mx = 0;
-  String(/\d+\s*:\s*\d+/.test(String(CFG.rclTab || '')) ? CFG.rclTab : RCL_DEF)
-    .split(',')
+/* ===== FELZÁRKÓZÁSI TÁBLA (v1.14.797: egyszerű „szabad-biztos” forma) =====
+   CFG.rclTab = 'a-b': a zóna szélétől a cellánál a még szabad, b cellánál biztos (100%) a visszahívás; a köztes rész arányosan
+   (pl. 3-13: 4 cella 10%, 8 cella 50%). a < b, b legfeljebb 15. A régi forma ('4:10,5:20,…') is érvényes. */
+const RCL_DEF = '3-13';
+function rclTabT() {
+  const t = String(CFG.rclTab || '').trim(),
+    m = /^(\d+)\s*-\s*(\d+)$/.exec(t),
+    T = {};
+  if (m) {
+    const a = Math.max(0, +m[1]),
+      b = Math.min(15, Math.max(a + 1, +m[2]));
+    for (let d = a + 1; d <= b; d++) T[d] = Math.round(((d - a) / (b - a)) * 100);
+    return T;
+  }
+  t.split(',')
     .map(x => x.split(':').map(Number))
     .forEach(([d, p]) => {
-      if (d > 0 && !isNaN(p)) {
-        T[d] = p;
-        mx = Math.max(mx, d);
-      }
+      if (d > 0 && !isNaN(p)) T[d] = p;
     });
+  return Object.keys(T).length ? T : rclTabT.call(null, (CFG.rclTab = RCL_DEF));
+}
+function rclMaxD() {
+  return Math.max(...Object.keys(rclTabT()).map(Number)) || 13;
+}
+function rclP(e, others) {
+  const T = rclTabT(),
+    mx = Math.max(...Object.keys(T).map(Number));
   const d = rclOut(e),
     mn = Math.min(...Object.keys(T).map(Number));
   if (!d) return 0;
@@ -29626,6 +29631,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.797 (2026-12-10) – Felzárkózási tábla egyszerű formában: rclTab = 'szabad-biztos' (alap 3-13; köztük arányosan; a második legfeljebb 15); a régi forma is érvényes, a régi alap-tábla 3-13-ra áll
 //   v1.14.796 (2026-12-10) – HIBA: az érvénytelen mentett rclTab (a régi számmezőbe írt szöveg) azonnali visszahívást adott – javítva (alap-tábla); VADÁSZAT (CFG.rclHunt, rclHuntR 4): kontaktnál, ha a felelősségi szabály szerint ő felel, a tábla legnagyobb távolságáig nincs visszahívás
 //   v1.14.795 (2026-12-10) – Tisztikar: a Kapitány (a játékos) kikerül – 8 tiszt; PLUSZ TISZT felvétele kikötőben (300 EGp újonc / 600 EGp tapasztalt 70%; az Elsőtiszt kivételével; sloop / korvett +2, romboló +3; ECO.offHireEgp, offHireExp)
 //   v1.14.794 (2026-12-10) – Tisztikar: KAPITÁNY = a játékos – a hídon / pihen (egy gomb; riadóban a hídon); Parancsnoklás a rangból (50–90%); a hídon a hajó minden szorzója ± (a kapitány szorzója − 1) / 2
@@ -29837,7 +29843,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.796';
+const VER = 'v1.14.797';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
