@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.784</title>
+<title>CEG – Konvoj kísérő kampány v1.14.785</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4588,14 +4588,14 @@ const OFF_ROLES = [
 ];
 const OFF_SK = { ORS: 'Őrség', LEG: 'Legénység', SZO: 'Szonár', RAD: 'Radar', GUN: 'Löveg', TOR: 'Torpedó', GEP: 'Gépház' };
 const OFF_TRAIN = {
-  KAP: ['ORS', 'LEG', 'SZO', 'GUN'],
+  KAP: ['ORS', 'RAD', 'SZO', 'GUN'] /* v1.14.785: a Radar 2. (C őrség) */,
   ELS: ['ORS', 'LEG', 'SZO', 'RAD'] /* v1.14.774: nincs saját modulja – a Kapitány váltótársa, bárkit helyettesít */,
   JEL: ['SZO', 'RAD', 'ORS'] /* v1.14.774 */,
-  TUZ: ['GUN', 'ORS', 'TOR', 'RAD'],
+  TUZ: ['GUN', 'RAD', 'ORS', 'TOR'] /* v1.14.785: radaros a hídon */,
   NAV: ['RAD', 'SZO', 'ORS', 'GEP'],
   GEP: ['GEP', 'LEG', 'ORS'],
   TOR: ['TOR', 'ORS', 'GUN', 'SZO'],
-  ORV: ['LEG', 'ORS'],
+  ORV: ['LEG', 'SZO', 'ORS'] /* v1.14.785: szonáros a hídon */,
   KOR: ['ORS', 'LEG'] /* v1.14.775 */
 };
 const OFF_WATCH = { KOR: 'C', KAP: 'A', ELS: 'B', JEL: 'B', NAV: 'C', TUZ: 'A', TOR: 'B', GEP: 'C', ORV: 'A' };
@@ -4710,14 +4710,29 @@ function offAct(id, act, a, b) {
     const of = offOf(O, a);
     if (of && of.tr) say(offRoleN(a) + ': a képzés megszakítva – ' + OFF_SK[of.tr] + ' ' + Math.round(of.sk[of.tr] || 0) + '% (a haladás megmarad).');
     if (of) of.tr = null;
-  } else if (act === 'w') {
-    const of = offOf(O, a);
-    if (of) of.w = { A: 'B', B: 'C', C: 'A' }[of.w] || 'A';
+  } else if (act === 'br') {
+    /* v1.14.785: hídbeosztás – a = 'őrség:poszt', b = tiszt (üres = nincs) */
+    offBrInit(o, O);
+    const [w, p] = String(a).split(':'),
+      of = b && offOf(O, b),
+      k = offPostSk(p);
+    if (b && (!of || (of.sk[k] || 0) < 30)) return say(offRoleN(b) + ' nem tudja a(z) ' + offPostN(p) + ' posztot (' + OFF_SK[k] + ' legalább 30% kell).');
+    O.br[w] = O.br[w] || {};
+    if (b) O.br[w][p] = b;
+    else delete O.br[w][p];
+    const dup = b && offWatches(O).filter(x => x !== w && OFF_POSTS.some(([q]) => (O.br[x] || {})[q] === b));
+    if (dup && dup.length) say(offRoleN(b) + ' több őrségben is áll (' + [w].concat(dup).join(', ') + ') – kétszer annyit fárad.');
+  } else if (act === 'nW') {
+    offBrInit(o, O);
+    O.nW = +a === 2 ? 2 : 3; // v1.14.785: 2 vagy 3 őrség
+  } else if (act === 'eng') {
+    O.eng = O.eng === 0 ? 1 : 0; // v1.14.785: Gépész a gépnél / pihen
+    say(o.id + ': a Gépész ' + (O.eng ? 'a gépnél.' : 'pihenni megy – a gépek javítása bizonytalanabb.'));
   } else if (act === 'alarm') {
     /* v1.14.784: a riadó gomb minden modult riadóba állít (2); a riadó vége mindet őrség-módba (0) */
     O.alarm = !O.alarm;
     offMods(o)
-      .filter(m => modSkill(m))
+      .filter(m => modSkill(m) && !offPostOf(m))
       .forEach(m => {
         if (O.alarm) O.ready[m] = 2;
         else delete O.ready[m];
@@ -4729,6 +4744,10 @@ function offAct(id, act, a, b) {
     if (v) O.ready[a] = v;
     else delete O.ready[a];
     O.alarm = offMods(o).some(m => O.ready[m] === 2);
+    /* figyelmeztetés: a híd-posztjáról megy a modulhoz */
+    const r = offWho(O, a),
+      w = offWatchNow(O);
+    if (v && w && OFF_POSTS.some(([p]) => (O.br[w] || {})[p] === r)) say(offRoleN(r) + ' a hídról a(z) ' + a + ' modulhoz megy – a híd-posztja megüresedik.');
   }
   try {
     if (typeof CAMP !== 'undefined' && CAMP.save) CAMP.save();
@@ -4740,54 +4759,103 @@ function offAct(id, act, a, b) {
     if (typeof CAMP !== 'undefined' && CAMP.openShip === id) CAMP.fleetView();
   } catch (e) {}
 }
-/* ===== FÁRADÁS ÉS PIHENÉS (v1.14.782, Tisztikar 2. lépés) =====
-   Frissesség (fr) 0–100. Hatékony érték = képesség × offFrM(fr): 50% frissességig enyhén (100 → ×1,00, 50 → ×0,80), alatta meredeken (25 → ×0,40, 0 → ×0).
-   OP-nap (offDay): tengeren a szolgálat fáraszt (−offFatD), a pihenő visszaad (+offRestD); W3: a szolgálat ×1,5, W4: ×2 és a pihenés ×0,5; ±20% szórás.
-     Kikötőben: +3 × offRestD.
-   Taktikai kör (offTurn): a csata 24 óra = 3 őrség (A 00–08, B 08–16, C 16–24; a körök 1/3-ánál és 2/3-ánál vált). Szolgálatban van, akinek most van az
-     őrsége, VAGY harci riadó van (a teljes hajó), VAGY készültségben lévő modul felelőse. Szolgálatban −offFatT / kör (W3 ×1,5, W4 ×2, riadóban ×offAlarmX,
-     0,5–1,5 szórás), pihenőn +offRestT / kör (W4 ×0,5). A hatás a csatára a 3. lépésben jön (kockák, szorzók). */
-function offFrM(fr) {
-  fr = Math.max(0, Math.min(100, fr));
-  return fr >= 50 ? 0.8 + (0.2 * (fr - 50)) / 50 : (0.8 * fr) / 50;
+/* ===== TISZTIKAR – HÍD, SZORZÓ, FÁRADÁS (v1.14.785; a v1.14.782–784 helyett) =====
+   HÍD: csak a hídon kell mindig tiszt. Műszakonként 3 poszt: KORMÁNY (Őrség képesség), RADAR, SZONÁR (+ HF/DF).
+     Őrség-rendszer hajónként (O.nW): 3 őrség (A 00–08, B 08–16, C 16–24) vagy 2 őrség (A 00–12, B 12–24) – a játékos választja;
+     üres poszttal is megy a hajó. Beosztás: O.br[őrség][poszt] = tiszt (legalább 30% az adott képességben).
+   SZORZÓ (készenlét): (tudás + frissesség) / 150 → a kezdő, kipihent tiszt (50 + 100) = ×1,00 = AI-szint; legjobb (90 + 100) ×1,27.
+     Üres híd-poszt: körönként véletlen ×0,6–1,0. ÜRES KORMÁNY: a hajó egyenesen megy (a kanyar-kockák 0-ra állnak).
+   MODULOK (fegyverek, legénység): tiszt nélkül is működnek, ×1,00 (AI-szint). Mód modulonként: 0 = legénység, 1 = ⏱ készültség (a felelős tiszt a helyén),
+     2 = 🔔 riadó (a felelős a helyén, +offAlarmP %, offAlarmX-szeres fáradás). A riadó gomb mindet riadóba állítja, utána egyenként mérsékelhető.
+     Ha a híd-poszton álló tiszt a moduljához megy (készültség / riadó), a poszt megüresedik.
+   GÉPÉSZ: nem áll őrséget – a gépnél van (O.eng = 1, fárad) vagy pihen; a motorok javításának esélyét az ő szorzója adja, pihenőn × offEngRest.
+   FÁRADÁS: szolgálatban fárad, pihenőn visszajön; taktikai körben 50% eséllyel (offRndP); OP-napon a híd-szolgálat 3 / nW arányban (2 őrségnél
+     másfélszer annyit) – az ingadozás az OP-napokon is követhető. W3 ×1,5, W4 ×2 (pihenés ×0,5). A Legénység sérülése gyorsítja a fáradást. */
+const OFF_POSTS = [
+  ['KOR', 'Kormány', 'ORS'],
+  ['RAD', 'Radar', 'RAD'],
+  ['SZO', 'Szonár', 'SZO']
+];
+/* offPostOf: a modul híd-posztja (null = nem híd-modul) */
+function offPostOf(m) {
+  m = String(m || '');
+  if (/^Kormány/.test(m)) return 'KOR';
+  if (/^Radar/.test(m)) return 'RAD';
+  if (/^Sonar|HF\/DF/.test(m)) return 'SZO';
+  return null;
 }
-const offPerf = (of, k) => (of ? (of.sk[k] || 0) * offFrM(of.fr) : 0);
-/* offWatchNow: a csatában most szolgálatban lévő őrség (A / B / C), csatán kívül null */
-function offWatchNow() {
+const offPostSk = p => (OFF_POSTS.find(x => x[0] === p) || [0, 0, 'ORS'])[2];
+const offPostN = p => (OFF_POSTS.find(x => x[0] === p) || [0, p])[1];
+/* offHasPost: van-e a hajón ilyen poszt (a Kormány mindig; Radar / Szonár, ha van ilyen modul) */
+function offHasPost(o, p) {
+  if (p === 'KOR') return true;
+  return offMods(o).some(m => offPostOf(m) === p);
+}
+/* offWatches: az őrségek nevei a rendszer szerint */
+const offWatches = O => ((O && +O.nW) === 2 ? ['A', 'B'] : ['A', 'B', 'C']);
+/* offBrInit: az alap hídbeosztás (első használatkor / régi mentésnél) – aki tudja, a legjobb sorrendben; ha a C őrség nem tölthető fel, 2 őrség */
+function offBrInit(o, O) {
+  if (O.br) return;
+  O.br = { A: {}, B: {}, C: {} };
+  const pref = {
+    KOR: ['KOR', 'ELS', 'KAP', 'TOR'],
+    RAD: ['NAV', 'TUZ', 'KAP'],
+    SZO: ['JEL', 'ORV', 'ELS']
+  };
+  const used = {};
+  ['A', 'B', 'C'].forEach(w =>
+    OFF_POSTS.forEach(([p, , k]) => {
+      const r = pref[p].find(x => !used[x] && (offOf(O, x) || { sk: {} }).sk[k] >= 30);
+      if (r) {
+        O.br[w][p] = r;
+        used[r] = 1;
+      }
+    })
+  );
+  O.nW = OFF_POSTS.every(([p]) => !offHasPost(o, p) || O.br.C[p]) ? 3 : 2;
+}
+/* offFr / offMul: a tiszt szorzója egy képességben = (tudás + frissesség) / 150 */
+const offMul = (of, k) => (of ? ((of.sk[k] || 0) + Math.max(0, Math.min(100, of.fr))) / 150 : 0);
+/* offPerf: a régi „teljesítmény %” megjelenítéshez (szorzó × 50) */
+const offPerf = (of, k) => offMul(of, k) * 50;
+/* offWatchNow: a csatában most szolgálatban lévő őrség, csatán kívül null */
+function offWatchNow(O) {
   try {
     if (typeof turn === 'undefined' || typeof dayT !== 'function' || !ships || !ships.some(q => q.t == 'M')) return null;
-    return ['A', 'B', 'C'][Math.min(2, Math.floor((turn * 3) / Math.max(3, dayT())))];
+    const W = offWatches(O);
+    return W[Math.min(W.length - 1, Math.floor((turn * W.length) / Math.max(W.length, dayT())))];
   } catch (e) {
     return null;
   }
 }
-/* offDuty: szolgálatban van-e a tiszt (csatában); csatán kívül a saját őrsége szerint nem dönthető el → false */
+/* offAtMod: a tiszt most a moduljánál van-e (készültség / riadó) – akkor a híd-posztja üres */
+function offAtMod(o, O, r) {
+  return offMods(o).some(m => !offPostOf(m) && O.ready[m] && offWho(O, m) === r);
+}
+/* offPostMan: a poszton MOST álló tiszt (a csatában; csatán kívül az A őrségé) */
+function offPostMan(o, O, p, w) {
+  offBrInit(o, O);
+  w = w || offWatchNow(O) || 'A';
+  const r = (O.br[w] || {})[p],
+    of = r && offOf(O, r);
+  if (!of || offAtMod(o, O, r)) return null;
+  return of;
+}
+/* offDuty: szolgálatban van-e a tiszt most (csatában): híd-poszton az őrségében, a moduljánál (készültség / riadó), a gépnél (Gépész), riadóban a Kapitány */
 function offDuty(o, O, of) {
-  const w = offWatchNow();
-  if (w && of.w === w) return true;
-  if (O.alarm && (of.r === 'KAP' || of.r === 'ELS')) return true; // riadóban a parancsnokság a hídon
-  return offMods(o).some(m => O.ready[m] && offWho(O, m) === of.r);
+  const w = offWatchNow(O);
+  if (offAtMod(o, O, of.r)) return true;
+  if (of.r === 'GEP' && O.eng !== 0) return true;
+  if (O.alarm && of.r === 'KAP') return true;
+  if (w) return OFF_POSTS.some(([p]) => offHasPost(o, p) && (O.br[w] || {})[p] === of.r);
+  return false;
 }
-/* offAlarmed (v1.14.784): a tiszt riadóban van-e (riadó-módú modul felelőse, vagy riadóban a Kapitány / Elsőtiszt) – gyorsabban fárad */
+/* offAlarmed: riadó-módú modul felelőse (vagy riadóban a Kapitány) – gyorsabban fárad */
 function offAlarmed(o, O, of) {
-  if (O.alarm && (of.r === 'KAP' || of.r === 'ELS')) return true;
-  return offMods(o).some(m => O.ready[m] === 2 && offWho(O, m) === of.r);
+  if (O.alarm && of.r === 'KAP') return true;
+  return offMods(o).some(m => !offPostOf(m) && O.ready[m] === 2 && offWho(O, m) === of.r);
 }
-/* offOper (v1.14.784): a modult MOST kezelő tiszt – a csatában a felelős, ha szolgálatban van (őrsége, készültség vagy riadó);
-   különben a szolgálatban lévő őrség legjobbja, aki a képességet legalább 30%-on tudja (váltótárs); ha nincs ilyen: null (képzetlen kéz) */
-function offOper(o, O, m) {
-  const k = modSkill(m),
-    resp = offOf(O, offWho(O, m));
-  if (!offWatchNow()) return resp;
-  if (resp && offDuty(o, O, resp)) return resp;
-  let best = null;
-  O.L.forEach(x => {
-    if (!offDuty(o, O, x) || (x.sk[k] || 0) < 30) return;
-    if (!best || offPerf(x, k) > offPerf(best, k)) best = x;
-  });
-  return best;
-}
-/* offCrewM (v1.14.784): a Legénység modul sérülése gyorsítja a fáradást (kevesebb ember viszi az őrséget): × (1 + sérülés aránya) */
+/* offCrewM: a Legénység modul sérülése gyorsítja a fáradást: × (1 + sérülés aránya) */
 function offCrewM(s) {
   try {
     const L = (D[s.c] || D[bcls(s.c)] || {}).mod || [],
@@ -4798,9 +4866,9 @@ function offCrewM(s) {
     return 1;
   }
 }
-/* offWxM: az időjárás szorzói [szolgálat, pihenés] a hullámzás szintjéből */
+/* offWxM: az időjárás szorzói [szolgálat, pihenés] */
 const offWxM = w => (w >= 4 ? [2, 0.5] : w >= 3 ? [1.5, 1] : [1, 1]);
-/* offOpW: a hajó OP-cellájának időjárása (W0–W5) */
+/* offOpW: a hajó OP-cellájának időjárása */
 function offOpW(o) {
   try {
     const u = OPG.units().find(x => x.ships && x.ships.includes(o.id));
@@ -4809,133 +4877,185 @@ function offOpW(o) {
     return 0;
   }
 }
-/* offTurn: taktikai körönként – fáradás / pihenés, őrségváltás jelzése */
+/* offModM: a modul MOSTANI szorzója
+   – híd-modul: a poszton álló tiszt szorzója; üres poszt: körönként véletlen ×0,6–1,0 (körönként rögzítve);
+   – egyéb modul: módban (készültség / riadó) a felelős tiszt szorzója (+riadó), különben ×1,00 (legénység = AI-szint);
+   – Engine: a Gépész a gépnél: az ő szorzója, pihenőn × offEngRest. */
+function offModM(o, O, m) {
+  const p = offPostOf(m);
+  if (p) {
+    const of = offPostMan(o, O, p);
+    if (of) return offMul(of, offPostSk(p));
+    O.rnd = O.rnd || {};
+    const key = p + ':' + (typeof turn !== 'undefined' ? turn : 0);
+    if (O.rnd[p] == null || O.rnd[p + 'T'] !== key) {
+      O.rnd[p] = 0.6 + Math.random() * 0.4;
+      O.rnd[p + 'T'] = key;
+    }
+    return O.rnd[p];
+  }
+  const k = modSkill(m);
+  if (/^Engine/.test(m)) {
+    const g = offOf(O, 'GEP');
+    return O.eng === 0 ? +ECO.offEngRest || 0.5 : offMul(g, 'GEP');
+  }
+  if (!k || !O.ready[m]) return 1;
+  const of = offOf(O, offWho(O, m));
+  if (!of) return 1;
+  return offMul(of, k) * (O.ready[m] === 2 ? 1 + (+ECO.offAlarmP || 10) / 100 : 1);
+}
+const offMine = s => offOn() && s && s.t == 'E' && !s.en && !s.npc && !s.sup && !aiOn(s);
+/* offTurn: taktikai körönként – fáradás / pihenés (50% eséllyel), őrségváltás jelzése */
 function offTurn() {
   if (!offOn() || typeof ships === 'undefined') return;
-  const w = offWatchNow(),
-    wx = +($('wx') || {}).value || 0,
+  const wx = +($('wx') || {}).value || 0,
     [mD, mR] = offWxM(wx),
     rnd = () => 0.5 + Math.random();
-  if (w && offTurn.last && w !== offTurn.last) say('🎓 Őrségváltás: a(z) ' + w + ' őrség lép szolgálatba (' + { A: '00–08', B: '08–16', C: '16–24' }[w] + ').');
-  offTurn.last = w;
   ships
     .filter(e => e.t == 'E' && !e.en && !e.npc && !e.sup && !e.sunk)
     .forEach(e => {
       const o = offShip(e.id),
         O = o && o.tk;
       if (!O) return;
+      offBrInit(o, O);
+      const w = offWatchNow(O);
+      if (w && O.lastW && w !== O.lastW) say('🎓 ' + e.id + ': őrségváltás – a(z) ' + w + ' őrség áll a hídra.');
+      O.lastW = w;
       O.L.forEach(of => {
-        /* v1.14.783: 50% eséllyel (ECO.offRndP) – nem minden tiszt fárad / pihen egyformán minden körben */
-        if (Math.random() * 100 >= (+ECO.offRndP || 50)) return;
+        if (Math.random() * 100 >= (+ECO.offRndP || 50)) return; // nem mindenki egyformán, minden körben
         if (offDuty(o, O, of)) of.fr -= (+ECO.offFatT || 2) * mD * (offAlarmed(o, O, of) ? +ECO.offAlarmX || 2 : 1) * offCrewM(e) * rnd();
         else of.fr += (+ECO.offRestT || 1) * mR;
         of.fr = Math.max(0, Math.min(100, of.fr));
       });
     });
 }
-/* ===== TISZTIKAR 3. LÉPÉS (v1.14.783): hatás a kockákra – csak a játékos kézi hajóján (az AI mindig 100%) =====
-   offModP(o, O, m): a modul felelősének teljesítménye % = tudás × frissesség-szorzó, riadóban + ECO.offAlarmP %.
-   offDice(s): a kanyar-kockák dobása után:
-     – KORMÁNY (Kormányos / őrség): teljesítmény 50% felett (P − 50)% esély egy PLUSZ kockára; a hely mindig látszik (áthúzva, ha most nem jött);
-       50% alatt (50 − P)% esély, hogy egy alapkocka elvész (áthúzva látszik);
-     – SZENZOR-kockák (Szonár / Radar / HF-DF joker-kocka): a kezelő tiszt 50% alatti teljesítményénél (50 − P)% eséllyel elvész (áthúzva). */
-function offModP(o, O, m) {
-  const k = modSkill(m);
-  if (!k) return 50;
-  const of = offOper(o, O, m); // v1.14.784: aki most kezeli (váltótárs is lehet)
-  if (!of) return +ECO.offNoneP || 20; // nincs képzett kéz a szolgálatban lévő őrségben
-  return Math.min(100, offPerf(of, k) * (O.ready[m] === 2 ? 1 + (+ECO.offAlarmP || 10) / 100 : 1));
-}
-const offMine = s => offOn() && s && s.t == 'E' && !s.en && !s.npc && !s.sup && !aiOn(s);
+/* ===== HATÁS A KOCKÁKRA (v1.14.783–785) – csak a játékos kézi hajóján (az AI mindig ×1,00) =====
+   Kormány szorzója m: m > 1 → (m − 1) esély egy PLUSZ tiszt-kockára (a hely mindig látszik, áthúzva, ha most nem jött);
+     m < 1 → (1 − m) esély, hogy egy alapkocka elvész (áthúzva). ÜRES KORMÁNY: minden kanyar 0 (egyenesen megy).
+   Szenzor-kockák: a szenzor-poszt szorzója < 1 → (1 − m) eséllyel elvész (áthúzva). */
 function offDice(s, rudder) {
   if (!offMine(s) || !s.dice) return;
   const o = offShip(s.id),
     O = o && offGet(o);
   if (!O) return;
+  offBrInit(o, O);
   const mods = offMods(o),
     kor = mods.find(m => /^Kormány/.test(m)) || 'Kormány',
-    P = offModP(o, O, kor),
-    who = offRoleN(offWho(O, kor) || 'KOR');
-  if (P >= 50) {
-    const ch = Math.round(P - 50),
+    man = offPostMan(o, O, 'KOR'),
+    m = offModM(o, O, kor),
+    who = man ? offRoleN(man.r) : 'üres kormány';
+  if (!man) {
+    /* nincs kormányos: a hajó egyenesen megy */
+    s.dice.forEach(d => {
+      if (!d.stop) {
+        d.v = 0;
+        d.sn = 'üres kormány – egyenesen';
+      }
+    });
+  }
+  if (m >= 1) {
+    const ch = Math.round((m - 1) * 100),
       got = Math.random() * 100 < ch,
       f = rollDie();
     s.dice.push({
       k: f[0],
-      v: rudder ? 0 : f[1],
+      v: rudder || !man ? 0 : f[1],
       stop: f[0] == 'S',
       used: !got,
       lab: f[2],
       src: 'o',
-      sn: who + ' ' + Math.round(P) + '% – esély ' + ch + '%',
+      sn: who + ' ×' + m.toFixed(2) + ' – esély ' + ch + '%',
       ox: got ? 'got' : 'miss'
     });
   } else {
-    const ch = Math.round(50 - P);
+    const ch = Math.round((1 - m) * 100);
     if (Math.random() * 100 < ch) {
       const d = s.dice.find(x => x.src == 'b' && !x.used);
       if (d && s.dice.filter(x => !x.used).length > 1) {
         d.used = true;
         d.ox = 'lost';
-        d.sn = who + ' ' + Math.round(P) + '% – elveszett (' + ch + '% esély)';
+        d.sn = who + ' ×' + m.toFixed(2) + ' – elveszett (' + ch + '% esély)';
       }
     }
   }
-  /* szenzor-kockák */
+  /* szenzor-kockák: a poszt szorzója */
   s.dice.forEach(d => {
     if (d.src != 'x' || d.used) return;
-    const m = mods.find(x => String(d.sn || '').startsWith(x.split('-')[0].replace(/\d.*$/, ''))) || mods.find(x => String(d.sn || '').startsWith(x));
-    if (!m) return;
-    const p = offModP(o, O, m);
-    if (p < 50 && Math.random() * 100 < 50 - p) {
+    const n = String(d.sn || ''),
+      p = /^Radar/.test(n) ? 'RAD' : /^Son|^HF/.test(n) ? 'SZO' : null;
+    if (!p) return;
+    const pm = offModM(o, O, p === 'RAD' ? 'Radar' : 'Sonar');
+    if (pm < 1 && Math.random() < 1 - pm) {
       d.used = true;
       d.ox = 'lost';
-      d.sn = (d.sn || '') + ' – elveszett (kezelő ' + Math.round(p) + '%)';
+      d.sn = n + ' – elveszett (' + offPostN(p) + ' ×' + pm.toFixed(2) + ')';
     }
   });
 }
-/* offStrip: tömör tisztikar-sáv a Hajókártya Irányítás lapján (csatában) – őrség, riadó, a fontos modulok teljesítménye */
+/* offMulChip: egy szorzó színes buborékként */
+function offMulChip(lab, m, tip, extra) {
+  const c = m >= 1.05 ? '#2e7d32' : m >= 0.95 ? '#555' : m >= 0.8 ? '#b8860b' : '#b3261e';
+  return (
+    '<span title="' +
+    String(tip || '').replace(/"/g, '&quot;') +
+    '" style="display:inline-block;border:1px solid ' +
+    c +
+    ';color:' +
+    c +
+    ';border-radius:10px;padding:0 6px;margin:1px;font-size:11px;font-weight:bold;white-space:nowrap">' +
+    lab +
+    ' ×' +
+    m.toFixed(2) +
+    (extra || '') +
+    '</span>'
+  );
+}
+/* offStrip: tömör tisztikar-sáv a Hajókártya Irányítás lapján (csatában) – őrség, riadó, a híd-posztok és a fontos modulok szorzója */
 function offStrip(s) {
   if (!offMine(s)) return '';
   const o = offShip(s.id),
     O = o && offGet(o);
   if (!O) return '';
-  const w = offWatchNow(),
-    mods = offMods(o),
-    pick = [mods.find(m => /^Kormány/.test(m)), mods.find(m => /^Sonar/.test(m)), mods.find(m => /^G\d/.test(m)), mods.find(m => /^(DP|Hedgehog|Squid)/.test(m))].filter(Boolean),
-    chip = m => {
-      const p = Math.round(offModP(o, O, m)),
-        of = offOper(o, O, m),
-        c = p >= 60 ? '#2e7d32' : p >= 45 ? '#b8860b' : '#b3261e',
-        duty = (O.ready[m] === 2 ? ' 🔔' : O.ready[m] === 1 ? ' ⏱' : '') + (w && !of ? ' ⚠' : '');
-      return (
-        '<span title="' +
-        m +
-        ': ' +
-        (of
-          ? 'most kezeli: ' + offRoleN(of.r) + (of.r !== offWho(O, m) ? ' (váltótárs)' : '') + ', tudás ' + Math.round(of.sk[modSkill(m)] || 0) + '%, frissesség ' + Math.round(of.fr) + '%'
-          : 'nincs képzett kezelő a szolgálatban lévő őrségben (' + (+ECO.offNoneP || 20) + '%)') +
-        (O.ready[m] === 2 ? ' · RIADÓ' : O.ready[m] === 1 ? ' · készültség' : '') +
-        '" style="display:inline-block;border:1px solid ' +
-        c +
-        ';color:' +
-        c +
-        ';border-radius:10px;padding:0 6px;margin:1px;font-size:11px;font-weight:bold">' +
-        m.replace(/-.*$/, '') +
-        ' ' +
-        p +
-        '%' +
-        duty +
-        '</span>'
-      );
-    };
-  return (
-    '<div style="margin-top:4px;font-size:11px">🎓 ' +
-    (w ? '<b>' + w + ' őrség</b> ' : '') +
-    (O.alarm ? '<b style="color:#d32f2f">🔔 RIADÓ</b> ' : '') +
-    pick.map(chip).join('') +
-    ' <a href="#" onclick="setCardSide(2);return false">részletek</a></div>'
-  );
+  offBrInit(o, O);
+  const w = offWatchNow(O),
+    mods = offMods(o);
+  let h = '<div style="margin-top:4px;font-size:11px">🎓 ' + (w ? '<b>' + w + ' őrség</b> ' : '') + (O.alarm ? '<b style="color:#d32f2f">🔔 RIADÓ</b> ' : '');
+  OFF_POSTS.forEach(([p, n, k]) => {
+    if (!offHasPost(o, p)) return;
+    const of = offPostMan(o, O, p),
+      m = offModM(o, O, p === 'KOR' ? 'Kormány' : p === 'RAD' ? 'Radar' : 'Sonar');
+    h += offMulChip(
+      n,
+      m,
+      of ? n + ': ' + offRoleN(of.r) + ', tudás ' + Math.round(of.sk[k] || 0) + '%, frissesség ' + Math.round(of.fr) + '%' : n + ': ÜRES poszt (véletlen ×0,6–1,0)' + (p === 'KOR' ? ' – a hajó egyenesen megy!' : ''),
+      of ? '' : ' ⚠'
+    );
+  });
+  [mods.find(m => /^G\d/.test(m)), mods.find(m => /^(DP|Hedgehog|Squid)/.test(m))].filter(Boolean).forEach(m => {
+    const of = offOf(O, offWho(O, m));
+    h += offMulChip(
+      m.replace(/-.*$/, ''),
+      offModM(o, O, m),
+      m + ': ' + (O.ready[m] ? (O.ready[m] === 2 ? 'RIADÓ – ' : 'készültség – ') + (of ? offRoleN(of.r) : '') : 'legénység (AI-szint)'),
+      O.ready[m] === 2 ? ' 🔔' : O.ready[m] === 1 ? ' ⏱' : ''
+    );
+  });
+  const g = offOf(O, 'GEP');
+  if (g) h += offMulChip('Gép', offModM(o, O, 'Engine1'), 'Gépész ' + (O.eng === 0 ? 'pihen (a javítás esélye kisebb)' : 'a gépnél') + ', frissesség ' + Math.round(g.fr) + '%', O.eng === 0 ? ' 💤' : '');
+  return h + ' <a href="#" onclick="setCardSide(2);return false">részletek</a></div>';
+}
+/* offRepM (v1.14.785): a motor-javítás szorzója a játékos hajóján (a fix() hívja) */
+function offRepM(s, i) {
+  try {
+    if (!offMine(s)) return 1;
+    const m = D[s.c].mod[i][0];
+    if (!/^Engine/.test(m)) return 1;
+    const o = offShip(s.id),
+      O = o && offGet(o);
+    return O ? offModM(o, O, m) : 1;
+  } catch (e) {
+    return 1;
+  }
 }
 /* offDay (v1.14.772): naponta – képzés (+offTrainUp), szolgálat a tengeren (+offDutyUp a beosztott modul képességében); felső határ 90% */
 function offDay(o, atSea) {
@@ -4953,137 +5073,193 @@ function offDay(o, atSea) {
       }
     }
   });
-  /* v1.14.782: fáradás / pihenés az OP-napon */
+  /* v1.14.785: fáradás / pihenés az OP-napon – a híd-szolgálat (posztonként) 3 / nW arányban fáraszt (2 őrségnél másfélszer annyi), a Gépész a gépnél */
+  offBrInit(o, O);
+  const W = offWatches(O),
+    posts = of => {
+      let n = 0;
+      W.forEach(w => OFF_POSTS.forEach(([p]) => offHasPost(o, p) && (O.br[w] || {})[p] === of.r && n++));
+      return n;
+    };
   {
     const [mD, mR] = offWxM(atSea ? offOpW(o) : 0),
       rnd = () => 0.8 + Math.random() * 0.4;
     O.L.forEach(of => {
-      if (atSea) of.fr += (+ECO.offRestD || 15) * mR * rnd() - (+ECO.offFatD || 10) * mD * rnd();
-      else of.fr += 3 * (+ECO.offRestD || 15);
+      if (atSea) {
+        const duty = posts(of) * (3 / W.length) + (of.r === 'GEP' && O.eng !== 0 ? 1 : 0);
+        of.fr += (+ECO.offRestD || 15) * mR * rnd() - (+ECO.offFatD || 10) * mD * duty * rnd();
+      } else of.fr += 3 * (+ECO.offRestD || 15);
       of.fr = Math.max(0, Math.min(100, of.fr));
     });
-    O.alarm = false; // a riadó a csatával véget ér
+    /* a riadó a csatával véget ér */
+    O.alarm = false;
+    Object.keys(O.ready).forEach(m => O.ready[m] === 2 && delete O.ready[m]);
   }
   if (atSea) {
+    /* szolgálat = gyakorlat: a híd-posztokon álló tiszt a poszt képességében, a Gépész a Gépházban +offDutyUp */
     const seen = {};
-    offMods(o).forEach(m => {
-      const k = modSkill(m),
-        r = offWho(O, m);
-      if (!k || !r || seen[r + k]) return;
-      seen[r + k] = 1;
-      const of = offOf(O, r);
-      if (of && (of.sk[k] || 0) >= 30 && of.tr !== k) up(of, k, +ECO.offDutyUp || 1);
-    });
-    /* az őrség is szolgálat: az őrséget tudók (Őrség ≥ 30%) fél ütemben gyakorolnak */
-    O.L.forEach(of => {
-      if ((of.sk.ORS || 0) >= 30 && of.tr !== 'ORS') up(of, 'ORS', (+ECO.offDutyUp || 1) / 2);
-    });
+    W.forEach(w =>
+      OFF_POSTS.forEach(([p, , k]) => {
+        const r = offHasPost(o, p) && (O.br[w] || {})[p],
+          of = r && offOf(O, r);
+        if (!of || seen[r + k] || of.tr === k || (of.sk[k] || 0) < 30) return;
+        seen[r + k] = 1;
+        up(of, k, +ECO.offDutyUp || 1);
+      })
+    );
+    const g = offOf(O, 'GEP');
+    if (g && O.eng !== 0 && g.tr !== 'GEP') up(g, 'GEP', +ECO.offDutyUp || 1);
   }
 }
-/* offHTML: a Tisztikar lap (Hajókártya 3. lapja és a Flotta lap hajó-részlete) */
+/* offHTML (v1.14.785): a Tisztikar lap (Hajókártya 3. lapja és a Flotta lap hajó-részlete)
+   1. fejléc: riadó, őrség-rendszer (2 / 3), most szolgálatban lévő őrség, Gépész a gépnél / pihen
+   2. HÍD: őrség × poszt (Kormány, Radar, Szonár) – tiszt választható, mellette a szorzó
+   3. MODULOK (fegyverek stb.): felelős tiszt, mód (legénység / készültség / riadó), szorzó most
+   4. TISZTEK: beosztás, frissesség, képzési terv */
 function offHTML(id) {
   if (!offOn()) return '';
   const o = offShip(id),
     O = offGet(o);
   if (!O) return '';
+  offBrInit(o, O);
   const pc = v => Math.round(v || 0),
-    col = v => (v >= 60 ? '#2e7d32' : v >= 40 ? '#b8860b' : '#b3261e'),
     bar = (v, c) =>
-      '<span style="display:inline-block;width:60px;height:8px;background:var(--ln);border-radius:3px;vertical-align:middle"><span style="display:block;height:8px;width:' +
+      '<span style="display:inline-block;width:50px;height:8px;background:var(--ln);border-radius:3px;vertical-align:middle"><span style="display:block;height:8px;width:' +
       Math.min(100, v) +
       '%;background:' +
-      (c || col(v)) +
+      (c || (v >= 60 ? '#2e7d32' : v >= 40 ? '#b8860b' : '#b3261e')) +
       ';border-radius:3px"></span></span> ' +
       pc(v) +
-      '%';
-  const q = v => "'" + String(v).replace(/'/g, "\\'") + "'";
-  /* modulok: felelős tiszt (választható), képesség, frissesség, teljesítmény */
-  const mods = offMods(o).filter(m => modSkill(m));
-  const rowsM = mods.map(m => {
+      '%',
+    q = v => "'" + String(v).replace(/'/g, "\\'") + "'",
+    W = offWatches(O),
+    wNow = offWatchNow(O),
+    mods = offMods(o);
+  /* 1. fejléc */
+  const g = offOf(O, 'GEP');
+  let h =
+    '<div class="offTab"><div style="margin:4px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center">' +
+    '<button onclick="offAct(' +
+    q(id) +
+    ",'alarm')\" style=\"" +
+    (O.alarm ? 'background:#d32f2f;color:#fff;font-weight:bold' : '') +
+    '">' +
+    (O.alarm ? '🔔 RIADÓ (vége)' : '🔔 Harci riadó') +
+    '</button>' +
+    '<select title="őrség-rendszer: 3 őrség (8 órás) vagy 2 őrség (12 órás, többet fáradnak)" onchange="offAct(' +
+    q(id) +
+    ",'nW',this.value)\">" +
+    '<option value="3"' +
+    (W.length === 3 ? ' selected' : '') +
+    '>3 őrség</option><option value="2"' +
+    (W.length === 2 ? ' selected' : '') +
+    '>2 őrség</option></select>' +
+    (wNow ? '<b>Most: ' + wNow + ' őrség</b>' : '') +
+    (g
+      ? '<button title="a Gépész a gépnél van (fárad) vagy pihen (a motor-javítás bizonytalanabb)" onclick="offAct(' +
+        q(id) +
+        ",'eng')\">" +
+        (O.eng === 0 ? '💤 Gépész pihen' : '⚙ Gépész a gépnél') +
+        ' (' +
+        pc(g.fr) +
+        '%)</button>'
+      : '') +
+    '</div>';
+  /* 2. HÍD */
+  const posts = OFF_POSTS.filter(([p]) => offHasPost(o, p));
+  const rowsB = W.map(w => {
+    const cells = posts.map(([p, , k]) => {
+      const r = (O.br[w] || {})[p],
+        of = r && offOf(O, r),
+        opts = O.L.filter(x => (x.sk[k] || 0) >= 30 && x.r !== 'GEP')
+          .map(x => '<option value="' + x.r + '"' + (x.r === r ? ' selected' : '') + '>' + offRoleN(x.r) + ' (' + pc(x.sk[k]) + '%)</option>')
+          .join(''),
+        away = of && offAtMod(o, O, r),
+        m = of && !away ? offMul(of, k) : null;
+      return (
+        '<select onchange="offAct(' +
+        q(id) +
+        ",'br'," +
+        q(w + ':' + p) +
+        ',this.value)"><option value="">– üres –</option>' +
+        opts +
+        '</select> ' +
+        (m != null ? offMulChip('', m, offRoleN(of.r) + ': tudás ' + pc(of.sk[k]) + '% + frissesség ' + pc(of.fr) + '% = ' + pc(of.sk[k] + of.fr) + ' / 150') : '<span style="color:#b3261e;font-size:11px" title="üres poszt: véletlen ×0,6–1,0' + (p === 'KOR' ? '; üres kormánynál a hajó egyenesen megy' : '') + '">⚠ ' + (away ? 'a moduljánál' : 'üres') + '</span>')
+      );
+    });
+    return ['<b>' + (w === wNow ? '▶ ' : '') + w + '</b>'].concat(cells);
+  });
+  h +=
+    '<p style="margin:6px 0 2px"><b>⚓ Híd</b> <small>– műszakonként egy tiszt kell a Kormányra, a Radarra és a Szonárra. Szorzó = (tudás + frissesség) / 150; ×1,00 = AI-szint. Üres poszt: véletlen ×0,6–1,0; üres kormány: a hajó egyenesen megy.</small></p>' +
+    '<div style="overflow-x:auto">' +
+    TB(['Őrség'].concat(posts.map(x => x[1])), rowsB) +
+    '</div>';
+  /* 3. MODULOK */
+  const mm = mods.filter(m => modSkill(m) && !offPostOf(m) && !/^Engine/.test(m));
+  const rowsM = mm.map(m => {
     const k = modSkill(m),
       r = offWho(O, m),
-      of = offOf(O, r),
-      sk = of ? of.sk[k] || 0 : 0,
-      fr = of ? of.fr : 0,
-      perf = offModP(o, O, m), // v1.14.784: a most kezelő tiszt (váltótárs is lehet), riadóval
-      op = offOper(o, O, m),
       opts = O.L.filter(x => (x.sk[k] || 0) >= 30)
         .map(x => '<option value="' + x.r + '"' + (x.r === r ? ' selected' : '') + '>' + offRoleN(x.r) + ' (' + pc(x.sk[k]) + '%)</option>')
         .join('');
     return [
       m,
-      OFF_SK[k],
-      opts
-        ? '<select onchange="offAct(' + q(id) + ",'asg'," + q(m) + ',this.value)">' + (sk >= 30 ? '' : '<option value="">– nincs –</option>') + opts + '</select>'
-        : '<small style="color:#b3261e">senki sem tudja</small>',
-      bar(sk),
-      bar(fr, '#1565c0'),
-      '<b style="color:' + col(perf) + '">' + pc(perf) + '%</b>' +
-        (offWatchNow() ? '<br><small>' + (op ? (op.r === r ? '' : '↔ ') + offRoleN(op.r) : '⚠ nincs képzett kéz') + '</small>' : ''),
-      /* v1.14.784: őrség / készültség / riadó modulonként */
-      '<select title="őrség: a beosztott őrség viszi (váltótárs); készültség: a felelős a helyén marad; riadó: a helyén, +' +
-        (+ECO.offAlarmP || 10) +
-        '% teljesítmény, ' +
-        (+ECO.offAlarmX || 2) +
-        '× fáradás" onchange="offAct(' +
+      opts ? '<select onchange="offAct(' + q(id) + ",'asg'," + q(m) + ',this.value)">' + opts + '</select>' : '<small>senki sem tudja</small>',
+      '<select onchange="offAct(' +
         q(id) +
         ",'ready'," +
         q(m) +
         ',this.value)">' +
-        ['őrség', '⏱ készültség', '🔔 riadó'].map((t, i) => '<option value="' + i + '"' + ((O.ready[m] || 0) === i ? ' selected' : '') + '>' + t + '</option>').join('') +
-        '</select>'
+        ['legénység', '⏱ készültség', '🔔 riadó'].map((t, i) => '<option value="' + i + '"' + ((O.ready[m] || 0) === i ? ' selected' : '') + '>' + t + '</option>').join('') +
+        '</select>',
+      offMulChip('', offModM(o, O, m), O.ready[m] ? 'a felelős tiszt a helyén' + (O.ready[m] === 2 ? ' (riadó +' + (+ECO.offAlarmP || 10) + '%)' : '') : 'legénység = AI-szint')
     ];
   });
-  /* tisztek: őrség, frissesség, képzési terv */
+  h +=
+    '<p style="margin:6px 0 2px"><b>🔫 Modulok</b> <small>– tiszt nélkül is működnek (×1,00). Készültségben / riadóban a felelős tiszt a helyén van (az ő szorzója; riadó +' +
+    (+ECO.offAlarmP || 10) +
+    '%, ' +
+    (+ECO.offAlarmX || 2) +
+    '× fáradás) – ha a hídon állt, a posztja megüresedik.</small></p>' +
+    '<div style="overflow-x:auto">' +
+    TB(['Modul', 'Felelős', 'Mód', 'Szorzó'], rowsM) +
+    '</div>';
+  /* 4. TISZTEK */
   const rowsO = O.L.map(of => {
     const T = OFF_TRAIN[of.r] || [],
       nx = offNext(of),
       plan = T.map((k, i) => {
         const v = of.sk[k] || 0,
-          st = v >= 30 ? bar(v) : of.tr === k ? '📘 ' + pc(v) + '% (képzés)' : v > 0 ? '⏸ ' + pc(v) + '%' : '–';
-        return '<small>' + (i + 1) + '. ' + OFF_SK[k] + ':</small> ' + st;
+          st = v >= 30 ? pc(v) + '%' : of.tr === k ? '📘 ' + pc(v) + '%' : v > 0 ? '⏸ ' + pc(v) + '%' : '–';
+        return '<small>' + (i + 1) + '. ' + OFF_SK[k] + ' ' + st + '</small>';
       }).join('<br>'),
       btn = of.tr
         ? '<button onclick="offAct(' + q(id) + ",'trx'," + q(of.r) + ')">⏹ Megszakít</button>'
         : nx
-          ? '<button onclick="offAct(' + q(id) + ",'tr'," + q(of.r) + ')">▶ Képzés: ' + OFF_SK[nx] + '</button>'
-          : '<small>nincs elérhető képzés</small>';
+          ? '<button onclick="offAct(' + q(id) + ",'tr'," + q(of.r) + ')">▶ ' + OFF_SK[nx] + '</button>'
+          : '',
+      job = [];
+    W.forEach(w => posts.forEach(([p, n]) => (O.br[w] || {})[p] === of.r && job.push(w + ' ' + n)));
+    mm.forEach(m => O.ready[m] && offWho(O, m) === of.r && job.push(m.replace(/-.*$/, '') + (O.ready[m] === 2 ? ' 🔔' : ' ⏱')));
+    if (of.r === 'GEP') job.push(O.eng === 0 ? 'pihen' : 'gépház');
     return [
       '<b>' + offRoleN(of.r) + '</b>',
-      '<button title="őrség váltása (A → B → C)" onclick="offAct(' + q(id) + ",'w'," + q(of.r) + ')">' + of.w + '</button>',
-      bar(of.fr, '#1565c0') + (offWatchNow() ? ' ' + (offDuty(o, O, of) ? '✔ szolgálatban' : '💤 pihen') : ''),
+      (job.join(', ') || '<small>szabad</small>') + (wNow ? '<br><small>' + (offDuty(o, O, of) ? '✔ szolgálatban' : '💤 pihen') + '</small>' : ''),
+      bar(of.fr, '#1565c0'),
       plan,
       btn
     ];
   });
-  const wNow = offWatchNow(),
-    head =
-      '<div style="margin:4px 0">' +
-      '<button onclick="offAct(' +
-      q(id) +
-      ",'alarm')\" style=\"" +
-      (O.alarm ? 'background:#d32f2f;color:#fff;font-weight:bold' : '') +
-      '">' +
-      (O.alarm ? '🔔 RIADÓ (kikapcsol)' : '🔔 Harci riadó') +
-      '</button> ' +
-      (wNow ? '<b>Most: ' + wNow + ' őrség</b> (' + { A: '00–08', B: '08–16', C: '16–24' }[wNow] + ')' : '<small>(az őrségek a csatában váltanak: A 00–08, B 08–16, C 16–24)</small>') +
-      '</div>';
-  return (
-    '<div class="offTab">' +
-    '<p><small>🎓 Tisztikar (v1.14.783: a csatában a Kormány teljesítménye 50% felett (P − 50)% esélyt ad egy plusz kanyar-kockára, 50% alatt (50 − P)% eséllyel elvesz egy alapkockát; a gyenge szenzor-kezelő a szenzor-kockát veheti el). Modulhoz csak az a tiszt osztható be, aki a képességet legalább 30%-on tudja. Képzés csak nyugodt napon (kikötő vagy ≤ W2) indítható, bármikor megszakítható; naponta +' +
+  h +=
+    '<p style="margin:6px 0 2px"><b>🎓 Tisztek</b> <small>– képzés nyugodt napon (kikötő vagy ≤ W2), naponta +' +
     (+ECO.offTrainUp || 2) +
-    '%. Szolgálat a tengeren: +' +
+    '%; 30%-tól beosztható; szolgálat a tengeren +' +
     (+ECO.offDutyUp || 1) +
-    '% a beosztott képességben. Őrség: A / B / C (8 órás váltás). Fáradás (2. lépés): szolgálatban fárad, pihenőn visszajön; viharban (W3, W4) gyorsabban; riadóban mindenki a helyén, kétszer gyorsabban fárad. Teljesítmény = tudás × frissesség (50% frissesség alatt meredeken romlik).</small></p>' +
-    head +
-    /* keskeny kártyán vízszintesen görgethető */
+    '%. Fáradás: szolgálatban fogy, pihenőn visszajön (W3 / W4 gyorsabban; 2 őrségnél többet).</small></p>' +
     '<div style="overflow-x:auto">' +
-    TB(['Modul', 'Képesség', 'Felelős tiszt', 'Tudás', 'Frissesség', 'Teljesítmény (most)', 'Mód'], rowsM) +
-    '</div><div style="overflow-x:auto">' +
-    TB(['Tiszt', 'Őrség', 'Frissesség', 'Képzési terv', ''], rowsO) +
-    '</div>' +
-    '</div>'
-  );
+    TB(['Tiszt', 'Beosztás', 'Frissesség', 'Képzési terv', ''], rowsO) +
+    '</div></div>';
+  return h;
 }
 function cardTabs(side, s, k) {
   const bad = s.dmg.filter(v => v > 0).length,
@@ -13225,9 +13401,14 @@ function fix(i) {
     a kocka 0–10, egy pont rajta 10 % → medálonként −1, 10 TP-nként −1 (a saját kísérőn) */
   const own = xpMine(s) /* v1.14.648: az U-boat is (tpUOn) */,
     cr = crewNow(s); // v1.14.684: a legénység köri Standja (nem a teljes sérülés)
-  const th =
-      xpUniOn() && own ? Math.round((CFG.repBase - xpNet(s.med, s.xp, cr) / 10) * 10) / 10 : CFG.repBase - (s.med || 0) + cr,
-    ok =
+  let th =
+    xpUniOn() && own ? Math.round((CFG.repBase - xpNet(s.med, s.xp, cr) / 10) * 10) / 10 : CFG.repBase - (s.med || 0) + cr;
+  /* v1.14.785: tisztikar – a motor-javítás esélye a Gépész szorzójával (pihenőn kisebb): a siker-sáv (10 − küszöb) × szorzó */
+  {
+    const rm = typeof offRepM === 'function' ? offRepM(s, i) : 1;
+    if (rm !== 1) th = Math.round(Math.max(0, Math.min(10, 10 - (10 - th) * rm)) * 10) / 10;
+  }
+  const ok =
       R(0, 10, s.id + ': javítás – ' + D[s.c].mod[i][0], 'sikerül, ha > ' + th, s, v => (v > th ? 'SIKERÜL' : 'nem sikerült')) >
       th;
   if (ok) s.dmg[i]--;
@@ -29121,6 +29302,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.785 (2026-12-10) – TISZTIKAR átalakítás: HÍD-beosztás (őrség × Kormány / Radar / Szonár), 2 vagy 3 őrség hajónként; szorzó = (tudás + frissesség) / 150 (×1,00 = AI); üres poszt véletlen ×0,6–1,0, üres kormány: egyenesen; modulok tiszt nélkül ×1,00, készültség / riadó a felelőssel; Gépész a gépnél / pihen (motor-javítás × offEngRest); OP-napi fáradás a híd-szolgálat szerint; képzési sorrend: Tüzér 2. Radar, Orvos 2. Szonár, Kapitány 2. Radar
 //   v1.14.784 (2026-12-10) – Tisztikar: modulonként őrség / készültség / riadó (a riadó gomb mindet riadóba, utána egyenként mérsékelhető); a modult a csatában a szolgálatban lévő tiszt kezeli – ha a felelős pihen, a szolgálatban lévő őrség legjobbja (váltótárs), ha senki sem tudja: offNoneP 20%; a Legénység sérülése gyorsítja a fáradást (offCrewM)
 //   v1.14.783 (2026-12-10) – TISZTIKAR 3. lépés (a): kocka-hatás (offDice) – Kormány: plusz tiszt-kocka (P − 50)% eséllyel, mindig látható helye (áthúzva, ha most nem jött), 50% alatt elvesztett alapkocka; szenzor-kocka elvesztése gyenge kezelőnél; riadó +offAlarmP %; köri fáradás 50% eséllyel (offRndP); tisztikar-sáv a Hajókártyán
 //   v1.14.782 (2026-12-10) – TISZTIKAR 2. lépés: fáradás / pihenés (OP-nap és taktikai kör, W3 / W4), 3 őrség csatában (A / B / C, váltás jelzése), harci riadó (teljes hajó), készültség (modulonként); teljesítmény = tudás × frissesség-szorzó (offFrM); ECO.offFatD, offRestD, offFatT, offRestT, offAlarmX
@@ -29320,7 +29502,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.784';
+const VER = 'v1.14.785';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -29939,6 +30121,7 @@ const ECO0 = {
   offFatT: 2 /* v1.14.783 (volt 1): taktikai kör: szolgálat fáradása – 50% eséllyel */,
   offRestT: 1 /* v1.14.783 (volt 0,5): taktikai kör: pihenés – 50% eséllyel */,
   offRndP: 50 /* v1.14.783: a köri fáradás / pihenés esélye % */,
+  offEngRest: 0.5 /* v1.14.785: pihenő Gépésznél a motor-javítás szorzója */,
   offNoneP: 20 /* v1.14.784: képzett kezelő nélküli modul teljesítménye % */,
   offAlarmP: 10 /* v1.14.783: riadóban + teljesítmény % */,
   offAlarmX: 2 /* v1.14.782: riadóban a fáradás szorzója */,
@@ -30483,7 +30666,8 @@ const ECO_L = {
   offFatT: 'Tisztikar – fáradás (v1.14.782): taktikai körönként a szolgálatban lévő tiszt ennyi %-ot fárad (W3 ×1,5, W4 ×2, riadóban ×offAlarmX; 0,5–1,5 szórás). Szolgálatban: akinek most van az őrsége (A 00–08, B 08–16, C 16–24), riadóban mindenki, készültségben a modul felelőse',
   offRestT: 'Tisztikar – fáradás (v1.14.782): taktikai körönként a pihenő tiszt ennyi %-ot frissül (W4 ×0,5)',
   offRndP: 'Tisztikar – fáradás (v1.14.783): taktikai körönként ennyi % eséllyel fárad / pihen egy tiszt (nem mindenki egyformán, minden körben); az offFatT / offRestT ehhez igazítva duplázva',
-  offNoneP: 'Tisztikar (v1.14.784): ha a szolgálatban lévő őrségben senki sem tudja a modul képességét (legalább 30%), a modul teljesítménye ennyi % (képzetlen kéz) – a felelőst készültségbe / riadóba állítva a helyén marad',
+  offEngRest: 'Tisztikar (v1.14.785): ha a Gépész pihen, a motorok javításának siker-sávja ennyiszeres (a szakemberei dolgoznak, de nélküle nem olyan hatékonyan); a gépnél az ő szorzója ((tudás + frissesség) / 150) számít',
+  offNoneP: 'Tisztikar (v1.14.784; v1.14.785 óta nem használt – az üres híd-poszt véletlen ×0,6–1,0): ha a szolgálatban lévő őrségben senki sem tudja a modul képességét (legalább 30%), a modul teljesítménye ennyi % (képzetlen kéz) – a felelőst készültségbe / riadóba állítva a helyén marad',
   offAlarmP: 'Tisztikar (v1.14.783): harci riadóban a modulok teljesítménye ennyi %-kal nő (de a fáradás offAlarmX-szeres)',
   offAlarmX: 'Tisztikar – fáradás (v1.14.782): harci riadóban a fáradás szorzója (a riadó a teljes hajóra vonatkozik, mindenki a helyén)',
   offTrainUp: 'Tisztikar (v1.14.772): képzés közben naponta ennyi %-ot halad (30%-tól beosztható; az előző képzés 50%-ától nyílik a következő)',
@@ -37800,7 +37984,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offRndP', 'offNoneP', 'offAlarmP', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offRndP', 'offEngRest', 'offNoneP', 'offAlarmP', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
