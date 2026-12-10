@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.791 (2026-12-10) – Tisztikar: az „Őrség” képesség neve Kormányzás (az őrség a műszak: A / B / C; a hídon Kormány, Radar, Szonár ügyelet)
 - v1.14.790 (2026-12-10) – Tisztikar 4. lépés: 🤖 AUTOMATA ELV hajónként (riadó U-boat / repülő közelében, fáradtnál készültség, Gépész pihentetése, üres híd-posztok feltöltése, képzés nyugodt napon; ECO.offAutoR, offAutoQ); a passzív hallgatózás és a HF/DF irány is a szonár-poszt szerint
 - v1.14.789 (2026-12-10) – Tisztikar – szenzorok: a radar és az aktív szonár hatótávja ±1 cella a híd-poszt szorzója szerint (körönként sorsolva; haladó szinten üres poszttal nem érzékel); Orvos: a Legénység javításának esélye az ő szorzójával
 - v1.14.788 (2026-12-10) – Tisztikar – légvédelem és repülőre lövés: 1:2 → 1:1 (+1, biztos lelövés) / 1:3 (−1); célzó lövés (gunMark): képzett tüzérnél a szomszéd cellában lévő cél is találat, fáradtnál a találat elcsúszik; haladó szinten legénységgel a légvédelem nem lő

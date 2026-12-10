@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.790</title>
+<title>CEG – Konvoj kísérő kampány v1.14.791</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4586,7 +4586,7 @@ const OFF_ROLES = [
   ['ORV', 'Orvos'],
   ['KOR', 'Kormányos'] /* v1.14.775: Coxswain – rangidős altiszt, harcban a kormánynál; modul: Kormány */
 ];
-const OFF_SK = { ORS: 'Őrség', LEG: 'Legénység', SZO: 'Szonár', RAD: 'Radar', GUN: 'Löveg', TOR: 'Torpedó', GEP: 'Gépház' };
+const OFF_SK = { ORS: 'Kormányzás' /* v1.14.791: volt „Őrség” – az őrség a műszak (A / B / C), ez a kormány-ügyelet tudása */, LEG: 'Legénység', SZO: 'Szonár', RAD: 'Radar', GUN: 'Löveg', TOR: 'Torpedó', GEP: 'Gépház' };
 const OFF_TRAIN = {
   KAP: ['ORS', 'RAD', 'SZO', 'GUN'] /* v1.14.785: a Radar 2. (C őrség) */,
   ELS: ['ORS', 'LEG', 'SZO', 'RAD'] /* v1.14.774: nincs saját modulja – a Kapitány váltótársa, bárkit helyettesít */,
@@ -4611,7 +4611,7 @@ function modSkill(m) {
   if (/^Legénység/.test(m)) return 'LEG';
   return null;
 }
-/* MOD_ROLE: a képesség alap-felelőse (Radar → Navigátor, Kormány (Őrség képesség) → Kormányos (v1.14.775), Szonár / HF-DF → Jelzőtiszt (v1.14.774), AA → Tüzér) */
+/* MOD_ROLE: a képesség alap-felelőse (Radar → Navigátor, Kormány (Kormányzás képesség) → Kormányos (v1.14.775), Szonár / HF-DF → Jelzőtiszt (v1.14.774), AA → Tüzér) */
 const MOD_ROLE = { GUN: 'TUZ', SZO: 'JEL' /* v1.14.774: Jelzőtiszt (Szonár, HF/DF) */, RAD: 'NAV', ORS: 'KOR' /* v1.14.775 */, GEP: 'GEP', TOR: 'TOR', LEG: 'ORV' };
 const offOn = () => typeof ECO !== 'undefined' && !!+ECO.offOn;
 /* offStartV (v1.14.773): induló képesség – 30 és 90 közé szorítva (30 alatt nem lenne beosztható) */
@@ -4764,7 +4764,7 @@ function offAct(id, act, a, b) {
   } catch (e) {}
 }
 /* ===== TISZTIKAR – HÍD, SZORZÓ, FÁRADÁS (v1.14.785; a v1.14.782–784 helyett) =====
-   HÍD: csak a hídon kell mindig tiszt. Műszakonként 3 poszt: KORMÁNY (Őrség képesség), RADAR, SZONÁR (+ HF/DF).
+   HÍD: csak a hídon kell mindig tiszt. Műszakonként 3 poszt: KORMÁNY (Kormányzás képesség), RADAR, SZONÁR (+ HF/DF).
      Őrség-rendszer hajónként (O.nW): 3 őrség (A 00–08, B 08–16, C 16–24) vagy 2 őrség (A 00–12, B 12–24) – a játékos választja;
      üres poszttal is megy a hajó. Beosztás: O.br[őrség][poszt] = tiszt (legalább 30% az adott képességben).
    SZORZÓ (készenlét): (tudás + frissesség) / 150 → a kezdő, kipihent tiszt (50 + 100) = ×1,00 = AI-szint; legjobb (90 + 100) ×1,27.
@@ -29518,6 +29518,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.791 (2026-12-10) – Tisztikar: az „Őrség” képesség neve Kormányzás (az őrség a műszak: A / B / C)
 //   v1.14.790 (2026-12-10) – Tisztikar 4. lépés: AUTOMATA ELV hajónként (riadó U-boat / repülő közelében, fáradtnál készültség, Gépész pihentetése, üres híd-posztok feltöltése, képzés nyugodt napon; ECO.offAutoR, offAutoQ); a passzív hallgatózás és a HF/DF irány is a szonár-poszt szerint
 //   v1.14.789 (2026-12-10) – Tisztikar – szenzorok: radar / aktív szonár hatótáv ±1 cella a poszt szorzója szerint (körönként; haladó szinten üres poszttal nem érzékel) – offSensR; Orvos: a Legénység javításának esélye az ő szorzójával
 //   v1.14.788 (2026-12-10) – Tisztikar – légvédelem és repülőre lövés: 1:2 → 1:1 (+1) / 1:3 (−1) (offAirRng); célzó lövés (gunMark): képzett tüzérnél a szomszéd cellában lévő cél is találat, fáradtnál a találat elcsúszik; haladó szinten legénységgel a légvédelem nem lő
@@ -29723,7 +29724,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.790';
+const VER = 'v1.14.791';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
