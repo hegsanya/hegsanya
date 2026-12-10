@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.789 (2026-12-10) – Tisztikar – szenzorok: a radar és az aktív szonár hatótávja ±1 cella a híd-poszt szorzója szerint (körönként sorsolva; haladó szinten üres poszttal nem érzékel); Orvos: a Legénység javításának esélye az ő szorzójával
 - v1.14.788 (2026-12-10) – Tisztikar – légvédelem és repülőre lövés: 1:2 → 1:1 (+1, biztos lelövés) / 1:3 (−1); célzó lövés (gunMark): képzett tüzérnél a szomszéd cellában lévő cél is találat, fáradtnál a találat elcsúszik; haladó szinten legénységgel a légvédelem nem lő
 - v1.14.787 (2026-12-10) – Tisztikar – FEGYVEREK (ECO.offWpnMax 30): löveg ±1 lehetőség (pl. 1:4 / 1:6 az 1:5 helyett), vízibomba teljes mélység-tartománynál ±1 a cél felé / el (szűkített sávnál nincs hatás), torpedó TDC 1:(N ∓ 1); esély = |szorzó − 1|, legfeljebb 30%, fel és le egyformán; haladó szinten legénységgel nem lő / nem élesedik; a tisztikar csak kézi irányításnál hat (automata kíséretnél nem)
 - v1.14.786 (2026-12-10) – Tisztikar SZINT (ECO.offLevel): normál – tiszt nélkül ×0,6–1,0, a kanyar-kockák kockánként (1 − szorzó) eséllyel elvesznek, ha mind: kormányhiba, egyenesen; haladó – tiszt nélkül nem működik (üres kormány: egyenesen, üres szenzor-poszt: nincs szenzor-kocka, fegyver legénységgel ×0)
