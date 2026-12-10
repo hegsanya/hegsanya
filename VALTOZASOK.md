@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.782 (2026-12-10) – TISZTIKAR 2. lépés: fáradás / pihenés (OP-nap és taktikai kör, W3 / W4), 3 őrség csatában (A 00–08, B 08–16, C 16–24, váltás jelzése), 🔔 harci riadó (teljes hajó), készültség modulonként; teljesítmény = tudás × frissesség-szorzó; ECO.offFatD, offRestD, offFatT, offRestT, offAlarmX; a csatára még nem hat
 - v1.14.781 (2026-12-10) – TÁMADÁSI PARANCS JELÖLÉSE (CFG.atkMark): a te hajódnak a felelősségi szabály szerint kiosztott U-boat piros célkeresztet kap (⚔ támadás: hajó), felzárkózási parancs alatt szürke szaggatott (⚑ előbb felzárkózás); rejtett U-boat nem kap jelet
 - v1.14.780 (2026-12-10) – Zóna-elrendezés sebesség szerint (CFG.zSpd): lassúak előre / oldalra, gyorsak hátra, sok lassúnál G; ELHAGYOTT ZÓNA (zEmpOn, zEmpD 3, zEmpPen 2): U-boat torpedó egy elcsatangolt kísérő zónájából – jelentés, a játékosnál rangpont-levonás; csak 4+ kísérőnél
 - v1.14.779 (2026-12-10) – ZÓNA-ELRENDEZÉS (CFG.zLay, zLayO, zLayC, zWidth 50, zFwdO 150, zCoastW, zRowMin, zSideMin): 7×6-os rács a konvoj tényleges mérete szerint, 8 állás (A–H), létszám és konvoj-típus szerinti elrendezés; FELELŐSSÉG: saját zóna mindig, előtte → elöl állók, konvojban → bárki, mögötte → oldalt / hátul állók; kevés kísérő (aiFew 3): mindenki mindenre
