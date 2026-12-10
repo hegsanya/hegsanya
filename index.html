@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.799</title>
+<title>CEG – Konvoj kísérő kampány v1.14.800</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8427,6 +8427,7 @@ const CFG0 = {
   zLayO: 'B|B,G|A,C,G|A,C,F,H|A,B,C,F,H|A,B,C,F,G,H|A,B,C,F,G,H,D|A,B,C,F,G,H,D,E' /* v1.14.779: óceáni elrendezés 1…8 kísérőre */,
   zLayC: 'B|B,G|A,D,E|A,C,D,E|A,B,D,E,G|A,B,D,E,F,H|A,B,D,E,F,H,G|A,B,D,E,F,H,G,C' /* v1.14.779: part menti elrendezés */,
   atkMark: 1 /* v1.14.781: a te hajódnak kiosztott U-boat jelölése (⚔ / ⚑) */,
+  zShare: 1 /* v1.14.800: az üres állások a legközelebbi kísérőé (kevés kísérőnél nagyobb zóna) */,
   zSpd: 1 /* v1.14.780: lassúak előre / oldalra, gyorsak hátra */,
   zEmpOn: 1 /* v1.14.780: elhagyott zóna jelzése / büntetése */,
   zEmpD: 3 /* v1.14.780: ennyi cellánál messzebb = elhagyta a zónát */,
@@ -9948,6 +9949,7 @@ const SETUP = [
       ['zLayO', 'Zóna-elrendezés (v1.14.779): ÓCEÁNI (széles) konvoj – „|”-lal elválasztva 1, 2, 3 … kísérőre a betűk (pl. 3 kísérő: A,C,G)'],
       ['zLayC', 'Zóna-elrendezés (v1.14.779): PART MENTI (keskeny, hosszú) konvoj – ugyanígy (pl. 3 kísérő: A,D,E)'],
       ['atkMark', 'TÁMADÁSI PARANCS JELÖLÉSE (0/1; v1.14.781): az U-boat, amelyért a te hajód a felelősségi szabály szerint felel (saját zóna / előtte / konvojban / mögötte; kevés kísérőnél minden), piros célkeresztet kap „⚔ támadás” felirattal; felzárkózási parancs alatt szürke „⚑ előbb felzárkózás”. Rejtett U-boat nem kap jelet'],
+      ['zShare', 'Zóna-elrendezés (0/1; v1.14.800): ÁLLÁSOK SZÉTOSZTÁSA – a nyolc állás együtt a konvoj teljes környéke; minden üres állást a gyűrűn hozzá legközelebbi kísérő kapja meg (egyenlő távolságnál mindkettő). 1 kísérő: az egész (bárhová mehet); 2: elöl és hátul; sok kísérőnél alig változik. 0 = csak a saját állás'],
       ['zSpd', 'Zóna-elrendezés (0/1; v1.14.780): a lassú hajók előre és oldalra (B, A, C, D, E), a gyorsak hátra (F, H) kerülnek, hogy gyorsan fel tudjanak zárkózni; ha sok a lassú, a következő hely a G. 0 = a hely-sorrend szerint (az 1. hely B)'],
       ['zEmpOn', 'ELHAGYOTT ZÓNA (0/1; v1.14.780): ha egy U-boat egy kísérő zónájából lő torpedót, miközben az a kísérő zEmpD cellánál messzebb jár – a kísérő legnagyobb hibája: jelentés, a te hajódnál rangpont-levonás. Csak 4 vagy több kísérőnél (kevesebbnél a zónát elhagyva is üldözni kell)'],
       ['zEmpD', 'Elhagyott zóna (v1.14.780): a kísérő ennyi cellánál messzebb jár a zónája szélétől = elhagyta'],
@@ -11416,6 +11418,26 @@ function zLayRect(ch) {
   }
   return [Math.round(-u2), Math.round(ROW[0]), Math.round(-u1), Math.round(ROW[1])];
 }
+/* ===== ÁLLÁSOK SZÉTOSZTÁSA (v1.14.800, CFG.zShare) =====
+   A nyolc állás együtt a konvoj teljes környéke. Minden ÜRES állást a gyűrűn (A B C E H G F D körben) hozzá legközelebbi elfoglalt állás
+   kísérője kapja meg (egyenlő távolságnál mindkettő – közös terület); a kísérő zónája a hozzá tartozó állások befoglaló téglalapja.
+   1 kísérő: mind a nyolc → bárhová mehet; 2 (B, G): elöl az egyik, hátul a másik; 6-tól alig változik. */
+const ZL_RING = ['A', 'B', 'C', 'E', 'H', 'G', 'F', 'D'];
+function zLayShare(ch, occ) {
+  const N_ = ZL_RING.length,
+    rd = (a, b) => {
+      const d = Math.abs(ZL_RING.indexOf(a) - ZL_RING.indexOf(b));
+      return Math.min(d, N_ - d);
+    };
+  const mine = ZL_RING.filter(x => {
+    if (occ.includes(x)) return x === ch;
+    const best = Math.min(...occ.map(o => rd(x, o)));
+    return rd(x, ch) === best;
+  });
+  const R_ = mine.map(zLayRect).filter(Boolean);
+  if (!R_.length) return zLayRect(ch);
+  return [Math.min(...R_.map(r => r[0])), Math.min(...R_.map(r => r[1])), Math.max(...R_.map(r => r[2])), Math.max(...R_.map(r => r[3]))];
+}
 /* zLayApply: a csata elején (0. kör) a kísérők zónáit a létszám szerinti elrendezésre állítja, és a kísérőket a zónájukba teszi.
    nRent: a később érkező bérelt hajók (d25) helyei is beszámítanak. */
 function zLayApply(nRent) {
@@ -11459,7 +11481,7 @@ function zLayApply(nRent) {
     .sort((a, b) => (+CFG.zSpd ? spOf(a) - spOf(b) : 0) || slotI(a) - slotI(b))
     .forEach((z, i) => {
       const ch = Lx[i] || Lx[Lx.length - 1],
-        r = ch && zLayRect(ch);
+        r = ch && (+CFG.zShare ? zLayShare(ch, Lx) : zLayRect(ch)); // v1.14.800: az üres állásokat is megkapja (a legközelebbi)
       if (!r) return;
       ZONE[z] = r;
       ZONE0[z] = r.slice();
@@ -29649,6 +29671,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.800 (2026-12-10) – Zóna-elrendezés: ÁLLÁSOK SZÉTOSZTÁSA (CFG.zShare) – az üres állásokat a gyűrűn legközelebbi kísérő kapja; 1 kísérőnél az egész konvoj-környék a zónája
 //   v1.14.799 (2026-12-10) – Rang-kampány: az előléptetés a ponthatárnál azonnal jár; a minimális szolgálati idő (rkMinSea) csak az új hajó kiutalását tartja vissza (a hátralévő napok után, a következő kikötőben)
 //   v1.14.798 (2026-12-10) – Tisztikar: a képzés szabadon választható (bármelyik képesség, ami 90% alatt van; a képzési terv csak ajánlott sorrend, a következője előre kiválasztva)
 //   v1.14.797 (2026-12-10) – Felzárkózási tábla egyszerű formában: rclTab = 'szabad-biztos' (alap 3-13; köztük arányosan; a második legfeljebb 15); a régi forma is érvényes, a régi alap-tábla 3-13-ra áll
@@ -29863,7 +29886,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.799';
+const VER = 'v1.14.800';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

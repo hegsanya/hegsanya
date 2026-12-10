@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.800 (2026-12-10) – Zóna-elrendezés: ÁLLÁSOK SZÉTOSZTÁSA (CFG.zShare) – az üres állásokat a gyűrűn legközelebbi kísérő kapja (egyenlő távolságnál közös); 1 kísérőnél az egész konvoj-környék, 2-nél elöl / hátul
 - v1.14.799 (2026-12-10) – Rang-kampány: az előléptetés a ponthatárnál azonnal jár; a minimális szolgálati idő (rkMinSea) csak az új hajó kiutalását tartja vissza (a hátralévő tengeri napok után, a következő kikötőben); a Rang sorában látszik, hány nap van hátra
 - v1.14.798 (2026-12-10) – Tisztikar: a képzés szabadon választható (bármelyik képesség 90% alatt; a képzési terv csak ajánlott sorrend, a következője előre kiválasztva)
 - v1.14.797 (2026-12-10) – Felzárkózási tábla egyszerű formában: rclTab = „szabad-biztos” (alap 3-13: 3 celláig szabad, 13-nál biztos, köztük arányosan; a második legfeljebb 15); a régi forma is érvényes, a régi alap-tábla 3-13-ra áll
