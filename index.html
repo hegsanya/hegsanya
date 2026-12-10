@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.793</title>
+<title>CEG – Konvoj kísérő kampány v1.14.794</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4731,6 +4731,9 @@ function offAct(id, act, a, b) {
     offBrInit(o, O);
     O.nW = Math.max(2, Math.min(4, +a || 3)); // v1.14.785 / 792: 2, 3 vagy 4 őrség
     O.br.D = O.br.D || {};
+  } else if (act === 'cap') {
+    O.cap = O.cap === 1 ? 0 : 1; // v1.14.794: kapitány a hídon / pihen
+    say(o.id + ': a kapitány ' + (O.cap ? 'a hídra megy.' : 'pihenni megy (riadóra felhívják).'));
   } else if (act === 'auto') {
     O.auto = O.auto ? 0 : 1; // v1.14.790: automata elv
     say(o.id + ': tisztikar – ' + (O.auto ? 'AUTOMATA ELV (a játék vezeti: riadó, pihentetés, hídbeosztás, képzés).' : 'kézi vezetés.'));
@@ -4864,7 +4867,7 @@ function offDuty(o, O, of) {
   const w = offWatchNow(O);
   if (offAtMod(o, O, of.r)) return true;
   if (of.r === 'GEP' && O.eng !== 0) return true;
-  if (O.alarm && of.r === 'KAP') return true;
+  if (of.r === 'KAP' && (O.alarm || O.cap === 1)) return true; // v1.14.794: a kapitány a hídon
   if (w) return OFF_POSTS.some(([p]) => offHasPost(o, p) && (O.br[w] || {})[p] === of.r);
   return false;
 }
@@ -4899,7 +4902,30 @@ function offOpW(o) {
    – híd-modul: a poszton álló tiszt szorzója; üres poszt: körönként véletlen ×0,6–1,0 (körönként rögzítve);
    – egyéb modul: módban (készültség / riadó) a felelős tiszt szorzója (+riadó), különben ×1,00 (legénység = AI-szint);
    – Engine: a Gépész a gépnél: az ő szorzója, pihenőn × offEngRest. */
+/* ===== KAPITÁNY = A JÁTÉKOS (v1.14.794) =====
+   A kapitány nem áll őrséget: a hídon van (O.cap = 1, vagy riadóban mindig) vagy pihen – ez az egyetlen döntés.
+   Parancsnoklás = a rangból (Rang-kampányban 50% a legalsó ranggal, 90% Kommodorként; különben 50%). Szorzója (Parancsnoklás + frissesség) / 150.
+   Amíg a hídon van, a hajó minden szorzója ± (a kapitány szorzója − 1) / 2: friss, rangidős kapitány emel, kimerült kapitány ront. */
+function offCapSk() {
+  try {
+    if (typeof CAMP !== 'undefined' && CAMP.rkOn && CAMP.rkOn()) return Math.round(50 + (((CAMP.rk.lv | 0) * 40) / Math.max(1, RANKS.length - 1)));
+  } catch (e) {}
+  return 50;
+}
+function offCapOn(o, O) {
+  const k = offOf(O, 'KAP');
+  return !!k && (O.cap === 1 || !!O.alarm || offDuty(o, O, k));
+}
+function offCapB(o, O) {
+  const k = offOf(O, 'KAP');
+  if (!k || !offCapOn(o, O)) return 0;
+  return ((offCapSk() + Math.max(0, Math.min(100, k.fr))) / 150 - 1) / 2;
+}
 function offModM(o, O, m) {
+  const m0 = offModM0(o, O, m);
+  return m0 > 0 ? Math.max(0.05, m0 + offCapB(o, O)) : m0; // v1.14.794: + a hídon lévő kapitány hatása
+}
+function offModM0(o, O, m) {
   /* üres hely: NORMÁL szinten körönként véletlen ×0,6–1,0 (körönként rögzítve), HALADÓ szinten 0 (nem működik) – v1.14.786 */
   const empty = key0 => {
     if (offAdv()) return 0;
@@ -4944,6 +4970,7 @@ function offAutoTurn(e, o, O) {
     mods = offMods(o).filter(m => modSkill(m) && !offPostOf(m) && !/^Engine/.test(m));
   if (U || A) {
     O.quiet = 0;
+    O.cap = 1; // v1.14.794: a kapitány a hídra
     mods.forEach(m => {
       const want = U || /^(G\d|AA)/.test(m) ? 2 : 0,
         of = offOf(O, offWho(O, m));
@@ -4955,6 +4982,7 @@ function offAutoTurn(e, o, O) {
     if (O.quiet >= (+ECO.offAutoQ || 3)) {
       mods.forEach(m => delete O.ready[m]);
       O.quiet = 0;
+      O.cap = 0; // a kapitány pihenni megy
     }
   }
   O.alarm = mods.some(m => O.ready[m] === 2);
@@ -5136,6 +5164,13 @@ function offStrip(s) {
       O.ready[m] === 2 ? ' 🔔' : O.ready[m] === 1 ? ' ⏱' : ''
     );
   });
+  {
+    const k = offOf(O, 'KAP');
+    if (k) {
+      const cb = offCapB(o, O);
+      h += offMulChip('Kapitány', (offCapSk() + k.fr) / 150, 'Parancsnoklás ' + offCapSk() + '% (rang), frissesség ' + Math.round(k.fr) + '% – ' + (offCapOn(o, O) ? 'a hídon: ' + (cb >= 0 ? '+' : '') + cb.toFixed(2) + ' minden szorzóra' : 'pihen'), offCapOn(o, O) ? ' ⚓' : ' 💤');
+    }
+  }
   const g = offOf(O, 'GEP');
   if (g) h += offMulChip('Gép', offModM(o, O, 'Engine1'), 'Gépész ' + (O.eng === 0 ? 'pihen (a javítás esélye kisebb)' : 'a gépnél') + ', frissesség ' + Math.round(g.fr) + '%', O.eng === 0 ? ' 💤' : '');
   return h + ' <a href="#" onclick="setCardSide(2);return false">részletek</a></div>';
@@ -5334,6 +5369,21 @@ function offHTML(id) {
     [2, 3, 4].map(n => '<option value="' + n + '"' + (W.length === n ? ' selected' : '') + '>' + n + ' őrség (' + 24 / n + ' óra)</option>').join('') +
     '</select>' +
     (wNow ? '<b>Most: ' + wNow + ' őrség (' + offWatchT(O, wNow) + ')</b>' : '') +
+    /* v1.14.794: kapitány a hídon / pihen */
+    (offOf(O, 'KAP')
+      ? '<button title="a kapitány (te) a hídon: a hajó minden szorzója ± (a kapitány szorzója − 1) / 2; Parancsnoklás a rangból: ' +
+        offCapSk() +
+        '%" onclick="offAct(' +
+        q(id) +
+        ",'cap')\" style=\"" +
+        (offCapOn(o, O) ? 'background:#6a1b9a;color:#fff' : '') +
+        '">' +
+        (offCapOn(o, O) ? '⚓ Kapitány a hídon' : '💤 Kapitány pihen') +
+        ' (×' +
+        ((offCapSk() + offOf(O, 'KAP').fr) / 150).toFixed(2) +
+        (offCapOn(o, O) ? ', ' + (offCapB(o, O) >= 0 ? '+' : '') + offCapB(o, O).toFixed(2) + ' mindenre' : '') +
+        ')</button>'
+      : '') +
     /* v1.14.790: automata elv */
     '<button title="automata elv: a játék vezeti a tisztikart (riadó U-boat / repülő közelében, fáradtnál készültség, Gépész pihentetése, üres híd-posztok feltöltése, képzés nyugodt napon)" onclick="offAct(' +
     q(id) +
@@ -5447,6 +5497,7 @@ function offHTML(id) {
     W.forEach(w => posts.forEach(([p, n]) => (O.br[w] || {})[p] === of.r && job.push(w + ' ' + n)));
     mm.forEach(m => O.ready[m] && offWho(O, m) === of.r && job.push(m.replace(/-.*$/, '') + (O.ready[m] === 2 ? ' 🔔' : ' ⏱')));
     if (of.r === 'GEP') job.push(O.eng === 0 ? 'pihen' : 'gépház');
+    if (of.r === 'KAP') job.unshift('Parancsnoklás ' + offCapSk() + '% (rang) – ' + (offCapOn(o, O) ? 'a hídon' : 'pihen'));
     return [
       '<b>' + offRoleN(of.r) + '</b>',
       (job.join(', ') || '<small>szabad</small>') + (wNow ? '<br><small>' + (offDuty(o, O, of) ? '✔ szolgálatban' : '💤 pihen') + '</small>' : ''),
@@ -29548,6 +29599,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.794 (2026-12-10) – Tisztikar: KAPITÁNY = a játékos – a hídon / pihen (egy gomb; riadóban a hídon); Parancsnoklás a rangból (50–90%); a hídon a hajó minden szorzója ± (a kapitány szorzója − 1) / 2
 //   v1.14.793 (2026-12-10) – Tisztikar: bárki bármelyik posztra / modulhoz beosztható – 30% alatt TANULÓ (gyenge szorzó, de a szolgálati órákban a képzés ütemében tanul); a terven kívül szerzett tudás is látszik
 //   v1.14.792 (2026-12-10) – Tisztikar ÓRÁS rendszer: 2 / 3 / 4 őrség (12 / 8 / 6 óra; új D őrség); a fáradás és a pihenés óránként (egy taktikai kör = 24 / a nap köreinek száma óra – W4-ben a rövid nap is helyes), a tanulás a szolgálati órák szerint (2 őrségnél ×1,5)
 //   v1.14.791 (2026-12-10) – Tisztikar: az „Őrség” képesség neve Kormányzás (az őrség a műszak: A / B / C)
@@ -29756,7 +29808,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.793';
+const VER = 'v1.14.794';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

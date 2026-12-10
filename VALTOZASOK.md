@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.794 (2026-12-10) – Tisztikar: KAPITÁNY = a játékos – ⚓ a hídon / 💤 pihen (egy gomb; riadóban mindig a hídon, az automata elv is hívja); Parancsnoklás a rangból (50% → 90% Kommodorként); a hídon a hajó minden szorzója ± (a kapitány szorzója − 1) / 2
 - v1.14.793 (2026-12-10) – Tisztikar: bárki bármelyik híd-posztra / modulhoz beosztható – 30% alatt TANULÓ (gyenge szorzó, de a szolgálati órákban a képzés ütemében tanul, 30%-nál naplóbejegyzés); a terven kívül szerzett tudás is látszik a tiszt sorában
 - v1.14.792 (2026-12-10) – Tisztikar ÓRÁS rendszer: 2 / 3 / 4 őrség (12 / 8 / 6 óra; új D őrség); a fáradás és a pihenés óránként (egy taktikai kör = 24 / a nap köreinek száma óra, a rövid viharos nap is helyes), a tanulás a szolgálati órák szerint (2 őrségnél ×1,5, 4 őrségnél ×0,75)
 - v1.14.791 (2026-12-10) – Tisztikar: az „Őrség” képesség neve Kormányzás (az őrség a műszak: A / B / C; a hídon Kormány, Radar, Szonár ügyelet)
