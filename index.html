@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.801</title>
+<title>CEG – Konvoj kísérő kampány v1.14.802</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -18835,9 +18835,11 @@ function aiTurnE(e) {
     if (e.rq > 0) e.emR = 1;
     if (e.sq > 0) e.emS = e.detSeen || Math.random() * 100 < (+CFG.aiSonP || 0) ? 1 : 0;
   }
-  const us = ships.filter(q => q.t == 'U' && aiK(e, q)),
-    cm = cmd(),
+  const cm = cmd(),
     z = (e.zid && ZONE[e.zid]) || (e.sup && zLayAll()) || [-3, -3, 3, 3], // v1.14.801: a támogató (szabad vadász) a konvoj teljes környékén
+    /* v1.14.802: SAKKTÁBLA mód (nem szabad mozgás): az észlelés legalább npcDetect, de a saját zóna széléig ér – a zónájában lévő U-boatot ismeri */
+    inMine = q => !CFG.turnRule && !!(e.zid && ZONE[e.zid]) && inZ(ZONE[e.zid], q.x - cm.x, q.y - cm.y),
+    us = ships.filter(q => q.t == 'U' && (aiK(e, q) || inMine(q)));
     ca = (z[0] + z[2]) / 2,
     cb = (z[1] + z[3]) / 2,
     cd = +dr.value;
@@ -18861,7 +18863,7 @@ function aiTurnE(e) {
     /* v1.14.778: a felelős kísérő a saját érzékelési körén túli (de ismert) U-boatért is megy; a póráz a felzárkózási parancs
        (rclTab, a zóna szélétől) – csak kikapcsolt parancsnál (rclOn = 0) marad a régi npcLeash a zóna közepétől */
     leashOk = +CFG.rclOn ? (rclWho(e) ? true : rclOut(e) < rclMaxD() || near) : zdE <= CFG.npcLeash || near, // parancs nélküli (pl. a saját automata) kísérő: a tábla legnagyobb távolsága a póráz
-    chase = !e.rcl && tg && (td <= npcDet() || resp) && (e.chaseN || 0) < CFG.npcChase && leashOk; // v1.14.769: felzárkózási parancs alatt nem üldöz
+    chase = !e.rcl && tg && (td <= npcDet() || resp || inMine(tg)) && (e.chaseN || 0) < CFG.npcChase && leashOk; // v1.14.769: felzárkózási parancs alatt nem üldöz; v1.14.802: a saját zónában lévőt mindig
   e.aiWhy = tg
     ? tg.id +
       ' ' +
@@ -18883,7 +18885,7 @@ function aiTurnE(e) {
             : 'póráz miatt nem üldözi')
     : 'nincs U-boat';
   if (chase) e.chaseN = (e.chaseN || 0) + 1;
-  else if (!tg || (td > npcDet() && !resp)) e.chaseN = 0;
+  else if (!tg || (td > npcDet() && !resp && !inMine(tg))) e.chaseN = 0;
   /* v1.14.703 (CFG.rLogChase): az üldözés kezdete és vége a Rádiónaplóba (állapotváltáskor egyszer) */
   if (+CFG.rLogChase && typeof rlAdd === 'function') {
     if (chase && !e.rlCh) rlAdd(e.id + ': kontakt – üldözöm (' + td + ' cella)', 'ra');
@@ -29683,6 +29685,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.802 (2026-12-10) – Sakktábla mód: az AI-kísérő észlelése legalább npcDetect, de a saját zónája széléig ér (a zónájában lévő U-boatot ismeri és üldözi); szabad mozgásnál a zóna-járőrözés (aiPatrol) marad
 //   v1.14.801 (2026-12-10) – A támogató romboló SZABAD VADÁSZ: nincs zónája, a konvoj teljes környékén járőrözik (zLayAll), és minden ismert U-boatért felel (respOk)
 //   v1.14.800 (2026-12-10) – Zóna-elrendezés: ÁLLÁSOK SZÉTOSZTÁSA (CFG.zShare) – az üres állásokat a gyűrűn legközelebbi kísérő kapja; 1 kísérőnél az egész konvoj-környék a zónája
 //   v1.14.799 (2026-12-10) – Rang-kampány: az előléptetés a ponthatárnál azonnal jár; a minimális szolgálati idő (rkMinSea) csak az új hajó kiutalását tartja vissza (a hátralévő napok után, a következő kikötőben)
@@ -29899,7 +29902,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.801';
+const VER = 'v1.14.802';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

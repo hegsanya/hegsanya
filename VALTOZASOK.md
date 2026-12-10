@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.802 (2026-12-10) – Sakktábla mód: az AI-kísérő észlelése legalább npcDetect (10), de a saját zónája széléig ér – a zónájában lévő U-boatot ismeri és üldözi; szabad mozgásnál a zóna-járőrözés marad
 - v1.14.801 (2026-12-10) – A támogató romboló SZABAD VADÁSZ: nincs zónája, a konvoj teljes környékén járőrözik, és minden ismert U-boatért felel (korábban a Commodore körül ±3 cellán állt, és csak a 3 cellán belüli U-boatot támadta)
 - v1.14.800 (2026-12-10) – Zóna-elrendezés: ÁLLÁSOK SZÉTOSZTÁSA (CFG.zShare) – az üres állásokat a gyűrűn legközelebbi kísérő kapja (egyenlő távolságnál közös); 1 kísérőnél az egész konvoj-környék, 2-nél elöl / hátul
 - v1.14.799 (2026-12-10) – Rang-kampány: az előléptetés a ponthatárnál azonnal jár; a minimális szolgálati idő (rkMinSea) csak az új hajó kiutalását tartja vissza (a hátralévő tengeri napok után, a következő kikötőben); a Rang sorában látszik, hány nap van hátra
