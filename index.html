@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.808</title>
+<title>CEG – Konvoj kísérő kampány v1.14.809</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -11816,7 +11816,7 @@ function reset() {
     });
   rent =
     cmp && !CAMP.mission && !npcB
-      ? Array.from({ length: Math.max(0, Math.min(ECO.maxGroup - grp.length, rentCap())) }, (_, k) => ({
+      ? Array.from({ length: Math.max(0, Math.min(ECO.maxGroup - grp.length, rentCap(), SHIP_NAMES[ECO.rentCls] ? shipNmLive(ECO.rentCls).length : 99)) }, (_, k) => ({
           obj: null,
           zid: SLOT_ORDER[(grp.length + k) % 6],
           id: 'B' + (k + 1)
@@ -13196,6 +13196,7 @@ function kill(u, why, by) {
   try {
     wreckAdd(u);
   } catch (e) {}
+  shipNmLost(u); // v1.14.809: az elsüllyedt bérelt / támogató Tribal végleg kikerül
   if (u.t == 'U') dead[u.id] = true;
   if (u.en && u.t == 'E') {
     raidDead[u.id] = true;
@@ -18309,28 +18310,29 @@ function aiTorpZ(z) {
   }
 }
 /* ===== TRIBAL ROMBOLÓK NEVEI (v1.14.808) =====
-   A felhasználó listája: [név, hadrendi jelzés, szolgálatba állás, haditengerészet]. A bérelt / támogató Tribal a csatában
+   A felhasználó listája: [név, hadrendi jelzés, szolgálatba állás, haditengerészet, (történelmi elvesztés napja)].
+   v1.14.809: a csatában elsüllyedt hajó végleg kikerül (CAMP.trLost); ECO.trHist = 1 mellett a történelmi elvesztése napján is. A bérelt / támogató Tribal a csatában
    a kampány dátuma szerint már szolgáló hajók közül kap nevet (a háború utániak – Micmac, Nootka, Cayuga, Athabaskan II – kimaradnak).
    Egy csatán belül egy név csak egyszer; ha minden név foglalt (vagy nincs dátum), a hajó név nélkül marad. */
 const TR_NAMES = [
-  ['Afridi', 'F07', '1938-05-03', 'HMS'],
-  ['Cossack', 'F03', '1938-06-07', 'HMS'],
-  ['Mohawk', 'F31', '1938-09-07', 'HMS'],
-  ['Zulu', 'F18', '1938-09-07', 'HMS'],
-  ['Sikh', 'F82', '1938-10-12', 'HMS'],
-  ['Gurkha', 'F20', '1938-10-21', 'HMS'],
+  ['Afridi', 'F07', '1938-05-03', 'HMS', '1940-05-03'],
+  ['Cossack', 'F03', '1938-06-07', 'HMS', '1941-10-27'],
+  ['Mohawk', 'F31', '1938-09-07', 'HMS', '1941-04-16'],
+  ['Zulu', 'F18', '1938-09-07', 'HMS', '1942-09-14'],
+  ['Sikh', 'F82', '1938-10-12', 'HMS', '1942-09-14'],
+  ['Gurkha', 'F20', '1938-10-21', 'HMS', '1940-04-09'],
   ['Nubian', 'F36', '1938-12-06', 'HMS'],
   ['Somali', 'F33', '1938-12-12', 'HMS'],
   ['Eskimo', 'F75', '1938-12-30', 'HMS'],
-  ['Maori', 'F24', '1939-01-02', 'HMS'],
+  ['Maori', 'F24', '1939-01-02', 'HMS', '1942-02-12'],
   ['Ashanti', 'F51', '1938-12-21', 'HMS'],
   ['Tartar', 'F43', '1939-03-10', 'HMS'],
-  ['Bedouin', 'F67', '1939-03-15', 'HMS'],
-  ['Mashona', 'F59', '1939-03-28', 'HMS'],
-  ['Punjabi', 'F21', '1939-03-29', 'HMS'],
-  ['Matabele', 'F26', '1939-01-25', 'HMS'],
+  ['Bedouin', 'F67', '1939-03-15', 'HMS', '1942-06-15'],
+  ['Mashona', 'F59', '1939-03-28', 'HMS', '1941-05-28'],
+  ['Punjabi', 'F21', '1939-03-29', 'HMS', '1942-05-01'],
+  ['Matabele', 'F26', '1939-01-25', 'HMS', '1942-01-17'],
   ['Iroquois', 'G89', '1942-12-10', 'HMCS'],
-  ['Athabaskan', 'G07', '1943-02-03', 'HMCS'],
+  ['Athabaskan', 'G07', '1943-02-03', 'HMCS', '1944-04-29'],
   ['Huron', 'G24', '1943-07-28', 'HMCS'],
   ['Haida', 'G63', '1943-09-18', 'HMCS'],
   ['Arunta', 'I30', '1942-04-30', 'HMAS'],
@@ -18349,16 +18351,53 @@ function shipNmGive(o) {
     } catch (e) {}
     // a már kiosztott nevek ebben a csatában
     const used = new Set((typeof ships !== 'undefined' ? ships : []).map(q => q && q.nm).filter(Boolean));
-    const free = L.filter(([n, pid, d, nv]) => {
-      const nm = nv + ' ' + n + ' (' + pid + ')';
-      if (used.has(nm)) return false;
-      return now == null || Date.parse(d + 'T00:00:00Z') <= now; // csak a már szolgálatba állt hajó
-    });
+    const free = shipNmLive(o.c, now).filter(nm => !used.has(nm[4]));
     if (!free.length) return;
     // választás véletlenszám nélkül (a csata kockái ne tolódjanak el): a nap és a hajó-azonosító alapján
     const h = Math.floor((now || 0) / 864e5) + String(o.id || '').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0);
-    const [n, pid, , nv] = free[((h % free.length) + free.length) % free.length]; // a dátum 1970 előtt negatív
-    o.nm = nv + ' ' + n + ' (' + pid + ')';
+    o.nm = free[((h % free.length) + free.length) % free.length][4]; // a dátum 1970 előtt negatív
+  } catch (e) {}
+}
+/* shipNmLive (v1.14.809): az osztály még élő, már szolgáló hajói – [név, jelzés, kezdet, haditengerészet, teljes név]
+   kimarad: a kampányban elsüllyedt (CAMP.trLost) és – ECO.trHist mellett – a történelmi elvesztése napja után */
+function shipNmLive(c, now) {
+  const L = SHIP_NAMES[c];
+  if (!L) return [];
+  if (now === undefined) {
+    now = null;
+    try {
+      now = typeof OPG !== 'undefined' && OPG.dateMs ? OPG.dateMs() : null;
+    } catch (e) {}
+  }
+  const lost = (typeof CAMP !== 'undefined' && CAMP.trLost) || {};
+  return L.map(([n, pid, d, nv, x]) => [n, pid, d, nv, nv + ' ' + n + ' (' + pid + ')', x]).filter(q => {
+    if (lost[q[4]]) return false; // a kampányban elsüllyedt
+    if (now == null) return true;
+    if (Date.parse(q[2] + 'T00:00:00Z') > now) return false; // még nem állt szolgálatba
+    if (+ECO.trHist && q[5] && Date.parse(q[5] + 'T00:00:00Z') <= now) return false; // történelmi veszteség
+    return true;
+  });
+}
+/* shipNmFree (v1.14.809): van-e még szabad (élő, szolgáló, ebben a csatában nem használt) hajó az osztályból; névlista nélküli osztálynál mindig igen */
+function shipNmFree(c) {
+  if (!SHIP_NAMES[c]) return true;
+  const used = new Set((typeof ships !== 'undefined' ? ships : []).map(q => q && q.nm).filter(Boolean));
+  return shipNmLive(c).some(q => !used.has(q[4]));
+}
+/* shipNmLost (v1.14.809): a kampánycsatában elsüllyedt bérelt / támogató névvel bíró hajó végleg kikerül */
+function shipNmLost(u) {
+  try {
+    if (!u || u.en || !u.nm || !SHIP_NAMES[u.c] || !(u.rent || u.sup)) return;
+    if (typeof CAMP === 'undefined' || !CAMP.battle) return;
+    CAMP.trLost = CAMP.trLost || {};
+    if (CAMP.trLost[u.nm]) return;
+    let d = 0;
+    try {
+      d = OPG.day();
+    } catch (e) {}
+    CAMP.trLost[u.nm] = d || 1;
+    const left = shipNmLive(u.c).length;
+    CAMP.log.push('[Támogatás] ' + u.nm + ' (' + D[u.c].n + ') elsüllyedt – végleg kikerül. Még szolgál: ' + left + ' hajó' + (left ? '.' : ' – nincs több támogató romboló.'));
   } catch (e) {}
 }
 // ===== TÁMOGATÁS FELSZÍNI CSATÁNÁL: a flotta 2 CL-t (Town) vagy 1 CA-t (County) küld =====
@@ -18407,7 +18446,7 @@ function supNpcPick() {
   const L = String((typeof ECO !== 'undefined' && ECO.supNpc) || '')
     .split(',')
     .map(x => x.split(':'))
-    .filter(a => a.length == 2 && D[a[0].trim()] && +a[1] > 0)
+    .filter(a => a.length == 2 && D[a[0].trim()] && +a[1] > 0 && shipNmFree(a[0].trim())) // v1.14.809: az elfogyott (elsüllyedt) osztály kimarad
     .map(a => [a[0].trim(), +a[1]]);
   if (!L.length) return null;
   const tot = L.reduce((a, b) => a + b[1], 0);
@@ -23709,6 +23748,7 @@ function step() {
   });
   // bérelt kísérők (üres helyek): minden hely külön d25-ös kockával lép be a pálya szélén / ki (a flotta távoli fedezete: bizonytalan segítség); a bérelt hajót is te irányítod
   rent.forEach((r, k) => {
+    if (!(r.obj && ships.includes(r.obj)) && !shipNmFree(ECO.rentCls)) return; // v1.14.809: nincs szabad, élő hajó az osztályból → nincs bérelt
     const on = r.obj && ships.includes(r.obj),
       dd = +ECO.rentDie,
       kk = on ? dd : dd - supXpB(dd); /* v1.14.570: belépés ≥ (d − bónusz), kilépés = d */
@@ -29979,6 +30019,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.809 (2026-12-11) – TRIBAL VESZTESÉGEK: a csatában elsüllyedt bérelt / támogató Tribal végleg kikerül (CAMP.trLost); ECO.trHist = a történelmi veszteség napján is kikerül; ha nincs szabad, élő Tribal, nincs bérelt romboló (és az NPC-támogatásban sem jön)
 //   v1.14.808 (2026-12-11) – ÚJ OSZTÁLY: Tribal romboló (TR) – a bérelt támogató romboló (ECO.rentCls) és az NPC-konvoj támogatója (ECO.supNpc) ez lett az Admiral T helyett; 4×2 120 mm (5"), Torp1, 20 vízibomba, AA1-AA2, AA3, sebesség 3, 5700 tmf, 2520 t; nem vásárolható; valódi nevek (RN / RCN / RAN) a szolgálati dátum szerint
 //   v1.14.807 (2026-12-11) – Rang-kampány: „Maradok a régi hajómon” az előléptetési hajó-választóban (ECO.rkKeep); a TELJES legénység átszáll (Medál, TP, pályafutás, tisztikar) – előléptetéskor, kivonáskor (szabad legénység) és a megmentett legénységgel
 //   v1.14.806 (2026-12-11) – Tisztikar: az automatikus légvédelem (repülő támadásakor az ágyúk és az AA modulok) is a kezelő szorzója szerint (1:1 / 1:3), haladó szinten legénységgel nem lő
@@ -30202,7 +30243,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.808';
+const VER = 'v1.14.809';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -30928,6 +30969,7 @@ const ECO0 = {
   repLo: 2,
   repHi: 12,
   rentDie: 25,
+  trHist: 1 /* v1.14.809: a Tribal a történelmi elvesztése napján kikerül */,
   rentCls: 'TR', // v1.14.808: Tribal (a T-osztály a játékosé)
   rentMax: 6,
   startU: 'U1,U2,U3',
@@ -31504,6 +31546,7 @@ const ECO_L = {
   repLo: 'Javítás ideje min (nap) [fixed]',
   repHi: 'Javítás ideje max (nap) [fixed]',
   rentDie: 'Bérelt hajó be/ki kocka (a max dobás lépteti be / ki)',
+  trHist: 'Tribal romboló (0/1; v1.14.809): a történelmi elvesztése napján kikerül (pl. Gurkha 1940-04-09, Afridi 1940-05-03 … Athabaskan 1944-04-29), ha a játékban még nem süllyedt el. A csatában elsüllyedt Tribal mindig végleg kikerül; ha nincs élő, szolgáló Tribal, nincs bérelt romboló',
   rentCls: 'Bérelt hajó osztálya (v1.14.808: alap TR = Tribal romboló; nem vásárolható, csak bérelt / támogató)',
   rentMax: 'Max bérelt hajó egyszerre (felső korlát; az OP beállításokban az évenkénti táblázat is korlátoz)',
   startU: 'Kezdő U-boatok (azonosítók vesszővel; az elsüllyedtet eggyel nagyobb sorszám váltja)',
@@ -32265,6 +32308,7 @@ const CAMP = {
     this.replSeen = 0;
     const buyMode = +ECO.startBuy && !this.mission;
     this.rk = null;
+    this.trLost = null; // v1.14.809
     /* v1.14.722: Rang-kampány – korvetthadnagyként egy Flowerrel (a vásárlós mód szabályaival) */
     if (buyMode && +ECO.rankOn) {
       this.rk = { lv: 0, p: 0, frz: 0, sea: 0, sea0: 0, hist: [] };
@@ -39049,7 +39093,7 @@ const CAMP = {
         ['thrTele', 'rescueOn', 'rescueSpd', 'shopCnt', 'shopLo', 'shopHi', 'usedOn', 'usedLo', 'usedHi', 'usedDmgX', 'usedMin', 'crewOn', 'crewEgp', 'crewMed', 'wreckDays']
       ],
       ['Küldetések', ['evSkipEGp', 'misP', 'misMax', 'misDays', 'misN', 'misRad', 'misEGp', 'misShips']],
-      ['Bérelt hajók', ['rentDie', 'rentCls', 'rentMax']]
+      ['Bérelt hajók', ['rentDie', 'rentCls', 'rentMax', 'trHist']]
     ];
     const used = new Set(ECO_GROUPS.flatMap(g => g[1])),
       rest = Object.keys(ECO_L).filter(k => !used.has(k));
@@ -39713,6 +39757,7 @@ const CAMP = {
         replQ: this.replQ || [] /* v1.14.705: a vásárlós mód pótlás-sora (v1.14.693) – eddig nem mentődött */,
         replSeen: this.replSeen | 0,
         rk: this.rk || null /* v1.14.722: Rang-kampány állapota */,
+        trLost: this.trLost || null /* v1.14.809: elsüllyedt Tribalok */,
         bt: this.battle && this.ev ? { ev: this.ev } : this.bt || null
       },
       eco: ECO,
@@ -39879,6 +39924,7 @@ const CAMP = {
   restore(o) {
     if (!o.c || !o.c.fleet) throw new Error('A mentés régi formátumú (v1.2 vagy korábbi): új kampányt kell kezdeni.');
     Object.assign(this, o.c);
+    if (!o.c || !o.c.trLost) this.trLost = null; // v1.14.809: régi mentés – nincs elveszett Tribal
     /* v1.14.518: a régi német nehézcirkáló-azonosító (CA1) → HIPPER1 – a saját CA1 Norfolk ne ütközzön vele */
     try {
       if (this.raid)
