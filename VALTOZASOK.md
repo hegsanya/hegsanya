@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.825 (2026-12-11) – Rang-kampány javítás: függő előléptetési választásnál az elveszett hajó pótlását az adja (nincs mellé automatikus Flower); a választott hajó a másik kikötőben álló hajódat is cseréli, ha minden hajód a tengeren van, a választás megmarad
 - v1.14.824 (2026-12-11) – Castle korvett: Squid csak 1943-tól (ECO.sqYear); előtte a két Squid helyén vízibomba-vető (DP2, DP3) és 40 vízibomba
 - v1.14.823 (2026-12-11) – NPC-kísérők kopása: az NPC lap konvoj-tábláiban látszik a kopás; felújítás már a határon (≤ epOvh, alap 60 → 70%), a kikötőben álló kopott kísérő is felújításra megy; javító nélküli kikötőből (Reykjavík) a legközelebbi javítóba indul
 - v1.14.822 (2026-12-11) – Hajókártya fejléce: azonosító · név · tömeg – típus – osztály (pl. W1 · Shawinigan · 925 t – korvett – Flower); név nélküli hajónál az osztálynév nem ismétlődik

@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.824</title>
+<title>CEG – Konvoj kísérő kampány v1.14.825</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30483,6 +30483,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.825 (2026-12-11) – RANG-KAMPÁNY JAVÍTÁS: ha függ egy előléptetési hajó-választás, az elveszett hajó pótlását (replQ) az adja – nem jön mellé automatikus Flower; a később választott hajó a kikötőben álló hajódat cseréli akkor is, ha az másik kikötőben van (eddig „nem fér el” – a választott hajó elveszett)
 //   v1.14.824 (2026-12-11) – CASTLE KORVETT: a Squid csak ECO.sqYear-től (1943) – előtte a két Squid-mozsár helyén vízibomba-vető (DP2, DP3; 40 vízibomba, mint a Flower); a modulok száma nem változik (a sérülés-adatok maradnak)
 //   v1.14.823 (2026-12-11) – NPC-KÍSÉRŐK KOPÁSA: az NPC lap konvoj-tábláiban látszik a kopás (felső határ); a felújítás már a határon (≤ epOvh) indul, alap 60 → 70%; javító nélküli kikötőből (Reykjavík) a legközelebbi javító kikötőbe megy felújításra
 //   v1.14.822 (2026-12-11) – HAJÓKÁRTYA fejléce: név · tömeg – típus – osztály (pl. „W1 · Shawinigan · 925 t – korvett – Flower”)
@@ -30722,7 +30723,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.824';
+const VER = 'v1.14.825';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -33618,6 +33619,14 @@ const CAMP = {
       const fl = this.rkFleet()[0];
       if (fl && (q.med | 0) > (fl.med | 0)) fl.med = q.med | 0;
       this.log.push('[Rang-kampány] Az elveszett ' + (q.id || '') + ' helyére nem jön új hajó: a rangod szerinti ' + this.rkNow().k + ' hajó már megvan.');
+      return;
+    }
+    /* v1.14.825: ha függ egy előléptetési hajó-választás (rk.pick), a pótlást az adja – nincs mellé automatikus hajó (különben a választott „nem fér el”) */
+    if (rk && this.rk && (this.rk.pick || []).length) {
+      const fl = this.rkFleet()[0];
+      if (fl && (q.med | 0) > (fl.med | 0)) fl.med = q.med | 0;
+      this.log.push('[Rang-kampány] Az elveszett ' + (q.id || '') + ' helyére a függő előléptetési választásod jön (Flotta lap, Rang doboz).');
+      setTimeout(() => this.rkPickShow(), 50);
       return;
     }
     /* v1.14.766 (ECO.rkReplNpc): a WAC egy kikötőben álló, kész NPC-kísérőt ad át (a rangod szerinti fokozatig) – ha nincs, új hajó a keretből */
@@ -38247,7 +38256,21 @@ const CAMP = {
       }
       c = O[0] || 'FL';
     }
-    const inP = this.rkFleet().filter(f => f.loc === port);
+    let inP = this.rkFleet().filter(f => f.loc === port);
+    /* v1.14.825: a választott hajó (cPick) a kikötőben álló hajódat cseréli akkor is, ha az másik kikötőben van – ott adja át a WAC */
+    if (cPick && R.k <= 1 && !inP.length && this.rkFleet().length >= R.k) {
+      const any = this.rkFleet().filter(f => this.inPort(f));
+      if (any.length) {
+        inP = any;
+        port = any[0].loc;
+      } else {
+        /* minden hajód a tengeren: a választás megmarad, a következő kikötőben választhatsz (nem vész el) */
+        this.rk.pick = this.rk.pick || [];
+        this.rk.pick.unshift({ lv: RANKS.indexOf(R), port, opts: [cPick] });
+        this.log.push('[Rang-kampány] ' + D[cPick].n + ': a hajóid a tengeren vannak – a csere a következő kikötőben (Flotta lap, Rang doboz).');
+        return;
+      }
+    }
     if (R.k <= 1 && inP.length) {
       /* hadnagyi rang: az új hajó a régi helyett; a régit a WAC átveszi, a kapitány medáljai átkerülnek (a TP a hajóé, ott marad) */
       const old = inP[0], // hadnagyi rang: a kikötőben álló hajód helyett
