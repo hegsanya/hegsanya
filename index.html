@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.806</title>
+<title>CEG – Konvoj kísérő kampány v1.14.807</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4708,6 +4708,21 @@ function offHireWhy(o, O) {
     if (typeof CAMP !== 'undefined' && CAMP.fleet && CAMP.fleet.includes(o) && !CAMP.inPort(o)) return 'Tisztet csak kikötőben lehet felvenni.';
   } catch (e) {}
   return '';
+}
+/* ===== LEGÉNYSÉG ÁTSZÁLLÁSA (v1.14.807) – a teljes legénység: Medál, TP, pályafutás és a TISZTIKAR (tisztek, tudás, frissesség,
+   felvett plusz tisztek, hídbeosztás). Az új hajón a modul-felelősök és a módok (készültség / riadó) alapra állnak – a tisztek képességhez
+   kötöttek, nem modulhoz, így a modul-különbség (Engine3, több löveg) nem számít. */
+function crewTkCopy(tk) {
+  if (!tk) return null;
+  const t = JSON.parse(JSON.stringify(tk));
+  t.asg = {};
+  t.ready = {};
+  t.alarm = false;
+  t.rnd = null;
+  return t;
+}
+function crewPack(f) {
+  return { med: f.med | 0, tp: f.tp | 0, cr: f.cr ? JSON.parse(JSON.stringify(f.cr)) : null, tk: crewTkCopy(f.tk) };
 }
 /* offAct: a Tisztikar lap gombjai – beosztás, képzés indítása / megszakítása, őrség */
 function offAct(id, act, a, b) {
@@ -29840,6 +29855,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.807 (2026-12-11) – Rang-kampány: „Maradok a régi hajómon” az előléptetési hajó-választóban (ECO.rkKeep); a TELJES legénység átszáll (Medál, TP, pályafutás, tisztikar) – előléptetéskor, kivonáskor (szabad legénység) és a megmentett legénységgel
 //   v1.14.806 (2026-12-11) – Tisztikar: az automatikus légvédelem (repülő támadásakor az ágyúk és az AA modulok) is a kezelő szorzója szerint (1:1 / 1:3), haladó szinten legénységgel nem lő
 //   v1.14.805 (2026-12-11) – Két zóna: kezdéskor a kísérők a POZÍCIÓ-zónájukban; felzárkózás közben is szabad az önvédelem és a saját harci zónában lévő cél; a német felszíni hadihajó (romboló) is célpont a zóna-szabályokkal (ellene a 20. kör előtt is ketten mehetnek)
 //   v1.14.804 (2026-12-11) – KÉT ZÓNA (CFG.zPos, zLate 20): pozíció-zóna (7 × 5, nyugalomban itt cirkál) és harci zóna (a vadászterület); felelősség a harci zóna szerint, egy U-boat – egy kísérő (kivéve, ha az üldöző kilépett a zónájából); póráz a harci zóna szélétől 2-8; a 20. körtől nincs visszahívás és üldözési korlát; rclHunt alap 0; zEmpD 2
@@ -30061,7 +30077,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.806';
+const VER = 'v1.14.807';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -30692,6 +30708,7 @@ const ECO0 = {
   offAlarmX: 2 /* v1.14.782: riadóban a fáradás szorzója */,
   offTrainUp: 2 /* v1.14.772: képzés: +% naponta */,
   offDutyUp: 1 /* v1.14.772: szolgálat a tengeren: +% naponta */,
+  rkKeep: 1 /* v1.14.807: az előléptetési hajóról le lehet mondani (marad a régi) */,
   rkChoice: 3 /* v1.14.766: előléptetéskor ennyi kisorsolt osztály közül választhatsz (1 = nincs választás) */,
   rkReplNpc: 1 /* v1.14.766: a veszteség pótlása egy kikötőben álló NPC-kísérő (állapotával, TP-jével) */,
   rkTakeP: 40, // NPC-átvétel: a visszaadás után körönként ennyi % eséllyel érkezik meg a jelzés (újabb átvétel)
@@ -31243,6 +31260,7 @@ const ECO_L = {
   offAlarmX: 'Tisztikar – fáradás (v1.14.782): harci riadóban a fáradás szorzója (a riadó a teljes hajóra vonatkozik, mindenki a helyén)',
   offTrainUp: 'Tisztikar (v1.14.772): képzés közben naponta ennyi %-ot halad (30%-tól beosztható; az előző képzés 50%-ától nyílik a következő)',
   offDutyUp: 'Tisztikar (v1.14.772; v1.14.792 órás): 8 óra híd-szolgálat ennyi %-ot fejleszt a poszt képességében (2 őrségnél 12 óra → 1,5-szer annyi; felső határ 90%)',
+  rkKeep: 'Rang-kampány (0/1; v1.14.807): az előléptetéssel járó új hajó választó ablakában „⚓ Maradok a régi hajómon” – lemondhatsz róla, a rang megmarad. Ha az új hajó a régi helyére jön, egy ajánlatnál is kérdez. Átszálláskor a TELJES legénység (Medál, TP, pályafutás, tisztikar) veled jön',
   rkChoice:
     'Rang-kampány (v1.14.766): előléptetéskor ennyi különböző, a WAC által kisorsolt osztály közül választhatsz (a rangod szerinti legjobb fokozatig, az erősebb nagyobb eséllyel; 1 = nincs választás, a sorsolt hajó jön)',
   rkReplNpc:
@@ -32295,6 +32313,7 @@ const CAMP = {
       f.med = Math.max(f.med || 0, q.med || 0);
       if (q.cr) f.cr = q.cr;
       if (q.tp) f.tp = Math.max(f.tp | 0, q.tp); /* v1.14.570: a tapasztalat is */
+      if (q.tk) f.tk = crewTkCopy(q.tk); /* v1.14.807: a tisztikar is */
       this.log.push('Az új hajó (' + f.id + ') a megmentett legénység tapasztalatát kapta (Medal ' + f.med + ').');
     }
     /* v1.14.749 (ECO.rosOn): a saját hajó is a kísérő-keretből jön (név, hadrendi jelzés) – az átvett NPC-kísérő (opt.noRos) már a keretben van */
@@ -32800,7 +32819,7 @@ const CAMP = {
     )
       return;
     this.crewQ = this.crewQ || [];
-    this.crewQ.push({ med: f.med | 0, tp: f.tp | 0, cr: f.cr ? JSON.parse(JSON.stringify(f.cr)) : null });
+    this.crewQ.push(crewPack(f)); // v1.14.807: a tisztikar is
     this.fleet = this.fleet.filter(x => x !== f);
     this.log.push(
       '[' + OPG.day() + '. nap] ' + f.id + ' kivonva (' + f.loc + '); a legénysége (Medál ' + (f.med | 0) + ', TP ' + (f.tp | 0) + ') a szabad legénységhez került.'
@@ -34482,7 +34501,7 @@ const CAMP = {
     this.crewQ = this.crewQ || [];
     const med = ECO.crewMed ? w.med || 0 : 0;
     this.egp += egpIn(+ECO.crewEgp || 0); // v1.14.720: bevételi szorzó
-    this.crewQ.push({ med: med, tp: w.tp | 0, cr: w.cr ? JSON.parse(JSON.stringify(w.cr)) : null });
+    this.crewQ.push({ med: med, tp: w.tp | 0, cr: w.cr ? JSON.parse(JSON.stringify(w.cr)) : null, tk: crewTkCopy(w.tk) }); // v1.14.807: a megmentett tisztikar is
     const t =
       w.id +
       ' legénysége megmenekült (' +
@@ -37533,7 +37552,9 @@ const CAMP = {
         const k = this.rkRollCls();
         if (k && !O.includes(k)) O.push(k);
       }
-      if (O.length > 1) {
+      /* v1.14.807 (ECO.rkKeep): ha az új hajó a régi helyére jönne, egy ajánlatnál is kérdez – „Maradok a régi hajómon” */
+      const keepAsk = +ECO.rkKeep && R.k <= 1 && this.rkFleet().some(f => f.loc === port);
+      if (O.length > 1 || (keepAsk && O.length)) {
         /* a választás a Rang dobozból (és azonnal felugró ablakból) – addig a kiutalás vár */
         this.rk.pick = this.rk.pick || [];
         this.rk.pick.push({ lv: RANKS.indexOf(R), port, opts: O });
@@ -37548,10 +37569,30 @@ const CAMP = {
       /* hadnagyi rang: az új hajó a régi helyett; a régit a WAC átveszi, a kapitány medáljai átkerülnek (a TP a hajóé, ott marad) */
       const old = inP[0], // hadnagyi rang: a kikötőben álló hajód helyett
         nf = this.addShip(c, port, 'buy');
-      nf.med = old.med | 0;
+      /* v1.14.807: a TELJES legénység átszáll – Medál, TP, pályafutás, tisztikar */
+      const pk = crewPack(old);
+      nf.med = pk.med;
+      nf.tp = Math.max(nf.tp | 0, pk.tp);
+      if (pk.cr) nf.cr = pk.cr;
+      if (pk.tk) nf.tk = pk.tk;
       this.fleet = this.fleet.filter(x => x !== old);
       this.log.push(
-        '[Rang-kampány] Előléptetéssel új hajó: ' + nf.id + ' (' + D[c].n + '), ' + port + '. A régi ' + old.id + ' (' + D[vcls(old)].n + ') a WAC-hoz került; a medálok (' + nf.med + ') veled jöttek.'
+        '[Rang-kampány] Előléptetéssel új hajó: ' +
+          nf.id +
+          ' (' +
+          D[c].n +
+          '), ' +
+          port +
+          '. A régi ' +
+          old.id +
+          ' (' +
+          D[vcls(old)].n +
+          ') a WAC-hoz került; a teljes legénység veled jött (Medál ' +
+          nf.med +
+          ', TP ' +
+          (nf.tp | 0) +
+          (pk.tk ? ', tisztikar' : '') +
+          ').'
       );
     } else if (this.rkFleet().length < R.k) {
       const nf = this.addShip(c, port, 'buy');
@@ -37592,8 +37633,27 @@ const CAMP = {
       q.port +
       '). Később is választhatsz: Flotta lap, Rang doboz.</small>' +
       q.opts.map(btn).join('') +
+      /* v1.14.807: lemondás az új hajóról – az előléptetés (rang, irányítható hajók) megmarad */
+      (+ECO.rkKeep
+        ? '<button onclick="CAMP.rkPickKeep()" style="display:block;width:100%;margin:6px 0;padding:6px;text-align:left"><b>⚓ Maradok a régi hajómon</b><br><small>nem kérek új hajót – a rang megmarad</small></button>'
+        : '') +
       '<button onclick="document.getElementById(\'ddAsk\').remove()" style="margin-top:4px">Később</button>';
     document.body.appendChild(d);
+  },
+  /* rkPickKeep (v1.14.807): lemondás az előléptetéssel járó új hajóról – a rang megmarad */
+  rkPickKeep() {
+    const P = (this.rk && this.rk.pick) || [],
+      q = P.shift(),
+      d = document.getElementById('ddAsk');
+    if (d) d.remove();
+    if (!q) return;
+    this.log.push('[Rang-kampány] Az előléptetéssel járó új hajóról lemondtál – maradsz a régi hajódon (' + ((RANKS[q.lv] || {}).n || '') + ').');
+    this.save();
+    this.refresh();
+    try {
+      this.fleetView();
+    } catch (e) {}
+    if (P.length) setTimeout(() => this.rkPickShow(), 50);
   },
   /* rkPickGo (v1.14.766): a választott hajó kiutalása */
   rkPickGo(i) {
@@ -38567,7 +38627,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offRndP', 'offHireEgp', 'offHireExp', 'offAutoR', 'offAutoQ', 'offWpnMax', 'offLevel', 'offEngRest', 'offNoneP', 'offAlarmP', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'rkKeep', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offRndP', 'offHireEgp', 'offHireExp', 'offAutoR', 'offAutoQ', 'offWpnMax', 'offLevel', 'offEngRest', 'offNoneP', 'offAlarmP', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
