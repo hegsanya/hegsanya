@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.815</title>
+<title>CEG – Konvoj kísérő kampány v1.14.816</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8613,6 +8613,7 @@ const CFG0 = {
   manualDice: 0,
   diceAnim: 1,
   cmdMid: 1 /* v1.14.670: a Commodore az első sor közepén */,
+  cmdHand: 1 /* v1.14.816: a megállt / elsüllyedt Commodore helyett a legközelebbi haladó teherhajó (a zónák vele mennek) */,
   tpAnim: 1 /* v1.14.679: torpedó-animáció a találat-lapon */,
   cardDmgPct: 1 /* v1.14.678: sérülés % a Hajókártyán */,
   dcAnim: 1 /* v1.14.672: vízibomba-szőnyeg a találat-lapon */,
@@ -10092,6 +10093,7 @@ const SETUP = [
       ['zbCW', 'Zóna-doboz (v1.14.811): a harci zóna alap szélessége, cella'],
       ['zbCH', 'Zóna-doboz (v1.14.811): a harci zóna alap hossza, cella'],
       ['zbGap', 'Zóna-doboz (v1.14.811): a két zóna közös középpontja alapból ennyi cellával kifelé a konvoj szélső hajójától (A B C előre, F G H hátra, D balra, E jobbra)'],
+      ['cmdHand', 'COMMODORE ÁTADÁSA (0/1; v1.14.816): ha a Commodore hajója megáll (torpedó) vagy elsüllyed, a legközelebbi, még haladó teherhajó veszi át; a kísérők zónái (amelyek a Commodore-hoz viszonyítva állnak) az átadáskor helyben maradnak, utána a haladó konvojjal mennek. 0 = a régi: a zóna a veszteglő hajónál marad'],
       ['zLate', 'Két zóna (v1.14.804): a csata KÉSŐI szakasza ettől a körtől – nincs visszahívás, nincs üldözési korlát (npcChase), egy U-boatra aiResp kísérő is mehet'],
       ['zGrid', 'Zóna-elrendezés (0/1; v1.14.803): 1 = a 12 × 7-es rács (A B C elöl 3 sor + a konvoj első sora, F G H hátul 2 sor + az utolsó sor, D E oldalt végig; a sáv a konvoj szélességének negyede); 0 = a régi 7 × 6-os rács (a sáv a konvoj ötöde, elöl 2 sor × zFwdO; ehhez a zWidth 50 ajánlott)'],
       ['zShare', 'Zóna-elrendezés (0/1; v1.14.800): ÁLLÁSOK SZÉTOSZTÁSA – a nyolc állás együtt a konvoj teljes környéke; minden üres állást a gyűrűn hozzá legközelebbi kísérő kapja meg (egyenlő távolságnál mindkettő). 1 kísérő: az egész (bárhová mehet); 2: elöl és hátul; sok kísérőnél alig változik. 0 = csak a saját állás'],
@@ -11874,6 +11876,7 @@ function zLayApply(nRent) {
 let UBR = {};
 function reset() {
   UBR = {};
+  CMD_LAST = null; // v1.14.816: új csata – a Commodore helye újra
   LANDC.box = null;
   dxCancel();
   DLOG = [];
@@ -12554,8 +12557,53 @@ function applyDamage() {
       if (e.dmg.reduce((a, b) => a + b, 0) / L > CFG.sinkPct / 100)
         msg.push(kill(e, 'a sérülés meghaladta a ' + CFG.sinkPct + '%-ot'));
     });
+  {
+    const hm = cmdHandover(); // v1.14.816: a megállt / elsüllyedt Commodore helyett a legközelebbi haladó teherhajó
+    if (hm) msg.push(hm);
+  }
   if (msg.length) say('A sérülések hatása érvényesült: ' + msg.join(' '));
   return msg;
+}
+/* ===== A COMMODORE ÁTADÁSA (v1.14.816, CFG.cmdHand) =====
+   A felhasználó tapasztalata: a Commodore hajója torpedótól megállt, a kísérők zónája (a Commodore-hoz viszonyított helyi koordináták)
+   leragadt a veszteglő hajónál, és a kísérők otthagyták a konvojt.
+   Ha a Commodore megáll vagy elsüllyed, a hozzá legközelebbi, még haladó teherhajó veszi át (helyettes Commodore). Az összes kísérő-zónát
+   (ZONE, ZONE0, ZPOS) annyival toljuk, hogy az átadás pillanatában ugyanott maradjanak – utána már a haladó konvojjal mennek. */
+var CMD_LAST = null; // (var: a reset() korábban is hívható) az utolsó ismert, haladó Commodore { id, x, y }
+function cmdHandover() {
+  if (!+CFG.cmdHand || typeof ships === 'undefined') return '';
+  try {
+    const id = String($('cm').value || '').trim().toUpperCase(),
+      c = find(id);
+    /* minden rendben: a Commodore halad – megjegyezzük a helyét */
+    if (c && c.t == 'M' && !c.stop && !c.sink) {
+      CMD_LAST = { id: c.id, x: c.x, y: c.y };
+      return '';
+    }
+    /* a régi Commodore helye: ha még a pályán van (megállt), az; ha elsüllyedt, az utolsó ismert hely */
+    const old = c && c.t == 'M' ? c : CMD_LAST && CMD_LAST.id === id ? CMD_LAST : null;
+    if (!old) return '';
+    /* az utód: a legközelebbi, még haladó teherhajó */
+    const cand = ships.filter(q => q.t == 'M' && !q.stop && !q.stopN && !q.sink);
+    if (!cand.length) return '';
+    const d2 = q => (q.x - old.x) ** 2 + (q.y - old.y) ** 2,
+      n = cand.reduce((a, b) => (d2(b) < d2(a) ? b : a));
+    /* a zónák eltolása: az origó a régi helyről az újra kerül → helyi koordinátában − (új − régi) */
+    const l = loc(n.x - old.x, n.y - old.y),
+      la = Math.round(l[0]),
+      lb = Math.round(l[1]),
+      sh = r => (r ? [r[0] - la, r[1] - lb, r[2] - la, r[3] - lb] : r);
+    [ZONE, ZONE0, ZPOS].forEach(T =>
+      Object.keys(T).forEach(k => {
+        if (Array.isArray(T[k]) && T[k].length === 4) T[k] = sh(T[k]);
+      })
+    );
+    $('cm').value = n.id;
+    CMD_LAST = { id: n.id, x: n.x, y: n.y };
+    return 'A Commodore (' + id + ') ' + (c ? 'megállt' : 'elsüllyedt') + ' – a parancsnokságot ' + n.id + ' vette át; a kísérők zónái a konvojjal mennek tovább.';
+  } catch (e) {
+    return '';
+  }
 }
 function newTurn() {
   applyDamage();
@@ -30222,6 +30270,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.816 (2026-12-11) – COMMODORE ÁTADÁSA (CFG.cmdHand): ha a Commodore hajója megáll vagy elsüllyed, a legközelebbi haladó teherhajó veszi át; a kísérők zónái a konvojjal mennek tovább (eddig a veszteglő hajónál ragadtak)
 //   v1.14.815 (2026-12-11) – TISZTIKAR: nincs kettős elszámolás – a csatában már lefutott órákat (O.btH) az OP-nap fáradás / pihenés számítása levonja a 24 órából (eddig a csata napja kétszer számított)
 //   v1.14.814 (2026-12-11) – TISZTIKAR: kipihenhető fáradás – offRestD 20 → 30 (2 őrségnél +7,5%/nap, 3 őrségnél +20%), W3-ban nincs extra fáradás (offWx3P 25 → 0), extra csak W4-ben (50%, ×2) és riadóban (×2); a tiszt-választókban tudás / frissesség, pl. „Elsőtiszt (83/53%)”
 //   v1.14.813 (2026-12-11) – TISZTIKAR: enyhébb fáradás – a pihenés óránként annyit ad vissza, amennyit a szolgálat elvisz (offRestD 15 → 20: 2 őrségnél nyugodt időben nullszaldós nap); W3-ban 25% (offWx3P), W4-ben 50% (offWx4P) eséllyel extra fáradás (×1,5 / ×2), a W4-es pihenés már nem lassul. ZÓNA-DOBOZ új alapja: pozíció 7 × 9, harci 15 × 17, eltolás 4 (kifelé)
@@ -30452,7 +30501,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.815';
+const VER = 'v1.14.816';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
