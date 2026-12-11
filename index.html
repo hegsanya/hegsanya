@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.821</title>
+<title>CEG – Konvoj kísérő kampány v1.14.822</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -25434,6 +25434,25 @@ function depthGauge(s) {
     '</div>'
   );
 }
+/* clsTypeOf (v1.14.822): a hajó TÍPUSA magyarul (korvett, sloop, fregatt, romboló, könnyű- / nehézcirkáló, tengeralattjáró) – az osztály nevéből */
+function clsTypeOf(c) {
+  const n = String((D[c] || {}).n || '').toLowerCase();
+  if (/könnyűcirkáló/.test(n)) return 'könnyűcirkáló';
+  if (/nehézcirkáló/.test(n)) return 'nehézcirkáló';
+  if (/cirkáló|cruiser/.test(n)) return 'cirkáló';
+  if (/romboló|destroyer/.test(n)) return 'romboló';
+  if (/corvette|korvett/.test(n)) return 'korvett';
+  if (/frigate|fregatt/.test(n)) return 'fregatt';
+  if (/sloop/.test(n)) return 'sloop';
+  if (/u-boat/.test(n)) return 'tengeralattjáró';
+  return '';
+}
+/* clsLabOf (v1.14.822): az OSZTÁLY rövid neve (Flower, Tribal, V&W …) – a keret-címkékből, különben az osztálynév első szava */
+function clsLabOf(c) {
+  if (typeof ROS_LAB !== 'undefined' && ROS_LAB[c]) return ROS_LAB[c];
+  const n = String((D[c] || {}).n || c || '');
+  return n.split(/[ _(]/)[0] || n;
+}
 function idHdr(s, k, hb, cm) {
   // hb: súgó-gomb (cardCmp), cm: Commodore
   if (!+CFG.cardWrap) return '';
@@ -25451,11 +25470,13 @@ function idHdr(s, k, hb, cm) {
     s.id +
     '</b>' +
     (hb && cm ? ' – Commodore' : '') +
-    ' · ' +
-    nm +
+    /* v1.14.822: ha a hajónak nincs saját neve (a név = az osztálynév), az osztály a végén szerepel – itt nem ismételjük */
+    (k && s.t != 'M' && s.t != 'A' && s.c && nm === k.n ? '' : ' · ' + nm) +
     (id[1]
       ? ' · ' + id[1].toLocaleString('hu-HU') + ' t'
-      : '') /* v1.14.411: kompakt fejléc – 1. sor: azonosító és név (teljes szélesség), 2. sor: pozíció balra, gombok jobbra (korábban a lebegő gombok miatt a név 3 sorba tört) */ +
+      : '') +
+    /* v1.14.822: típus és osztály a tömeg után (pl. „– korvett – Flower”); teherhajónál / repülőnél nincs */
+    (k && s.t != 'M' && s.t != 'A' && s.c ? (clsTypeOf(s.c) ? ' – ' + clsTypeOf(s.c) : '') + ' – ' + clsLabOf(s.c) : '') /* v1.14.411: kompakt fejléc – 1. sor: azonosító és név (teljes szélesség), 2. sor: pozíció balra, gombok jobbra (korábban a lebegő gombok miatt a név 3 sorba tört) */ +
     '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><small>' +
     pos +
     cargo +
@@ -30462,6 +30483,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.822 (2026-12-11) – HAJÓKÁRTYA fejléce: név · tömeg – típus – osztály (pl. „W1 · Shawinigan · 925 t – korvett – Flower”)
 //   v1.14.821 (2026-12-11) – NPC-KONVOJ KÍSÉRET NÉLKÜL NEM INDUL (ECO.npcHold): az indulási kikötőben vár, amíg legalább npcHoldMin kísérő kész (a 7 napos várakozás után sem fut ki üresen); a kihagyott saját konvojból lett NPC-konvoj is vár (u.hold); a félúti (Halifax) átvétel marad
 //   v1.14.820 (2026-12-11) – FENYEGETÉS SZERINTI TAKTIKA: német hadihajó ellen KÖZÖSEN lép fel a kíséret (CFG.zSurfAll: minden kísérő, kivéve akinek a harci zónájában U-boat van); repülő ellen a helyén marad, U-boat ellen a harci zóna érvényes. TÁMOGATÁS felszíni ellenségnél gyakrabban érkezik: a belépő kocka d{supDieX} (alap d8) a d25 helyett – a cirkálóknál és a bérelt Tribalnál is
 //   v1.14.819 (2026-12-11) – NÉMET ROMBOLÓ ELLEN (CFG.zSurf): a felszíni hadihajóra a hozzá legközelebbi 2 kísérő (aiResp) zónától függetlenül megy, felzárkózási parancs, póráz és üldözési kör-korlát nélkül (a felhasználó HXN7-jelentése: Z5 25 körön át lőtte a konvojt a zónákon kívülről, a kíséret 3 lövést adott rá)
@@ -30698,7 +30720,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.821';
+const VER = 'v1.14.822';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
