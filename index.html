@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.823</title>
+<title>CEG – Konvoj kísérő kampány v1.14.824</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30483,6 +30483,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.824 (2026-12-11) – CASTLE KORVETT: a Squid csak ECO.sqYear-től (1943) – előtte a két Squid-mozsár helyén vízibomba-vető (DP2, DP3; 40 vízibomba, mint a Flower); a modulok száma nem változik (a sérülés-adatok maradnak)
 //   v1.14.823 (2026-12-11) – NPC-KÍSÉRŐK KOPÁSA: az NPC lap konvoj-tábláiban látszik a kopás (felső határ); a felújítás már a határon (≤ epOvh) indul, alap 60 → 70%; javító nélküli kikötőből (Reykjavík) a legközelebbi javító kikötőbe megy felújításra
 //   v1.14.822 (2026-12-11) – HAJÓKÁRTYA fejléce: név · tömeg – típus – osztály (pl. „W1 · Shawinigan · 925 t – korvett – Flower”)
 //   v1.14.821 (2026-12-11) – NPC-KONVOJ KÍSÉRET NÉLKÜL NEM INDUL (ECO.npcHold): az indulási kikötőben vár, amíg legalább npcHoldMin kísérő kész (a 7 napos várakozás után sem fut ki üresen); a kihagyott saját konvojból lett NPC-konvoj is vár (u.hold); a félúti (Halifax) átvétel marad
@@ -30721,7 +30722,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.823';
+const VER = 'v1.14.824';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -32070,6 +32071,22 @@ function clsBombYear(y) {
   Object.keys(SLOOP_BOMB).forEach(c => {
     if (D[c]) D[c].bomb = Math.min(90, SLOOP_BOMB[c] + 15 * Math.max(0, (y | 0) - 1939));
   });
+  clsSqYear(y); // v1.14.824: a Castle Squidja az évhez
+}
+/* clsSqYear (v1.14.824): a Castle korvett Squid-mozsara csak ECO.sqYear-től (alap 1943) létezik – előtte a két Squid helyén
+   vízibomba-vető (DP2, DP3) és 40 vízibomba (mint a Flower). A modulok száma és sorrendje nem változik, így a mentett sérülés-adatok érvényesek. */
+const CS_SQ = { on: [['Squid1', 6], ['Squid2', 6]], off: [['DP2', 6], ['DP3', 6]], bombOn: 15, bombOff: 40 };
+function clsSqYear(y) {
+  const k = D.CS;
+  if (!k || !k.mod) return;
+  const early = (y | 0) > 0 && (y | 0) < (+ECO.sqYear || 1943),
+    want = early ? CS_SQ.off : CS_SQ.on,
+    from = early ? CS_SQ.on : CS_SQ.off;
+  from.forEach((m, i) => {
+    const j = k.mod.findIndex(x => x[0] === m[0]);
+    if (j >= 0) k.mod[j] = want[i].slice();
+  });
+  k.bomb = early ? CS_SQ.bombOff : CS_SQ.bombOn;
 }
 const RANK_TIER = { FL: 0, FM: 0, CS: 0, RV: 1, LO: 1, GR: 1, HS: 1, BB: 2, BS: 2, ER: 2, BI: 2, H: 3, VW: 3, T: 4 };
 const RANK_TIER_N = ['Flower / Flower mod. / Castle', 'Grimsby / Hastings / River / Loch', 'Black Swan / B.S. mod. / Egret / Bittern', 'Admiral H / V&W', 'Admiral T'];
