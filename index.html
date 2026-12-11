@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.810</title>
+<title>CEG – Konvoj kísérő kampány v1.14.811</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8510,6 +8510,12 @@ const CFG0 = {
   zLayC: 'B|B,G|A,D,E|A,C,D,E|A,B,D,E,G|A,B,D,E,F,H|A,B,D,E,F,H,G|A,B,D,E,F,H,G,C' /* v1.14.779: part menti elrendezés */,
   atkMark: 1 /* v1.14.781: a te hajódnak kiosztott U-boat jelölése (⚔ / ⚑) */,
   zPos: 1 /* v1.14.804: két zóna – pozíció (7 × 5) és harci */,
+  zBox: 1 /* v1.14.811: zóna-doboz – fix méretű pozíció- és harci zóna közös középponttal, a hajókártyán szerkeszthető */,
+  zbPW: 5 /* v1.14.811: pozíció-zóna szélessége (keresztben) */,
+  zbPH: 7 /* v1.14.811: pozíció-zóna hossza (menetirányban) */,
+  zbCW: 10 /* v1.14.811: harci zóna szélessége */,
+  zbCH: 14 /* v1.14.811: harci zóna hossza */,
+  zbGap: 4 /* v1.14.811: a középpont alap eltolása kifelé a konvoj szélső hajójától */,
   zLate: 20 /* v1.14.804: a késői szakasz kezdete (kör) */,
   zGrid: 1 /* v1.14.803: 1 = a felhasználó 12 × 7-es rácsa, 0 = a régi 7 × 6-os */,
   zShare: 1 /* v1.14.800: az üres állások a legközelebbi kísérőé (kevés kísérőnél nagyobb zóna) */,
@@ -10035,6 +10041,12 @@ const SETUP = [
       ['zLayC', 'Zóna-elrendezés (v1.14.779): PART MENTI (keskeny, hosszú) konvoj – ugyanígy (pl. 3 kísérő: A,D,E)'],
       ['atkMark', 'TÁMADÁSI PARANCS JELÖLÉSE (0/1; v1.14.781): az U-boat, amelyért a te hajód a felelősségi szabály szerint felel (saját zóna / előtte / konvojban / mögötte; kevés kísérőnél minden), piros célkeresztet kap „⚔ támadás” felirattal; felzárkózási parancs alatt szürke „⚑ előbb felzárkózás”. Rejtett U-boat nem kap jelet'],
       ['zPos', 'KÉT ZÓNA (0/1; v1.14.804): POZÍCIÓ-zóna (7 × 5 az állás közepén – nyugalomban itt cirkál, ide tér vissza) és HARCI zóna (a létszám szerint szétosztott nagy zóna – a vadászterület, a póráz alapja). Felelősség: a harci zónájába lépő U-boatért felel (többen: a legközelebbi); egy U-boat – egy kísérő, kivéve ha az üldöző kilépett a zónájából, és a U-boat már egy másik kísérő harci zónájában van; a harci zónán kívülit nem üldözi (önvédelem: npcClose). Sakktábla módban a harci zónájában lévő U-boatot ismeri. A szabályok sorrendje: önvédelem → saját harci zóna → egy U-boat – egy kísérő → póráz (rclTab) → visszatérés a pozícióba'],
+      ['zBox', 'ZÓNA-DOBOZ (0/1; v1.14.811): a pozíció- és a harci zóna fix méretű téglalap, KÖZÖS KÖZÉPPONTTAL (zbPW × zbPH és zbCW × zbCH cella; szélesség keresztben × hossz menetirányban). A középpont a konvoj szélső hajójától (az állás irányában) vagy a Commodore-tól számít, eltolással. Állásonként (A–H) a hajókártyán szerkeszthető (Zóna-méret sor), a böngészőben megmarad. 0 = a 12 × 7-es rács (zGrid) és a szétosztás (zShare)'],
+      ['zbPW', 'Zóna-doboz (v1.14.811): a pozíció-zóna alap szélessége (keresztben), cella'],
+      ['zbPH', 'Zóna-doboz (v1.14.811): a pozíció-zóna alap hossza (menetirányban), cella'],
+      ['zbCW', 'Zóna-doboz (v1.14.811): a harci zóna alap szélessége, cella'],
+      ['zbCH', 'Zóna-doboz (v1.14.811): a harci zóna alap hossza, cella'],
+      ['zbGap', 'Zóna-doboz (v1.14.811): a két zóna közös középpontja alapból ennyi cellával kifelé a konvoj szélső hajójától (A B C előre, F G H hátra, D balra, E jobbra)'],
       ['zLate', 'Két zóna (v1.14.804): a csata KÉSŐI szakasza ettől a körtől – nincs visszahívás, nincs üldözési korlát (npcChase), egy U-boatra aiResp kísérő is mehet'],
       ['zGrid', 'Zóna-elrendezés (0/1; v1.14.803): 1 = a 12 × 7-es rács (A B C elöl 3 sor + a konvoj első sora, F G H hátul 2 sor + az utolsó sor, D E oldalt végig; a sáv a konvoj szélességének negyede); 0 = a régi 7 × 6-os rács (a sáv a konvoj ötöde, elöl 2 sor × zFwdO; ehhez a zWidth 50 ajánlott)'],
       ['zShare', 'Zóna-elrendezés (0/1; v1.14.800): ÁLLÁSOK SZÉTOSZTÁSA – a nyolc állás együtt a konvoj teljes környéke; minden üres állást a gyűrűn hozzá legközelebbi kísérő kapja meg (egyenlő távolságnál mindkettő). 1 kísérő: az egész (bárhová mehet); 2: elöl és hátul; sok kísérőnél alig változik. 0 = csak a saját állás'],
@@ -11576,6 +11588,130 @@ function zLayRectOld(ch) {
   }
   return [Math.round(-u2), Math.round(ROW[0]), Math.round(-u1), Math.round(ROW[1])];
 }
+/* ===== ZÓNA-DOBOZ (v1.14.811, CFG.zBox) =====
+   A felhasználó kérése: a pozíció-zóna és a harci zóna is fix méretű téglalap, KÖZÖS KÖZÉPPONTTAL – alap 5 × 7 és 10 × 14 cella
+   (szélesség a menetirányra merőlegesen × hossz a menetirány mentén). A középpont helye:
+     ref = 'E' – a konvoj SZÉLSŐ hajójától (az állás irányában: A = elöl-bal sarok, B = elöl középen, C = elöl-jobb sarok, D = bal oldal közepe,
+                 E = jobb oldal közepe, F / G / H = hátul bal / közép / jobb), vagy
+     ref = 'C' – a Commodore-tól (a konvoj vezérhajója, a helyi koordináták origója);
+   eltolás: db = előre (+) / hátra (−), da = balra (+) / jobbra (−) cellában.
+   Állásonként (A–H) a hajókártyán szerkeszthető; a beállítás a böngészőben marad (localStorage 'ceg_zbox'), a következő csatákban is érvényes.
+   Alapértékek: CFG.zbPW × CFG.zbPH (pozíció), CFG.zbCW × CFG.zbCH (harci), CFG.zbGap (az alap eltolás kifelé a szélső hajótól). */
+let ZBOX = {};
+try {
+  ZBOX = JSON.parse(localStorage.getItem('ceg_zbox') || '{}') || {};
+} catch (e) {
+  ZBOX = {};
+}
+/* zBoxDef: az állás alapbeállítása (szélső hajótól, zbGap cellával kifelé) */
+function zBoxDef(ch) {
+  const g = +CFG.zbGap || 4,
+    out = { A: [0, g], B: [0, g], C: [0, g], D: [g, 0], E: [-g, 0], F: [0, -g], G: [0, -g], H: [0, -g] }[ch] || [0, 0];
+  return {
+    pw: +CFG.zbPW || 5,
+    ph: +CFG.zbPH || 7,
+    cw: +CFG.zbCW || 10,
+    chh: +CFG.zbCH || 14,
+    ref: 'E',
+    da: out[0],
+    db: out[1]
+  };
+}
+/* zBoxGet: az állás beállítása (az alap + a hajókártyán átírt értékek) */
+function zBoxGet(ch) {
+  return Object.assign(zBoxDef(ch), ZBOX[ch] || {});
+}
+/* zBoxAnchor: a vonatkoztatási pont helyi koordinátája [a, b] – a konvoj szélső hajója az állás irányában, vagy a Commodore (0, 0) */
+function zBoxAnchor(ch, ref) {
+  if (ref === 'C') return [0, 0];
+  const cm = cmd(),
+    M = ships.filter(q => q.t == 'M' && !q.sink).map(m => loc(m.x - cm.x, m.y - cm.y));
+  if (!M.length) return [0, 0];
+  const aL = Math.max(...M.map(p => p[0])), // bal (port) szélső hajó
+    aR = Math.min(...M.map(p => p[0])), // jobb (starboard) szélső hajó
+    bF = Math.max(...M.map(p => p[1])), // az első hajó
+    bB = Math.min(...M.map(p => p[1])); // az utolsó hajó
+  const a = 'ADF'.includes(ch) ? aL : 'CEH'.includes(ch) ? aR : (aL + aR) / 2,
+    b = 'ABC'.includes(ch) ? bF : 'FGH'.includes(ch) ? bB : (bF + bB) / 2;
+  return [Math.round(a), Math.round(b)];
+}
+/* zBoxRect: az állás két zónája helyi koordinátában – { pos: [a1, b1, a2, b2], cz: [...] }; a középpont közös */
+function zBoxRect(ch) {
+  const z = zBoxGet(ch),
+    p = zBoxAnchor(ch, z.ref),
+    ca = p[0] + (+z.da || 0),
+    cb = p[1] + (+z.db || 0),
+    box = (w, h) => {
+      w = Math.max(1, w | 0);
+      h = Math.max(1, h | 0);
+      const a1 = ca - Math.floor((w - 1) / 2),
+        b1 = cb - Math.floor((h - 1) / 2);
+      return [a1, b1, a1 + w - 1, b1 + h - 1];
+    };
+  return { pos: box(z.pw, z.ph), cz: box(z.cw, z.chh) };
+}
+/* zBoxSet: a hajókártya szerkesztője – az állás egy értékének átírása; a középpont-váltásnál (ref) az eltolás átszámolódik, hogy a zóna helyben maradjon */
+function zBoxSet(ch, k, v) {
+  const z = zBoxGet(ch);
+  if (k === 'ref') {
+    if (v !== z.ref) {
+      const p0 = zBoxAnchor(ch, z.ref),
+        p1 = zBoxAnchor(ch, v);
+      z.da = (+z.da || 0) + p0[0] - p1[0];
+      z.db = (+z.db || 0) + p0[1] - p1[1];
+      z.ref = v;
+    }
+  } else z[k] = Math.round(+v || 0);
+  if (['pw', 'ph', 'cw', 'chh'].includes(k)) z[k] = Math.max(1, Math.min(60, z[k]));
+  ZBOX[ch] = z;
+  try {
+    localStorage.setItem('ceg_zbox', JSON.stringify(ZBOX));
+  } catch (e) {}
+  zBoxRe(ch);
+  draw();
+  card();
+}
+/* zBoxReset: az állás vissza az alapra */
+function zBoxReset(ch) {
+  delete ZBOX[ch];
+  try {
+    localStorage.setItem('ceg_zbox', JSON.stringify(ZBOX));
+  } catch (e) {}
+  zBoxRe(ch);
+  draw();
+  card();
+}
+/* zBoxRe: az adott betűjű állás(ok) zónáinak újraszámolása a csatában (a hajókártyán átírt érték azonnal látszik) */
+function zBoxRe(ch) {
+  if (!+CFG.zBox) return;
+  Object.keys(ZLET).forEach(z => {
+    if (ch && ZLET[z] !== ch) return;
+    const r = zBoxRect(ZLET[z]);
+    ZONE[z] = r.cz;
+    ZONE0[z] = r.cz.slice();
+    ZPOS[z] = r.pos;
+  });
+}
+/* zBoxCard: a hajókártya sora – méretek és középpont (csak zBox módban, kiosztott álláson) */
+function zBoxCard(s) {
+  const ch = ZLET[s.zid];
+  if (!ch) return null;
+  const z = zBoxGet(ch),
+    inp = (k, t) =>
+      '<input type="number" style="width:42px" value="' + z[k] + '" title="' + t + '" onchange="zBoxSet(\'' + ch + '\',\'' + k + '\',this.value)">';
+  return [
+    'Zóna-méret (' + ch + ' állás)',
+    'Pozíció ' + inp('pw', 'pozíció-zóna szélessége (keresztben), cella') + '×' + inp('ph', 'pozíció-zóna hossza (menetirányban), cella') +
+      ' · Harci ' + inp('cw', 'harci zóna szélessége (keresztben), cella') + '×' + inp('chh', 'harci zóna hossza (menetirányban), cella') +
+      '<br>Középpont: <select onchange="zBoxSet(\'' + ch + '\',\'ref\',this.value)" title="mihez képest számít a két zóna közös középpontja">' +
+      '<option value="E"' + (z.ref === 'E' ? ' selected' : '') + '>a konvoj szélső hajójától</option>' +
+      '<option value="C"' + (z.ref === 'C' ? ' selected' : '') + '>a Commodore-tól</option></select>' +
+      ' előre ' + inp('db', 'előre (+) / hátra (−), cella') + ' balra ' + inp('da', 'balra (+) / jobbra (−), cella') +
+      ' <button style="padding:0 6px;line-height:20px" title="az állás vissza az alapra (' + (+CFG.zbPW || 5) + '×' + (+CFG.zbPH || 7) + ' / ' +
+      (+CFG.zbCW || 10) + '×' + (+CFG.zbCH || 14) + ')" onclick="zBoxReset(\'' + ch + '\')">↺</button>' +
+      '<br><small>Az ' + ch + ' állás minden kísérőjére és a következő csatákra is érvényes.</small>'
+  ];
+}
 /* ===== ÁLLÁSOK SZÉTOSZTÁSA (v1.14.800, CFG.zShare) =====
    A nyolc állás együtt a konvoj teljes környéke. Minden ÜRES állást a gyűrűn (A B C E H G F D körben) hozzá legközelebbi elfoglalt állás
    kísérője kapja meg (egyenlő távolságnál mindkettő – közös terület); a kísérő zónája a hozzá tartozó állások befoglaló téglalapja.
@@ -11650,12 +11786,17 @@ function zLayApply(nRent) {
     .sort((a, b) => (+CFG.zSpd ? spOf(a) - spOf(b) : 0) || slotI(a) - slotI(b))
     .forEach((z, i) => {
       const ch = Lx[i] || Lx[Lx.length - 1],
-        r = ch && (+CFG.zShare ? zLayShare(ch, Lx) : zLayRect(ch)); // v1.14.800: az üres állásokat is megkapja (a legközelebbi)
+        zb = +CFG.zBox && ch ? zBoxRect(ch) : null, // v1.14.811: zóna-doboz – fix méret, közös középpont
+        r = zb ? zb.cz : ch && (+CFG.zShare ? zLayShare(ch, Lx) : zLayRect(ch)); // v1.14.800: az üres állásokat is megkapja (a legközelebbi)
       if (!r) return;
       ZONE[z] = r;
       ZONE0[z] = r.slice();
       ZLET[z] = ch;
       /* v1.14.804: POZÍCIÓ-zóna – 7 × 5 (elöl / hátul 7 széles, 5 mély; oldalt 5 széles, 7 hosszú) a saját állás közepén */
+      if (zb) {
+        ZPOS[z] = zb.pos;
+        return;
+      }
       const own = zLayRect(ch);
       if (own) {
         const ca = Math.round((own[0] + own[2]) / 2),
@@ -11668,7 +11809,7 @@ function zLayApply(nRent) {
     });
   /* a kísérők a zónájukba (véletlen pont, mint a mkE-ben); v1.14.805: két zónánál a POZÍCIÓ-zónába – kezdéskor mindenki a helyén */
   E.forEach(e => {
-    const z = (+CFG.zPos && ZPOS[e.zid]) || ZONE[e.zid],
+    const z = ((+CFG.zPos || +CFG.zBox) && ZPOS[e.zid]) || ZONE[e.zid],
       o = toG(R(Math.min(z[0], z[2]), Math.max(z[0], z[2])), R(Math.min(z[1], z[3]), Math.max(z[1], z[3])));
     e.x = cl(cm.x + o[0], 1, N);
     e.y = cl(cm.y + o[1], 1, N);
@@ -23342,6 +23483,7 @@ function zoneNudge(dx, dy) {
     sx = st(l[0]),
     sy = st(l[1]);
   ZONE[s.zid] = ZONE[s.zid].map((v, i) => v + (i % 2 ? sy : sx));
+  if (+CFG.zBox && ZPOS[s.zid]) ZPOS[s.zid] = ZPOS[s.zid].map((v, i) => v + (i % 2 ? sy : sx)); // v1.14.811: a közös középpont miatt a pozíció-zóna is
   say(s.id + ' zónája eltolva (' + sx + ', ' + sy + '): ' + ZONE[s.zid].join(', ') + '.');
   draw();
   card();
@@ -23350,6 +23492,7 @@ function zoneReset() {
   const s = sel;
   if (!s || s.t != 'E' || !s.zid || !ZONE0[s.zid]) return;
   ZONE[s.zid] = ZONE0[s.zid].slice();
+  if (+CFG.zBox && ZLET[s.zid]) zBoxRe(ZLET[s.zid]); // v1.14.811: a doboz szerint (a pozíció-zóna is)
   say(s.id + ' zónája visszaállt az eredetire: ' + ZONE[s.zid].join(', ') + '.');
   draw();
   card();
@@ -25170,6 +25313,11 @@ function card() {
         (typeof dm !== 'undefined' && dm ? '✏ rajzolj a pályán… (mégse)' : '✏ Rajzolás') +
         '</button>'
     ]);
+  }
+  /* v1.14.811: zóna-doboz szerkesztő (méretek, középpont) */
+  if (E && s.zid && !s.en && +CFG.zBox && ZLET[s.zid]) {
+    const zr = zBoxCard(s);
+    if (zr) info.push(zr);
   }
   if (s.t == 'A')
     info.push(
@@ -30019,6 +30167,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.811 (2026-12-11) – ZÓNA-DOBOZ (CFG.zBox): a pozíció- és a harci zóna fix méretű, közös középpontú téglalap (alap 5×7 és 10×14); a középpont a konvoj szélső hajójától vagy a Commodore-tól számít, eltolással; állásonként (A–H) a hajókártyán szerkeszthető
 //   v1.14.810 (2026-12-11) – BÉRELT ROMBOLÓK évenkénti korlátja: 1939–40: 1, 1941-től 2 (eddig 1…6) – a Tribal-készlet véges; a régi alaptábla (mentés / böngésző) egyszer az újra áll
 //   v1.14.809 (2026-12-11) – TRIBAL VESZTESÉGEK: a csatában elsüllyedt bérelt / támogató Tribal végleg kikerül (CAMP.trLost); ECO.trHist = a történelmi veszteség napján is kikerül; ha nincs szabad, élő Tribal, nincs bérelt romboló (és az NPC-támogatásban sem jön)
 //   v1.14.808 (2026-12-11) – ÚJ OSZTÁLY: Tribal romboló (TR) – a bérelt támogató romboló (ECO.rentCls) és az NPC-konvoj támogatója (ECO.supNpc) ez lett az Admiral T helyett; 4×2 120 mm (5"), Torp1, 20 vízibomba, AA1-AA2, AA3, sebesség 3, 5700 tmf, 2520 t; nem vásárolható; valódi nevek (RN / RCN / RAN) a szolgálati dátum szerint
@@ -30244,7 +30393,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.810';
+const VER = 'v1.14.811';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
