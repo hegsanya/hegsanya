@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.814</title>
+<title>CEG – Konvoj kísérő kampány v1.14.815</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -5106,6 +5106,8 @@ function offTurn() {
       const w = offWatchNow(O);
       if (w && O.lastW && w !== O.lastW) say('🎓 ' + e.id + ': őrségváltás – a(z) ' + w + ' őrség (' + offWatchT(O, w) + ') áll a hídra.');
       O.lastW = w;
+      /* v1.14.815: a csatában lefutott órák (egy kör = 24 / a nap köreinek száma) – az OP-nap ennyivel kevesebbet számol */
+      O.btH = Math.min(24, (+O.btH || 0) + 24 / Math.max(1, typeof dayT === 'function' ? dayT() : 33));
       try {
         offAutoTurn(e, o, O); // v1.14.790: automata elv
       } catch (x) {}
@@ -5362,13 +5364,16 @@ function offDay(o, atSea) {
     O.L.forEach(of => {
       if (atSea) {
         /* v1.14.792: órás rendszer – szolgálati órák = posztok × őrség-hossz (+ Gépész a gépnél 8 óra); a többi óra pihenés */
-        const dutyH = Math.min(24, posts(of) * offWatchH(O) + (of.r === 'GEP' && O.eng !== 0 ? 8 : 0)),
-          restH = 24 - dutyH;
+        /* v1.14.815: a csatában már elszámolt órák (O.btH) levonva – a nap maradékát arányosan osztjuk szolgálatra és pihenésre */
+        const left = Math.max(0, 24 - (+O.btH || 0)) / 24,
+          dutyH = Math.min(24, posts(of) * offWatchH(O) + (of.r === 'GEP' && O.eng !== 0 ? 8 : 0)) * left,
+          restH = 24 * left - dutyH;
         of.fr += ((+ECO.offRestD || 15) / 16) * restH * mR * rnd() - ((+ECO.offFatD || 10) / 8) * dutyH * mD * rnd();
       } else of.fr += 3 * (+ECO.offRestD || 15);
       of.fr = Math.max(0, Math.min(100, of.fr));
     });
     O.wSh = 0; // v1.14.812: a kézi őrségváltás a nappal véget ér
+    O.btH = 0; // v1.14.815: új nap – a csata-órák számlálója nullázódik
     /* a riadó a csatával véget ér */
     O.alarm = false;
     Object.keys(O.ready).forEach(m => O.ready[m] === 2 && delete O.ready[m]);
@@ -30217,6 +30222,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.815 (2026-12-11) – TISZTIKAR: nincs kettős elszámolás – a csatában már lefutott órákat (O.btH) az OP-nap fáradás / pihenés számítása levonja a 24 órából (eddig a csata napja kétszer számított)
 //   v1.14.814 (2026-12-11) – TISZTIKAR: kipihenhető fáradás – offRestD 20 → 30 (2 őrségnél +7,5%/nap, 3 őrségnél +20%), W3-ban nincs extra fáradás (offWx3P 25 → 0), extra csak W4-ben (50%, ×2) és riadóban (×2); a tiszt-választókban tudás / frissesség, pl. „Elsőtiszt (83/53%)”
 //   v1.14.813 (2026-12-11) – TISZTIKAR: enyhébb fáradás – a pihenés óránként annyit ad vissza, amennyit a szolgálat elvisz (offRestD 15 → 20: 2 őrségnél nyugodt időben nullszaldós nap); W3-ban 25% (offWx3P), W4-ben 50% (offWx4P) eséllyel extra fáradás (×1,5 / ×2), a W4-es pihenés már nem lassul. ZÓNA-DOBOZ új alapja: pozíció 7 × 9, harci 15 × 17, eltolás 4 (kifelé)
 //   v1.14.812 (2026-12-11) – TISZTIKAR: „⇄ Őrségváltás most” gomb a csatában (O.wSh); a Frissesség alatt a várható napi mérleg a tengeren (±%/nap az őrség-rendszer és az időjárás szerint); csatán kívül is látszik, hogy az őrségek 12 / 8 / 6 óránként váltják egymást
@@ -30446,7 +30452,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.814';
+const VER = 'v1.14.815';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
