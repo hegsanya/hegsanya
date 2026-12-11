@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.825</title>
+<title>CEG – Konvoj kísérő kampány v1.14.826</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30483,6 +30483,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.826 (2026-12-11) – JAVÍTÁS: a csatában kimentett és a roncsnál később kimentett legénységgel a TISZTIKAR is megmenekül (eddig csak a Medál, TP, pályafutás – a tisztek elvesztek)
 //   v1.14.825 (2026-12-11) – RANG-KAMPÁNY JAVÍTÁS: ha függ egy előléptetési hajó-választás, az elveszett hajó pótlását (replQ) az adja – nem jön mellé automatikus Flower; a később választott hajó a kikötőben álló hajódat cseréli akkor is, ha az másik kikötőben van (eddig „nem fér el” – a választott hajó elveszett)
 //   v1.14.824 (2026-12-11) – CASTLE KORVETT: a Squid csak ECO.sqYear-től (1943) – előtte a két Squid-mozsár helyén vízibomba-vető (DP2, DP3; 40 vízibomba, mint a Flower); a modulok száma nem változik (a sérülés-adatok maradnak)
 //   v1.14.823 (2026-12-11) – NPC-KÍSÉRŐK KOPÁSA: az NPC lap konvoj-tábláiban látszik a kopás (felső határ); a felújítás már a határon (≤ epOvh) indul, alap 60 → 70%; javító nélküli kikötőből (Reykjavík) a legközelebbi javító kikötőbe megy felújításra
@@ -30723,7 +30724,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.825';
+const VER = 'v1.14.826';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -35214,7 +35215,7 @@ const CAMP = {
     if (!CFG.wreckOn || !w || this.mission) return '';
     if (w.saved) {
       this.tpAdd(this.get(w.by), +ECO.tpResc || 0, 'mentés');
-      this.crewSaved({ id: f.id, med: w.med, cr: f.cr, tp: f.tp | 0 }, w.by + ' kimentette a csatában');
+      this.crewSaved({ id: f.id, med: w.med, cr: f.cr, tp: f.tp | 0, tk: f.tk }, w.by + ' kimentette a csatában'); // v1.14.826: a tisztikar is
       return ' (a legénységet ' + w.by + ' kimentette)';
     }
     this.wrecks = this.wrecks || [];
@@ -35225,7 +35226,8 @@ const CAMP = {
       t: this.t,
       med: w.med,
       tp: f.tp | 0,
-      cr: f.cr ? JSON.parse(JSON.stringify(f.cr)) : null
+      cr: f.cr ? JSON.parse(JSON.stringify(f.cr)) : null,
+      tk: crewTkCopy(f.tk) // v1.14.826: a roncsnál kimentett tisztikar is
     });
     this.log.push(
       '[' +
