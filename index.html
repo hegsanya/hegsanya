@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.812</title>
+<title>CEG – Konvoj kísérő kampány v1.14.813</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4970,8 +4970,16 @@ function offCrewM(s) {
     return 1;
   }
 }
-/* offWxM: az időjárás szorzói [szolgálat, pihenés] */
-const offWxM = w => (w >= 4 ? [2, 0.5] : w >= 3 ? [1.5, 1] : [1, 1]);
+/* offWxM: az időjárás szorzói [szolgálat, pihenés]
+   v1.14.813 (a felhasználó kérése): W3-ban offWx3P % (alap 25%), W4-ben offWx4P % (alap 50%) eséllyel extra fáradás (×1,5 / ×2), különben ×1;
+   a pihenés nem lassul. exp = 1: a várható érték (a kijelzéshez, véletlen nélkül). */
+function offWxM(w, exp) {
+  const p = w >= 4 ? (+ECO.offWx4P || 0) / 100 : w >= 3 ? (+ECO.offWx3P || 0) / 100 : 0,
+    x = w >= 4 ? 2 : 1.5;
+  if (!p) return [1, 1];
+  if (exp) return [1 + p * (x - 1), 1];
+  return [Math.random() < p ? x : 1, 1];
+}
 /* offOpW: a hajó OP-cellájának időjárása */
 function offOpW(o) {
   try {
@@ -5076,7 +5084,7 @@ function offAutoDay(o, O) {
    pihenő órák × offRestD / 16 × pihenés-szorzó − szolgálati órák × offFatD / 8 × fáradás-szorzó (a hajó cellájának időjárásával) */
 function offDayBal(o, O, of) {
   const W = offWatches(O),
-    [mD, mR] = offWxM(offOpW(o));
+    [mD, mR] = offWxM(offOpW(o), 1); // v1.14.813: várható érték
   let n = 0;
   W.forEach(w => OFF_POSTS.forEach(([p]) => offHasPost(o, p) && (O.br[w] || {})[p] === of.r && n++));
   const dutyH = Math.min(24, n * offWatchH(O) + (of.r === 'GEP' && O.eng !== 0 ? 8 : 0));
@@ -5584,7 +5592,7 @@ function offHTML(id) {
     (+ECO.offTrainUp || 2) +
     '%; 30%-tól beosztható; szolgálat a tengeren +' +
     (+ECO.offDutyUp || 1) +
-    '%. Fáradás: szolgálatban fogy, pihenőn visszajön (W3 / W4 gyorsabban; 2 őrségnél többet).</small></p>' +
+    '%. Fáradás: szolgálatban fogy, pihenőn ugyanolyan ütemben visszajön (2 őrségnél nyugodt időben nullszaldós, 3 őrségnél gyarapszik; W3-ban ' + (+ECO.offWx3P || 0) + '%, W4-ben ' + (+ECO.offWx4P || 0) + '% eséllyel extra fáradás).</small></p>' +
     '<div style="overflow-x:auto">' +
     TB(['Tiszt', 'Beosztás', 'Frissesség', 'Képzési terv', ''], rowsO) +
     '</div>' +
@@ -8543,10 +8551,10 @@ const CFG0 = {
   atkMark: 1 /* v1.14.781: a te hajódnak kiosztott U-boat jelölése (⚔ / ⚑) */,
   zPos: 1 /* v1.14.804: két zóna – pozíció (7 × 5) és harci */,
   zBox: 1 /* v1.14.811: zóna-doboz – fix méretű pozíció- és harci zóna közös középponttal, a hajókártyán szerkeszthető */,
-  zbPW: 5 /* v1.14.811: pozíció-zóna szélessége (keresztben) */,
-  zbPH: 7 /* v1.14.811: pozíció-zóna hossza (menetirányban) */,
-  zbCW: 10 /* v1.14.811: harci zóna szélessége */,
-  zbCH: 14 /* v1.14.811: harci zóna hossza */,
+  zbPW: 7 /* v1.14.813: 5 → 7; v1.14.811: pozíció-zóna szélessége (keresztben) */,
+  zbPH: 9 /* v1.14.813: 7 → 9; v1.14.811: pozíció-zóna hossza (menetirányban) */,
+  zbCW: 15 /* v1.14.813: 10 → 15; v1.14.811: harci zóna szélessége */,
+  zbCH: 17 /* v1.14.813: 14 → 17; v1.14.811: harci zóna hossza */,
   zbGap: 4 /* v1.14.811: a középpont alap eltolása kifelé a konvoj szélső hajójától */,
   zLate: 20 /* v1.14.804: a késői szakasz kezdete (kör) */,
   zGrid: 1 /* v1.14.803: 1 = a felhasználó 12 × 7-es rácsa, 0 = a régi 7 × 6-os */,
@@ -11239,6 +11247,16 @@ try {
   if (!/^\d+\s*-\s*\d+$/.test(t) && !/\d+\s*:\s*\d+/.test(t)) CFG.rclTab = '3-13';
   if (t === '4:10,5:20,6:30,7:40,8:50,9:60,10:70,11:80,12:90,13:100') CFG.rclTab = '3-13'; // v1.14.797: a régi alap-tábla = 3-13
   /* v1.14.804: a két zónával a póráz a harci zóna szélétől rövidebb – a régi alap 3-13 egyszer 2-8-ra áll */
+  /* v1.14.813: a zóna-doboz új alapja (7 × 9 / 15 × 17) – a v1.14.811 mentett alapja egyszer az újra áll */
+  if (localStorage.getItem('ceg_mig813') !== '1') {
+    if (+CFG.zbPW === 5 && +CFG.zbPH === 7 && +CFG.zbCW === 10 && +CFG.zbCH === 14) {
+      CFG.zbPW = 7;
+      CFG.zbPH = 9;
+      CFG.zbCW = 15;
+      CFG.zbCH = 17;
+    }
+    localStorage.setItem('ceg_mig813', '1');
+  }
   if (localStorage.getItem('ceg_mig804') !== '1') {
     if (String(CFG.rclTab).trim() === '3-13' || String(CFG.rclTab).trim() === '4:10,5:20,6:30,7:40,8:50,9:60,10:70,11:80,12:90,13:100') CFG.rclTab = '2-8';
     if (+CFG.rclHunt === 1) CFG.rclHunt = 0;
@@ -30199,6 +30217,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.813 (2026-12-11) – TISZTIKAR: enyhébb fáradás – a pihenés óránként annyit ad vissza, amennyit a szolgálat elvisz (offRestD 15 → 20: 2 őrségnél nyugodt időben nullszaldós nap); W3-ban 25% (offWx3P), W4-ben 50% (offWx4P) eséllyel extra fáradás (×1,5 / ×2), a W4-es pihenés már nem lassul. ZÓNA-DOBOZ új alapja: pozíció 7 × 9, harci 15 × 17, eltolás 4 (kifelé)
 //   v1.14.812 (2026-12-11) – TISZTIKAR: „⇄ Őrségváltás most” gomb a csatában (O.wSh); a Frissesség alatt a várható napi mérleg a tengeren (±%/nap az őrség-rendszer és az időjárás szerint); csatán kívül is látszik, hogy az őrségek 12 / 8 / 6 óránként váltják egymást
 //   v1.14.811 (2026-12-11) – ZÓNA-DOBOZ (CFG.zBox): a pozíció- és a harci zóna fix méretű, közös középpontú téglalap (alap 5×7 és 10×14); a középpont a konvoj szélső hajójától vagy a Commodore-tól számít, eltolással; állásonként (A–H) a hajókártyán szerkeszthető
 //   v1.14.810 (2026-12-11) – BÉRELT ROMBOLÓK évenkénti korlátja: 1939–40: 1, 1941-től 2 (eddig 1…6) – a Tribal-készlet véges; a régi alaptábla (mentés / böngésző) egyszer az újra áll
@@ -30426,7 +30445,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.812';
+const VER = 'v1.14.813';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31041,7 +31060,9 @@ const ECO0 = {
   offOn: 1 /* v1.14.772: tisztikar (Hajókártya 3. lap, Flotta lap) */,
   offStart: 50 /* v1.14.773: induló képesség % (50 = AI szint) */,
   offFatD: 10 /* v1.14.782: OP-nap: szolgálat fáradása (frissesség %) */,
-  offRestD: 15 /* v1.14.782: OP-nap: pihenés (kikötőben ×3) */,
+  offRestD: 20 /* v1.14.782: OP-nap: pihenés (kikötőben ×3); v1.14.813: 15 → 20 (óránként annyi, mint a szolgálat fáradása) */,
+  offWx3P: 25 /* v1.14.813: W3-ban ennyi % eséllyel extra fáradás (×1,5) */,
+  offWx4P: 50 /* v1.14.813: W4-ben ennyi % eséllyel extra fáradás (×2) */,
   offFatT: 2 /* v1.14.783 (volt 1): taktikai kör: szolgálat fáradása – 50% eséllyel */,
   offRestT: 1 /* v1.14.783 (volt 0,5): taktikai kör: pihenés – 50% eséllyel */,
   offRndP: 50 /* v1.14.783: a köri fáradás / pihenés esélye % */,
@@ -31593,8 +31614,10 @@ const ECO_L = {
     'Tisztikar (0/1; v1.14.772): minden saját hajónak 9 tisztje van (Kapitány, Elsőtiszt, Jelzőtiszt, Tüzér, Navigátor, Gépész, Torpedós, Orvos, Kormányos) képességekkel, képzési tervvel, őrség-beosztással; a Hajókártya „🎓 Tisztikar” lapján és a Flotta lap hajó-részletében. 1. lépés: nyilvántartás és képzés – a csatára még nem hat',
   offStart:
     'Tisztikar (v1.14.773): a tisztek első képességének induló értéke % (30–90). 50 = az AI szintje (szorzó 1,00): az új hajó így 100%-kal indul, képzéssel fölé jut, fáradtan és új képesség betanulása közben alá esik. 30 = az új hajót előbb be kell gyakorolni. Csak új tisztikarra hat',
-  offFatD: 'Tisztikar – fáradás (v1.14.792, órás rendszer): 8 óra szolgálat ennyi % frissességet visz el (óránként ennek 1/8-a; W3 ×1,5, W4 ×2, riadóban ×offAlarmX). A taktikai körben egy kör = 24 / a nap köreinek száma óra; az OP-napon a szolgálati órák = posztok × őrség-hossz',
-  offRestD: 'Tisztikar – fáradás (v1.14.792, órás rendszer): 16 óra pihenés ennyi %-ot ad vissza (óránként ennek 1/16-a; W4 ×0,5); kikötőben a nap 3 × ennyit',
+  offFatD: 'Tisztikar – fáradás (v1.14.792, órás rendszer): 8 óra szolgálat ennyi % frissességet visz el (óránként ennek 1/8-a; W3 / W4: offWx3P / offWx4P eséllyel ×1,5 / ×2, riadóban ×offAlarmX). A taktikai körben egy kör = 24 / a nap köreinek száma óra; az OP-napon a szolgálati órák = posztok × őrség-hossz',
+  offRestD: 'Tisztikar – fáradás (v1.14.792, órás rendszer): 16 óra pihenés ennyi %-ot ad vissza (óránként ennek 1/16-a); kikötőben a nap 3 × ennyit. v1.14.813 óta alap 20 = óránként annyi, mint a szolgálat fáradása (offFatD 10 / 8) – 2 őrségnél nyugodt időben nullszaldós a nap, 3 őrségnél +10%',
+  offWx3P: 'Tisztikar – fáradás (v1.14.813): W3-ban ennyi % eséllyel extra fáradás (a szolgálat ×1,5) – OP-naponként, illetve a csatában körönként sorsolva',
+  offWx4P: 'Tisztikar – fáradás (v1.14.813): W4-ben ennyi % eséllyel extra fáradás (a szolgálat ×2)',
   offFatT: 'Tisztikar (v1.14.783–791; v1.14.792 óta NEM használt – órás rendszer: offFatD): régi leírás: taktikai körönként a szolgálatban lévő tiszt ennyi %-ot fárad (W3 ×1,5, W4 ×2, riadóban ×offAlarmX; 0,5–1,5 szórás). Szolgálatban: akinek most van az őrsége (A 00–08, B 08–16, C 16–24), riadóban mindenki, készültségben a modul felelőse',
   offRestT: 'Tisztikar (v1.14.782–791; v1.14.792 óta NEM használt – órás rendszer: offRestD): régi leírás: taktikai körönként a pihenő tiszt ennyi %-ot frissül (W4 ×0,5)',
   offRndP: 'Tisztikar – fáradás (v1.14.783): taktikai körönként ennyi % eséllyel fárad / pihen egy tiszt (nem mindenki egyformán, minden körben); az offFatT / offRestT ehhez igazítva duplázva',
@@ -40178,6 +40201,7 @@ const CAMP = {
     /* v1.14.808: a bérelt / NPC-támogató romboló a régi mentésben még Admiral T – mostantól Tribal (TR) */
     try {
       const pv3 = +(/v1\.14\.(\d+)/.exec(o.v || '') || [0, 0])[1];
+      if (o.eco && pv3 < 813 && +ECO.offRestD === 15) ECO.offRestD = 20; // v1.14.813: enyhébb fáradás
       if (o.eco && pv3 < 808) {
         if (ECO.rentCls === 'T') ECO.rentCls = 'TR';
         if (typeof ECO.supNpc === 'string') ECO.supNpc = ECO.supNpc.replace(/(^|,)\s*T\s*:/g, '$1TR:');
