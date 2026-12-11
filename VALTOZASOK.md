@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.808 (2026-12-11) – Új osztály: Tribal romboló (TR) a felhasználó rajzával – ez a bérelt támogató romboló és az NPC-konvoj támogatója (az Admiral T helyett); 4×2 120 mm, Torp1, 20 vízibomba, AA1-AA2, AA3, sebesség 3, 5700 tmf, 2520 t; nem vásárolható; valódi nevek (RN / RCN / RAN) a szolgálati dátum szerint; régi mentésben a T → TR
 - v1.14.807 (2026-12-11) – Rang-kampány: „⚓ Maradok a régi hajómon” az előléptetési hajó-választóban (ECO.rkKeep; a rang megmarad); a TELJES legénység átszáll (Medál, TP, pályafutás, tisztikar) – előléptetéskor, kivonáskor és a megmentett legénységgel
 - v1.14.806 (2026-12-11) – Tisztikar: az automatikus légvédelem (repülő támadásakor az ágyúk és az AA modulok) is a kezelő szorzója szerint (1:1 / 1:3), haladó szinten legénységgel nem lő
 - v1.14.805 (2026-12-11) – Két zóna: kezdéskor a kísérők a POZÍCIÓ-zónájukban; felzárkózás közben is szabad az önvédelem és a saját harci zónában lévő cél; a német felszíni hadihajó (romboló) is célpont a zóna-szabályokkal (ellene a 20. kör előtt is ketten mehetnek)
