@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.811</title>
+<title>CEG – Konvoj kísérő kampány v1.14.812</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4788,6 +4788,15 @@ function offAct(id, act, a, b) {
     else delete O.br[w][p];
     const dup = b && offWatches(O).filter(x => x !== w && OFF_POSTS.some(([q]) => (O.br[x] || {})[q] === b));
     if (dup && dup.length) say(offRoleN(b) + ' több őrségben is áll (' + [w].concat(dup).join(', ') + ') – kétszer annyit fárad.');
+  } else if (act === 'wsw') {
+    /* v1.14.812: kézi őrségváltás a csatában – a következő őrség áll a hídra (a fáradt pihenni megy) */
+    offBrInit(o, O);
+    const w0 = offWatchNow(O);
+    if (!w0) return say('Őrségváltás csak a csatában – a tengeren (OP-napon) az őrségek maguktól váltják egymást.');
+    O.wSh = ((O.wSh | 0) + 1) % offWatches(O).length;
+    const w1 = offWatchNow(O);
+    O.lastW = w1;
+    say('🎓 ' + id + ': kézi őrségváltás – a(z) ' + w0 + ' őrség pihenni megy, a(z) ' + w1 + ' őrség áll a hídra.');
   } else if (act === 'nW') {
     offBrInit(o, O);
     O.nW = Math.max(2, Math.min(4, +a || 3)); // v1.14.785 / 792: 2, 3 vagy 4 őrség
@@ -4918,8 +4927,9 @@ const offPerf = (of, k) => offMul(of, k) * 50;
 function offWatchNow(O) {
   try {
     if (typeof turn === 'undefined' || typeof dayT !== 'function' || !ships || !ships.some(q => q.t == 'M')) return null;
-    const W = offWatches(O);
-    return W[Math.min(W.length - 1, Math.floor((turn * W.length) / Math.max(W.length, dayT())))];
+    const W = offWatches(O),
+      i0 = Math.min(W.length - 1, Math.floor((turn * W.length) / Math.max(W.length, dayT())));
+    return W[(i0 + (O.wSh | 0)) % W.length]; // v1.14.812: O.wSh = kézi őrségváltások száma (a nap végén nullázódik)
   } catch (e) {
     return null;
   }
@@ -5061,6 +5071,16 @@ function offAutoDay(o, O) {
         of.sk[k] = of.sk[k] || 0;
       }
     });
+}
+/* offDayBal (v1.14.812): a tiszt várható frissesség-változása egy tengeri OP-napon (%/nap) – ugyanaz a képlet, mint az offDay-ben, véletlen nélkül:
+   pihenő órák × offRestD / 16 × pihenés-szorzó − szolgálati órák × offFatD / 8 × fáradás-szorzó (a hajó cellájának időjárásával) */
+function offDayBal(o, O, of) {
+  const W = offWatches(O),
+    [mD, mR] = offWxM(offOpW(o));
+  let n = 0;
+  W.forEach(w => OFF_POSTS.forEach(([p]) => offHasPost(o, p) && (O.br[w] || {})[p] === of.r && n++));
+  const dutyH = Math.min(24, n * offWatchH(O) + (of.r === 'GEP' && O.eng !== 0 ? 8 : 0));
+  return ((+ECO.offRestD || 15) / 16) * (24 - dutyH) * mR - ((+ECO.offFatD || 10) / 8) * dutyH * mD;
 }
 /* offTurn: taktikai körönként – fáradás / pihenés (50% eséllyel), őrségváltás jelzése */
 function offTurn() {
@@ -5340,6 +5360,7 @@ function offDay(o, atSea) {
       } else of.fr += 3 * (+ECO.offRestD || 15);
       of.fr = Math.max(0, Math.min(100, of.fr));
     });
+    O.wSh = 0; // v1.14.812: a kézi őrségváltás a nappal véget ér
     /* a riadó a csatával véget ér */
     O.alarm = false;
     Object.keys(O.ready).forEach(m => O.ready[m] === 2 && delete O.ready[m]);
@@ -5409,7 +5430,13 @@ function offHTML(id) {
     ",'nW',this.value)\">" +
     [2, 3, 4].map(n => '<option value="' + n + '"' + (W.length === n ? ' selected' : '') + '>' + n + ' őrség (' + 24 / n + ' óra)</option>').join('') +
     '</select>' +
-    (wNow ? '<b>Most: ' + wNow + ' őrség (' + offWatchT(O, wNow) + ')</b>' : '') +
+    (wNow
+      ? '<b>Most: ' + wNow + ' őrség (' + offWatchT(O, wNow) + ')</b>' +
+        /* v1.14.812: kézi őrségváltás */
+        ' <button title="a hídon álló őrség pihenni megy, a következő áll a helyére (a nap végén visszaáll a menetrend)" onclick="offAct(' +
+        q(id) +
+        ",'wsw')\">⇄ Őrségváltás most</button>"
+      : '<small>Tengeren az őrségek ' + offWatchH(O) + ' óránként váltják egymást (' + W.map(w => w + ' ' + offWatchT(O, w)).join(', ') + '); a csatában a ▶ jelzi a hídon állót.</small>') +
     /* v1.14.790: automata elv */
     '<button title="automata elv: a játék vezeti a tisztikart (riadó U-boat / repülő közelében, fáradtnál készültség, Gépész pihentetése, üres híd-posztok feltöltése, képzés nyugodt napon)" onclick="offAct(' +
     q(id) +
@@ -5542,7 +5569,12 @@ function offHTML(id) {
     return [
       '<b>' + offRoleN(of.r) + '</b>',
       (job.join(', ') || '<small>szabad</small>') + (wNow ? '<br><small>' + (offDuty(o, O, of) ? '✔ szolgálatban' : '💤 pihen') + '</small>' : ''),
-      bar(of.fr, '#1565c0'),
+      bar(of.fr, '#1565c0') +
+        /* v1.14.812: várható napi mérleg a tengeren */
+        (() => {
+          const v = Math.round(offDayBal(o, O, of));
+          return '<br><small style="color:' + (v < 0 ? '#ff8a80' : '#9ccc65') + '" title="várható változás egy tengeri napon a mostani beosztással és időjárással">tengeren ' + (v > 0 ? '+' : '') + v + '%/nap</small>';
+        })(),
       plan,
       btn
     ];
@@ -30167,6 +30199,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.812 (2026-12-11) – TISZTIKAR: „⇄ Őrségváltás most” gomb a csatában (O.wSh); a Frissesség alatt a várható napi mérleg a tengeren (±%/nap az őrség-rendszer és az időjárás szerint); csatán kívül is látszik, hogy az őrségek 12 / 8 / 6 óránként váltják egymást
 //   v1.14.811 (2026-12-11) – ZÓNA-DOBOZ (CFG.zBox): a pozíció- és a harci zóna fix méretű, közös középpontú téglalap (alap 5×7 és 10×14); a középpont a konvoj szélső hajójától vagy a Commodore-tól számít, eltolással; állásonként (A–H) a hajókártyán szerkeszthető
 //   v1.14.810 (2026-12-11) – BÉRELT ROMBOLÓK évenkénti korlátja: 1939–40: 1, 1941-től 2 (eddig 1…6) – a Tribal-készlet véges; a régi alaptábla (mentés / böngésző) egyszer az újra áll
 //   v1.14.809 (2026-12-11) – TRIBAL VESZTESÉGEK: a csatában elsüllyedt bérelt / támogató Tribal végleg kikerül (CAMP.trLost); ECO.trHist = a történelmi veszteség napján is kikerül; ha nincs szabad, élő Tribal, nincs bérelt romboló (és az NPC-támogatásban sem jön)
@@ -30393,7 +30426,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.811';
+const VER = 'v1.14.812';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
