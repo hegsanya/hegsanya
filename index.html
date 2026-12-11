@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.819</title>
+<title>CEG – Konvoj kísérő kampány v1.14.820</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8643,6 +8643,7 @@ const CFG0 = {
   manualDice: 0,
   diceAnim: 1,
   cmdMid: 1 /* v1.14.670: a Commodore az első sor közepén */,
+  zSurfAll: 1 /* v1.14.820: hadihajó ellen KÖZÖSEN – minden kísérő (akinek a zónájában nincs U-boat) */,
   zSurf: 1 /* v1.14.819: német felszíni hadihajóra a legközelebbi 2 kísérő megy, zónától függetlenül */,
   permOn: 1 /* v1.14.817: engedélykérés a Commodore-tól (NPC-konvojban) */,
   permAdd: 5 /* v1.14.817: az engedély ennyi cellával bővíti a harci zónát */,
@@ -8706,6 +8707,7 @@ const CFG0 = {
   supCA: 50,
   supAI: 1,
   supDie: 25,
+  supDieX: 8 /* v1.14.820: belépő kocka, ha német felszíni hadihajó van a pályán (0 = mindig supDie) */,
   mapH: 826,
   imgDX: -1,
   imgDY: -1,
@@ -10127,6 +10129,7 @@ const SETUP = [
       ['zbCW', 'Zóna-doboz (v1.14.811): a harci zóna alap szélessége, cella'],
       ['zbCH', 'Zóna-doboz (v1.14.811): a harci zóna alap hossza, cella'],
       ['zbGap', 'Zóna-doboz (v1.14.811): a két zóna közös középpontja alapból ennyi cellával kifelé a konvoj szélső hajójától (A B C előre, F G H hátra, D balra, E jobbra)'],
+      ['zSurfAll', 'FENYEGETÉS SZERINTI TAKTIKA (0/1; v1.14.820): német hadihajó (romboló, cirkáló) ellen a kíséret KÖZÖSEN lép fel – minden kísérő megy, kivéve akinek a harci zónájában U-boat van (az a zónájáért felel). Repülő ellen a kísérők a helyükön maradnak, U-boat ellen a harci zóna érvényes. 0 = csak a legközelebbi aiResp (legalább 2) kísérő'],
       ['zSurf', 'NÉMET ROMBOLÓ / CIRKÁLÓ ELLEN (0/1; v1.14.819): a felszíni hadihajóra a hozzá legközelebbi aiResp (legalább 2) kísérő megy, a zónájától függetlenül, felzárkózási parancs, póráz és üldözési kör-korlát nélkül – a romboló a zónákon kívülről is az egész konvojt lövi. 0 = a v1.14.805-ös szabály (csak a saját harci zónában lévőre)'],
       ['permOn', 'ENGEDÉLYKÉRÉS (0/1; v1.14.817): NPC-konvojban a saját kézi hajód U-boat-kontaktnál (npcDetect cellán belül) a hajókártyán engedélyt kérhet a Commodore-tól a kivizsgálásra: a harci zóna minden irányban permAdd cellával nő, permT körre. Elutasítja, ha nem te vagy a célhoz legközelebbi kísérő, ha a zónádban egy másik U-boat van, vagy ha a cél a konvoj mögött van. A helyes kérésért ECO.permRk rangpont. Minden találat egy kört visszaad (3/5-nél két találat → 1/5); „↩ Vissza a helyemre” bármikor'],
       ['permAdd', 'Engedélykérés (v1.14.817): a harci zóna bővítése minden irányban, cella'],
@@ -10163,7 +10166,8 @@ const SETUP = [
         'Találati esély-buborék (0/1; v1.14.600, a kártyán „🎯 esélyek”): a kijelölt hajó esélyei a kurzor alatti felderített ellenfél ellen – ágyú (tört + %), torpedó (csak az első lépés; FAT / LUT = vaklövés), vízibomba / hedgehog (ha a cél helyben marad). Telefonon koppintásra'
       ],
       ['supAI', 'A támogatást az AI vezérli (0 = te irányítod)'],
-      ['supDie', 'Belépő / kilépő kocka: a max dobás lépteti be / ki (d25 = 25)']
+      ['supDie', 'Belépő / kilépő kocka: a max dobás lépteti be / ki (d25 = 25)'],
+      ['supDieX', 'Belépő kocka FELSZÍNI ELLENSÉGNÉL (v1.14.820): ha német romboló / cirkáló van a pályán, a támogató cirkálók és a bérelt Tribal ezzel a kockával lépnek be (alap d8 – körönként kb. 12%); a kilépő kocka a supDie / rentDie marad. 0 = nincs különbség']
     ]
   ],
   [
@@ -18850,6 +18854,13 @@ function supNpcPick() {
   }
   return [L[L.length - 1][0]];
 }
+/* supDieIn (v1.14.820): a támogatás / bérelt hajó BELÉPŐ kockája – ha német felszíni hadihajó van a pályán, d{supDieX} (alap d8) a d25 helyett
+   (a Flotta a jelentett rombolókra gyorsabban küld segítséget); a kilépő kocka marad */
+function supDieIn(dd) {
+  const x = +CFG.supDieX || 0;
+  if (x > 0 && ships.some(q => q.t == 'E' && q.en && !q.sunk)) return Math.min(dd, x);
+  return dd;
+}
 function initSupport(npc) {
   supSlots = [];
   if (!CFG.supOn || +ECO.supOwn) return '';
@@ -19400,6 +19411,12 @@ function surfAt(x, y) {
 }
 /* surfResp (v1.14.819): a felszíni ellenségre a hozzá legközelebbi aiResp (legalább 2) kísérő felel – zónától függetlenül */
 function surfResp(e, x, y) {
+  /* v1.14.820 (CFG.zSurfAll): KÖZÖSEN – minden kísérő megy, kivéve akinek a harci zónájában U-boat van (az a zónájáért felel) */
+  if (+CFG.zSurfAll) {
+    const cm = cmd();
+    if (e.zid && ZONE[e.zid] && ships.some(q => q.t == 'U' && !q.sink && inZ(ZONE[e.zid], q.x - cm.x, q.y - cm.y))) return false;
+    return true;
+  }
   const n = Math.max(2, +CFG.aiResp || 2),
     E = ships
       .filter(o => o.t == 'E' && !o.en && !o.sunk && !o.sink)
@@ -24166,7 +24183,7 @@ function step() {
   rent.forEach((r, k) => {
     if (!(r.obj && ships.includes(r.obj)) && !shipNmFree(ECO.rentCls)) return; // v1.14.809: nincs szabad, élő hajó az osztályból → nincs bérelt
     const on = r.obj && ships.includes(r.obj),
-      dd = +ECO.rentDie,
+      dd = on ? +ECO.rentDie : supDieIn(+ECO.rentDie), // v1.14.820: felszíni ellenségnél kisebb belépő kocka
       kk = on ? dd : dd - supXpB(dd); /* v1.14.570: belépés ≥ (d − bónusz), kilépés = d */
     if (
       R(
@@ -24294,7 +24311,7 @@ function step() {
     }
     if (sl.dead) return;
     const on = sl.obj && ships.includes(sl.obj),
-      dd = +CFG.supDie,
+      dd = on ? +CFG.supDie : supDieIn(+CFG.supDie), // v1.14.820: felszíni ellenségnél kisebb belépő kocka
       kk = on ? dd : dd - supXpB(dd); /* v1.14.570: belépés ≥ (d − bónusz), kilépés = d */
     if (
       R(
@@ -30445,6 +30462,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.820 (2026-12-11) – FENYEGETÉS SZERINTI TAKTIKA: német hadihajó ellen KÖZÖSEN lép fel a kíséret (CFG.zSurfAll: minden kísérő, kivéve akinek a harci zónájában U-boat van); repülő ellen a helyén marad, U-boat ellen a harci zóna érvényes. TÁMOGATÁS felszíni ellenségnél gyakrabban érkezik: a belépő kocka d{supDieX} (alap d8) a d25 helyett – a cirkálóknál és a bérelt Tribalnál is
 //   v1.14.819 (2026-12-11) – NÉMET ROMBOLÓ ELLEN (CFG.zSurf): a felszíni hadihajóra a hozzá legközelebbi 2 kísérő (aiResp) zónától függetlenül megy, felzárkózási parancs, póráz és üldözési kör-korlát nélkül (a felhasználó HXN7-jelentése: Z5 25 körön át lőtte a konvojt a zónákon kívülről, a kíséret 3 lövést adott rá)
 //   v1.14.818 (2026-12-11) – TISZTIKAR: KIMERÜLÉSI PLAFON (ECO.offCapOn) – tisztenként a frissesség felső határa (of.cap) minden szolgálatban töltött tengeri napon −1% (W4-ben −2%), riadóban körönként 50% eséllyel −1%; alsó határ 60%, kikötőben naponta +10%
 //   v1.14.817 (2026-12-11) – ENGEDÉLYKÉRÉS A COMMODORE-TÓL (CFG.permOn): NPC-konvojban a saját hajó U-boat-kontaktnál (npcDet) +5 cella harci zónát kérhet 5 körre; elutasítás: nem ő a legközelebbi, a zónájában másik U-boat van, vagy a cél a konvoj mögött; a helyes kérésért rangpont (ECO.permRk); minden találat egy kört visszaad; „↩ Vissza a helyemre”
@@ -30679,7 +30697,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.819';
+const VER = 'v1.14.820';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
