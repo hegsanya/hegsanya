@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.827 (2026-12-11) – Mentés a csata után (ECO.rescEnd): kísérőnként 10% + kikötőtől 1/2/3 cellán 60/40/20% (legfeljebb 95%); a roncsnál a későbbi mentési esélyekhez is hozzáadódik a kikötő-bónusz
 - v1.14.826 (2026-12-11) – Javítás: a kimentett legénységgel (csatában vagy a roncsnál) a tisztikar is megmenekül
 - v1.14.825 (2026-12-11) – Rang-kampány javítás: függő előléptetési választásnál az elveszett hajó pótlását az adja (nincs mellé automatikus Flower); a választott hajó a másik kikötőben álló hajódat is cseréli, ha minden hajód a tengeren van, a választás megmarad
 - v1.14.824 (2026-12-11) – Castle korvett: Squid csak 1943-tól (ECO.sqYear); előtte a két Squid helyén vízibomba-vető (DP2, DP3) és 40 vízibomba

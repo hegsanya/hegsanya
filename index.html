@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.826</title>
+<title>CEG – Konvoj kísérő kampány v1.14.827</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30483,6 +30483,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.827 (2026-12-11) – MENTÉS A CSATA UTÁN (ECO.rescEnd): ha a csatában nem mentették ki, a csata végén esély – kísérőnként rescEscP % (alap 10) + kikötő közelében 1 / 2 / 3 cellán rescPort (60 / 40 / 20) %; a roncsnál a későbbi mentési esélyekhez is hozzáadódik a kikötő-bónusz
 //   v1.14.826 (2026-12-11) – JAVÍTÁS: a csatában kimentett és a roncsnál később kimentett legénységgel a TISZTIKAR is megmenekül (eddig csak a Medál, TP, pályafutás – a tisztek elvesztek)
 //   v1.14.825 (2026-12-11) – RANG-KAMPÁNY JAVÍTÁS: ha függ egy előléptetési hajó-választás, az elveszett hajó pótlását (replQ) az adja – nem jön mellé automatikus Flower; a később választott hajó a kikötőben álló hajódat cseréli akkor is, ha az másik kikötőben van (eddig „nem fér el” – a választott hajó elveszett)
 //   v1.14.824 (2026-12-11) – CASTLE KORVETT: a Squid csak ECO.sqYear-től (1943) – előtte a két Squid-mozsár helyén vízibomba-vető (DP2, DP3; 40 vízibomba, mint a Flower); a modulok száma nem változik (a sérülés-adatok maradnak)
@@ -30724,7 +30725,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.826';
+const VER = 'v1.14.827';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31155,6 +31156,9 @@ const ECO0 = {
   rescNpc: 1,
   rescNpcP: 70,
   rescNoneP: 30,
+  rescEnd: 1 /* v1.14.827: mentési esély a csata végén (kíséret + kikötő közelsége) */,
+  rescEscP: 10 /* v1.14.827: kísérőnként ennyi % */,
+  rescPort: '60,40,20' /* v1.14.827: kikötőtől 1 / 2 / 3 cellán ennyi % */,
   rescMinEsc: 2,
   wacOn: 1,
   wacReach: 12,
@@ -31650,6 +31654,9 @@ const ECO_L = {
   rescNpc: 'Ha a roncshoz nem ér oda a hajód, egy NPC-kísérő is felveheti a legénységet (0/1; v1.14.558)',
   rescNpcP: 'Mentés esélye (%), ha a közelben (≤ 2 cella / ugyanabban a konvojban) van kísérő',
   rescNoneP: 'Mentés esélye (%), ha nincs kísérő a közelben (egy arra járó hajó)',
+  rescEnd: 'MENTÉS A CSATA UTÁN (0/1; v1.14.827): ha a csatában senki nem ment a roncs mellé, a csata végén esély a mentésre – kísérőnként rescEscP % + a kikötő közelsége (rescPort); legfeljebb 95%. A roncsnál később a kikötő-bónusz a többi mentési esélyhez is hozzáadódik',
+  rescEscP: 'Mentés a csata után (v1.14.827): ennyi % a csata végén megmaradt kísérőnként (6 kísérő = 60%)',
+  rescPort: 'Mentés (v1.14.827): a legközelebbi kikötőtől 1, 2, 3 cellára ennyi % bónusz (vesszővel)',
   rescMinEsc: 'WAC mentési engedély: ennyi kísérőnek a konvojnál kell maradnia',
   wacOn:
     'AI WAC parancsok a 2-es szinten (0/1; v1.14.557): nincs saját konvoj – a WAC egy közeli, kevés kísérővel futó NPC-konvojhoz rendel (a félúti időszakban a Halifax-útvonalon az M oszlopig), naponta jóváírás, gondjelentés, új hajó, ha minden hajód elveszett',
@@ -35210,9 +35217,40 @@ const CAMP = {
     return t;
   },
   // wreckEnd (v1.14.284, wreckOn): a csatában elsüllyedt kísérő: kimentették (a legénység jutalma) vagy a roncs az OP cellában marad wreckDays napig
+  /* rescPortB (v1.14.827): kikötő-bónusz a mentéshez – a cellától a legközelebbi kikötőig 1 / 2 / 3 cella: ECO.rescPort (alap '60,40,20') % */
+  rescPortB(cell) {
+    try {
+      const [r, c] = OPG.parse(cell),
+        L = String(ECO.rescPort || '60,40,20')
+          .split(',')
+          .map(Number);
+      let d = 1e9;
+      const PT = OPG.ports(); // a kikötők cellái (az OPG belső táblája)
+      Object.keys(PT).forEach(k => {
+        const [pr, pc] = OPG.parse(PT[k]);
+        d = Math.min(d, Math.max(Math.abs(pr - r), Math.abs(pc - c)));
+      });
+      if (d <= 0) return L[0] || 0;
+      return d <= L.length ? L[d - 1] || 0 : 0;
+    } catch (e) {
+      return 0;
+    }
+  },
   wreckEnd(f) {
     const w = (typeof wrecks !== 'undefined' ? wrecks : []).find(q => q.id === f.id);
     if (!CFG.wreckOn || !w || this.mission) return '';
+    /* v1.14.827 (ECO.rescEnd): a csata végén a kíséret (kísérőnként rescEscP %) és a közeli kikötő (rescPortB) kimentheti a legénységet */
+    if (!w.saved && +ECO.rescEnd) {
+      const nE = (typeof ships !== 'undefined' ? ships : []).filter(q => q.t == 'E' && !q.en && !q.sink && !q.sunk).length,
+        pb = this.rescPortB(this.ev && this.ev.cell),
+        p = Math.min(95, nE * (+ECO.rescEscP || 0) + pb);
+      if (p > 0 && Math.random() * 100 < p) {
+        w.saved = true;
+        w.by = nE ? 'a kíséret' : 'egy kikötői hajó';
+        this.crewSaved({ id: f.id, med: w.med, cr: f.cr, tp: f.tp | 0, tk: f.tk }, w.by + ' kimentette a csata után (' + nE + ' kísérő' + (pb ? ', kikötő közel +' + pb + '%' : '') + ' – esély ' + Math.round(p) + '%)');
+        return ' (a legénységet a csata után kimentették – esély ' + Math.round(p) + '%)';
+      }
+    }
     if (w.saved) {
       this.tpAdd(this.get(w.by), +ECO.tpResc || 0, 'mentés');
       this.crewSaved({ id: f.id, med: w.med, cr: f.cr, tp: f.tp | 0, tk: f.tk }, w.by + ' kimentette a csatában'); // v1.14.826: a tisztikar is
@@ -35270,7 +35308,7 @@ const CAMP = {
           const [wr, wc] = OPG.parse(w.cell);
           nb = OPG.npc().find(u => u.esc.length && Math.max(Math.abs(u.r - wr), Math.abs(u.c - wc)) <= 2);
         } catch (e) {}
-        if (nb && Math.random() * 100 < (+ECO.rescNpcP || 70)) {
+        if (nb && Math.random() * 100 < (+ECO.rescNpcP || 70) + (+ECO.rescEnd ? this.rescPortB(w.cell) : 0)) { // v1.14.827: + kikötő-bónusz
           this.crewSaved(w, 'a(z) ' + nb.code + ' NPC-konvoj egyik kísérője felvette a roncsnál, ' + w.cell);
           return false;
         }
@@ -35282,7 +35320,7 @@ const CAMP = {
           const [wr, wc] = OPG.parse(w.cell);
           near = OPG.npc().some(u => u.esc.length && Math.max(Math.abs(u.r - wr), Math.abs(u.c - wc)) <= 2);
         } catch (e) {}
-        if (+ECO.rescNpc && Math.random() * 100 < (near ? +ECO.rescNpcP || 70 : +ECO.rescNoneP || 30)) {
+        if (+ECO.rescNpc && Math.random() * 100 < (near ? +ECO.rescNpcP || 70 : +ECO.rescNoneP || 30) + (+ECO.rescEnd ? this.rescPortB(w.cell) : 0)) { // v1.14.827: + kikötő-bónusz
           this.crewSaved(w, (near ? 'egy közeli NPC-kísérő' : 'egy arra járó hajó') + ' felvette a roncsnál, ' + w.cell);
           return false;
         }
