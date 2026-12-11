@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.820</title>
+<title>CEG – Konvoj kísérő kampány v1.14.821</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30462,6 +30462,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.821 (2026-12-11) – NPC-KONVOJ KÍSÉRET NÉLKÜL NEM INDUL (ECO.npcHold): az indulási kikötőben vár, amíg legalább npcHoldMin kísérő kész (a 7 napos várakozás után sem fut ki üresen); a kihagyott saját konvojból lett NPC-konvoj is vár (u.hold); a félúti (Halifax) átvétel marad
 //   v1.14.820 (2026-12-11) – FENYEGETÉS SZERINTI TAKTIKA: német hadihajó ellen KÖZÖSEN lép fel a kíséret (CFG.zSurfAll: minden kísérő, kivéve akinek a harci zónájában U-boat van); repülő ellen a helyén marad, U-boat ellen a harci zóna érvényes. TÁMOGATÁS felszíni ellenségnél gyakrabban érkezik: a belépő kocka d{supDieX} (alap d8) a d25 helyett – a cirkálóknál és a bérelt Tribalnál is
 //   v1.14.819 (2026-12-11) – NÉMET ROMBOLÓ ELLEN (CFG.zSurf): a felszíni hadihajóra a hozzá legközelebbi 2 kísérő (aiResp) zónától függetlenül megy, felzárkózási parancs, póráz és üldözési kör-korlát nélkül (a felhasználó HXN7-jelentése: Z5 25 körön át lőtte a konvojt a zónákon kívülről, a kíséret 3 lövést adott rá)
 //   v1.14.818 (2026-12-11) – TISZTIKAR: KIMERÜLÉSI PLAFON (ECO.offCapOn) – tisztenként a frissesség felső határa (of.cap) minden szolgálatban töltött tengeri napon −1% (W4-ben −2%), riadóban körönként 50% eséllyel −1%; alsó határ 60%, kikötőben naponta +10%
@@ -30697,7 +30698,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.820';
+const VER = 'v1.14.821';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31061,6 +31062,8 @@ const ECO0 = {
   adoptMaxE: 2,
   npcVia: 'ON:O8|O9|O10|O11',
   npcEMin: 2,
+  npcHold: 1 /* v1.14.821: NPC-konvoj kíséret nélkül nem indul – a kikötőben vár */,
+  npcHoldMin: 1 /* v1.14.821: ennyi kész kísérő kell az induláshoz */,
   grpOn: 1,
   grpCap: '1939:4,1941:5,1942:6',
   grpRepl: 1,
@@ -31504,6 +31507,8 @@ const ECO_L = {
   adoptMaxE: 'Átvétel: az NPC-konvojnak legfeljebb ennyi kísérője lehet',
   npcVia:
     'NPC-konvoj kötelező átmenő cellái (v1.14.588): „kódeleje:cella|cella|…”, pontosvesszővel; a konvoj a felsoroltak közül legalább egyet érint (pl. ON:O8|O9|O10|O11)',
+  npcHold: 'NPC-konvoj (0/1; v1.14.821): KÍSÉRET NÉLKÜL NEM INDUL – az indulási kikötőben vár, amíg legalább npcHoldMin kísérő kész (a epWait napos várakozás után sem fut ki üresen; a hiányt átvezényléssel kéri). A félúti (Halifax) átvétel marad. 0 = a régi: a várakozás után kíséret nélkül is kifut',
+  npcHoldMin: 'NPC-konvoj (v1.14.821): ennyi kész kísérő kell az induláshoz (npcHold)',
   npcEMin: 'NPC-konvoj: legalább ennyi kísérő akkor is, ha a WA tengeri kerete elfogyott (v1.14.587)',
   grpOn:
     'Kísérőcsoport-létszám (0/1; v1.14.570): a csoportodban legfeljebb az évhez tartozó számú saját hajó lehet (grpCap); e felett nincs vásárlás',
@@ -45098,6 +45103,8 @@ const OPG = (() => {
     epCall(port, n - epReady(port, code), code);
     if (EPOOL.wt[code] == null) EPOOL.wt[code] = UDAY();
     if (UDAY() - EPOOL.wt[code] >= (+ECO.epWait || 7)) {
+      /* v1.14.821 (ECO.npcHold): kíséret nélkül nem fut ki – legalább npcHoldMin kész kísérő kell, addig tovább vár */
+      if (+ECO.npcHold && epReady(port, code) < Math.min(n, Math.max(1, +ECO.npcHoldMin || 1))) return false;
       delete EPOOL.wt[code];
       return true;
     }
@@ -45654,6 +45661,12 @@ const OPG = (() => {
       d0: day,
       log: [day + '. nap: kihagyott saját konvoj – más csoport kíséri.']
     };
+    /* v1.14.821 (ECO.npcHold): ha nem kapott kísérőt (és nem félúti átvételes), a kikötőben vár */
+    const half = v.from === 'Halifax' && ECO.midUntil && dateMs() < Date.parse(ECO.midUntil + 'T00:00:00Z');
+    if (+ECO.npcHold && +ECO.ePool && !half && u.esc.length < Math.max(1, +ECO.npcHoldMin || 1)) {
+      u.hold = 1;
+      u.log.push(day + '. nap: nincs kész kísérő – a konvoj ' + v.from + ' kikötőjében vár.');
+    }
     NPC.push(u);
     return u;
   }
@@ -45951,6 +45964,26 @@ const OPG = (() => {
     for (let i = NPC.length - 1; i >= 0; i--) {
       const u = NPC[i],
         [tr, tc] = parse(PORTS[u.to]);
+      /* v1.14.821 (ECO.npcHold): a kíséretre váró konvoj a kikötőben marad – naponta kér kísérőt, és kifut, ha legalább npcHoldMin kész */
+      if (u.hold) {
+        try {
+          const need = Math.max(1, +ECO.npcHoldMin || 1),
+            want = nrnd(+ECO.npcELo || 2, Math.max(+ECO.npcELo || 2, +ECO.npcEHi || 5)),
+            code = String(u.code || '').replace(/N\d+$/, '');
+          if (epReady(u.from, code) >= need) {
+            u.esc = (u.esc || []).concat(epTake(u.from, want, u.id, code) || []);
+            u.hold = 0;
+            u.d0 = day;
+            u.log.push(day + '. nap: megérkezett a kíséret (' + u.esc.length + ' kísérő) – a konvoj kifut.');
+            CAMP.log.push('[NPC ' + u.code + '] kíséretet kapott (' + u.esc.length + '), kifut ' + u.from + ' kikötőjéből.');
+          } else {
+            epCall(u.from, need - epReady(u.from, code), code);
+            continue; // marad a kikötőben (nincs mozgás, nincs fogyasztás)
+          }
+        } catch (e) {
+          u.hold = 0;
+        }
+      }
       u.esc.forEach(e => {
         e.fu = Math.max(0, e.fu - (+CFG.opFuel || 160));
       });

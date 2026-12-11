@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.821 (2026-12-11) – NPC-konvoj kíséret nélkül nem indul (ECO.npcHold): a kikötőben vár, amíg legalább 1 kísérő kész (a 7 napos várakozás után sem fut ki üresen); a kihagyott saját konvojból lett NPC-konvoj is vár
 - v1.14.820 (2026-12-11) – Fenyegetés szerinti taktika (CFG.zSurfAll): német hadihajó ellen a kíséret közösen lép fel (mindenki, kivéve akinek a zónájában U-boat van); felszíni ellenségnél a támogató cirkálók és a bérelt Tribal d8-cal lépnek be a d25 helyett (CFG.supDieX)
 - v1.14.819 (2026-12-11) – Német romboló ellen (CFG.zSurf): a felszíni hadihajóra a hozzá legközelebbi 2 kísérő megy, zónától függetlenül, felzárkózási parancs, póráz és kör-korlát nélkül (HXN7: Z5 25 körön át lőtte a konvojt a zónákon kívülről)
 - v1.14.818 (2026-12-11) – Tisztikar: kimerülési plafon – tisztenként a frissesség felső határa minden szolgálatban töltött tengeri napon −1% (W4: −2%), riadóban körönként 50% eséllyel −1%; alsó határ 60%, kikötőben naponta +10%; a Frissesség alatt „max X%”
