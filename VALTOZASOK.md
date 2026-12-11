@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.805 (2026-12-11) – Két zóna: kezdéskor a kísérők a POZÍCIÓ-zónájukban; felzárkózás közben is szabad az önvédelem és a saját harci zónában lévő cél; a német felszíni hadihajó (romboló) is célpont a zóna-szabályokkal (ellene a 20. kör előtt is ketten mehetnek)
 - v1.14.804 (2026-12-11) – KÉT ZÓNA (CFG.zPos, zLate 20): pozíció-zóna (7 × 5, nyugalomban itt cirkál – a kijelölt kísérőnél zöld keret) és harci zóna (vadászterület); felelősség a harci zóna szerint, egy U-boat – egy kísérő (kivéve, ha az üldöző kilépett a zónájából); a harci zónán kívülit nem üldözi; póráz a harci zóna szélétől 2-8; a 20. körtől nincs visszahívás és üldözési korlát; rclHunt alap 0; zEmpD 2
 - v1.14.803 (2026-12-10) – ZÓNARÁCS a felhasználó 12 × 7-es rajza szerint, szimmetrikusan (CFG.zGrid 1; 0 = a régi rács): A B C elöl 3 sor + a konvoj első sora, F G H hátul 2 sor + az utolsó sor, D E oldalt végig; a sáv a konvoj szélességének negyede; zWidth alap 100
 - v1.14.802 (2026-12-10) – Sakktábla mód: az AI-kísérő észlelése legalább npcDetect (10), de a saját zónája széléig ér – a zónájában lévő U-boatot ismeri és üldözi; szabad mozgásnál a zóna-járőrözés marad

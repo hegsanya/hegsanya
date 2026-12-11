@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.804</title>
+<title>CEG – Konvoj kísérő kampány v1.14.805</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -11584,9 +11584,9 @@ function zLayApply(nRent) {
         ZPOS[z] = [ca - ha, cb - hb, ca + ha, cb + hb];
       }
     });
-  /* a kísérők a zónájukba (véletlen pont, mint a mkE-ben) */
+  /* a kísérők a zónájukba (véletlen pont, mint a mkE-ben); v1.14.805: két zónánál a POZÍCIÓ-zónába – kezdéskor mindenki a helyén */
   E.forEach(e => {
-    const z = ZONE[e.zid],
+    const z = (+CFG.zPos && ZPOS[e.zid]) || ZONE[e.zid],
       o = toG(R(Math.min(z[0], z[2]), Math.max(z[0], z[2])), R(Math.min(z[1], z[3]), Math.max(z[1], z[3])));
     e.x = cl(cm.x + o[0], 1, N);
     e.y = cl(cm.y + o[1], 1, N);
@@ -18822,14 +18822,15 @@ function respOk2(e, x, y) {
   const cm = cmd(),
     inZ_ = o => !!(o.zid && ZONE[o.zid] && inZ(ZONE[o.zid], x - cm.x, y - cm.y));
   if (!inZ_(e)) return false;
-  const u = ships.find(q => q.t == 'U' && q.x === x && q.y === y),
+  const u = ships.find(q => (q.t == 'U' || (q.t == 'E' && q.en)) && q.x === x && q.y === y),
     E = ships.filter(o => o.t == 'E' && !o.en && !o.sup && o.zid && !o.sunk && ZONE[o.zid]),
     late = zLate(),
-    n = late ? Math.max(1, +CFG.aiResp || 1) : 1;
+    /* v1.14.805: német romboló ellen (erősebb ellenfél) a 20. kör előtt is ketten mehetnek */
+    n = late || (u && u.t == 'E') ? Math.max(2, +CFG.aiResp || 2) : 1;
   if (u && e.chT === u.id) return true; // már üldözi
   if (u) {
     const ch = E.filter(o => o !== e && o.chT === u.id);
-    if (!late) {
+    if (!late && u.t == 'U') {
       if (ch.some(o => inZ_(o) && inZ(ZONE[o.zid], o.x - cm.x, o.y - cm.y))) return false; // az üldöző a saját zónájában van vele: az övé
       if (ch.length) return true; // az üldöző kilépett a zónájából: aki a zónájában tartja, csatlakozhat
     } else if (ch.length >= n) return false;
@@ -18954,7 +18955,8 @@ function aiTurnE(e) {
     z = (+CFG.zPos && e.zid && ZPOS[e.zid]) || (e.zid && ZONE[e.zid]) || (e.sup && zLayAll()) || [-3, -3, 3, 3], // v1.14.801: a támogató (szabad vadász) a konvoj teljes környékén
     /* v1.14.802: SAKKTÁBLA mód (nem szabad mozgás): az észlelés legalább npcDetect, de a saját zóna széléig ér – a zónájában lévő U-boatot ismeri */
     inMine = q => !CFG.turnRule && !!(e.zid && ZONE[e.zid]) && inZ(ZONE[e.zid], q.x - cm.x, q.y - cm.y),
-    us = ships.filter(q => q.t == 'U' && (aiK(e, q) || inMine(q)));
+    /* v1.14.805: a célpontok közé a német felszíni hadihajó (romboló) is bekerül – ugyanazokkal a zóna-szabályokkal */
+    us = ships.filter(q => (q.t == 'U' || (q.t == 'E' && q.en && !q.sunk)) && (aiK(e, q) || inMine(q)));
     ca = (z[0] + z[2]) / 2,
     cb = (z[1] + z[3]) / 2,
     cd = +dr.value;
@@ -18978,8 +18980,10 @@ function aiTurnE(e) {
     /* v1.14.778: a felelős kísérő a saját érzékelési körén túli (de ismert) U-boatért is megy; a póráz a felzárkózási parancs
        (rclTab, a zóna szélétől) – csak kikapcsolt parancsnál (rclOn = 0) marad a régi npcLeash a zóna közepétől */
     leashOk = +CFG.rclOn ? (rclWho(e) ? true : rclOut(e) < rclMaxD() || near) : zdE <= CFG.npcLeash || near, // parancs nélküli (pl. a saját automata) kísérő: a tábla legnagyobb távolsága a póráz
+    /* v1.14.805: felzárkózás közben is szabad az önvédelem (near) és a saját HARCI zónában lévő cél (úgyis oda tart vissza) */
+    inCZ = !!(tg && e.zid && ZONE[e.zid] && inZ(ZONE[e.zid], tg.x - cm.x, tg.y - cm.y)),
     chase =
-      !e.rcl && tg && (td <= npcDet() || resp || inMine(tg)) && ((e.chaseN || 0) < CFG.npcChase || zLate()) && leashOk; // v1.14.769: felzárkózási parancs alatt nem üldöz; v1.14.802: a saját zónában lévőt mindig; v1.14.804: a késői szakaszban nincs üldözési korlát
+      (!e.rcl || near || inCZ) && tg && (td <= npcDet() || resp || inMine(tg)) && ((e.chaseN || 0) < CFG.npcChase || zLate()) && leashOk; // v1.14.769: felzárkózási parancs alatt nem üldöz; v1.14.802: a saját zónában lévőt mindig; v1.14.804: a késői szakaszban nincs üldözési korlát
   e.chT = chase ? tg.id : null; // v1.14.804: kit üldöz (egy U-boat – egy kísérő)
   e.aiWhy = tg
     ? tg.id +
@@ -19050,7 +19054,9 @@ function aiTurnE(e) {
   }
   if (e.rcl) {
     hunt = null; // v1.14.769: felzárkózási parancs – vissza a zónába
-    e.aiWhy = '⚑ felzárkózási parancs: vissza a zónába (' + rclOut(e) + ' cella)';
+    /* v1.14.805: felzárkózás közben is üldözhet (önvédelem / a saját harci zónájában lévő cél) */
+    if (chase) e.aiWhy += ' – felzárkózás közben (' + (near ? 'önvédelem' : 'a saját harci zónájában') + ')';
+    else e.aiWhy = '⚑ felzárkózási parancs: vissza a zónába (' + rclOut(e) + ' cella)';
   }
   if (hunt) e.aiWhy = 'vadászat: ' + hunt.id + ' utolsó ismert helye ' + addr(hunt.x, hunt.y) + ' (' + hunt.age + ' köre)';
   e.det = null;
@@ -29826,6 +29832,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.805 (2026-12-11) – Két zóna: kezdéskor a kísérők a POZÍCIÓ-zónájukban; felzárkózás közben is szabad az önvédelem és a saját harci zónában lévő cél; a német felszíni hadihajó (romboló) is célpont a zóna-szabályokkal (ellene a 20. kör előtt is ketten mehetnek)
 //   v1.14.804 (2026-12-11) – KÉT ZÓNA (CFG.zPos, zLate 20): pozíció-zóna (7 × 5, nyugalomban itt cirkál) és harci zóna (a vadászterület); felelősség a harci zóna szerint, egy U-boat – egy kísérő (kivéve, ha az üldöző kilépett a zónájából); póráz a harci zóna szélétől 2-8; a 20. körtől nincs visszahívás és üldözési korlát; rclHunt alap 0; zEmpD 2
 //   v1.14.803 (2026-12-10) – ZÓNARÁCS a felhasználó 12 × 7-es rajza szerint (szimmetrikusan): A B C elöl 3 sor + a konvoj első sora, F G H hátul 2 sor + az utolsó sor, D E oldalt végig (a sáv + a szélső konvoj-oszlop); a sáv a konvoj szélességének negyede; zWidth alap 100
 //   v1.14.802 (2026-12-10) – Sakktábla mód: az AI-kísérő észlelése legalább npcDetect, de a saját zónája széléig ér (a zónájában lévő U-boatot ismeri és üldözi); szabad mozgásnál a zóna-járőrözés (aiPatrol) marad
@@ -30045,7 +30052,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.804';
+const VER = 'v1.14.805';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
