@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.822</title>
+<title>CEG – Konvoj kísérő kampány v1.14.823</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30483,6 +30483,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.823 (2026-12-11) – NPC-KÍSÉRŐK KOPÁSA: az NPC lap konvoj-tábláiban látszik a kopás (felső határ); a felújítás már a határon (≤ epOvh) indul, alap 60 → 70%; javító nélküli kikötőből (Reykjavík) a legközelebbi javító kikötőbe megy felújításra
 //   v1.14.822 (2026-12-11) – HAJÓKÁRTYA fejléce: név · tömeg – típus – osztály (pl. „W1 · Shawinigan · 925 t – korvett – Flower”)
 //   v1.14.821 (2026-12-11) – NPC-KONVOJ KÍSÉRET NÉLKÜL NEM INDUL (ECO.npcHold): az indulási kikötőben vár, amíg legalább npcHoldMin kísérő kész (a 7 napos várakozás után sem fut ki üresen); a kihagyott saját konvojból lett NPC-konvoj is vár (u.hold); a félúti (Halifax) átvétel marad
 //   v1.14.820 (2026-12-11) – FENYEGETÉS SZERINTI TAKTIKA: német hadihajó ellen KÖZÖSEN lép fel a kíséret (CFG.zSurfAll: minden kísérő, kivéve akinek a harci zónájában U-boat van); repülő ellen a helyén marad, U-boat ellen a harci zóna érvényes. TÁMOGATÁS felszíni ellenségnél gyakrabban érkezik: a belépő kocka d{supDieX} (alap d8) a d25 helyett – a cirkálóknál és a bérelt Tribalnál is
@@ -30720,7 +30721,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.822';
+const VER = 'v1.14.823';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31139,7 +31140,7 @@ const ECO0 = {
   replUsed: '70-90',
   replDays: 5,
   epWear: '1-3', // v1.14.760: lassabb elhasználódás (korábban 2-5)
-  epOvh: 60 /* v1.14.760: e felső határ alatt az NPC-kísérő felújításra megy (javító kikötőben) */,
+  epOvh: 70 /* v1.14.823: 60 → 70; v1.14.760: e felső határ alatt az NPC-kísérő felújításra megy (javító kikötőben) */,
   epOvhDays: 21 /* v1.14.760: a felújítás napjai */,
   epOvhGain: 30 /* v1.14.760: a felújítás ennyivel emeli a felső határt (legfeljebb 100) */,
   epRetire: 40,
@@ -40490,6 +40491,7 @@ const CAMP = {
     /* v1.14.808: a bérelt / NPC-támogató romboló a régi mentésben még Admiral T – mostantól Tribal (TR) */
     try {
       const pv3 = +(/v1\.14\.(\d+)/.exec(o.v || '') || [0, 0])[1];
+      if (o.eco && pv3 < 823 && +ECO.epOvh === 60) ECO.epOvh = 70; // v1.14.823: korábbi felújítás
       if (o.eco && pv3 < 814 && [15, 20].includes(+ECO.offRestD)) ECO.offRestD = 30; // v1.14.813 / 814: enyhébb fáradás
       if (o.eco && pv3 < 814 && +ECO.offWx3P === 25) ECO.offWx3P = 0; // v1.14.814: W3-ban nincs extra fáradás
       if (o.eco && pv3 < 808) {
@@ -41360,7 +41362,7 @@ function npcView() {
       '</small></h3>';
     /* kísérők (v1.14.655: a név az npcEscName-ből) */
     h += TB(
-      ['Kísérő', 'Osztály', 'Épség', 'Sérült modulok', 'Vízibomba', 'Üzemanyag', 'Medál'].concat(+ECO.npcXp ? ['TP'] : []),
+      ['Kísérő', 'Osztály', 'Épség', 'Kopás', 'Sérült modulok', 'Vízibomba', 'Üzemanyag', 'Medál'].concat(+ECO.npcXp ? ['TP'] : []), // v1.14.823: Kopás (felső határ)
       u.esc.map((e, i) => {
         const M = (D[e.c] || { mod: [] }).mod,
           dm = e.dmg && e.dmg.length === M.length ? e.dmg : M.map((m, k) => ((e.ko || []).includes(k) ? m[1] : 0));
@@ -41368,6 +41370,11 @@ function npcView() {
           npcEscName(e, i) /* v1.14.655: a nyilvántartási név */,
           clsName(e.c),
           (e.hp | 0) + '%',
+          /* v1.14.823: kopás – a felső határ (felújítás: ≤ epOvh %) */
+          (() => {
+            const v = e.mx == null ? 100 : +e.mx;
+            return '<span style="color:' + (v <= (+ECO.epOvh || 0) ? '#ff8a80' : v < 85 ? '#ffb74d' : 'inherit') + '">' + v + '%</span>';
+          })(),
           dm
             .map((v, k) =>
               v > 0
@@ -45206,7 +45213,29 @@ const OPG = (() => {
       }
     }
     /* v1.14.760 (ECO.epOvh): az elhasználódott hajó – ha a kikötőben van javító – felújításra megy (a kerettel nincs pótlás, így tovább szolgál) */
-    if (+ECO.ageCap && +ECO.epOvh && (x.mx == null ? 100 : x.mx) < +ECO.epOvh && PORTS_T[x.base] && PORTS_T[x.base].rep) {
+    /* v1.14.823: javító nélküli kikötőből (pl. Reykjavík) a legközelebbi javító kikötőbe megy felújításra */
+    if (+ECO.ageCap && +ECO.epOvh && (x.mx == null ? 100 : x.mx) <= +ECO.epOvh && !(PORTS_T[x.base] && PORTS_T[x.base].rep)) {
+      const [pr, pc] = parse(PORTS[x.base] || PORTS.Liverpool);
+      let best = null,
+        bd = 1e9;
+      Object.keys(PORTS).forEach(k => {
+        if (!(PORTS_T[k] && PORTS_T[k].rep) || !EP_SHARE().some(q => q[0] === k)) return;
+        const [qr, qc] = parse(PORTS[k]),
+          d = Math.max(Math.abs(qr - pr), Math.abs(qc - pc));
+        if (d < bd) {
+          bd = d;
+          best = k;
+        }
+      });
+      if (best) {
+        x.base = best;
+        x.st = 'transit';
+        x.until = UDAY() + epDays(pr, pc, best);
+        epNote(x, 'ovh', 'Felújításra indult: ' + x.pid + ' ' + ((D[x.c] || {}).n || x.c) + ' (' + x.mx + '%) → ' + best + '.');
+        return;
+      }
+    }
+    if (+ECO.ageCap && +ECO.epOvh && (x.mx == null ? 100 : x.mx) <= +ECO.epOvh && PORTS_T[x.base] && PORTS_T[x.base].rep) { // v1.14.823: ≤ (a határon is)
       x.st = 'ovh';
       x.until = UDAY() + (+ECO.epOvhDays || 21);
       epNote(x, 'ovh', 'Felújításra ment: ' + x.pid + ' ' + ((D[x.c] || {}).n || x.c) + ' (' + x.mx + '%), ' + x.base + ', ' + (+ECO.epOvhDays || 21) + ' nap.');
@@ -45302,6 +45331,12 @@ const OPG = (() => {
     EPOOL.L.forEach(x => {
       if (x.dead) return;
       if (x.st === 'transit' && now >= x.until) epDock(x);
+      /* v1.14.823: a kikötőben kész, de már kopott (≤ epOvh) kísérő is felújításra megy (nem csak az út végén) */
+      if (x.st === 'ready' && +ECO.ageCap && +ECO.epOvh && (x.mx == null ? 100 : x.mx) <= +ECO.epOvh && PORTS_T[x.base] && PORTS_T[x.base].rep) {
+        x.st = 'ovh';
+        x.until = now + (+ECO.epOvhDays || 21);
+        epNote(x, 'ovh', 'Felújításra ment: ' + x.pid + ' ' + ((D[x.c] || {}).n || x.c) + ' (' + x.mx + '%), ' + x.base + ', ' + (+ECO.epOvhDays || 21) + ' nap.');
+      }
       /* v1.14.760: a felújítás vége – a felső határ nő, a sérülést a javítás viszi tovább */
       if (x.st === 'ovh' && now >= x.until) {
         x.mx = Math.min(100, (x.mx == null ? 100 : x.mx) + (+ECO.epOvhGain || 30));
@@ -51036,7 +51071,7 @@ const OPG = (() => {
               '<br><small>rakomány ~' +
               npcValue(u) +
               ' EGp</small></td><td style="text-align:left">' +
-              (u.esc.length ? u.esc.map(e => e.c + ' ' + e.hp + '% · ' + e.b + ' · ' + e.fu).join('<br>') : '– nincs –') +
+              (u.esc.length ? u.esc.map(e => e.c + ' ' + e.hp + '% · ' + e.b + ' · ' + e.fu + ' · kopás ' + (e.mx == null ? 100 : e.mx) + '%').join('<br>') : '– nincs –') + // v1.14.823: kopás
               (() => {
                 const p = npcPortOf(u);
                 if (!p) return '';
