@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.814 (2026-12-11) – Tisztikar: kipihenhető fáradás (offRestD 30: 2 őrségnél +7,5%/nap, 3 őrségnél +20%; W3-ban nincs extra; extra csak W4-ben és riadóban); a tiszt-választókban tudás / frissesség (pl. Elsőtiszt (83/53%))
 - v1.14.813 (2026-12-11) – Tisztikar: enyhébb fáradás (offRestD 15 → 20: a pihenés óránként annyit ad vissza, amennyit a szolgálat elvisz; 2 őrségnél nyugodt időben nullszaldós); W3-ban 25%, W4-ben 50% eséllyel extra fáradás (offWx3P / offWx4P), a W4-es pihenés nem lassul. Zóna-doboz új alapja: pozíció 7×9, harci 15×17, eltolás 4 kifelé
 - v1.14.812 (2026-12-11) – Tisztikar: „⇄ Őrségváltás most” gomb a csatában; a Frissesség alatt a várható napi mérleg a tengeren (±%/nap); csatán kívül kiírja, hogy az őrségek hány óránként váltják egymást
 - v1.14.811 (2026-12-11) – Zóna-doboz (CFG.zBox, alap be): a pozíció- és a harci zóna fix méretű, közös középpontú téglalap (alap 5×7 és 10×14 cella); a középpont a konvoj szélső hajójától vagy a Commodore-tól számít, eltolással; a hajókártya Részletek → „Zóna-méret” sorában állásonként (A–H) szerkeszthető, a böngészőben megmarad; az eltoló nyilak a két zónát együtt viszik
