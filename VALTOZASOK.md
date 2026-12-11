@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.818 (2026-12-11) – Tisztikar: kimerülési plafon – tisztenként a frissesség felső határa minden szolgálatban töltött tengeri napon −1% (W4: −2%), riadóban körönként 50% eséllyel −1%; alsó határ 60%, kikötőben naponta +10%; a Frissesség alatt „max X%”
 - v1.14.817 (2026-12-11) – Engedélykérés a Commodore-tól (CFG.permOn): NPC-konvojban a saját hajó U-boat-kontaktnál (npcDetect) a hajókártyán +5 cella harci zónát kérhet 5 körre; elutasítja, ha nem ő a legközelebbi kísérő, ha a zónájában másik U-boat van, vagy ha a cél a konvoj mögött van; helyes kérésért rangpont (ECO.permRk); minden találat egy kört visszaad; „↩ Vissza a helyemre” bármikor
 - v1.14.816 (2026-12-11) – Commodore átadása (CFG.cmdHand): ha a Commodore hajója megáll vagy elsüllyed, a legközelebbi haladó teherhajó veszi át; a kísérők zónái az átadáskor helyben maradnak, utána a konvojjal mennek (eddig a veszteglő hajónál ragadtak)
 - v1.14.815 (2026-12-11) – Tisztikar: a csata napja nem számít kétszer – az OP-nap fáradás / pihenés a csatában már lefutott órákat levonja a 24-ből

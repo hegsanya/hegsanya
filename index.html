@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.817</title>
+<title>CEG – Konvoj kísérő kampány v1.14.818</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4919,6 +4919,23 @@ function offBrInit(o, O) {
   );
   O.nW = OFF_POSTS.every(([p]) => !offHasPost(o, p) || O.br.C[p]) ? 3 : 2;
 }
+/* ===== KIMERÜLÉSI PLAFON (v1.14.818, ECO.offCapOn) =====
+   A felhasználó terve: a hosszú tengeri út alatt a kialvatlanság halmozódik – tisztenként a frissesség FELSŐ HATÁRA (of.cap) csökken:
+     – minden tengeri napon, amikor a tiszt szolgálatban volt (híd-poszt, gépház, készültség / riadó modul): −1% (W4-es időben −2%);
+     – riadóban (a riadó-módú modul felelőse) taktikai körönként ECO.offCapAlP % (alap 50%) eséllyel −1%;
+     – alsó határ ECO.offCapMin (alap 60%); kikötőben naponta +ECO.offCapUp (alap 10%) épül vissza, legfeljebb 100%-ig.
+   A pihenés a frissességet csak a plafonig tölti. */
+function offCap(of) {
+  if (!+(typeof ECO !== 'undefined' && ECO.offCapOn)) return 100;
+  return of && of.cap != null ? Math.max(0, Math.min(100, +of.cap)) : 100;
+}
+/* offCapAdd: a plafon módosítása (d < 0: kopás, d > 0: kikötői pihenés) a határok között */
+function offCapAdd(of, d) {
+  if (!+ECO.offCapOn || !of) return;
+  const lo = Math.max(0, Math.min(100, +ECO.offCapMin || 60));
+  of.cap = Math.max(lo, Math.min(100, (of.cap != null ? +of.cap : 100) + d));
+  if (d > 0 && of.cap >= 100) of.cap = 100;
+}
 /* offFr / offMul: a tiszt szorzója egy képességben = (tudás + frissesség) / 150 */
 const offMul = (of, k) => (of ? ((of.sk[k] || 0) + Math.max(0, Math.min(100, of.fr))) / 150 : 0);
 /* offPerf: a régi „teljesítmény %” megjelenítéshez (szorzó × 50) */
@@ -5114,12 +5131,17 @@ function offTurn() {
       O.L.forEach(of => {
         /* v1.14.792: ÓRÁS rendszer – egy kör = 24 / (a nap köreinek száma) óra (W4-ben akár 6 óra); szolgálatban offFatD / 8 % óránként,
            pihenőn offRestD / 16 % óránként; offRndP % eséllyel (akkor a várható érték megtartásával felszorozva) */
+        /* v1.14.818: riadóban körönként offCapAlP % eséllyel −1% a kimerülési plafonból */
+        if (+ECO.offCapOn && offAlarmed(o, O, of) && Math.random() * 100 < (+ECO.offCapAlP || 0)) {
+          offCapAdd(of, -1);
+          of.fr = Math.min(of.fr, offCap(of));
+        }
         const pr = Math.max(1, +ECO.offRndP || 50);
         if (Math.random() * 100 >= pr) return; // nem mindenki egyformán, minden körben
         const hr = (24 / Math.max(1, typeof dayT === 'function' ? dayT() : 33)) * (100 / pr);
         if (offDuty(o, O, of)) of.fr -= ((+ECO.offFatD || 10) / 8) * hr * mD * (offAlarmed(o, O, of) ? +ECO.offAlarmX || 2 : 1) * offCrewM(e) * rnd();
         else of.fr += ((+ECO.offRestD || 15) / 16) * hr * mR;
-        of.fr = Math.max(0, Math.min(100, of.fr));
+        of.fr = Math.max(0, Math.min(offCap(of), of.fr)); // v1.14.818: legfeljebb a kimerülési plafonig
       });
     });
 }
@@ -5369,8 +5391,14 @@ function offDay(o, atSea) {
           dutyH = Math.min(24, posts(of) * offWatchH(O) + (of.r === 'GEP' && O.eng !== 0 ? 8 : 0)) * left,
           restH = 24 * left - dutyH;
         of.fr += ((+ECO.offRestD || 15) / 16) * restH * mR * rnd() - ((+ECO.offFatD || 10) / 8) * dutyH * mD * rnd();
-      } else of.fr += 3 * (+ECO.offRestD || 15);
-      of.fr = Math.max(0, Math.min(100, of.fr));
+        /* v1.14.818: kimerülési plafon – szolgálati tengeri nap: −1% (W4: −2%) */
+        const onDuty = posts(of) > 0 || (of.r === 'GEP' && O.eng !== 0) || offMods(o).some(m => O.ready[m] && offWho(O, m) === of.r);
+        if (onDuty) offCapAdd(of, offOpW(o) >= 4 ? -2 : -1);
+      } else {
+        of.fr += 3 * (+ECO.offRestD || 15);
+        offCapAdd(of, +ECO.offCapUp || 10); // v1.14.818: kikötőben a plafon visszaépül
+      }
+      of.fr = Math.max(0, Math.min(offCap(of), of.fr)); // v1.14.818: legfeljebb a plafonig
     });
     O.wSh = 0; // v1.14.812: a kézi őrségváltás a nappal véget ér
     O.btH = 0; // v1.14.815: új nap – a csata-órák számlálója nullázódik
@@ -5583,6 +5611,8 @@ function offHTML(id) {
       '<b>' + offRoleN(of.r) + '</b>',
       (job.join(', ') || '<small>szabad</small>') + (wNow ? '<br><small>' + (offDuty(o, O, of) ? '✔ szolgálatban' : '💤 pihen') + '</small>' : ''),
       bar(of.fr, '#1565c0') +
+        /* v1.14.818: kimerülési plafon */
+        (offCap(of) < 100 ? '<br><small style="color:#ffb74d" title="kimerülési plafon: a tengeren töltött szolgálati napokkal csökken, kikötőben naponta +' + (+ECO.offCapUp || 10) + '%">max ' + Math.round(offCap(of)) + '%</small>' : '') +
         /* v1.14.812: várható napi mérleg a tengeren */
         (() => {
           const v = Math.round(offDayBal(o, O, of));
@@ -30396,6 +30426,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.818 (2026-12-11) – TISZTIKAR: KIMERÜLÉSI PLAFON (ECO.offCapOn) – tisztenként a frissesség felső határa (of.cap) minden szolgálatban töltött tengeri napon −1% (W4-ben −2%), riadóban körönként 50% eséllyel −1%; alsó határ 60%, kikötőben naponta +10%
 //   v1.14.817 (2026-12-11) – ENGEDÉLYKÉRÉS A COMMODORE-TÓL (CFG.permOn): NPC-konvojban a saját hajó U-boat-kontaktnál (npcDet) +5 cella harci zónát kérhet 5 körre; elutasítás: nem ő a legközelebbi, a zónájában másik U-boat van, vagy a cél a konvoj mögött; a helyes kérésért rangpont (ECO.permRk); minden találat egy kört visszaad; „↩ Vissza a helyemre”
 //   v1.14.816 (2026-12-11) – COMMODORE ÁTADÁSA (CFG.cmdHand): ha a Commodore hajója megáll vagy elsüllyed, a legközelebbi haladó teherhajó veszi át; a kísérők zónái a konvojjal mennek tovább (eddig a veszteglő hajónál ragadtak)
 //   v1.14.815 (2026-12-11) – TISZTIKAR: nincs kettős elszámolás – a csatában már lefutott órákat (O.btH) az OP-nap fáradás / pihenés számítása levonja a 24 órából (eddig a csata napja kétszer számított)
@@ -30628,7 +30659,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.817';
+const VER = 'v1.14.818';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31244,6 +31275,10 @@ const ECO0 = {
   offStart: 50 /* v1.14.773: induló képesség % (50 = AI szint) */,
   offFatD: 10 /* v1.14.782: OP-nap: szolgálat fáradása (frissesség %) */,
   offRestD: 30 /* v1.14.782: OP-nap: pihenés (kikötőben ×3); v1.14.813: 15 → 20; v1.14.814: 20 → 30 (kipihenhető: 2 őrségnél is gyarapszik) */,
+  offCapOn: 1 /* v1.14.818: kimerülési plafon (a frissesség felső határa csökken a tengeren) */,
+  offCapMin: 60 /* v1.14.818: a plafon alsó határa */,
+  offCapUp: 10 /* v1.14.818: kikötőben naponta ennyivel épül vissza */,
+  offCapAlP: 50 /* v1.14.818: riadóban körönként ennyi % eséllyel −1% */,
   permRk: 1 /* v1.14.817: rangpont a helyes (engedélyezett) kérésért a Commodore-tól */,
   offWx3P: 0 /* v1.14.813: W3-ban ennyi % eséllyel extra fáradás (×1,5); v1.14.814: 25 → 0 (csak W4 és riadó fáraszt extrán) */,
   offWx4P: 50 /* v1.14.813: W4-ben ennyi % eséllyel extra fáradás (×2) */,
@@ -31800,6 +31835,10 @@ const ECO_L = {
     'Tisztikar (v1.14.773): a tisztek első képességének induló értéke % (30–90). 50 = az AI szintje (szorzó 1,00): az új hajó így 100%-kal indul, képzéssel fölé jut, fáradtan és új képesség betanulása közben alá esik. 30 = az új hajót előbb be kell gyakorolni. Csak új tisztikarra hat',
   offFatD: 'Tisztikar – fáradás (v1.14.792, órás rendszer): 8 óra szolgálat ennyi % frissességet visz el (óránként ennek 1/8-a; W3 / W4: offWx3P / offWx4P eséllyel ×1,5 / ×2, riadóban ×offAlarmX). A taktikai körben egy kör = 24 / a nap köreinek száma óra; az OP-napon a szolgálati órák = posztok × őrség-hossz',
   offRestD: 'Tisztikar – fáradás (v1.14.792, órás rendszer): 16 óra pihenés ennyi %-ot ad vissza (óránként ennek 1/16-a); kikötőben a nap 3 × ennyit. v1.14.814 óta alap 30 = óránként másfélszer annyi, mint a szolgálat fáradása (offFatD 10 / 8): 2 őrségnél +7,5%/nap, 3 őrségnél +20%; W4-ben (offWx4P) és riadóban (offAlarmX) extra fáradás',
+  offCapOn: 'Tisztikar – KIMERÜLÉSI PLAFON (0/1; v1.14.818): tisztenként a frissesség felső határa minden szolgálatban töltött tengeri napon −1% (W4-ben −2%), riadóban körönként offCapAlP % eséllyel −1%; a pihenés csak eddig tölt vissza. Alsó határ offCapMin, kikötőben naponta +offCapUp',
+  offCapMin: 'Tisztikar – kimerülési plafon (v1.14.818): ennél lejjebb nem megy (%)',
+  offCapUp: 'Tisztikar – kimerülési plafon (v1.14.818): kikötőben naponta ennyivel épül vissza (%)',
+  offCapAlP: 'Tisztikar – kimerülési plafon (v1.14.818): riadóban (a riadó-módú modul felelőse) körönként ennyi % eséllyel −1%',
   permRk: 'Engedélykérés (v1.14.817): ennyi rangpont jár a helyes, engedélyezett kérésért (Rang-kampány; 0 = nincs)',
   offWx3P: 'Tisztikar – fáradás (v1.14.813): W3-ban ennyi % eséllyel extra fáradás (a szolgálat ×1,5) – OP-naponként, illetve a csatában körönként sorsolva',
   offWx4P: 'Tisztikar – fáradás (v1.14.813): W4-ben ennyi % eséllyel extra fáradás (a szolgálat ×2)',
