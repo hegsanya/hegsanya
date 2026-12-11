@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.805</title>
+<title>CEG – Konvoj kísérő kampány v1.14.806</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -16085,9 +16085,13 @@ function airBombCore(tid) {
         d = cheb(e, a),
         li = D[e.c].mod.findIndex(z => z[0] == g[2]);
       if (e.gu[gi] || d > rg || (li >= 0 && !modOk(e, li))) continue;
+      /* v1.14.806: tisztikar – haladó szinten legénységgel nem lő; a kezelő szorzója: 1:2 → 1:1 / 1:3 (offAirRng) */
+      const oM = offWpnM(e, new RegExp('^' + String(g[2] || g[0]).replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + '$'));
+      if (oM <= 0) continue;
       e.gu[gi] = 1;
       const dd = Math.max(gMin(rg), d),
-        v = R(gMin(rg), rg, e.id + ' ' + g[0] + ' → ' + a.id + ' (táv. ' + d + ')', 'lelövi, ha = ' + dd, e, v =>
+        aR = offAirRng(gMin(rg), rg, dd, offShift(oM)),
+        v = R(aR[0], aR[1], e.id + ' ' + g[0] + ' → ' + a.id + ' (táv. ' + d + ')', 'lelövi, ha = ' + dd, e, v =>
           v == dd ? aHitL() : 'nem talált'
         );
       shotFx(e, a, v == dd, 'aa'); /* v1.14.435 */
@@ -16103,9 +16107,13 @@ function airBombCore(tid) {
         const rg = Math.max(1, +CFG.aaRng || 2),
           d = cheb(e, a);
         if (d > rg) continue;
+        /* v1.14.806: tisztikar – haladó szinten legénységgel nem lő; a kezelő szorzója szerint 1:1 / 1:3 */
+        const oM = offWpnM(e, new RegExp('^' + mn.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + '$'));
+        if (oM <= 0) continue;
         e.gu[100 + li] = (e.gu[100 + li] || 0) + 1;
         const dd = Math.max(gMin(rg), d),
-          v = R(gMin(rg), rg, e.id + ' ' + mn + ' (légvédelem) → ' + a.id + ' (táv. ' + d + ')', 'lelövi, ha = ' + dd, e, v =>
+          aR = offAirRng(gMin(rg), rg, dd, offShift(oM)),
+          v = R(aR[0], aR[1], e.id + ' ' + mn + ' (légvédelem) → ' + a.id + ' (táv. ' + d + ')', 'lelövi, ha = ' + dd, e, v =>
             v == dd ? aHitL() : 'nem talált'
           );
         e._pk = e.id + '#' + mn;
@@ -29832,6 +29840,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.806 (2026-12-11) – Tisztikar: az automatikus légvédelem (repülő támadásakor az ágyúk és az AA modulok) is a kezelő szorzója szerint (1:1 / 1:3), haladó szinten legénységgel nem lő
 //   v1.14.805 (2026-12-11) – Két zóna: kezdéskor a kísérők a POZÍCIÓ-zónájukban; felzárkózás közben is szabad az önvédelem és a saját harci zónában lévő cél; a német felszíni hadihajó (romboló) is célpont a zóna-szabályokkal (ellene a 20. kör előtt is ketten mehetnek)
 //   v1.14.804 (2026-12-11) – KÉT ZÓNA (CFG.zPos, zLate 20): pozíció-zóna (7 × 5, nyugalomban itt cirkál) és harci zóna (a vadászterület); felelősség a harci zóna szerint, egy U-boat – egy kísérő (kivéve, ha az üldöző kilépett a zónájából); póráz a harci zóna szélétől 2-8; a 20. körtől nincs visszahívás és üldözési korlát; rclHunt alap 0; zEmpD 2
 //   v1.14.803 (2026-12-10) – ZÓNARÁCS a felhasználó 12 × 7-es rajza szerint (szimmetrikusan): A B C elöl 3 sor + a konvoj első sora, F G H hátul 2 sor + az utolsó sor, D E oldalt végig (a sáv + a szélső konvoj-oszlop); a sáv a konvoj szélességének negyede; zWidth alap 100
@@ -30052,7 +30061,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.805';
+const VER = 'v1.14.806';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
