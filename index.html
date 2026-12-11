@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.809</title>
+<title>CEG – Konvoj kísérő kampány v1.14.810</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30019,6 +30019,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.810 (2026-12-11) – BÉRELT ROMBOLÓK évenkénti korlátja: 1939–40: 1, 1941-től 2 (eddig 1…6) – a Tribal-készlet véges; a régi alaptábla (mentés / böngésző) egyszer az újra áll
 //   v1.14.809 (2026-12-11) – TRIBAL VESZTESÉGEK: a csatában elsüllyedt bérelt / támogató Tribal végleg kikerül (CAMP.trLost); ECO.trHist = a történelmi veszteség napján is kikerül; ha nincs szabad, élő Tribal, nincs bérelt romboló (és az NPC-támogatásban sem jön)
 //   v1.14.808 (2026-12-11) – ÚJ OSZTÁLY: Tribal romboló (TR) – a bérelt támogató romboló (ECO.rentCls) és az NPC-konvoj támogatója (ECO.supNpc) ez lett az Admiral T helyett; 4×2 120 mm (5"), Torp1, 20 vízibomba, AA1-AA2, AA3, sebesség 3, 5700 tmf, 2520 t; nem vásárolható; valódi nevek (RN / RCN / RAN) a szolgálati dátum szerint
 //   v1.14.807 (2026-12-11) – Rang-kampány: „Maradok a régi hajómon” az előléptetési hajó-választóban (ECO.rkKeep); a TELJES legénység átszáll (Medál, TP, pályafutás, tisztikar) – előléptetéskor, kivonáskor (szabad legénység) és a megmentett legénységgel
@@ -30243,7 +30244,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.809';
+const VER = 'v1.14.810';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -51644,7 +51645,10 @@ const OPG = (() => {
       }
     return THREAT[THREAT.length - 1][1];
   }
-  const RENT0 = { 1939: 1, 1940: 2, 1941: 3, 1942: 4, 1943: 5, 1944: 6, 1945: 6 };
+  /* v1.14.810: a bérelt (Tribal) rombolók évenkénti felső korlátja – 1939–40: 1, 1941-től 2 (eddig 1, 2, 3, 4, 5, 6, 6) */
+  const RENT0 = { 1939: 1, 1940: 1, 1941: 2, 1942: 2, 1943: 2, 1944: 2, 1945: 2 };
+  const RENT_OLD = '1,2,3,4,5,6,6'; // a v1.14.810 előtti alaptábla: ha a mentett tábla ez, az új alap jön
+  const rentIsOld = q => [1939, 1940, 1941, 1942, 1943, 1944, 1945].map(y => q[y] | 0).join(',') === RENT_OLD;
   // Esemény-típus évenként (vegyes zónákban: H / T): U-boat, repülő, felszíni hajó, kombinált súlyok (%; összegükre normalizál)
   const TY0 = {
     1939: [80, 15, 3, 2],
@@ -51722,7 +51726,7 @@ const OPG = (() => {
   let RENTY = Object.assign({}, RENT0);
   try {
     const q = JSON.parse(localStorage.getItem('ceg_rent') || 'null');
-    if (q && q[1939]) RENTY = Object.assign({}, RENT0, q);
+    if (q && q[1939] && !rentIsOld(q)) RENTY = Object.assign({}, RENT0, q); // v1.14.810: a régi alaptábla helyett az új
   } catch (e) {}
   function rentMax() {
     const y = Math.min(1945, Math.max(1939, year));
@@ -53233,7 +53237,7 @@ const OPG = (() => {
       renderCfgOP();
       o.W.forEach((r, i) => (W[i] = r));
       if (o.rent && o.rent[1939]) {
-        RENTY = Object.assign({}, RENT0, o.rent);
+        RENTY = Object.assign({}, RENT0, rentIsOld(o.rent) ? {} : o.rent); // v1.14.810: a régi alaptábla helyett az új
         try {
           localStorage.setItem('ceg_rent', JSON.stringify(RENTY));
         } catch (e) {}

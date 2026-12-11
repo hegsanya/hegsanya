@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.810 (2026-12-11) – Bérelt (Tribal) rombolók évenkénti korlátja: 1939–40: 1, 1941-től 2 (eddig 1…6); a mentett régi alaptábla egyszer az újra áll, a saját átírt tábla megmarad
 - v1.14.809 (2026-12-11) – Tribal veszteségek: a csatában elsüllyedt bérelt / támogató Tribal végleg kikerül; ECO.trHist (alap 1) = a történelmi elvesztés napján is kikerül (12 hajó); ha nincs élő Tribal, nincs bérelt romboló és NPC-támogatóként sem jön
 - v1.14.808 (2026-12-11) – Új osztály: Tribal romboló (TR) a felhasználó rajzával – ez a bérelt támogató romboló és az NPC-konvoj támogatója (az Admiral T helyett); 4×2 120 mm, Torp1, 20 vízibomba, AA1-AA2, AA3, sebesség 3, 5700 tmf, 2520 t; nem vásárolható; valódi nevek (RN / RCN / RAN) a szolgálati dátum szerint; régi mentésben a T → TR
 - v1.14.807 (2026-12-11) – Rang-kampány: „⚓ Maradok a régi hajómon” az előléptetési hajó-választóban (ECO.rkKeep; a rang megmarad); a TELJES legénység átszáll (Medál, TP, pályafutás, tisztikar) – előléptetéskor, kivonáskor és a megmentett legénységgel
