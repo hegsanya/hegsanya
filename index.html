@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.816</title>
+<title>CEG – Konvoj kísérő kampány v1.14.817</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8613,6 +8613,9 @@ const CFG0 = {
   manualDice: 0,
   diceAnim: 1,
   cmdMid: 1 /* v1.14.670: a Commodore az első sor közepén */,
+  permOn: 1 /* v1.14.817: engedélykérés a Commodore-tól (NPC-konvojban) */,
+  permAdd: 5 /* v1.14.817: az engedély ennyi cellával bővíti a harci zónát */,
+  permT: 5 /* v1.14.817: az engedély ennyi körig tart (találatonként egy kör vissza) */,
   cmdHand: 1 /* v1.14.816: a megállt / elsüllyedt Commodore helyett a legközelebbi haladó teherhajó (a zónák vele mennek) */,
   tpAnim: 1 /* v1.14.679: torpedó-animáció a találat-lapon */,
   cardDmgPct: 1 /* v1.14.678: sérülés % a Hajókártyán */,
@@ -10093,6 +10096,9 @@ const SETUP = [
       ['zbCW', 'Zóna-doboz (v1.14.811): a harci zóna alap szélessége, cella'],
       ['zbCH', 'Zóna-doboz (v1.14.811): a harci zóna alap hossza, cella'],
       ['zbGap', 'Zóna-doboz (v1.14.811): a két zóna közös középpontja alapból ennyi cellával kifelé a konvoj szélső hajójától (A B C előre, F G H hátra, D balra, E jobbra)'],
+      ['permOn', 'ENGEDÉLYKÉRÉS (0/1; v1.14.817): NPC-konvojban a saját kézi hajód U-boat-kontaktnál (npcDetect cellán belül) a hajókártyán engedélyt kérhet a Commodore-tól a kivizsgálásra: a harci zóna minden irányban permAdd cellával nő, permT körre. Elutasítja, ha nem te vagy a célhoz legközelebbi kísérő, ha a zónádban egy másik U-boat van, vagy ha a cél a konvoj mögött van. A helyes kérésért ECO.permRk rangpont. Minden találat egy kört visszaad (3/5-nél két találat → 1/5); „↩ Vissza a helyemre” bármikor'],
+      ['permAdd', 'Engedélykérés (v1.14.817): a harci zóna bővítése minden irányban, cella'],
+      ['permT', 'Engedélykérés (v1.14.817): az engedély hossza, kör'],
       ['cmdHand', 'COMMODORE ÁTADÁSA (0/1; v1.14.816): ha a Commodore hajója megáll (torpedó) vagy elsüllyed, a legközelebbi, még haladó teherhajó veszi át; a kísérők zónái (amelyek a Commodore-hoz viszonyítva állnak) az átadáskor helyben maradnak, utána a haladó konvojjal mennek. 0 = a régi: a zóna a veszteglő hajónál marad'],
       ['zLate', 'Két zóna (v1.14.804): a csata KÉSŐI szakasza ettől a körtől – nincs visszahívás, nincs üldözési korlát (npcChase), egy U-boatra aiResp kísérő is mehet'],
       ['zGrid', 'Zóna-elrendezés (0/1; v1.14.803): 1 = a 12 × 7-es rács (A B C elöl 3 sor + a konvoj első sora, F G H hátul 2 sor + az utolsó sor, D E oldalt végig; a sáv a konvoj szélességének negyede); 0 = a régi 7 × 6-os rács (a sáv a konvoj ötöde, elöl 2 sor × zFwdO; ehhez a zWidth 50 ajánlott)'],
@@ -12605,6 +12611,117 @@ function cmdHandover() {
     return '';
   }
 }
+/* ===== ENGEDÉLYKÉRÉS A COMMODORE-TÓL (v1.14.817, CFG.permOn) =====
+   A felhasználó terve: NPC-konvojban a saját (kézi) hajóm, ha U-boat-kontaktom van (npcDet cellán belül), engedélyt kérhet a Commodore-tól,
+   hogy kivizsgálja / üldözze: a harci zónám minden irányban +permAdd cellával nő, permT körre.
+   A Commodore ELUTASÍTJA:  1) ha nem én vagyok a célhoz legközelebbi kísérő; 2) ha a zónámban egy MÁSIK U-boat is van (a zónámért felelek);
+                            3) ha a cél a konvoj mögött van (elvinne a konvojtól).
+   MEGADJA, ha a cél a konvoj irányában (nem mögötte) van és én vagyok a legközelebb – a helyes kérésért ECO.permRk rangpont (Rang-kampány).
+   Minden találat (a hajóm sebez egy U-boatot) egy kört visszaad (legfeljebb permT-ig): 3/5-nél két találat → 1/5.
+   Bármikor visszatérhetek („↩ Vissza a helyemre”); a cél elsüllyedése vagy az idő lejárta is véget vet neki – onnan a szokásos felzárkózás.
+   Tárolás: e.perm = { u: cél-azonosító, el: eltelt körök, add: a zóna bővítése (cella) }. */
+/* permNpc: NPC-konvoj csatája-e (van NPC-kísérő) */
+function permNpc() {
+  try {
+    if (typeof CAMP !== 'undefined' && CAMP.battle && CAMP.ev && CAMP.ev.npc) return true;
+  } catch (e) {}
+  return ships.some(q => q.t == 'E' && q.npc && !q.en);
+}
+/* permCan: kérhet-e most a hajó (a gomb megjelenése) – a legközelebbi kontakt U-boatot adja vissza */
+function permCan(s) {
+  if (!+CFG.permOn || !s || s.t != 'E' || s.en || s.npc || s.sup || !s.zid || !ZONE[s.zid] || s.perm) return null;
+  if (!permNpc()) return null;
+  const U = ships.filter(q => q.t == 'U' && !q.sink && cheb(s, q) <= npcDet()).sort((a, b) => cheb(s, a) - cheb(s, b));
+  return U[0] || null;
+}
+/* permZone: a zóna bővítése / visszaszűkítése (d cellával minden irányban) – a rendezett [a1, b1, a2, b2] alakot tartja */
+function permZone(z, d) {
+  const r = ZONE[z];
+  if (!r) return;
+  ZONE[z] = [Math.min(r[0], r[2]) - d, Math.min(r[1], r[3]) - d, Math.max(r[0], r[2]) + d, Math.max(r[1], r[3]) + d];
+}
+/* permAsk: a kérés – a Commodore döntése szöveggel */
+function permAsk() {
+  const s = sel,
+    u = permCan(s);
+  if (!u) return say('Nincs kontakt (U-boat ' + npcDet() + ' cellán belül), vagy most nem kérhetsz engedélyt.');
+  const cm = cmd(),
+    lc = q => loc(q.x - cm.x, q.y - cm.y);
+  /* 1) legközelebbi kísérő-e */
+  const rivals = ships.filter(q => q.t == 'E' && !q.en && q !== s && !q.sink && cheb(q, u) < cheb(s, u));
+  /* 2) másik U-boat a zónámban */
+  const other = ships.find(q => q.t == 'U' && q !== u && !q.sink && inZ(ZONE[s.zid], q.x - cm.x, q.y - cm.y));
+  /* 3) a konvoj mögött van-e a cél (a leghátsó haladó teherhajó mögött) */
+  const M = ships.filter(q => q.t == 'M' && !q.sink && !q.stop).map(lc),
+    rear = M.length ? Math.min(...M.map(p => p[1])) : 0,
+    behind = lc(u)[1] < rear - 1;
+  let why = '';
+  if (other) why = 'a zónádban ott van ' + other.id + ' – a zónádért felelsz, maradj a helyeden';
+  else if (rivals.length) why = rivals[0].id + ' közelebb van ' + u.id + '-hez – ő foglalkozik vele';
+  else if (behind) why = u.id + ' a konvoj mögött van – az üldözés elvinne a konvojtól';
+  if (why) {
+    say('📡 Commodore: elutasítva – ' + why + '.');
+    return card();
+  }
+  const add = Math.max(1, +CFG.permAdd || 5);
+  s.perm = { u: u.id, el: 0, add };
+  permZone(s.zid, add);
+  try {
+    if (typeof CAMP !== 'undefined' && CAMP.battle && CAMP.rkAdd) CAMP.rkAdd(+ECO.permRk || 0, 'helyes engedélykérés a Commodore-tól (' + u.id + ')');
+  } catch (e) {}
+  say('📡 Commodore: engedélyezve – ' + s.id + ' kivizsgálhatja ' + u.id + '-t; a harci zóna +' + add + ' cella, ' + (+CFG.permT || 5) + ' körre. Minden találat egy kört visszaad.');
+  draw();
+  card();
+}
+/* permEnd: az engedély vége (lejárt / visszatért / a cél elsüllyedt) – a zóna visszaszűkül */
+function permEnd(s, why) {
+  if (!s || !s.perm) return;
+  permZone(s.zid, -s.perm.add);
+  s.perm = null;
+  say('📡 ' + s.id + ': ' + why + ' – vissza a helyére (a harci zóna az eredeti).');
+}
+/* permBack: saját döntésre vissza a helyemre */
+function permBack() {
+  if (sel && sel.perm) permEnd(sel, 'visszatér a saját döntéséből');
+  draw();
+  card();
+}
+/* permTurn: körönként – eltelt kör, lejárat, a cél elsüllyedése */
+function permTurn() {
+  ships
+    .filter(s => s.perm)
+    .forEach(s => {
+      if (!find(s.perm.u)) return permEnd(s, s.perm.u + ' eltűnt / elsüllyedt');
+      s.perm.el++;
+      if (s.perm.el >= (+CFG.permT || 5)) permEnd(s, 'lejárt az engedély (' + (+CFG.permT || 5) + ' kör)');
+    });
+}
+/* permHit: a hajóm sebzett egy U-boatot – egy kör vissza (legfeljebb a teljes időig) */
+function permHit(by, u) {
+  const s = find(by);
+  if (!s || !s.perm || !u || u.t != 'U') return;
+  s.perm.el = Math.max(0, s.perm.el - 1);
+}
+/* permCard: a hajókártya sora */
+function permCard(s) {
+  if (!+CFG.permOn || !s || s.t != 'E' || s.en || s.npc) return null;
+  if (s.perm)
+    return [
+      '📡 Engedély',
+      s.perm.u + ' kivizsgálása · ' + s.perm.el + '/' + (+CFG.permT || 5) + ' kör (+' + s.perm.add + ' cella) ' +
+        '<button style="padding:0 6px;line-height:20px" title="vissza a helyedre (a harci zóna az eredeti)" onclick="permBack()">↩ Vissza a helyemre</button>'
+    ];
+  const u = permCan(s);
+  if (!u) return null;
+  return [
+    '📡 Engedély',
+    '<button style="padding:0 6px;line-height:20px" title="engedélyt kérsz a Commodore-tól ' +
+      u.id +
+      ' kivizsgálására: +' + (+CFG.permAdd || 5) + ' cella harci zóna ' + (+CFG.permT || 5) + ' körre. Elutasítja, ha nem te vagy a legközelebbi kísérő, ha a zónádban másik U-boat van, vagy ha a cél a konvoj mögött van." onclick="permAsk()">📡 Engedélyt kérek (' +
+      u.id +
+      ')</button>'
+  ];
+}
 function newTurn() {
   applyDamage();
   decExpire();
@@ -13357,6 +13474,7 @@ function hurt(s, i, v, by) {
       const k = s.t == 'U' ? 'dmgU' : 'dmgE';
       bst(by)[k] += s.dmg[i] - was;
       if (s.t == 'U' && s.dmg[i] > was) bst(by).uh[s.id] = 1;
+      if (s.t == 'U' && s.dmg[i] > was) permHit(by, s); // v1.14.817: engedély – minden találat egy kört visszaad
     }
   }
   let t = m[0] + ' +' + v + ' (' + s.dmg[i] + '/' + m[1] + ')';
@@ -23888,6 +24006,9 @@ function step() {
   }
   try {
     offTurn(); // v1.14.782: tisztikar – fáradás / pihenés, őrségváltás
+    try {
+      permTurn(); // v1.14.817: a Commodore engedélyeinek visszaszámlálása
+    } catch (e) {}
   } catch (e) {
     console.error('[off]', e);
   }
@@ -25416,6 +25537,11 @@ function card() {
         (typeof dm !== 'undefined' && dm ? '✏ rajzolj a pályán… (mégse)' : '✏ Rajzolás') +
         '</button>'
     ]);
+  }
+  /* v1.14.817: engedélykérés a Commodore-tól */
+  if (E) {
+    const pr = permCard(s);
+    if (pr) info.push(pr);
   }
   /* v1.14.811: zóna-doboz szerkesztő (méretek, középpont) */
   if (E && s.zid && !s.en && +CFG.zBox && ZLET[s.zid]) {
@@ -30270,6 +30396,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.817 (2026-12-11) – ENGEDÉLYKÉRÉS A COMMODORE-TÓL (CFG.permOn): NPC-konvojban a saját hajó U-boat-kontaktnál (npcDet) +5 cella harci zónát kérhet 5 körre; elutasítás: nem ő a legközelebbi, a zónájában másik U-boat van, vagy a cél a konvoj mögött; a helyes kérésért rangpont (ECO.permRk); minden találat egy kört visszaad; „↩ Vissza a helyemre”
 //   v1.14.816 (2026-12-11) – COMMODORE ÁTADÁSA (CFG.cmdHand): ha a Commodore hajója megáll vagy elsüllyed, a legközelebbi haladó teherhajó veszi át; a kísérők zónái a konvojjal mennek tovább (eddig a veszteglő hajónál ragadtak)
 //   v1.14.815 (2026-12-11) – TISZTIKAR: nincs kettős elszámolás – a csatában már lefutott órákat (O.btH) az OP-nap fáradás / pihenés számítása levonja a 24 órából (eddig a csata napja kétszer számított)
 //   v1.14.814 (2026-12-11) – TISZTIKAR: kipihenhető fáradás – offRestD 20 → 30 (2 őrségnél +7,5%/nap, 3 őrségnél +20%), W3-ban nincs extra fáradás (offWx3P 25 → 0), extra csak W4-ben (50%, ×2) és riadóban (×2); a tiszt-választókban tudás / frissesség, pl. „Elsőtiszt (83/53%)”
@@ -30501,7 +30628,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.816';
+const VER = 'v1.14.817';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31117,6 +31244,7 @@ const ECO0 = {
   offStart: 50 /* v1.14.773: induló képesség % (50 = AI szint) */,
   offFatD: 10 /* v1.14.782: OP-nap: szolgálat fáradása (frissesség %) */,
   offRestD: 30 /* v1.14.782: OP-nap: pihenés (kikötőben ×3); v1.14.813: 15 → 20; v1.14.814: 20 → 30 (kipihenhető: 2 őrségnél is gyarapszik) */,
+  permRk: 1 /* v1.14.817: rangpont a helyes (engedélyezett) kérésért a Commodore-tól */,
   offWx3P: 0 /* v1.14.813: W3-ban ennyi % eséllyel extra fáradás (×1,5); v1.14.814: 25 → 0 (csak W4 és riadó fáraszt extrán) */,
   offWx4P: 50 /* v1.14.813: W4-ben ennyi % eséllyel extra fáradás (×2) */,
   offFatT: 2 /* v1.14.783 (volt 1): taktikai kör: szolgálat fáradása – 50% eséllyel */,
@@ -31672,6 +31800,7 @@ const ECO_L = {
     'Tisztikar (v1.14.773): a tisztek első képességének induló értéke % (30–90). 50 = az AI szintje (szorzó 1,00): az új hajó így 100%-kal indul, képzéssel fölé jut, fáradtan és új képesség betanulása közben alá esik. 30 = az új hajót előbb be kell gyakorolni. Csak új tisztikarra hat',
   offFatD: 'Tisztikar – fáradás (v1.14.792, órás rendszer): 8 óra szolgálat ennyi % frissességet visz el (óránként ennek 1/8-a; W3 / W4: offWx3P / offWx4P eséllyel ×1,5 / ×2, riadóban ×offAlarmX). A taktikai körben egy kör = 24 / a nap köreinek száma óra; az OP-napon a szolgálati órák = posztok × őrség-hossz',
   offRestD: 'Tisztikar – fáradás (v1.14.792, órás rendszer): 16 óra pihenés ennyi %-ot ad vissza (óránként ennek 1/16-a); kikötőben a nap 3 × ennyit. v1.14.814 óta alap 30 = óránként másfélszer annyi, mint a szolgálat fáradása (offFatD 10 / 8): 2 őrségnél +7,5%/nap, 3 őrségnél +20%; W4-ben (offWx4P) és riadóban (offAlarmX) extra fáradás',
+  permRk: 'Engedélykérés (v1.14.817): ennyi rangpont jár a helyes, engedélyezett kérésért (Rang-kampány; 0 = nincs)',
   offWx3P: 'Tisztikar – fáradás (v1.14.813): W3-ban ennyi % eséllyel extra fáradás (a szolgálat ×1,5) – OP-naponként, illetve a csatában körönként sorsolva',
   offWx4P: 'Tisztikar – fáradás (v1.14.813): W4-ben ennyi % eséllyel extra fáradás (a szolgálat ×2)',
   offFatT: 'Tisztikar (v1.14.783–791; v1.14.792 óta NEM használt – órás rendszer: offFatD): régi leírás: taktikai körönként a szolgálatban lévő tiszt ennyi %-ot fárad (W3 ×1,5, W4 ×2, riadóban ×offAlarmX; 0,5–1,5 szórás). Szolgálatban: akinek most van az őrsége (A 00–08, B 08–16, C 16–24), riadóban mindenki, készültségben a modul felelőse',
