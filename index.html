@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.838</title>
+<title>CEG – Konvoj kísérő kampány v1.14.839</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30643,6 +30643,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.839 (2026-12-12) – a Tribal romboló (TR) is megtekinthető a nem vásárolható egyéb hajók között (a cirkálók mellett)
 //   v1.14.838 (2026-12-12) – MEDÁLOK: a NÉMET FELSZÍNI HAJÓK (Hipper, Z) a nyilvántartásban medált gyűjtenek – elsüllyesztett kísérőnként 1 + minden 30 000 t teherhajó (ECO.sfMedT), legfeljebb ECO.sfMedMax (3); csatáról csatára megmarad, a hatása a brit medállal azonos. A TÁMOGATÓ ROMBOLÓK (Tribal, névvel) medáljai is megmaradnak (CAMP.trMed)
 //   v1.14.837 (2026-12-12) – REPÜLŐ (CFG.airLast, könnyítés): bármelyik lépésénél támadhat, de a támadással a kör hátralévő lépései elvesznek (vagy támad és megáll, vagy továbblép egy jobb célért); a kézi gépnél a támadás után nincs több lépés
 //   v1.14.836 (2026-12-12) – REPÜLŐ (CFG.airLast): csak az UTOLSÓ lépésével kerülhet támadó helyzetbe – a bombázás / torpedózás után nincs több lépése (eddig útközben bombázott és továbbrepült); a kézi gépnél is: a támadás csak a lépések végén
@@ -30896,7 +30897,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.838';
+const VER = 'v1.14.839';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -32304,7 +32305,8 @@ const OTHER_SHIPS = [
   ['Z36A', 'német romboló, 1936A (Mob) (ellenség)'],
   ['HIPPER', 'német nehézcirkáló (ellenség)'],
   ['TOWN', 'saját könnyűcirkáló (CL, támogató)'],
-  ['COUNTY', 'saját nehézcirkáló (CA, támogató)']
+  ['COUNTY', 'saját nehézcirkáló (CA, támogató)'],
+  ['TR', 'saját romboló, Tribal (bérelt / támogató; v1.14.839)']
 ];
 function shipCardHTML(c) {
   const k = D[c],

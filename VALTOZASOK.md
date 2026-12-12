@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.839 (2026-12-12) – A Tribal romboló is megtekinthető a nem vásárolható egyéb hajók között (a cirkálók mellett)
 - v1.14.838 (2026-12-12) – Medálok: a német felszíni hajók (Hipper, Z) a nyilvántartásban medált gyűjtenek (elsüllyesztett kísérőnként 1 + 30 000 t teherhajónként 1, legfeljebb 3), csatáról csatára megmarad; a támogató Tribalok medáljai is megmaradnak
 - v1.14.837 (2026-12-12) – Repülő (könnyítés): bármelyik lépésénél támadhat, de a támadással a kör hátralévő lépései elvesznek (vagy továbblép egy jobb célért)
 - v1.14.836 (2026-12-12) – Repülő (CFG.airLast): csak az utolsó lépésével kerülhet támadó helyzetbe, a támadás után abban a körben nem lép tovább; kézi gépnél is
