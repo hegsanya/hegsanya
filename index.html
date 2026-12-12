@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.834</title>
+<title>CEG – Konvoj kísérő kampány v1.14.835</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8148,7 +8148,8 @@ const CFG0 = {
   wxCloud: 1,
   rainTop: 1,
   wxBolt: 1 /* v1.14.833: W4 villám */,
-  wxRain3: 1 /* v1.14.833: W3 ritka eső */,
+  wxRain3: 0 /* v1.14.833: W3 ritka eső; v1.14.835: alapból ki */,
+  wxDusk: 1 /* v1.14.835: narancs felhőcsoportok W3-ban (1 = alkonyatkor, 2 = mindig) */,
   wxCloudA: 100,
   rptClock: 1,
   airTorp: 25,
@@ -9465,7 +9466,8 @@ const SETUP = [
         'Eső felülnézetből (0/1; v1.14.691): W4-ben az esőcseppek a látott terület széléről a közepe felé esnek és zsugorodnak, mintha magasról néznéd, ahogy lefelé hullanak a tengerre (a közép = a képernyőn látott rész közepe); 0 = a régi, ferdén lefelé futó csíkok'
       ],
       ['wxBolt', 'Villám (0/1; v1.14.833): W4-ben ritka, rövid fehér felvillanás a teljes pályán (az eső módjától függetlenül)'],
-      ['wxRain3', 'W3 eső (0/1; v1.14.833): ritka, halványabb ferde esőcsíkok W3-ban (a W4 zuhogó esőjének kb. negyede)'],
+      ['wxRain3', 'W3 eső (0/1; v1.14.833): ritka, halványabb ferde esőcsíkok W3-ban (a W4 zuhogó esőjének kb. negyede); alapból ki'],
+      ['wxDusk', 'NARANCS FELHŐK (0/1/2; v1.14.835): W3-ban a felhősávok harmada narancs-vörösen izzik, mint az alacsony napnál, erős szélben – 1 = csak alkonyatkor és hajnalban (a csata órája 17–21, 4–7), 2 = mindig, 0 = soha'],
       [
         'wxCloud',
         'Belső felhők a taktikai pályán (0/1; v1.14.413): W1–W2: kevés fehér, W3: szürke, W4: sok sötét, összefüggő felhőtömb; 3–7 cella méretű, lassan úszó OP-stílusú felhők; a kíséret, az U-boatok és a repülők alatt kilyukasztva, mindig látszanak (a konvoj fölött lehet felhő); a keret animált hullámai kimaradnak; az eső (W4) a teljes pályára kiterjed'
@@ -13581,7 +13583,7 @@ function kill(u, why, by) {
     });
     /* v1.14.723: Rang-kampány – az irányításod alatt (rangon belül) elsüllyedt NPC-hajó befagyasztja az előléptetést */
     try {
-      if (rkNpcSide(u) && npcTaken(u) && rkElig(u) && !CAMP._sim) { // v1.14.834: AI-csatában nem
+      if (rkNpcSide(u) && npcTaken(u) && u.rkTk != null && rkElig(u) && !CAMP._sim) { // v1.14.834: AI-csatában nem; v1.14.835: csak a kézzel átvett hajó (rkTk)
         CAMP.rkFreezeAdd(+ECO.rkFreeze || 0, u.id + ' elsüllyedt az irányításod alatt');
         /* v1.14.737: a rangpont felére csökken (lefokozás nincs) */
         if (+ECO.rkLossHalf && CAMP.rk) {
@@ -16957,6 +16959,9 @@ function setAi(v) {
       return;
     }
     if (v && rkMode() && rkNpcSide(sel) && npcTaken(sel)) RKB.lock = true;
+    /* v1.14.835: a kézi átvétel jele (csak ennek az elvesztése fagyasztja az előléptetést); visszaadáskor törlődik */
+    if (!v && rkNpcSide(sel)) sel.rkTk = typeof turn !== 'undefined' ? turn : 0;
+    if (v) delete sel.rkTk;
     sel.ai = !!v;
     card();
     aiMaybe();
@@ -29108,11 +29113,43 @@ const wxFx = (() => {
   /* v1.14.528 (wxDram4): W4-ben drámai gomoly – sötét, tömör mag, a fény felőli (bal felső) oldalon napfényes, éles perem, keményebb szél */
   /* v1.14.529 (wxSun12): W1–W2-ben napsütéses felhők – fehér foltok, a fény felőli oldalon (bal felül) ragyogó, éles perem, árnyékosabb mag (erős napsütés);
     sun = true: fehér paletta + a drámai gomoly árnyalása (a perem kifehéredik) */
+  /* duskOn (v1.14.835, CFG.wxDusk): 1 = alkonyatkor (a csata órája 17–21 vagy 4–7 között), 2 = mindig narancs felhőcsoportok W3-ban */
+  function duskOn() {
+    const m = +CFG.wxDusk || 0;
+    if (!m) return false;
+    if (m >= 2) return true;
+    try {
+      const h = ((typeof turn !== 'undefined' ? turn : 0) * 24) / Math.max(1, typeof dayT === 'function' ? dayT() : 33);
+      return (h >= 17 && h < 21) || (h >= 4 && h < 7);
+    } catch (e) {
+      return false;
+    }
+  }
+  /* duskSpr (v1.14.835): a felhő-sprite narancs-vörös színezett másolata (gyorsítótárazva) – az alja erősebben izzik */
+  function duskSpr(src) {
+    if (src._dusk) return src._dusk;
+    const c = document.createElement('canvas');
+    c.width = src.width;
+    c.height = src.height;
+    const x = c.getContext('2d');
+    x.drawImage(src, 0, 0);
+    x.globalCompositeOperation = 'source-atop';
+    const gr = x.createLinearGradient(0, 0, 0, c.height);
+    gr.addColorStop(0, 'rgba(255,170,80,0.45)');
+    gr.addColorStop(1, 'rgba(240,95,40,0.75)');
+    x.fillStyle = gr;
+    x.fillRect(0, 0, c.width, c.height);
+    src._dusk = c;
+    return c;
+  }
   function cloudSprites(w, band, dram, sun) {
     const key = w + (band ? 'b' : '') + (dram ? 'd' : '') + (sun ? 's' : '');
-    if (CL.w === key) return CL.spr;
+    /* v1.14.835: gyorsítótár változatonként (a W3 sáv + gomoly keverék ne generálja újra minden képkockán) */
+    CL.m = CL.m || {};
+    if (CL.m[key]) return CL.m[key];
     CL.w = key;
     CL.spr = [];
+    CL.m[key] = CL.spr;
     const pal = sun
       ? [214, 222, 234, w <= 1 ? 0.62 : 0.72]
       : [null, [244, 247, 250, 0.42], [246, 248, 251, 0.62], [150, 158, 172, 0.64], [48, 58, 76, 0.74]][w];
@@ -29247,7 +29284,9 @@ const wxFx = (() => {
           lg.save();
           lg.translate(cx + ox, cy + oy);
           lg.rotate((-(+CFG.wxBandTilt || 0) * Math.PI) / 180);
-          lg.drawImage(spr[k % spr.length], -sw / 2, -sh / 2, sw, sh);
+          /* v1.14.835 (CFG.wxDusk): napnyugtakor / hajnalban a csoportok harmada narancsosan izzik (erős szél, alacsony nap) */
+          const dusk = duskOn() && hash(c * 53 + 9) < 0.34;
+          lg.drawImage(dusk ? duskSpr(spr[k % spr.length]) : spr[k % spr.length], -sw / 2, -sh / 2, sw, sh);
           lg.restore();
         } else lg.drawImage(spr[k % spr.length], cx + ox - sw / 2, cy + oy - sh / 2, sw, sh);
       }
@@ -30553,6 +30592,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.835 (2026-12-12) – RANG: befagyasztás legfeljebb 10 nap (rkFreezeMax 30 → 10); csak a ténylegesen, kézzel átvett hajó (s.rkTk) elsüllyedése fagyaszt. W3: az eső alapból ki (wxRain3 0); NARANCS FELHŐK (CFG.wxDusk): napnyugtakor / hajnalban a W3 felhősávok egy része narancsosan izzik (1 = csak alkonyatkor, 2 = mindig). Felhő-gyorsítótár osztályonként (a W3 keverék nem rajzolja újra minden képkockán)
 //   v1.14.834 (2026-12-12) – RANG: a befagyasztás felső határa ECO.rkFreezeMax (alap 30 nap; a meglévő hosszabb is erre rövidül); megnézett AI-csatában (CAMP._sim) nincs befagyasztás / pontfelezés
 //   v1.14.833 (2026-12-12) – W4 VILLÁM vissza (CFG.wxBolt; a felülnézeti eső – rainTop – óta kimaradt); W3 ESŐ (CFG.wxRain3): ritka, halványabb esőcsíkok; FELZÁRKÓZÁS: a zLate körtől (20.) nincs új felzárkózási parancs, a függők teljesítettnek számítanak, és nincs parancsszegés
 //   v1.14.832 (2026-12-12) – W3 FELHŐK: a sötét, sávos felhőcsoportok közé gomolyfelhő-csoportok is kerülnek (CFG.wxBandMix, alap 5 csoport; lassabban úsznak, alacsonyabb rétegként)
@@ -30802,7 +30842,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.834';
+const VER = 'v1.14.835';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31453,7 +31493,7 @@ const ECO0 = {
   rkChoice: 3 /* v1.14.766: előléptetéskor ennyi kisorsolt osztály közül választhatsz (1 = nincs választás) */,
   rkReplNpc: 1 /* v1.14.766: a veszteség pótlása egy kikötőben álló NPC-kísérő (állapotával, TP-jével) */,
   rkTakeP: 40, // NPC-átvétel: a visszaadás után körönként ennyi % eséllyel érkezik meg a jelzés (újabb átvétel)
-  rkFreezeMax: 30, // v1.14.834: a befagyasztás felső határa (nap)
+  rkFreezeMax: 10, // v1.14.835: 30 → 10; v1.14.834: a befagyasztás felső határa (nap)
   rkFreeze: 10, // befagyasztás (nap): az irányításod alatt elsüllyedt NPC-hajónként
   tutEgp: 200,
   tutAll: 0,
