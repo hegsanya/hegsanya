@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.834 (2026-12-12) – Rang: a befagyasztás legfeljebb 30 nap (ECO.rkFreezeMax; a meglévő hosszabb is erre rövidül); megnézett AI-csatában nincs befagyasztás
 - v1.14.833 (2026-12-12) – W4 villám vissza (CFG.wxBolt); W3 ritka eső (CFG.wxRain3); felzárkózás: a 20. körtől (zLate) nincs új parancs, a függők teljesítettnek számítanak, nincs parancsszegés
 - v1.14.832 (2026-12-12) – W3 felhők: a sávos felhőcsoportok közé gomolyfelhő-csoportok is kerülnek (CFG.wxBandMix, alap 5; lassabban úsznak)
 - v1.14.831 (2026-12-12) – Kelet-parti NPC-konvojok visszaútja: ha Methilben / Southendben kész kísérő áll, a visszaút (ML / SL) indul a következő helyre (eddig véletlen, az LM / LS gyakrabban nyert)

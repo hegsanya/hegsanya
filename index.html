@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.833</title>
+<title>CEG – Konvoj kísérő kampány v1.14.834</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -13581,7 +13581,7 @@ function kill(u, why, by) {
     });
     /* v1.14.723: Rang-kampány – az irányításod alatt (rangon belül) elsüllyedt NPC-hajó befagyasztja az előléptetést */
     try {
-      if (rkNpcSide(u) && npcTaken(u) && rkElig(u)) {
+      if (rkNpcSide(u) && npcTaken(u) && rkElig(u) && !CAMP._sim) { // v1.14.834: AI-csatában nem
         CAMP.rkFreezeAdd(+ECO.rkFreeze || 0, u.id + ' elsüllyedt az irányításod alatt');
         /* v1.14.737: a rangpont felére csökken (lefokozás nincs) */
         if (+ECO.rkLossHalf && CAMP.rk) {
@@ -30553,6 +30553,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.834 (2026-12-12) – RANG: a befagyasztás felső határa ECO.rkFreezeMax (alap 30 nap; a meglévő hosszabb is erre rövidül); megnézett AI-csatában (CAMP._sim) nincs befagyasztás / pontfelezés
 //   v1.14.833 (2026-12-12) – W4 VILLÁM vissza (CFG.wxBolt; a felülnézeti eső – rainTop – óta kimaradt); W3 ESŐ (CFG.wxRain3): ritka, halványabb esőcsíkok; FELZÁRKÓZÁS: a zLate körtől (20.) nincs új felzárkózási parancs, a függők teljesítettnek számítanak, és nincs parancsszegés
 //   v1.14.832 (2026-12-12) – W3 FELHŐK: a sötét, sávos felhőcsoportok közé gomolyfelhő-csoportok is kerülnek (CFG.wxBandMix, alap 5 csoport; lassabban úsznak, alacsonyabb rétegként)
 //   v1.14.831 (2026-12-12) – KELET-PARTI NPC-KONVOJOK VISSZAÚTJA: a Methil / Southend útvonal-párnál (LM+ML, LS+SL), ha a túlsó kikötőben kész kísérő áll, a visszaút (ML / SL) indul – eddig véletlenül választott, és a Liverpoolból induló út (LM / LS) gyakrabban nyert, a kísérők ott ragadtak
@@ -30801,7 +30802,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.833';
+const VER = 'v1.14.834';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31452,6 +31453,7 @@ const ECO0 = {
   rkChoice: 3 /* v1.14.766: előléptetéskor ennyi kisorsolt osztály közül választhatsz (1 = nincs választás) */,
   rkReplNpc: 1 /* v1.14.766: a veszteség pótlása egy kikötőben álló NPC-kísérő (állapotával, TP-jével) */,
   rkTakeP: 40, // NPC-átvétel: a visszaadás után körönként ennyi % eséllyel érkezik meg a jelzés (újabb átvétel)
+  rkFreezeMax: 30, // v1.14.834: a befagyasztás felső határa (nap)
   rkFreeze: 10, // befagyasztás (nap): az irányításod alatt elsüllyedt NPC-hajónként
   tutEgp: 200,
   tutAll: 0,
@@ -32024,6 +32026,7 @@ const ECO_L = {
     'Rang-kampány (v1.14.766): az elsüllyedt hajód helyett a WAC egy kikötőben álló, kész NPC-kísérőt ad (a rangod szerinti fokozatig; a sérülésével, kopásával és TP-jével – a medál a kapitányé); ha nincs ilyen, új hajó a keretből (0 = mindig új hajó)',
   rkTakeP:
     'Rang-kampány: NPC-kísérő átvétele csatában – az AI-nak visszaadott hajó után körönként ennyi % eséllyel veheted át a következőt (a jelzés útja; alap 40). Az első átvétel azonnali',
+  rkFreezeMax: 'Rang-kampány (v1.14.834): a befagyasztás legfeljebb ennyi nap lehet a mai naptól (több veszteség sem tolja tovább; 0 = nincs határ)',
   rkFreeze: 'Rang-kampány: ennyi napig nincs előléptetés, ha az irányításod alatt elsüllyed egy NPC-hajó (a pontok közben gyűlnek; több veszteség összeadódik; alap 10)',
   tutEgp: 'Tutorial jutalom gyakorlatonként (EGp, az új kampány kezdő pénzéhez)',
   tutAll: 'Bónusz az összes gyakorlat teljesítéséért (EGp)',
@@ -38287,6 +38290,8 @@ const CAMP = {
     return Math.max(1, (+ECO.rkNeed || 100) + (+ECO.rkStep || 0) * (lv | 0));
   },
   rkFrozen() {
+    /* v1.14.834: a régi, túl hosszú befagyasztás is legfeljebb rkFreezeMax nap */
+    if (this.rkOn() && +ECO.rkFreezeMax > 0 && (this.rk.frz | 0) > this.rkDayNow() + +ECO.rkFreezeMax) this.rk.frz = this.rkDayNow() + +ECO.rkFreezeMax;
     return this.rkOn() && (this.rk.frz | 0) > this.rkDayNow();
   },
   rkAdd(n, why) {
@@ -38299,6 +38304,8 @@ const CAMP = {
     if (!this.rkOn() || !(days > 0)) return;
     const d0 = Math.max(this.rk.frz | 0, this.rkDayNow());
     this.rk.frz = d0 + days;
+    /* v1.14.834: legfeljebb rkFreezeMax (alap 30) nap a mai naptól */
+    if (+ECO.rkFreezeMax > 0) this.rk.frz = Math.min(this.rk.frz, this.rkDayNow() + +ECO.rkFreezeMax);
     this.log.push('[Rang] Előléptetés befagyasztva ' + days + ' napra (' + why + ') – a ' + this.rk.frz + '. napig.');
   },
   /* rkSeaLv (v1.14.737): a mostani rangban töltött tengeri napok (a te napjaid, nem hajónként); rkMinOk: megvan-e a minimális szolgálati idő */
