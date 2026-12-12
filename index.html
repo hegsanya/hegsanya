@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.835</title>
+<title>CEG – Konvoj kísérő kampány v1.14.836</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8158,6 +8158,7 @@ const CFG0 = {
   bmbBudget: 1,
   bmbHiE: 30,
   airPair: 30,
+  airLast: 1 /* v1.14.836: a repülő csak az utolsó lépésével kerülhet támadó helyzetbe */,
   airEdge: 1,
   cardSides: 1,
   cardSide: 0,
@@ -9795,6 +9796,7 @@ const SETUP = [
         'airPair',
         'Repülők: a belépő gépek ennyi %-a érkezik párban (0 = kikapcsolva; v1.14.405): vezérgép + kísérő 1 cellával mellette; közös sebesség / irány / cél, bombázáskor mindkettő ≤1 cellára kell a céltól; a vezérgép kilépésekor a kísérő is kilép (alap 30)'
       ],
+      ['airLast', 'Repülő: támadás csak a lépések végén (0/1; v1.14.836) – csak az utolsó lépésével kerülhet a hajó mellé / fölé, a bombázás vagy torpedózás után abban a körben nem lép tovább (a pálya szélén rövidített lépéssor vége is számít). 0 = a régi: útközben bombáz és továbbrepül'],
       [
         'airEdge',
         'Repülők: ha még van bombájuk, nem hagyják el a pályát – a szélén maradnak (körözés), amíg nem kapnak használható irányt (0/1; v1.14.404)'
@@ -16534,6 +16536,11 @@ function merchAA(a, m) {
 function airBomb(tid) {
   const a = sel,
     t = find(tid);
+  /* v1.14.836 (CFG.airLast): a kézi gép csak a lépései végén támadhat (utána nincs több lépése) */
+  if (+CFG.airLast && a && a.t == 'A' && !a.bombed && !aiOn(a) && (a.idx | 0) < (a.spd | 0)) {
+    say(a.id + ': a támadás csak a lépések végén – még ' + ((a.spd | 0) - (a.idx | 0)) + ' lépés van hátra.');
+    return '';
+  }
   if (!a || a.t != 'A' || a.bombed || !t || cheb(t, a) > 1 || (a.torp && t.x == a.x && t.y == a.y)) return airBombCore(tid); // a támadás nem indulhat: nincs esemény
   const before = ships.filter(q => q.t == 'M' || q.t == 'E').map(q => [q, evTot(q)]),
     kl0 = KL.length,
@@ -17710,7 +17717,8 @@ function aiTurnA(a) {
     if (!best || sc > best.sc) best = cand;
   };
   const rec = (i, x, y, seq, pen, atk, dr) => {
-    if (!a.bombed) {
+    /* v1.14.836 (CFG.airLast): a támadó helyzet csak a lépéssor VÉGÉN számít (az utolsó lépés hozza oda, utána nincs több lépés) */
+    if (!a.bombed && (!+CFG.airLast || i === k)) {
       const q = attackAt(x, y, dr);
       if (q && q.val > thr && (!atk || q.val > atk.val)) atk = { i, id: q.id, val: q.val };
     }
@@ -17723,6 +17731,11 @@ function aiTurnA(a) {
         nx = x + v[0],
         ny = y + v[1];
       if (!inb(a, nx, ny)) {
+        /* v1.14.836: a pálya szélén rövidített lépéssor vége is lépéssor-vég – itt támadhat */
+        if (+CFG.airLast && +CFG.airEdge && !a.bombed && i < k) {
+          const q = attackAt(x, y, dr);
+          if (q && q.val > thr && (!atk || q.val > atk.val)) atk = { i, id: q.id, val: q.val };
+        }
         if (+CFG.airEdge && !a.bombed)
           leaf(
             seq,
@@ -30592,6 +30605,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.836 (2026-12-12) – REPÜLŐ (CFG.airLast): csak az UTOLSÓ lépésével kerülhet támadó helyzetbe – a bombázás / torpedózás után nincs több lépése (eddig útközben bombázott és továbbrepült); a kézi gépnél is: a támadás csak a lépések végén
 //   v1.14.835 (2026-12-12) – RANG: befagyasztás legfeljebb 10 nap (rkFreezeMax 30 → 10); csak a ténylegesen, kézzel átvett hajó (s.rkTk) elsüllyedése fagyaszt. W3: az eső alapból ki (wxRain3 0); NARANCS FELHŐK (CFG.wxDusk): napnyugtakor / hajnalban a W3 felhősávok egy része narancsosan izzik (1 = csak alkonyatkor, 2 = mindig). Felhő-gyorsítótár osztályonként (a W3 keverék nem rajzolja újra minden képkockán)
 //   v1.14.834 (2026-12-12) – RANG: a befagyasztás felső határa ECO.rkFreezeMax (alap 30 nap; a meglévő hosszabb is erre rövidül); megnézett AI-csatában (CAMP._sim) nincs befagyasztás / pontfelezés
 //   v1.14.833 (2026-12-12) – W4 VILLÁM vissza (CFG.wxBolt; a felülnézeti eső – rainTop – óta kimaradt); W3 ESŐ (CFG.wxRain3): ritka, halványabb esőcsíkok; FELZÁRKÓZÁS: a zLate körtől (20.) nincs új felzárkózási parancs, a függők teljesítettnek számítanak, és nincs parancsszegés
@@ -30842,7 +30856,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.835';
+const VER = 'v1.14.836';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
