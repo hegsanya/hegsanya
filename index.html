@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.829</title>
+<title>CEG – Konvoj kísérő kampány v1.14.830</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30483,6 +30483,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.830 (2026-12-12) – RANG-KAMPÁNY: NPC-konvoj átvétele WAC nélkül (adoptOn) csak ECO.adoptRank (alap 3 = Korvettkapitány) rangtól; alatta a csatlakozás normál NPC-konvoj (csak a saját hajódat irányítod)
 //   v1.14.829 (2026-12-12) – NÉV: az átvett, sorszámos nevű NPC-kísérő (pl. „Flower 275”) a játékosnál a keret első szabad, VALÓDI NEVŰ hajójának nevét kapja (a sorszámos hely visszakerül a várakozók közé)
 //   v1.14.828 (2026-12-12) – MENTÉS: ÉLETBEN MARADÁS (ECO.rescSurv) – a roncsnál a legénység esélye (100%-ról) naponta véletlenszerűen fogy (rescDrop 5–15%; W3 ×1,5, W4 ×2, télen ×1,5); a fix 2 napos határidő helyett addig menthető, amíg el nem fogy; minden nap van mentési esély (× életben maradás). Az időjárás a mentést is rontja (W3 ×0,75, W4 ×0,5). PART MENTÉN (brCoast): halászok, parti hajók +rescCoast (alap 40)%
 //   v1.14.827 (2026-12-11) – MENTÉS A CSATA UTÁN (ECO.rescEnd): ha a csatában nem mentették ki, a csata végén esély – kísérőnként rescEscP % (alap 10) + kikötő közelében 1 / 2 / 3 cellán rescPort (60 / 40 / 20) %; a roncsnál a későbbi mentési esélyekhez is hozzáadódik a kikötő-bónusz
@@ -30727,7 +30728,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.829';
+const VER = 'v1.14.830';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31089,6 +31090,7 @@ const ECO0 = {
   strandAny: 1 /* v1.14.621 */,
   adoptOn: 1,
   adoptMaxE: 2,
+  adoptRank: 3 /* v1.14.830: Rang-kampányban az átvétel ettől a rangtól (3 = Korvettkapitány) */,
   npcVia: 'ON:O8|O9|O10|O11',
   npcEMin: 2,
   npcHold: 1 /* v1.14.821: NPC-konvoj kíséret nélkül nem indul – a kikötőben vár */,
@@ -31540,6 +31542,7 @@ const ECO_L = {
   adoptOn:
     'NPC-konvoj átvétele WAC nélkül (0/1; v1.14.589): ha a köteléked csatlakozik egy legfeljebb adoptMaxE kísérővel haladó NPC-konvojhoz, az a tiéd lesz',
   adoptMaxE: 'Átvétel: az NPC-konvojnak legfeljebb ennyi kísérője lehet',
+  adoptRank: 'Átvétel (v1.14.830): Rang-kampányban csak ettől a rangtól (0 Korvetthadnagy, 1 Fregatthadnagy, 2 Sorhajóhadnagy, 3 Korvettkapitány …); alatta a csatlakozás normál NPC-konvoj – csak a saját hajódat irányítod',
   npcVia:
     'NPC-konvoj kötelező átmenő cellái (v1.14.588): „kódeleje:cella|cella|…”, pontosvesszővel; a konvoj a felsoroltak közül legalább egyet érint (pl. ON:O8|O9|O10|O11)',
   npcHold: 'NPC-konvoj (0/1; v1.14.821): KÍSÉRET NÉLKÜL NEM INDUL – az indulási kikötőben vár, amíg legalább npcHoldMin kísérő kész (a epWait napos várakozás után sem fut ki üresen; a hiányt átvezényléssel kéri). A félúti (Halifax) átvétel marad. 0 = a régi: a várakozás után kíséret nélkül is kifut',
@@ -39476,6 +39479,7 @@ const CAMP = {
           'strandAny',
           'adoptOn',
           'adoptMaxE',
+          'adoptRank',
           'npcVia',
           'npcEMin',
           'grpOn',
@@ -47293,8 +47297,18 @@ const OPG = (() => {
       !CAMP.mission &&
       !(CAMP.voy && CAMP.voy.sailed) &&
       !(WAC && WAC.cur && WAC.cur.st === 'own') &&
-      (u.esc || []).length <= (+ECO.adoptMaxE || 0)
+      (u.esc || []).length <= (+ECO.adoptMaxE || 0) &&
+      adoptRankOk() // v1.14.830: Rang-kampányban csak kísérőcsoport-parancsnoktól
     );
+  }
+  /* adoptRankOk (v1.14.830): Rang-kampányban a konvoj átvétele csak ECO.adoptRank (alap 3 = Korvettkapitány) rangtól – alatta egy hajó parancsnoka vagy */
+  function adoptRankOk() {
+    try {
+      if (!CAMP.rkOn()) return true;
+      return (CAMP.rk.lv | 0) >= (+ECO.adoptRank || 0);
+    } catch (e) {
+      return true;
+    }
   }
   function selfAdopt(u) {
     wacInit();
@@ -47798,6 +47812,7 @@ const OPG = (() => {
     const ne = (u.esc || []).length,
       mx = +ECO.adoptMaxE || 0;
     if (ne > mx) why.push(ne + ' NPC-kísérője van (átvehető legfeljebb ' + mx + ' kísérővel – adoptMaxE)');
+    if (!adoptRankOk()) why.push('a konvojt csak ' + ((RANKS[+ECO.adoptRank || 0] || {}).n || '') + ' rangtól veheted át – most egy hajó parancsnoka vagy'); // v1.14.830
     return why.length ? ' A konvojt a gép vezeti, mert ' + why.join(', és ') + '.' : '';
   }
   /* npcDetach: a saját hajók leválnak az NPC-konvojról: új kötelék (TF) a konvoj cellájában (pl. egy sérült hajó hazavitele) */
