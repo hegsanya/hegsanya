@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.832 (2026-12-12) – W3 felhők: a sávos felhőcsoportok közé gomolyfelhő-csoportok is kerülnek (CFG.wxBandMix, alap 5; lassabban úsznak)
 - v1.14.831 (2026-12-12) – Kelet-parti NPC-konvojok visszaútja: ha Methilben / Southendben kész kísérő áll, a visszaút (ML / SL) indul a következő helyre (eddig véletlen, az LM / LS gyakrabban nyert)
 - v1.14.830 (2026-12-12) – Rang-kampány: NPC-konvoj átvétele csak Korvettkapitánytól (ECO.adoptRank); alatta a csatlakozás normál NPC-konvoj
 - v1.14.829 (2026-12-12) – Név: a játékos sorszámos nevű hajója (pl. Flower 275) a keret első szabad, valódi nevű hajójának nevét kapja (átvételkor és a meglévő hajóknál is, a következő napon)

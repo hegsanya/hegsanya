@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.831</title>
+<title>CEG – Konvoj kísérő kampány v1.14.832</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8059,6 +8059,7 @@ const CFG0 = {
   wxDram4S: 150,
   wxBandW: 100,
   wxBand3: 1,
+  wxBandMix: 5 /* v1.14.832: W3-ban a sávok közé gomolyfelhő-csoportok */,
   wxBandN: 11,
   wxBandLo: 18,
   wxBandHi: 32,
@@ -9432,6 +9433,7 @@ const SETUP = [
         'W3 felhők alakja (v1.14.527): 1 = Sáv (hosszú, keskeny, rétegzett felhősávok – erős szél), 0 = Gomoly (a régi foltok); a W1, W2, W4 nem változik'
       ],
       ['wxBandN', 'W3 sávos felhő: csoportok száma (csoportonként 3 sáv)'],
+      ['wxBandMix', 'W3 sávos felhő (v1.14.832): a sávok közé ennyi gomolyfelhő-csoport (szürke foltok, lassabban úsznak – alacsonyabb réteg); 0 = csak sávok'],
       ['wxBandLo', 'W3 sávos felhő: a sáv legkisebb hossza (cella)'],
       ['wxBandHi', 'W3 sávos felhő: a sáv legnagyobb hossza (cella)'],
       ['wxBandW', 'W3 sávos felhő: vastagság (%; v1.14.528; 100 = kb. 2,4 cella, a hossztól független)'],
@@ -29238,6 +29240,29 @@ const wxFx = (() => {
         } else lg.drawImage(spr[k % spr.length], cx + ox - sw / 2, cy + oy - sh / 2, sw, sh);
       }
     }
+    /* v1.14.832 (CFG.wxBandMix): W3-ban a sávos felhőcsoportok közé gomolyfelhő-csoportok (a W3 normál, szürke felhői) –
+       wxBandMix csoport, csoportonként 2 felhő, lassabban úsznak (alacsonyabb réteg); a hash-mag eltolva, hogy ne essenek a sávokra */
+    if (band && +CFG.wxBandMix > 0) {
+      const spr2 = cloudSprites(w, false, false, false);
+      if (spr2.length) {
+        const n2 = Math.min(30, Math.round(+CFG.wxBandMix)),
+          c2 = [n2, 2, 3 * kS, 5 * kS, 3],
+          spd2 = (([0, 3, 4, 6, 9][w] * S) / 18 / hf) * 0.7;
+        for (let c = 0; c < c2[0]; c++) {
+          const period = B2 + ((2 * c2[3] * S) / hf) * 1.6,
+            cx = ((hash(c * 61 + 901) * period + t * spd2) % period) - ((c2[3] * S) / hf) * 0.8 + O2,
+            cy = O2 + (0.08 + hash(c * 61 + 902) * 0.84) * B2;
+          for (let m = 0; m < c2[1]; m++) {
+            const k = c * 7 + m + 500,
+              sw = ((c2[2] + hash(k * 11 + 3) * (c2[3] - c2[2])) * S) / hf,
+              sh = (sw * spr2[0].height) / spr2[0].width,
+              ox = m ? ((hash(k * 11 + 4) - 0.5) * 2 * c2[4] * S) / hf : 0,
+              oy = m ? ((hash(k * 11 + 5) - 0.5) * 2 * c2[4] * 0.6 * S) / hf : 0;
+            lg.drawImage(spr2[k % spr2.length], cx + ox - sw / 2, cy + oy - sh / 2, sw, sh);
+          }
+        }
+      }
+    }
     // hajók / repülők: puha lyuk a felhőben (a ködben rejtett egységek helye nem árulkodik)
     lg.save();
     lg.globalCompositeOperation = 'destination-out';
@@ -30483,6 +30508,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.832 (2026-12-12) – W3 FELHŐK: a sötét, sávos felhőcsoportok közé gomolyfelhő-csoportok is kerülnek (CFG.wxBandMix, alap 5 csoport; lassabban úsznak, alacsonyabb rétegként)
 //   v1.14.831 (2026-12-12) – KELET-PARTI NPC-KONVOJOK VISSZAÚTJA: a Methil / Southend útvonal-párnál (LM+ML, LS+SL), ha a túlsó kikötőben kész kísérő áll, a visszaút (ML / SL) indul – eddig véletlenül választott, és a Liverpoolból induló út (LM / LS) gyakrabban nyert, a kísérők ott ragadtak
 //   v1.14.830 (2026-12-12) – RANG-KAMPÁNY: NPC-konvoj átvétele WAC nélkül (adoptOn) csak ECO.adoptRank (alap 3 = Korvettkapitány) rangtól; alatta a csatlakozás normál NPC-konvoj (csak a saját hajódat irányítod)
 //   v1.14.829 (2026-12-12) – NÉV: az átvett, sorszámos nevű NPC-kísérő (pl. „Flower 275”) a játékosnál a keret első szabad, VALÓDI NEVŰ hajójának nevét kapja (a sorszámos hely visszakerül a várakozók közé)
@@ -30729,7 +30755,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.831';
+const VER = 'v1.14.832';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
