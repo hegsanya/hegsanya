@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.830</title>
+<title>CEG – Konvoj kísérő kampány v1.14.831</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30483,6 +30483,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.831 (2026-12-12) – KELET-PARTI NPC-KONVOJOK VISSZAÚTJA: a Methil / Southend útvonal-párnál (LM+ML, LS+SL), ha a túlsó kikötőben kész kísérő áll, a visszaút (ML / SL) indul – eddig véletlenül választott, és a Liverpoolból induló út (LM / LS) gyakrabban nyert, a kísérők ott ragadtak
 //   v1.14.830 (2026-12-12) – RANG-KAMPÁNY: NPC-konvoj átvétele WAC nélkül (adoptOn) csak ECO.adoptRank (alap 3 = Korvettkapitány) rangtól; alatta a csatlakozás normál NPC-konvoj (csak a saját hajódat irányítod)
 //   v1.14.829 (2026-12-12) – NÉV: az átvett, sorszámos nevű NPC-kísérő (pl. „Flower 275”) a játékosnál a keret első szabad, VALÓDI NEVŰ hajójának nevét kapja (a sorszámos hely visszakerül a várakozók közé)
 //   v1.14.828 (2026-12-12) – MENTÉS: ÉLETBEN MARADÁS (ECO.rescSurv) – a roncsnál a legénység esélye (100%-ról) naponta véletlenszerűen fogy (rescDrop 5–15%; W3 ×1,5, W4 ×2, télen ×1,5); a fix 2 napos határidő helyett addig menthető, amíg el nem fogy; minden nap van mentési esély (× életben maradás). Az időjárás a mentést is rontja (W3 ×0,75, W4 ×0,5). PART MENTÉN (brCoast): halászok, parti hajók +rescCoast (alap 40)%
@@ -30728,7 +30729,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.830';
+const VER = 'v1.14.831';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -45832,6 +45833,11 @@ const OPG = (() => {
     );
     if (only) rs = Object.entries(ROUTES).filter(([k, v]) => only.includes(k) && routeOK(k) && PORTS[v[0]] && PORTS[v[1]]); // kvóta: a megadott útvonal(ak)ból
     if (!rs.length) return null;
+    /* v1.14.831: útvonal-párnál (pl. LM+ML) ha a nem-liverpooli kikötőben kész kísérő áll, a visszaút indul (a kísérők ne ragadjanak ott) */
+    if (only && +ECO.ePool) {
+      const away = rs.filter(([k, v]) => v[0] !== 'Liverpool' && epReady(v[0], k) >= 1);
+      if (away.length) rs = away;
+    }
     const [code, v] = rs[nrnd(0, rs.length - 1)],
       [r, c] = parse(PORTS[v[0]]),
       m = nrnd(+ECO.npcMLo || 15, Math.max(+ECO.npcMLo || 15, +ECO.npcMHi || 40));
