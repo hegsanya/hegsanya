@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.828</title>
+<title>CEG – Konvoj kísérő kampány v1.14.829</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30483,6 +30483,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.829 (2026-12-12) – NÉV: az átvett, sorszámos nevű NPC-kísérő (pl. „Flower 275”) a játékosnál a keret első szabad, VALÓDI NEVŰ hajójának nevét kapja (a sorszámos hely visszakerül a várakozók közé)
 //   v1.14.828 (2026-12-12) – MENTÉS: ÉLETBEN MARADÁS (ECO.rescSurv) – a roncsnál a legénység esélye (100%-ról) naponta véletlenszerűen fogy (rescDrop 5–15%; W3 ×1,5, W4 ×2, télen ×1,5); a fix 2 napos határidő helyett addig menthető, amíg el nem fogy; minden nap van mentési esély (× életben maradás). Az időjárás a mentést is rontja (W3 ×0,75, W4 ×0,5). PART MENTÉN (brCoast): halászok, parti hajók +rescCoast (alap 40)%
 //   v1.14.827 (2026-12-11) – MENTÉS A CSATA UTÁN (ECO.rescEnd): ha a csatában nem mentették ki, a csata végén esély – kísérőnként rescEscP % (alap 10) + kikötő közelében 1 / 2 / 3 cellán rescPort (60 / 40 / 20) %; a roncsnál a későbbi mentési esélyekhez is hozzáadódik a kikötő-bónusz
 //   v1.14.826 (2026-12-11) – JAVÍTÁS: a csatában kimentett és a roncsnál később kimentett legénységgel a TISZTIKAR is megmenekül (eddig csak a Medál, TP, pályafutás – a tisztek elvesztek)
@@ -30726,7 +30727,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.828';
+const VER = 'v1.14.829';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -33723,8 +33724,19 @@ const CAMP = {
     f.nm = x.nm || f.nm;
     f.rid = x.rid || '';
     /* a keret-elem: npc → own (a kulcs a hajón), az NPC-rekord kikerül az állományból */
-    const R = E.R || [],
-      r = R.find(y => y.st === 'npc' && y.pid === x.pid);
+    const R = E.R || [];
+    let r = R.find(y => y.st === 'npc' && y.pid === x.pid);
+    /* v1.14.829: a sorszámos (név nélküli) hely helyett a keret első szabad, valódi nevű hajója – a játékos hajójának mindig legyen neve */
+    if (r && r.num) {
+      const real = R.find(y => y.c === r.c && y.st === 'wait' && !y.num);
+      if (real) {
+        r.st = 'wait';
+        delete r.pid;
+        r = real;
+        f.nm = real.n;
+        f.rid = real.id || '';
+      }
+    }
     if (r) {
       r.st = 'own';
       r.fid = f.id;
@@ -45134,6 +45146,22 @@ const OPG = (() => {
      (ha a veszteségek közt van: elveszett; ha csak kikerült, pl. a WAC cseréje: visszakerül a várakozók közé) */
   function rosSync() {
     if (!rosOn() || !EPOOL || !EPOOL.R) return;
+    /* v1.14.829: a játékos sorszámos nevű hajója (pl. „Flower 275”) a keret első szabad, valódi nevű hajójának nevét kapja */
+    try {
+      EPOOL.R.filter(y => y.st === 'own' && y.num && y.fid).forEach(y => {
+        const f = CAMP.get(y.fid),
+          real = EPOOL.R.find(z => z.c === y.c && z.st === 'wait' && !z.num);
+        if (!f || !real) return;
+        real.st = 'own';
+        real.fid = y.fid;
+        y.st = 'wait';
+        delete y.fid;
+        f.nm = real.n;
+        f.rid = real.id || '';
+        f.rk = real.k;
+        CAMP.log.push('[Keret] ' + f.id + ' új neve: ' + real.n + (real.id ? ' (' + real.id + ')' : '') + ' (eddig ' + y.n + ').');
+      });
+    } catch (e) {}
     const P = {};
     EPOOL.L.forEach(x => (P[x.pid] = x));
     const F = {};
