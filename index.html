@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.827</title>
+<title>CEG – Konvoj kísérő kampány v1.14.828</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30483,6 +30483,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.828 (2026-12-12) – MENTÉS: ÉLETBEN MARADÁS (ECO.rescSurv) – a roncsnál a legénység esélye (100%-ról) naponta véletlenszerűen fogy (rescDrop 5–15%; W3 ×1,5, W4 ×2, télen ×1,5); a fix 2 napos határidő helyett addig menthető, amíg el nem fogy; minden nap van mentési esély (× életben maradás). Az időjárás a mentést is rontja (W3 ×0,75, W4 ×0,5). PART MENTÉN (brCoast): halászok, parti hajók +rescCoast (alap 40)%
 //   v1.14.827 (2026-12-11) – MENTÉS A CSATA UTÁN (ECO.rescEnd): ha a csatában nem mentették ki, a csata végén esély – kísérőnként rescEscP % (alap 10) + kikötő közelében 1 / 2 / 3 cellán rescPort (60 / 40 / 20) %; a roncsnál a későbbi mentési esélyekhez is hozzáadódik a kikötő-bónusz
 //   v1.14.826 (2026-12-11) – JAVÍTÁS: a csatában kimentett és a roncsnál később kimentett legénységgel a TISZTIKAR is megmenekül (eddig csak a Medál, TP, pályafutás – a tisztek elvesztek)
 //   v1.14.825 (2026-12-11) – RANG-KAMPÁNY JAVÍTÁS: ha függ egy előléptetési hajó-választás, az elveszett hajó pótlását (replQ) az adja – nem jön mellé automatikus Flower; a később választott hajó a kikötőben álló hajódat cseréli akkor is, ha az másik kikötőben van (eddig „nem fér el” – a választott hajó elveszett)
@@ -30725,7 +30726,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.827';
+const VER = 'v1.14.828';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31156,6 +31157,9 @@ const ECO0 = {
   rescNpc: 1,
   rescNpcP: 70,
   rescNoneP: 30,
+  rescSurv: 1 /* v1.14.828: életben maradás a roncsnál (a fix határidő helyett) */,
+  rescDrop: '5-15' /* v1.14.828: a napi fogyás (%), véletlen a két érték között */,
+  rescCoast: 40 /* v1.14.828: a brit part mentén (halászok, parti hajók) ennyi % bónusz */,
   rescEnd: 1 /* v1.14.827: mentési esély a csata végén (kíséret + kikötő közelsége) */,
   rescEscP: 10 /* v1.14.827: kísérőnként ennyi % */,
   rescPort: '60,40,20' /* v1.14.827: kikötőtől 1 / 2 / 3 cellán ennyi % */,
@@ -31654,6 +31658,9 @@ const ECO_L = {
   rescNpc: 'Ha a roncshoz nem ér oda a hajód, egy NPC-kísérő is felveheti a legénységet (0/1; v1.14.558)',
   rescNpcP: 'Mentés esélye (%), ha a közelben (≤ 2 cella / ugyanabban a konvojban) van kísérő',
   rescNoneP: 'Mentés esélye (%), ha nincs kísérő a közelben (egy arra járó hajó)',
+  rescSurv: 'MENTÉS – ÉLETBEN MARADÁS (0/1; v1.14.828): a roncsnál a legénység esélye 100%-ról naponta véletlenszerűen fogy (rescDrop; W3 ×1,5, W4 ×2, télen nov.–márc. ×1,5); amíg el nem fogy, minden nap van mentési esély: (közeli NPC-kísérő rescNpcP vagy arra járó hajó rescNoneP + kikötő rescPort + part rescCoast) × időjárás (W3 ×0,75, W4 ×0,5) × életben maradás. 0 = a régi: wreckDays nap, a végén egy dobás',
+  rescDrop: 'Mentés – életben maradás (v1.14.828): a napi fogyás %-ban, „alsó-felső” (alap 5-15: nyáron szép időben kb. 10 nap)',
+  rescCoast: 'Mentés (v1.14.828): a brit part mentén (legfeljebb 1 cella a parttól – halászok, parti hajók, mentőcsónakok) ennyi % bónusz',
   rescEnd: 'MENTÉS A CSATA UTÁN (0/1; v1.14.827): ha a csatában senki nem ment a roncs mellé, a csata végén esély a mentésre – kísérőnként rescEscP % + a kikötő közelsége (rescPort); legfeljebb 95%. A roncsnál később a kikötő-bónusz a többi mentési esélyhez is hozzáadódik',
   rescEscP: 'Mentés a csata után (v1.14.827): ennyi % a csata végén megmaradt kísérőnként (6 kísérő = 60%)',
   rescPort: 'Mentés (v1.14.827): a legközelebbi kikötőtől 1, 2, 3 cellára ennyi % bónusz (vesszővel)',
@@ -35217,6 +35224,24 @@ const CAMP = {
     return t;
   },
   // wreckEnd (v1.14.284, wreckOn): a csatában elsüllyedt kísérő: kimentették (a legénység jutalma) vagy a roncs az OP cellában marad wreckDays napig
+  /* rescWxM (v1.14.828): az időjárás szorzója a mentési esélyre (W3 ×0,75, W4 ×0,5) */
+  rescWxM(cell) {
+    try {
+      const [r, c] = OPG.parse(cell),
+        w = +OPG.W[r][c] || 0;
+      return w >= 4 ? 0.5 : w >= 3 ? 0.75 : 1;
+    } catch (e) {
+      return 1;
+    }
+  },
+  /* rescCoastB (v1.14.828): a brit part mentén (halászok, parti hajók, mentőcsónakok) +rescCoast % */
+  rescCoastB(cell) {
+    try {
+      return OPG.brCoast(cell) ? +ECO.rescCoast || 0 : 0;
+    } catch (e) {
+      return 0;
+    }
+  },
   /* rescPortB (v1.14.827): kikötő-bónusz a mentéshez – a cellától a legközelebbi kikötőig 1 / 2 / 3 cella: ECO.rescPort (alap '60,40,20') % */
   rescPortB(cell) {
     try {
@@ -35243,7 +35268,8 @@ const CAMP = {
     if (!w.saved && +ECO.rescEnd) {
       const nE = (typeof ships !== 'undefined' ? ships : []).filter(q => q.t == 'E' && !q.en && !q.sink && !q.sunk).length,
         pb = this.rescPortB(this.ev && this.ev.cell),
-        p = Math.min(95, nE * (+ECO.rescEscP || 0) + pb);
+        cb = this.rescCoastB(this.ev && this.ev.cell),
+        p = Math.min(95, (nE * (+ECO.rescEscP || 0) + pb + cb) * this.rescWxM(this.ev && this.ev.cell)); // v1.14.828: part + időjárás
       if (p > 0 && Math.random() * 100 < p) {
         w.saved = true;
         w.by = nE ? 'a kíséret' : 'egy kikötői hajó';
@@ -35265,7 +35291,8 @@ const CAMP = {
       med: w.med,
       tp: f.tp | 0,
       cr: f.cr ? JSON.parse(JSON.stringify(f.cr)) : null,
-      tk: crewTkCopy(f.tk) // v1.14.826: a roncsnál kimentett tisztikar is
+      tk: crewTkCopy(f.tk), // v1.14.826: a roncsnál kimentett tisztikar is
+      sv: 100 // v1.14.828: a legénység életben maradási esélye (%), naponta fogy
     });
     this.log.push(
       '[' +
@@ -35276,7 +35303,8 @@ const CAMP = {
         this.ev.cell +
         ' cellában marad: ' +
         (+ECO.wreckDays || 0) +
-        ' napig leválasztott köteléked kimentheti a legénységet.'
+        ' napig leválasztott köteléked kimentheti a legénységet.' +
+        (+ECO.rescSurv ? ' (v1.14.828: a határidő helyett az életben maradás számít – naponta fogy.)' : '')
     );
     return ' (a roncs a(z) ' + this.ev.cell + ' cellában marad, ' + (+ECO.wreckDays || 0) + ' napig menthető)';
   },
@@ -35285,6 +35313,8 @@ const CAMP = {
     if (!CFG.wreckOn || !this.wrecks || !this.wrecks.length) return;
     const us = OPG.units();
     this.wrecks = this.wrecks.filter(w => {
+      /* v1.14.828 (ECO.rescSurv): ÉLETBEN MARADÁS – a fix határidő helyett a legénység esélye naponta fogy; minden nap van mentési esély */
+      if (+ECO.rescSurv && this.t > w.t) return this.wreckSurvDay(w, us);
       const tf =
         this.t > w.t
           ? us.find(
@@ -35334,6 +35364,54 @@ const CAMP = {
       this.refresh();
     } catch (e) {}
   },
+  /* wreckSurvDay (v1.14.828): egy roncs napja az életben maradás módban – true = a roncs marad (még menthető) */
+  wreckSurvDay(w, us) {
+    if (w.sv == null) w.sv = 100;
+    /* 1) a saját kötelék a roncs cellájában: biztos mentés */
+    const tf = us.find(u => OPG.cellOf(u) === w.cell && u.ships.some(id => {
+      const f = this.get(id);
+      return f && !f.dis;
+    }));
+    if (tf) {
+      tf.ships.forEach(id => this.tpAdd(this.get(id), +ECO.tpResc || 0, 'mentés'));
+      this.crewSaved(w, tf.id + ' kimentette a roncsnál, ' + w.cell);
+      return false;
+    }
+    /* 2) a napi fogyás: rescDrop (alap 5–15%) × időjárás (W3 ×1,5, W4 ×2) × tél (nov.–márc. ×1,5) */
+    let wx = 0;
+    try {
+      const [r, c] = OPG.parse(w.cell);
+      wx = +OPG.W[r][c] || 0;
+    } catch (e) {}
+    const [lo, hi] = String(ECO.rescDrop || '5-15')
+        .split('-')
+        .map(Number),
+      mo = new Date(OPG.dateMs()).getUTCMonth(),
+      winter = mo >= 10 || mo <= 2,
+      drop = ((lo || 5) + Math.random() * Math.max(0, (hi || lo || 15) - (lo || 5))) * (wx >= 4 ? 2 : wx >= 3 ? 1.5 : 1) * (winter ? 1.5 : 1);
+    w.sv = Math.max(0, w.sv - drop);
+    if (w.sv <= 0) {
+      this.log.push('[' + OPG.day() + '. nap] ' + w.id + ' roncsánál nem maradt túlélő: a legénység elveszett (' + w.cell + ').');
+      return false;
+    }
+    /* 3) a napi mentési esély: (közeli NPC-kísérő vagy arra járó hajó + kikötő + part) × időjárás × életben maradás */
+    let near = null;
+    try {
+      const [wr, wc] = OPG.parse(w.cell);
+      near = OPG.npc().find(u => u.esc.length && Math.max(Math.abs(u.r - wr), Math.abs(u.c - wc)) <= 2);
+    } catch (e) {}
+    const base = near ? +ECO.rescNpcP || 70 : +ECO.rescNoneP || 30,
+      p = Math.min(95, (base + this.rescPortB(w.cell) + this.rescCoastB(w.cell)) * this.rescWxM(w.cell) * (w.sv / 100));
+    if (+ECO.rescNpc && Math.random() * 100 < p) {
+      this.crewSaved(
+        w,
+        (near ? 'a(z) ' + near.code + ' NPC-konvoj egyik kísérője' : this.rescCoastB(w.cell) ? 'egy halászhajó / parti hajó' : 'egy arra járó hajó') +
+          ' felvette a roncsnál, ' + w.cell + ' (életben maradás ' + Math.round(w.sv) + '%, esély ' + Math.round(p) + '%)'
+      );
+      return false;
+    }
+    return true;
+  },
   // wreckTxt: az OP Hajónapló sávban a mentendő roncsok
   wreckTxt() {
     return (this.wrecks || [])
@@ -35343,9 +35421,9 @@ const CAMP = {
           w.id +
           ' (' +
           w.cell +
-          ', még ' +
-          Math.max(0, (+ECO.wreckDays || 0) - (this.t - w.t) + 1) +
-          ' nap)</b>'
+          (+ECO.rescSurv
+            ? ', életben maradás ' + Math.round(w.sv == null ? 100 : w.sv) + '%)</b>' // v1.14.828
+            : ', még ' + Math.max(0, (+ECO.wreckDays || 0) - (this.t - w.t) + 1) + ' nap)</b>')
       )
       .join(' · ');
   },

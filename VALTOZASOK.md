@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.828 (2026-12-12) – Mentés: életben maradás (ECO.rescSurv) a fix 2 napos határidő helyett – naponta 5–15% fogy (W3 ×1,5, W4 ×2, télen ×1,5), minden nap van mentési esély × életben maradás; az időjárás a mentést rontja (W3 ×0,75, W4 ×0,5); a brit part mentén halászok, parti hajók +40%
 - v1.14.827 (2026-12-11) – Mentés a csata után (ECO.rescEnd): kísérőnként 10% + kikötőtől 1/2/3 cellán 60/40/20% (legfeljebb 95%); a roncsnál a későbbi mentési esélyekhez is hozzáadódik a kikötő-bónusz
 - v1.14.826 (2026-12-11) – Javítás: a kimentett legénységgel (csatában vagy a roncsnál) a tisztikar is megmenekül
 - v1.14.825 (2026-12-11) – Rang-kampány javítás: függő előléptetési választásnál az elveszett hajó pótlását az adja (nincs mellé automatikus Flower); a választott hajó a másik kikötőben álló hajódat is cseréli, ha minden hajód a tengeren van, a választás megmarad
