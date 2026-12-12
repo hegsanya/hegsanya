@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.832</title>
+<title>CEG – Konvoj kísérő kampány v1.14.833</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8147,6 +8147,8 @@ const CFG0 = {
   wxCloudM: 0.55,
   wxCloud: 1,
   rainTop: 1,
+  wxBolt: 1 /* v1.14.833: W4 villám */,
+  wxRain3: 1 /* v1.14.833: W3 ritka eső */,
   wxCloudA: 100,
   rptClock: 1,
   airTorp: 25,
@@ -9462,6 +9464,8 @@ const SETUP = [
         'rainTop',
         'Eső felülnézetből (0/1; v1.14.691): W4-ben az esőcseppek a látott terület széléről a közepe felé esnek és zsugorodnak, mintha magasról néznéd, ahogy lefelé hullanak a tengerre (a közép = a képernyőn látott rész közepe); 0 = a régi, ferdén lefelé futó csíkok'
       ],
+      ['wxBolt', 'Villám (0/1; v1.14.833): W4-ben ritka, rövid fehér felvillanás a teljes pályán (az eső módjától függetlenül)'],
+      ['wxRain3', 'W3 eső (0/1; v1.14.833): ritka, halványabb ferde esőcsíkok W3-ban (a W4 zuhogó esőjének kb. negyede)'],
       [
         'wxCloud',
         'Belső felhők a taktikai pályán (0/1; v1.14.413): W1–W2: kevés fehér, W3: szürke, W4: sok sötét, összefüggő felhőtömb; 3–7 cella méretű, lassan úszó OP-stílusú felhők; a kíséret, az U-boatok és a repülők alatt kilyukasztva, mindig látszanak (a konvoj fölött lehet felhő); a keret animált hullámai kimaradnak; az eső (W4) a teljes pályára kiterjed'
@@ -19495,6 +19499,14 @@ function zEmptyChk(u) {
 }
 function rclTurn() {
   if (!+CFG.rclOn) return;
+  /* v1.14.833: a zLate körtől (alap 20.) nincs új felzárkózási parancs, a függők teljesítettnek számítanak */
+  if (zLate()) {
+    ships.filter(e => e.rcl).forEach(e => {
+      e.rcl = false;
+      say(e.id + ': a ' + (+CFG.zLate || 20) + '. kör után a felzárkózási parancs teljesítettnek számít.');
+    });
+    return;
+  }
   const E = ships.filter(rclWho),
     out = E.filter(e => rclOut(e) > 0);
   E.forEach(e => {
@@ -19520,7 +19532,7 @@ function rclTurn() {
 function rclStep(s, d0, d1) {
   const alt = s.rclAlt == null ? true : !!s.rclAlt; // a kockánál beállítva (rclPick); szabad / irány-módban mindig van más irány
   s.rclAlt = null;
-  if (!+CFG.rclOn || !s || !s.rcl || aiOn(s) || d1 <= d0) return;
+  if (!+CFG.rclOn || !s || !s.rcl || aiOn(s) || d1 <= d0 || zLate()) return; // v1.14.833: a zLate kör után nincs parancsszegés
   if (!alt) {
     say(s.id + ': csak távolodó lépés volt – a felzárkózási parancs alatt nincs következmény.');
     return;
@@ -29490,6 +29502,38 @@ const wxFx = (() => {
           fg.restore();
         });
     } /* v1.14.584: időjárásonként egy rajz (gyorsabb) */ else if (cl2 && w > 0) innerClouds(t, A, w, B);
+    /* v1.14.833 (CFG.wxBolt): VILLÁM – W4-ben ritka, rövid fehér felvillanás a teljes pályán (az eső módjától függetlenül) */
+    if (+CFG.wxBolt && (RG_ ? RG_.some(q => q.wx >= 4) : w >= 4) && Math.floor(t) % 9 == 0 && t % 1 < 0.12) {
+      fg.save();
+      fg.fillStyle = 'rgba(255,255,255,' + 0.16 * A + ')';
+      fg.fillRect(O, O, B, B);
+      fg.restore();
+    }
+    /* v1.14.833 (CFG.wxRain3): W3 – ritka, halványabb esőcsíkok (a W4 zuhogó esőjének kb. negyede) */
+    const rain3 = (x0, y0, ww, hh, n_) => {
+      fg.save();
+      fg.beginPath();
+      fg.rect(x0, y0, ww, hh);
+      fg.clip();
+      fg.strokeStyle = 'rgba(210,225,240,' + 0.3 * A + ')';
+      fg.lineWidth = 1;
+      fg.beginPath();
+      for (let i = 0; i < n_; i++) {
+        const x = x0 + hash(i * 19 + 3) * ww,
+          y = y0 + ((hash(i * 19 + 8) * hh + t * 130) % hh);
+        fg.moveTo(x, y);
+        fg.lineTo(x - 3, y + 8);
+      }
+      fg.stroke();
+      fg.restore();
+    };
+    if (+CFG.wxRain3) {
+      if (RG_)
+        RG_.forEach(q => {
+          if (q.wx === 3) rain3(q.x, q.y, q.w, q.h, Math.min(300, Math.ceil(((q.w * q.h) / (S * S)) * 0.025)));
+        });
+      else if (w === 3) rain3(O, O, B, B, Math.min(400, Math.ceil(N * N * 0.025)));
+    }
     // vihar (W4): ferde eső-csíkok a TELJES pályán (v1.14.413; korábban csak a keretben) és ritka, rövid felvillanás
     if (RG_) {
       const rc_ = +CFG.rainTop ? rainTopCenter() : null; // v1.14.691: felülnézeti eső – egy közös középpont
@@ -29535,7 +29579,8 @@ const wxFx = (() => {
         fg.lineTo(x - 4, y + 10);
       }
       fg.stroke();
-      if (Math.floor(t) % 9 == 0 && t % 1 < 0.12) {
+      if (!+CFG.wxBolt && Math.floor(t) % 9 == 0 && t % 1 < 0.12) {
+        // a régi villám (ha a wxBolt ki van kapcsolva, csak a vonalas esőnél)
         fg.fillStyle = 'rgba(255,255,255,' + 0.14 * A + ')';
         fg.fillRect(O, O, B, B);
       }
@@ -30508,6 +30553,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.833 (2026-12-12) – W4 VILLÁM vissza (CFG.wxBolt; a felülnézeti eső – rainTop – óta kimaradt); W3 ESŐ (CFG.wxRain3): ritka, halványabb esőcsíkok; FELZÁRKÓZÁS: a zLate körtől (20.) nincs új felzárkózási parancs, a függők teljesítettnek számítanak, és nincs parancsszegés
 //   v1.14.832 (2026-12-12) – W3 FELHŐK: a sötét, sávos felhőcsoportok közé gomolyfelhő-csoportok is kerülnek (CFG.wxBandMix, alap 5 csoport; lassabban úsznak, alacsonyabb rétegként)
 //   v1.14.831 (2026-12-12) – KELET-PARTI NPC-KONVOJOK VISSZAÚTJA: a Methil / Southend útvonal-párnál (LM+ML, LS+SL), ha a túlsó kikötőben kész kísérő áll, a visszaút (ML / SL) indul – eddig véletlenül választott, és a Liverpoolból induló út (LM / LS) gyakrabban nyert, a kísérők ott ragadtak
 //   v1.14.830 (2026-12-12) – RANG-KAMPÁNY: NPC-konvoj átvétele WAC nélkül (adoptOn) csak ECO.adoptRank (alap 3 = Korvettkapitány) rangtól; alatta a csatlakozás normál NPC-konvoj (csak a saját hajódat irányítod)
@@ -30755,7 +30801,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.832';
+const VER = 'v1.14.833';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
