@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.847</title>
+<title>CEG – Konvoj kísérő kampány v1.14.848</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4020,7 +4020,7 @@ MPDEF.TR = {
   'DP1-2': [[497, 115]]
 };
 /* Black Swan sloop (BS) és mod. (BB): a v1.14.399-es kép (519 × 135) szerint – fent a fegyverek, a híd és az árbocok; lent, a hajótestben a gépészet, a szonár és a kormány */
-MPDEF.BS = MPDEF.BB = {
+MPDEF.BI = MPDEF.BS = MPDEF.BB = { /* v1.14.848: a Bittern is (azonos rajz) */
   G1: [[75, 96]],
   G2: [[119, 83]],
   G3: [[389, 100]],
@@ -4192,7 +4192,7 @@ const HULLD = {
   GR: { x0: 6, x1: 514, deck: 110, fun: [249], bri: 186, mast: 221, mastTop: 6, tur: [93, 381] } /* v1.14.741: Grimsby sloop */,
   HS: { x0: 4, x1: 517, deck: 149, fun: [245], bri: 190, mast: 226, mastTop: 4, tur: [99, 386] } /* v1.14.742: Hastings sloop */,
   ER: { x0: 3, x1: 505, deck: 113, fun: [243], bri: 190, mast: 218, mastTop: 5, tur: [59, 120, 372, 435] } /* v1.14.743: Egret sloop */,
-  BI: { x0: 2, x1: 516, deck: 111, fun: [252], bri: 200, mast: 222, mastTop: 4, tur: [81, 122, 381] } /* v1.14.744: Bittern sloop */,
+  _BI0: { x0: 2, x1: 516, deck: 111, fun: [252], bri: 200, mast: 222, mastTop: 4, tur: [81, 122, 381] } /* v1.14.848: a régi Bittern-rajzé (a Bittern most a Black Swan rajzát használja, mint a BS / BB: RV-alak); v1.14.744: Bittern sloop */,
   CS: { x0: 4, x1: 516, deck: 146, fun: [272], bri: 208, mast: 247, mastTop: 5, tur: [109] } /* v1.14.745: Castle korvett */,
   TR: { x0: 5, x1: 512, deck: 110, fun: [234, 294], bri: 180, mast: 222, mastTop: 7, tur: [103, 139, 415, 447] } /* v1.14.808: Tribal romboló */,
   VW: { x0: 1, x1: 508, deck: 86, fun: [194, 246], bri: 150, mast: 172, mastTop: 3, tur: [86, 120, 268, 422, 454] } /* v1.14.759: V&W romboló */,
@@ -6066,7 +6066,7 @@ const HULLMASK_ER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAjwAAACpCAYAA
 const HULLMASK_HS = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAuAAAAEICAYAAAAeIUF7AAAEVklEQVR4Xu3dYY6CMBCAUdns/a/MhsQfuxvQFurQad87gEFi9KNM8fEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGayHL3ZdV3XkhOxLMvhawAAAH9dDvDWBD0AACPrLsBbE/QAAPTk5fhI6RjKTAQ9AABXCPCbCXoAgLkI8MEIegCAvglwDol5AID23j5C0Bw4rQh6AICHACcvQQ8AZGQFHJ4EPQAQQYDDhwh6AGCPAIckBD0AjOFtgG9sxARKuEgAgPcEOEADLj4AKCXAATjNhQdAPQEOQFouAICMvjIeNABs7FECMioKcCsMAPRKhAPZFAU4AADQhgAHID2r4EAmAhyAIYhwIIviADcHDkDvRDiQQXGAA0AGIhzonQAHYDgiHOiZAAcAgEACHIAhWQUHelUV4DZiApCJCAd6VBXgAJDNFuFCHOjJUnswvsQAyM4dXZhbZM/ufd98z336AZjR7x9fMQ7HIkN1JgIcgKmJcVoRq5SqHkHZ+IABMAOr45+jJZiFERQAqPA/Eu8IcqEK4zGCAgCFxDDQgscQAgBAoFMBfsctOAAAGMGpAAcAAM4R4AAAEEiAAwBAIAEOAACBTge4jZgAAFDvdIADAACv7f1/gAAHAIBAAhwAAAIJcAAACHQpwG3EBACAOpcCHAAAqCPAAQAgkAAHAIBAlwPcHDgAAJS7HOAAAEA5AQ4AAIF+AJjinDsjpGBpAAAAAElFTkSuQmCC';
 /* v1.14.808: Tribal romboló hajótest-maszkja (a felhasználó kék rajzából) */
 const HULLMASK_TR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAv8AAADNCAYAAAAv1h+tAAADcElEQVR42u3d0QqDMBAEwEv+/5/TF0EpVMRQTXIzzy1tpZC9NWoEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALArV17UWmu3P6CU4jADAMAE4b8n+L/+4w6Dx/F3GEgAABD+Fwv/PWcozoaF72NimAAAQPgnxaAEAIA9/6dbbwAMpwDwrPrkIlw2DjvwL0oGAOgM/3cC+9l7DACAAQAABm7+BXbAAAAAtv2EfbkAALBY+BfYgdD+A0Ce5v/qANA2DjFgAACAJNt+fi28FmTAAAAAE4T/3u0/FmLAAAAAMeZDviykgIeAAUDi8G8AAAwBAJAo/BsAAEMAAIQLfgFikmsBlBgAhOZf+w84EwAAwr/wDxgGAMIdzJhtnSr+hAAAkCP8V+0YAACEC34BAADhP7T/AACg+QcAADKEf+0/AADEkHekq26NBwAAofkHAACE/9D+AwCA8A8AAGQL/9p/AADQ/AMAAKuFf+0/AABo/gEAgNXCv/YfAADez9d19C8IAACEbT8AAMCg4V/7DwAAmn8AAGC18K/9BwAAAAAAAAAAAAAAAACA3Qfi7Xhs5uYW6gAAAABJRU5ErkJggg==';
-const HULLMASK = { TR: HULLMASK_TR, T: HULLMASK_T, H: HULLMASK_T, FL: HULLMASK_FL, FM: HULLMASK_FL, BB: HULLMASK_BB, BS: HULLMASK_BB, RV: HULLMASK_RV, GR: HULLMASK_GR, HS: HULLMASK_HS, ER: HULLMASK_ER, BI: HULLMASK_BI, CS: HULLMASK_CS, LO: HULLMASK_RV, VW: HULLMASK_VW }; // a H teste azonos a T-ével; a Flower mod. képe azonos a Flowerével
+const HULLMASK = { TR: HULLMASK_TR, T: HULLMASK_T, H: HULLMASK_T, FL: HULLMASK_FL, FM: HULLMASK_FL, BB: HULLMASK_BB, BS: HULLMASK_BB, RV: HULLMASK_RV, GR: HULLMASK_GR, HS: HULLMASK_HS, ER: HULLMASK_ER, BI: HULLMASK_BB /* v1.14.848: a Black Swan rajzához */, CS: HULLMASK_CS, LO: HULLMASK_RV, VW: HULLMASK_VW }; // a H teste azonos a T-ével; a Flower mod. képe azonos a Flowerével
 const RUSTPX = {}; // gyorsítótár: kulcs → dataURL | 'wait'
 const HMIMG = {}; // betöltött maszk-képek: osztály → {W, H, M (Uint8Array)}
 /* rustPixCls: melyik osztály maszkja illik a hajóra – v1.14.713: a hajó osztályából (s.c, a Flotta lapon s.c = vcls), a változat-jel (~) nélkül;
@@ -6785,7 +6785,8 @@ function sideImg(k, id, w, f) {
         '">'
     : artImg(k, id, +CFG.cardImgW > 0 ? w : Math.min(w || 300, 300));
 }
-const ART_FORCE = { BS: 'BB' }; // a Black Swan mod. a sloop képét használja (a két hajó azonos, csak a vízibombája több)
+const ART_FORCE = { BS: 'BB', BI: 'BB' }; // v1.14.848: a Bittern a Black Swan rajzát használja (3 × 2 × 4" löveg)
+/* (eredeti:) */ // a Black Swan mod. a sloop képét használja (a két hajó azonos, csak a vízibombája több)
 function bcls(k) {
   return (typeof D !== 'undefined' && D[k] && D[k].base) || k;
 } // átépített változat → alap-osztály (kép, ikon)
@@ -30676,6 +30677,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.848 (2026-12-13) – BITTERN: a Black Swan rajzát használja (3 × 2 × 4" lövegállás; a régi Bittern-rajzon 4 lövegállás volt, mint az Egreten) – kép, hajótest-maszk, modul-helyek
 //   v1.14.847 (2026-12-13) – az előléptetési ajánlatok sötét módban is olvashatók (a szín a témától örököl; az NPC-ajánlat halvány kék kerettel / háttérrel, a címkék áttetszőek)
 //   v1.14.846 (2026-12-13) – RANG-KAMPÁNY: az előléptetési ajánlatok olvashatóbbak – minden ajánlatnál a hajó jellemzői (átépítés / változat, sebesség, hatótáv, vízibomba, lövegek, torpedó, légvédelem, Hedgehog / Squid, radar / szonár; NPC-nél az állapot: épség, kopás, sérült modulok, üzemanyag, medál)
 //   v1.14.845 (2026-12-13) – RANG-KAMPÁNY: KÉRVÉNY a WAC-hoz (CAMP.rk.req; Rang doboz „📝 Kérvény”): osztály + új / használt / mindegy; előléptetéskor a kért hajó az első ajánlat (használt = kész NPC-kísérő, új = rkReqNew 20–40 nap után, ha az osztály szolgálatban van és a keretben van hely); magasabb fokozatra előre is kérhető; elhasznált hajónál (kopás ≤ rkReqAge) a kérvény előléptetés nélkül is teljesül; a tapasztalat (TP + medál) a jobb fokozat esélyét növeli. ELHÁRÍTOTT U-BOAT (ECO.rkRepel 5 pont): a konvojtól ≤ 3 cellán megtámadott U-boat a támadás után nem talált teherhajót. SAJÁT KONVOJ: beérkezett teherhajónként ECO.rkArrive (1) pont
@@ -30938,7 +30940,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.847';
+const VER = 'v1.14.848';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
