@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.846 (2026-12-13) – Rang-kampány: az előléptetési ajánlatoknál a hajó jellemzői (átépítés / változat, sebesség, hatótáv, vízibomba, lövegek, torpedó, légvédelem, Hedgehog / Squid, radar / szonár; NPC-nél állapot, üzemanyag, medál)
 - v1.14.845 (2026-12-13) – Rang-kampány: kérvény a WAC-hoz (osztály + új / használt / mindegy; előléptetéskor az első ajánlat; elhasznált hajónál előléptetés nélkül is; magasabb fokozatra előre); a tapasztalat növeli a jobb hajó esélyét; elhárított U-boat 5 rangpont (≤ 3 cellára a konvojtól, a támadás után nem talált teherhajót); saját konvoj beérkezett teherhajónként 1 rangpont; javítás: NPC-ajánlatnál a napló-sor hibát dobott
 - v1.14.844 (2026-12-13) – Rang-kampány: az előléptetési ablak minden megnyitáskor frissíti a kész NPC-kísérő ajánlatokat
 - v1.14.843 (2026-12-13) – Rang-kampány: az előléptetési választásban a kikötőkben álló, kész NPC-kísérők is szerepelnek (legfeljebb 3, a jobbak elöl); a WAC a kikötődbe vezényli, a saját állapotával jön, a teljes legénység átszáll

@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.845</title>
+<title>CEG – Konvoj kísérő kampány v1.14.846</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30676,6 +30676,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.846 (2026-12-13) – RANG-KAMPÁNY: az előléptetési ajánlatok olvashatóbbak – minden ajánlatnál a hajó jellemzői (átépítés / változat, sebesség, hatótáv, vízibomba, lövegek, torpedó, légvédelem, Hedgehog / Squid, radar / szonár; NPC-nél az állapot: épség, kopás, sérült modulok, üzemanyag, medál)
 //   v1.14.845 (2026-12-13) – RANG-KAMPÁNY: KÉRVÉNY a WAC-hoz (CAMP.rk.req; Rang doboz „📝 Kérvény”): osztály + új / használt / mindegy; előléptetéskor a kért hajó az első ajánlat (használt = kész NPC-kísérő, új = rkReqNew 20–40 nap után, ha az osztály szolgálatban van és a keretben van hely); magasabb fokozatra előre is kérhető; elhasznált hajónál (kopás ≤ rkReqAge) a kérvény előléptetés nélkül is teljesül; a tapasztalat (TP + medál) a jobb fokozat esélyét növeli. ELHÁRÍTOTT U-BOAT (ECO.rkRepel 5 pont): a konvojtól ≤ 3 cellán megtámadott U-boat a támadás után nem talált teherhajót. SAJÁT KONVOJ: beérkezett teherhajónként ECO.rkArrive (1) pont
 //   v1.14.844 (2026-12-13) – RANG-KAMPÁNY: az előléptetési ablak minden megnyitáskor frissíti a kész NPC-kísérő ajánlatokat (a WAC új hajói maradnak) – a „Később” után a közben kikötőbe ért NPC-kísérők is megjelennek
 //   v1.14.843 (2026-12-13) – RANG-KAMPÁNY: az előléptetési választásban a kikötőkben álló, kész NPC-kísérők is szerepelnek (ECO.rkPickNpc, legfeljebb rkPickNpcN = 3; a rangod szerinti fokozatig, a jobbak elöl) – a választott hajót a WAC a te kikötődbe vezényli, a saját állapotával (sérülés, kopás, készletek) jön; a teljes legénység átszáll, a régi hajód a WAC-hoz kerül
@@ -30936,7 +30937,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.845';
+const VER = 'v1.14.846';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -38861,6 +38862,36 @@ const CAMP = {
     );
     return true;
   },
+  /* rkSpec (v1.14.846): egy ajánlat jellemzői olvasható sorokban – c: osztály vagy változat-kulcs (pl. „H~G1x…”), x: NPC-kísérő (állapot) vagy null */
+  rkSpec(c, x) {
+    const k = (typeof varEnsure === 'function' && varEnsure(c)) || D[c] || D[bcls(c)] || {},
+      M = (k.mod || []).map(m => m[0]),
+      cnt = re => M.filter(n => re.test(n)).length,
+      G = k.gun || [],
+      gR = G.length ? Math.max(...G.map(g => +g[1] || 0)) : 0,
+      row = (a, b) => '<tr><td style="color:#555;padding:0 8px 0 0;white-space:nowrap">' + a + '</td><td><b>' + b + '</b></td></tr>';
+    const name = typeof clsName === 'function' ? clsName(c) : k.n || c,
+      rf = name.indexOf('átépítve') >= 0 ? name.split('átépítve: ')[1] : '';
+    let h = '<table style="font-size:12px;color:#111;margin-top:4px;border-collapse:collapse">';
+    h += row('Változat', rf ? '⚙ átépítve: ' + rf : 'alapváltozat');
+    h += row('Sebesség / hatótáv', (k.sp || '–') + ' cella · ' + (k.fuel || '–') + ' tmf');
+    h += row('Vízibomba', (x ? (x.b | 0) + ' / ' : '') + (k.bomb || 0) + ' db · ' + cnt(/^DP/) + ' vető');
+    h += row('Lövegek', G.length + ' db, lőtáv ' + gR + ' cella');
+    const tp = cnt(/^Torp/),
+      aa = cnt(/^AA/),
+      hh = cnt(/^Hedgehog/),
+      sq = cnt(/^Squid/);
+    h += row('Torpedó / légvédelem', (tp ? tp + ' vető' : 'nincs') + ' · AA ' + aa + ' modul');
+    if (hh || sq) h += row('Előre vető', (hh ? 'Hedgehog ' : '') + (sq ? 'Squid ×' + sq : ''));
+    h += row('Radar / szonár', (M.includes('Radar') ? 'van' : 'nincs') + ' · ' + (M.includes('Sonar') ? 'van' : 'nincs') + (k.rad ? ' (min. ' + k.rad + ' / ' + (k.son || 0) + ')' : ''));
+    if (x) {
+      const dm = (x.dmg || []).filter(v => v > 0).length;
+      h += row('Állapot', 'épség ' + (x.hp == null ? 100 : x.hp | 0) + '% · kopás ' + (x.mx == null ? 100 : x.mx) + '% · sérült modul ' + dm);
+      h += row('Üzemanyag / medál', (x.fu != null ? x.fu + ' / ' + (x.fu0 || k.fuel || '–') : '–') + ' · 🎖 ' + (x.med | 0) + (x.tp ? ' · TP ' + (x.tp | 0) : ''));
+      h += row('Hely', x.base + ' (a WAC a kikötődbe vezényli)');
+    } else h += row('Hely', 'új hajó a kikötődben');
+    return h + '</table>';
+  },
   /* rkPickShow (v1.14.766): az előléptetési hajó-választó ablak (az első függő választás) */
   rkPickShow() {
     const P = (this.rk && this.rk.pick) || [];
@@ -38882,10 +38913,11 @@ const CAMP = {
       if (!x) return '';
       const c = bcls(x.c);
       return (
-        '<button onclick="CAMP.rkPickGo(' + i + ')" style="display:block;width:100%;margin:6px 0;padding:6px;text-align:left;background:#eef4ff">' +
-        artImg(c, c, 160) + '<br>' + (this.rkReqIs(o) ? '📝 <b>kérvényezett</b> · ' : '') + '<b>' + (x.nm || x.pid) + '</b> – ' + D[c].n +
-        ' <small>(NPC-kísérő, ' + x.base + ' · ' + rkTierOf(c) + '. fokozat · épség ' + (x.hp == null ? 100 : x.hp | 0) + '% · kopás ' + (x.mx == null ? 100 : x.mx) + '%' +
-        (x.med | 0 ? ' · 🎖 ' + x.med : '') + ' · a saját állapotával jön, a WAC a kikötődbe vezényli)</small></button>'
+        '<button onclick="CAMP.rkPickGo(' + i + ')" style="display:block;width:100%;margin:8px 0;padding:8px;text-align:left;background:#eef4ff;color:#111;border:1px solid #8aa;border-radius:6px">' +
+        artImg(c, c, 160) + '<br>' + (this.rkReqIs(o) ? '📝 <b>kérvényezett</b> · ' : '') +
+        '<span style="font-size:14px"><b>' + (x.nm || x.pid) + '</b> – ' + D[c].n + '</span> <small>(használt, NPC-kísérő · ' + rkTierOf(c) + '. fokozat)</small>' +
+        this.rkSpec(x.c, x) + // v1.14.846: a jellemzők (átépítés, fegyverzet, állapot)
+        '</button>'
       );
     };
     const btn = (c, i) =>
@@ -38907,7 +38939,9 @@ const CAMP = {
       D[c].bomb +
       ' vízibomba' +
       (this.rkClsOn(c) ? '' : ' · kísérleti példány') +
-      ')</small></button>';
+      ')</small>' +
+      this.rkSpec(c, null) + // v1.14.846: a jellemzők
+      '</button>';
     const d = document.createElement('div');
     d.id = 'ddAsk';
     d.style.cssText =
