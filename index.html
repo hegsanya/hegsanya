@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.848</title>
+<title>CEG – Konvoj kísérő kampány v1.14.849</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30677,6 +30677,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.849 (2026-12-13) – rangpont az utolsó körben végzetes sérüléssel elsüllyesztett U-boatért is (rkBattle az applyDamage után)
 //   v1.14.848 (2026-12-13) – BITTERN: a Black Swan rajzát használja (3 × 2 × 4" lövegállás; a régi Bittern-rajzon 4 lövegállás volt, mint az Egreten) – kép, hajótest-maszk, modul-helyek
 //   v1.14.847 (2026-12-13) – az előléptetési ajánlatok sötét módban is olvashatók (a szín a témától örököl; az NPC-ajánlat halvány kék kerettel / háttérrel, a címkék áttetszőek)
 //   v1.14.846 (2026-12-13) – RANG-KAMPÁNY: az előléptetési ajánlatok olvashatóbbak – minden ajánlatnál a hajó jellemzői (átépítés / változat, sebesség, hatótáv, vízibomba, lövegek, torpedó, légvédelem, Hedgehog / Squid, radar / szonár; NPC-nél az állapot: épség, kopás, sérült modulok, üzemanyag, medál)
@@ -30940,7 +30941,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.848';
+const VER = 'v1.14.849';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -37340,9 +37341,6 @@ const CAMP = {
     const v = this.voy,
       rep = [],
       tf = this.ev.unit || null;
-    try {
-      this.rkBattle(); // v1.14.722: Rang-kampány – a te hajóid elsüllyesztései és lelőtt repülői
-    } catch (e) {}
     if (this.mission) {
       // tutorial: a 3. gyakorlat csak a teljes (33 körös) nap végigjátszásával teljesül
       if (
@@ -37365,6 +37363,11 @@ const CAMP = {
       gmResolve();
       applyDamage();
     } // a csata végén (előbb a függő célzott lövések) a megjelölt sérülések hatása is érvényesül (süllyedés, megállás, végzetes sérülés)
+    /* v1.14.849: a rangpont-számítás az utolsó kör sérüléseinek érvényesítése UTÁN fut
+       (korábban előtte – az utolsó körben végzetes sérülést kapott U-boat nem ért rangpontot, csak medált) */
+    try {
+      this.rkBattle(); // v1.14.722: Rang-kampány – a te hajóid elsüllyesztései és lelőtt repülői
+    } catch (e) {}
     let sumHtml = '';
     /* v1.14.706: a csata-összesítés a megállt teherhajók sorsának kidobása UTÁN készül (lent, a kísérők visszaírása előtt),
        így a sors a részletes jelentés teherhajó-táblázatába kerül (saját és NPC-konvoj egyformán); STRGF: {azonosító: {sunk, txt, by}} */
