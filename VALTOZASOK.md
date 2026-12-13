@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.843 (2026-12-13) – Rang-kampány: az előléptetési választásban a kikötőkben álló, kész NPC-kísérők is szerepelnek (legfeljebb 3, a jobbak elöl); a WAC a kikötődbe vezényli, a saját állapotával jön, a teljes legénység átszáll
 - v1.14.842 (2026-12-13) – Black Swan: az átfestett rajz a hajókártyán is (a kártya külön sloop-képet használt)
 - v1.14.841 (2026-12-13) – Castle: a felhasználó átfestett rajza lett az alap hajógrafika
 - v1.14.840 (2026-12-13) – Black Swan: a felhasználó átfestett rajza lett az alap hajógrafika (BS és BB); a fejlécben a sloopok típusa is látszik
