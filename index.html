@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.843</title>
+<title>CEG – Konvoj kísérő kampány v1.14.844</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30644,6 +30644,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.844 (2026-12-13) – RANG-KAMPÁNY: az előléptetési ablak minden megnyitáskor frissíti a kész NPC-kísérő ajánlatokat (a WAC új hajói maradnak) – a „Később” után a közben kikötőbe ért NPC-kísérők is megjelennek
 //   v1.14.843 (2026-12-13) – RANG-KAMPÁNY: az előléptetési választásban a kikötőkben álló, kész NPC-kísérők is szerepelnek (ECO.rkPickNpc, legfeljebb rkPickNpcN = 3; a rangod szerinti fokozatig, a jobbak elöl) – a választott hajót a WAC a te kikötődbe vezényli, a saját állapotával (sérülés, kopás, készletek) jön; a teljes legénység átszáll, a régi hajód a WAC-hoz kerül
 //   v1.14.842 (2026-12-13) – BLACK SWAN: az átfestett rajz a hajókártyán is (a SIDE_SLOOP külön kép volt – a v1.14.840 csak az ART-ot cserélte)
 //   v1.14.841 (2026-12-13) – CASTLE: a felhasználó átfestett rajza (sötétebb szürke, álcafestés) az alap hajógrafika (a hajótest-maszk változatlan)
@@ -30902,7 +30903,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.843';
+const VER = 'v1.14.844';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -38702,6 +38703,11 @@ const CAMP = {
     const q = P[0],
       old = document.getElementById('ddAsk');
     if (old) old.remove();
+    /* v1.14.844: a kész NPC-kísérő ajánlatok minden megnyitáskor frissülnek (a WAC sorsolta új hajók maradnak) */
+    if (+ECO.rkPickNpc) {
+      const R_ = RANKS[Math.min(RANKS.length - 1, q.lv | 0)] || this.rkNow();
+      q.opts = q.opts.filter(o => !String(o).startsWith('npc:')).concat(this.rkNpcOpts(R_).map(x => 'npc:' + x.pid));
+    }
     const btnN = (o, i) => {
       /* v1.14.843: kész NPC-kísérő ajánlat – név, kikötő, állapot */
       const x = this.rkNpcFind(o.slice(4));
