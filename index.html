@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.866</title>
+<title>CEG – Konvoj kísérő kampány v1.14.867</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4066,6 +4066,10 @@ MPDEF.LO = MPDEF.RV = {
   AA3: [[345, 88]],
   'DP1-2': [[432, 118]],
   'DP3-4-5': [[480, 118]],
+  /* v1.14.867: a Loch kettős Squidje (B állás, a 4" löveg mögött) és a vízibomba-sín / vetők */
+  Squid1: [[150, 100]],
+  Squid2: [[163, 100]],
+  DP1: [[480, 118]],
   Engine1: [[225, 138]],
   Engine2: [[265, 138]],
   Sonar: [[70, 138]],
@@ -7187,14 +7191,15 @@ const D = {
     n: 'Loch frigate',
     sp: 2,
     fuel: 7200,
-    bomb: 90,
+    bomb: 15 /* v1.14.867: 1 sín + 2 vető, 15 vízibomba (a fő fegyver a kettős Squid) */,
+    sqs: 4 /* v1.14.867: Squid-sorozat mozsaranként (mint a Castle) */,
     rad: 3,
     son: 3,
     mod: [
       ['Kormány', 6],
-      ['DP1-2', 6],
-      ['DP3-4-5', 6],
-      ['G3', 6],
+      ['DP1', 6] /* v1.14.867: vízibomba-sín és vetők */,
+      ['Squid1', 6] /* v1.14.867: kettős Squid (Loch: 1944-től mindig) */,
+      ['Squid2', 6],
       ['AA3', 6],
       ['AA1-AA2', 6],
       ['Legénység', 6],
@@ -31143,6 +31148,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.867 (2026-12-14) – Loch: kettős Squid (Squid1, Squid2 a DP3-4-5 és G3 helyén), 15 vízibomba (DP1); a korai osztályú NPC-kísérő cseréje a konvojba / kötelékbe besorolt példányon is
 //   v1.14.866 (2026-12-14) – Loch fregatt 1944-03-29-től (Loch Fada); a korábbi NPC-Loch Flowerré alakul (clsFixCls: CS,LO); saját kísérleti példány 6 hónappal előtte (rosEarlyC LO:6)
 //   v1.14.865 (2026-12-14) – Rang-doboz: lenyíló rang-táblázat (hajószám, fokozat, pont a következőhöz, elsüllyesztés értéke – a Beállításokból); a Castle dátuma a régi mentésben is 1943-09-01 (hiányzó bejegyzés esetén is)
 //   v1.14.864 (2026-12-14) – a korai Castle → Flower csere a mentés betöltésekor is lefut (epClsFix)
@@ -31424,7 +31430,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.866';
+const VER = 'v1.14.867';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -46432,6 +46438,21 @@ const OPG = (() => {
             x.rid = r.id;
           }
         }
+      } catch (e) {}
+      /* v1.14.867: a konvojba / kötelékbe besorolt példány (NPC-konvoj u.esc, kísérő-kötelék ETF) is átalakul – különben a visszatéréskor a régi adat jönne vissza */
+      try {
+        const upd = e => {
+          if (!e || e.pid !== x.pid) return;
+          e.c = x.c;
+          e.nm = x.nm;
+          e.dmg = x.dmg.slice();
+          e.b0 = x.b0;
+          e.b = Math.min(e.b | 0, x.b0) || x.b0;
+          e.fu0 = x.fu0;
+          e.fu = Math.min(e.fu || x.fu0, x.fu0);
+        };
+        (NPC || []).forEach(u => (u.esc || []).forEach(upd));
+        (ETF || []).forEach(t => (t.esc || []).forEach(upd));
       } catch (e) {}
       CAMP.log.push(
         '[NPC-kísérő] ' + x.pid + ' ' + oldNm + ' (' + old + ') a mai dátumon még nem állt szolgálatba – helyette ' + d.n + (x.nm ? ': ' + x.nm : '') +
