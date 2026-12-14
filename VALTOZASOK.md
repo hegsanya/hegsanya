@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.869 (2026-12-14) – Grimsby sloop: új, sötétebbre festett rajz (a fehér háttér átlátszó, a lobogó megmaradt; a régi rajz art/grimsby_regi.png).
 - v1.14.868 (2026-12-14) – A konvojban úton lévő NPC-kísérő példánya is igazodik a már átalakult nyilvántartott hajóhoz (pl. W10: a lista Flower, a konvojban még Castle volt) – betöltéskor és naponta.
 - v1.14.867 (2026-12-14) – Loch fregatt: kettős Squid (Squid1, Squid2), 15 vízibomba (DP1) – a Squid a fő fegyvere. A korai osztályú NPC-kísérő cseréje a konvojba vagy kötelékbe besorolt példányon is megtörténik (eddig a konvojjal úton lévő Castle Castle maradt).
 - v1.14.866 (2026-12-14) – A Loch fregatt 1944-03-29-től áll szolgálatba (Loch Fada); a korábbi NPC-Loch Flowerré alakul (medál, TP, kopás marad); saját kísérleti példány legkorábban 6 hónappal előtte. A régi mentésben is beáll.
