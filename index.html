@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.869</title>
+<title>CEG – Konvoj kísérő kampány v1.14.870</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3954,6 +3954,13 @@ function artBgSt() {
   const m = typeof CFG !== 'undefined' ? +CFG.artBg || 0 : 0;
   if (m == 1) return 'background:transparent';
   if (m == 2) return 'background:color-mix(in srgb,var(--bg) 55%,#fff)'; /* a lap alapszínénél kicsit halványabb */
+  /* v1.14.870: 3 = tenger és ég – a vízvonal alatt (artWL % a kép aljától) kék tenger, fölötte az ég: a horizonton világos, fölfelé sötétkék */
+  if (m == 3) {
+    const wl = Math.max(0, Math.min(50, +CFG.artWL || 0));
+    return (
+      'background:linear-gradient(to top,#1f4f7a 0%,#2f6a9a ' + wl + '%,#b9dcf2 ' + wl + '%,#7fb4e0 ' + (wl + 35) + '%,#1d4f8f 100%)'
+    );
+  }
   return 'background:#e8f0f5';
 }
 /* ===== MODUL-JELÖLŐK A HAJÓKÉPEN (v1.14.323, modMark) =====
@@ -8553,7 +8560,8 @@ const CFG0 = {
   wideGap: 5,
   maxTWide: 70,
   sideArt: 1,
-  artBg: 0,
+  artBg: 3 /* v1.14.870: tenger és ég (0 = a régi világos) */,
+  artWL: 9 /* v1.14.870: a vízvonal a hajókép aljától, % */,
   mapOpts: 1,
   jokerOn: 1,
   hfWx: 0,
@@ -10490,8 +10498,9 @@ const SETUP = [
       ],
       [
         'artBg',
-        'Hajókép háttere: 0 = világos kék-szürke (régi), 1 = átlátszó, 2 = a lap alapszínénél kicsit halványabb (sötét témában az átlátszó / halvány háttéren a fekete rajz kevésbé látszik)'
+        'Hajókép háttere: 0 = világos kék-szürke (régi), 1 = átlátszó, 2 = a lap alapszínénél kicsit halványabb (sötét témában az átlátszó / halvány háttéren a fekete rajz kevésbé látszik), 3 = tenger és ég (v1.14.870: a vízvonal alatt kék tenger, fölötte világoskékből sötétkékbe hajló ég)'
       ],
+      ['artWL', 'Hajókép háttere, tenger és ég (v1.14.870): a vízvonal magassága a kép aljától, % (0–50)'],
       [
         'white',
         'Fehér (Excel) téma (0/1): fehér háttér, Calibri betű, szürke cellahatárok, zöld kiemelés; a sötét témát kikapcsolja (gyors választó: ◐ a felső sávban)'
@@ -11328,6 +11337,11 @@ function saveCfg() {
 try {
   Object.assign(CFG, JSON.parse(localStorage.getItem('ceg_cfg') || '{}'));
 } catch (e) {}
+/* v1.14.870: egyszeri átállás – a hajókép háttere „tenger és ég” (artBg 3); utána a kézi beállítás marad */
+if (!CFG.bg870) {
+  if (+CFG.artBg === 0) CFG.artBg = 3;
+  CFG.bg870 = 1;
+}
 /* v1.14.387: egyszeri átállás – a vihar extra rajz-animációja (wxSmSwirl) alapból ki: a mentett 60 → 0 */
 /* v1.14.451: a tutorial bennragadt ideiglenes beállításai (ismertetőjel: stopBase = 100000 – ezt csak a gyakorlat állítja) → vissza az alapértékre (egyszer):
    konvoj mérete 14 / 14 → 20 / 50, STOP-alap → 80, támogató hajók → be, AI agresszivitás 7 → 6. Az AI-kapcsolókat és a kézi dobást nem bántjuk (lehet saját döntés). */
@@ -31148,6 +31162,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.870 (2026-12-14) – hajókép háttere: tenger és ég (CFG.artBg 3, artWL); Tengely lap: Medál / TP oszlop az U-boatoknál (élő és elsüllyedt)
 //   v1.14.869 (2026-12-14) – Grimsby sloop: a felhasználó sötétebbre festett rajza (art/grimsby_uj.png; a régi: grimsby_regi.png)
 //   v1.14.868 (2026-12-14) – a konvojbeli NPC-kísérő példány igazítása a már átalakult nyilvántartott hajóhoz (pl. W10: a lista Flower, a konvojban még Castle)
 //   v1.14.867 (2026-12-14) – Loch: kettős Squid (Squid1, Squid2 a DP3-4-5 és G3 helyén), 15 vízibomba (DP1); a korai osztályú NPC-kísérő cseréje a konvojba / kötelékbe besorolt példányon is
@@ -31432,7 +31447,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.869';
+const VER = 'v1.14.870';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -43338,6 +43353,7 @@ function axisHTML() {
         'Torpedó',
         'Sérülés',
         'Süllyesztett (t)',
+        'Medál / TP' /* v1.14.870 */,
         'Bevetés (db)',
         'Most kint (nap)',
         'Tengeren összesen (nap)',
@@ -43359,6 +43375,8 @@ function axisHTML() {
           XS && p.dead ? '?' : p.tp == null ? '–' : p.tp,
           XS && p.dead ? '?' : dmgTxt(p),
           Math.round(p.ton || 0),
+          /* v1.14.870: medál = elsüllyesztett tonna / medalT; TP = a tapasztalat (tpUOn) */
+          (XS && p.dead ? '?' : (k => (k ? '🎖 ' + k : '–'))(Math.floor((p.ton || 0) / Math.max(1, +CFG.medalT || 30000))) + (xpUOn() ? ' / ' + (p.xp | 0) : '')),
           p.sorties | 0,
           o && !['base', 'trn'].includes(o.st) ? o.sea | 0 : '–',
           p.seaTot | 0,
@@ -43377,7 +43395,7 @@ function axisHTML() {
         DL.length +
         ')</h3>' +
         TB(
-          ['U-boat', 'Flottilla', 'Dátum', 'Hely', 'Hogyan / ki', 'Süllyesztett (t)', 'Bevetés (db)', 'Tengeren összesen (nap)'],
+          ['U-boat', 'Flottilla', 'Dátum', 'Hely', 'Hogyan / ki', 'Süllyesztett (t)', 'Medál / TP', 'Bevetés (db)', 'Tengeren összesen (nap)'],
           DL.map(id => {
             const p = ub[id],
               k = p.sunk || {};
@@ -43388,6 +43406,7 @@ function axisHTML() {
               k.cell || '–',
               k.how || '(nincs adat – korábbi verzió)',
               Math.round(p.ton || 0),
+              (m => (m ? '🎖 ' + m : '–'))(Math.floor((p.ton || 0) / Math.max(1, +CFG.medalT || 30000))) + (xpUOn() ? ' / ' + (p.xp | 0) : ''), // v1.14.870
               p.sorties | 0,
               p.seaTot | 0
             ];
