@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.857</title>
+<title>CEG – Konvoj kísérő kampány v1.14.858</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -31095,6 +31095,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.858 (2026-12-14) – Castle szolgálatba: 1943-09-01; a még szolgálatba nem állt osztályú NPC-kísérő naponta Flowerré alakul (ECO.clsFix/clsFixCls/clsFixTo), medál, TP, kopás marad
 //   v1.14.857 (2026-12-14) – PARANCS-PAPÍR MINDENHOL (paperAsk): kitérés vagy harc egy papíron (a harc után nincs második papír), BdU rádió + támadás/követés/elenged (3 kérdésből 2), kevés kíséret a konvoj-parancson, elengedés / leválás / kivonás papíron
 //   v1.14.856 (2026-12-14) – az NPC-konvoj „megnézed az AI–AI csatát?” kérdése is parancs-papíron, OP-minitérképpel (npcWatchAsk visszahívással)
 //   v1.14.855 (2026-12-14) – ÍVES MOZGÁS (CFG.animArc / animLoop / animLoopR; csak látvány): ív a 45–90°-os fordulásnál, fordulóhurok a 135–180°-osnál a cellán belül, a sodorvíz-nyom a bejárt ívet mutatja
@@ -31367,7 +31368,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.857';
+const VER = 'v1.14.858';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31747,7 +31748,8 @@ const ECO0 = {
   idleWarn: 7 /* v1.14.630 */,
   priceX: 2 /* v1.14.630: a hajóárak szorzója */,
   grpReplTab: '1:FL,2:FL,3:FM,4:RV,5:BS,6:H,7:T',
-  grpFrom: 'FM:1940-06-01,RV:1942-01-01,BS:1942-01-01,CS:1943-01-01,LO:1943-01-01', // v1.14.748: ellentmondásos forrásokból a kedvezőbb (korábbi) dátum; a Black Swan, a többi sloop és a Flower 1939-től
+  grpFrom: 'FM:1940-06-01,RV:1942-01-01,BS:1942-01-01,CS:1943-09-01,LO:1943-01-01', // v1.14.858: Castle 1943-09 (Hadleigh Castle: 1943-09-18)
+  // v1.14.748: ellentmondásos forrásokból a kedvezőbb (korábbi) dátum; a Black Swan, a többi sloop és a Flower 1939-től
   grpReplEgp: 1000,
   grpReplXp: 10,
   tpOn: 1,
@@ -31820,6 +31822,9 @@ const ECO0 = {
   epWait: 7 /* v1.14.749: a konvoj legfeljebb ennyi napot vár az átvezényelt kísérőkre */,
   oceanFu: 4500 /* v1.14.765: e teljes üzemanyag alatt a 3-as sebességű hajó rövid hatótávú */,
   oceanRt: 'ON,HX,PQ,QP' /* v1.14.765: óceáni útvonalak (rövid hatótávú hajó nem mehet) */,
+  clsFix: 1 /* v1.14.858: a még szolgálatba nem állt osztályú NPC-kísérők helyettesítése (0/1) */,
+  clsFixCls: 'CS' /* v1.14.858: érintett osztályok */,
+  clsFixTo: 'FL' /* v1.14.858: helyettesítő osztály */,
   rosEarly: 12 /* v1.14.760: a játékos ennyi hónappal a szolgálati dátum előtt is kaphat hajót (kísérleti példány) */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
@@ -32341,6 +32346,9 @@ const ECO_L = {
   oceanFu:
     'Rövid hatótávú hajó (tmf; v1.14.765): a 3-as sebességű (romboló) hajó, amelynek a teljes üzemanyaga ez alatt van, nem kísérhet óceáni konvojt (oceanRt) – sem NPC-ként, sem a játékos konvojában; üzemanyag-átépítéssel (G3, Engine3, torpedóvető) a határ fölé emelhető (0 = nincs ilyen szabály)',
   oceanRt: 'Óceáni útvonalak (v1.14.765): ezekre a konvojokra rövid hatótávú hajó nem osztható be (alap: ON, HX – Halifax; PQ, QP – Murmanszk)',
+  clsFix: 'Korai NPC-kísérő cseréje (0/1; v1.14.858): az az NPC-kísérő, amelynek osztálya a mai dátumon még nem állt szolgálatba (grpFrom), naponta átalakul a helyettesítő osztállyá; a medál, a TP és a kopás megmarad, a név az új osztály keretéből jön',
+  clsFixCls: 'Korai NPC-kísérő cseréje (v1.14.858): érintett osztályok, vesszővel (alap: CS = Castle)',
+  clsFixTo: 'Korai NPC-kísérő cseréje (v1.14.858): a helyettesítő osztály (alap: FL = Flower)',
   rosEarly:
     'Kísérleti hajó (hónap; v1.14.760): a játékos (vásárlás, WAC-kiutalás, Rang-kampány) ennyi hónappal az osztály szolgálati dátuma előtt is kaphat hajót a keret várakozó hajói közül – „kísérleti példány”; az NPC-k csak a dátumtól (0 = nincs)',
   epWait:
@@ -46236,12 +46244,69 @@ const OPG = (() => {
     }
     return x;
   }
+  /* ===== epClsFix (v1.14.858, ECO.clsFix / clsFixCls / clsFixTo) =====
+     Naponta: az NPC-kísérők közül azok, amelyek osztálya a mai dátumon még nem állt szolgálatba (grpFrom; pl. Castle 1943 előtt –
+     egy régi mentésből vagy régi szabály szerint kerültek be), átalakulnak a helyettesítő osztállyá (alap: Flower).
+     Megmarad: azonosító (W…), medál, TP, kopás, kikötő / konvoj, állapot. A név a helyettesítő osztály keretéből jön,
+     a régi hely visszakerül a várakozók közé. Csak az ECO.clsFixCls listában szereplő osztályokra (alap: CS). */
+  function epClsFix() {
+    /* régi mentés: a Castle szolgálati dátuma 1943-01-01 volt → 1943-09-01 */
+    if (/CS:1943-01-01/.test(String(ECO.grpFrom || ''))) ECO.grpFrom = String(ECO.grpFrom).replace('CS:1943-01-01', 'CS:1943-09-01');
+    if (!+ECO.clsFix || !EPOOL || !EPOOL.L) return;
+    const L = String(ECO.clsFixCls || 'CS')
+        .split(',')
+        .map(x => x.trim())
+        .filter(Boolean),
+      to = String(ECO.clsFixTo || 'FL').trim();
+    if (!D[to]) return;
+    EPOOL.L.forEach(x => {
+      if (x.dead) return;
+      const b = bcls(x.c);
+      if (!L.includes(b) || CAMP.rkClsOn(b)) return; // nem érintett, vagy már szolgálatban van
+      const old = (D[x.c] || {}).n || x.c,
+        oldNm = x.nm || '',
+        d = D[to];
+      /* a régi keret-hely vissza a várakozók közé */
+      try {
+        const R = rosInit(),
+          r = R.find(y => y.st === 'npc' && y.pid === x.pid && y.c === b);
+        if (r) {
+          r.st = 'wait';
+          delete r.pid;
+        }
+      } catch (e) {}
+      x.c = to;
+      x.dmg = (d.mod || []).map(() => 0); // a modul-lista az új osztályé (a kopás – hp, mx – megmarad)
+      x.b0 = d.bomb || 0;
+      x.b = Math.min(x.b | 0, x.b0) || x.b0;
+      x.fu0 = d.fuel || 3000;
+      x.fu = Math.min(x.fu || x.fu0, x.fu0);
+      x.nm = '';
+      x.rid = '';
+      try {
+        if (rosIn(to)) {
+          const r = rosTake(to, 'npc', x.pid);
+          if (r) {
+            x.nm = r.n;
+            x.rid = r.id;
+          }
+        }
+      } catch (e) {}
+      CAMP.log.push(
+        '[NPC-kísérő] ' + x.pid + ' ' + oldNm + ' (' + old + ') a mai dátumon még nem állt szolgálatba – helyette ' + d.n + (x.nm ? ': ' + x.nm : '') +
+          ' (a medál, a TP és a kopás megmaradt).'
+      );
+    });
+  }
   /* epGrow: az állomány a waPool tervhez igazodik (napi ellenőrzés).
      v1.14.749 (rosOn): új kísérő CSAK akkor jön, ha a terv a korábbi legnagyobb értéke fölé nő (EPOOL.seen) – a növekmény a keretből,
      véletlen osztállyal és kikötővel; az elsüllyedt hajó helyére nem jön másik. A régi mód (rosOn = 0): a terv szerinti létszámra töltés. */
   function epGrow() {
     if (!+ECO.ePool) return;
     if (!EPOOL) EPOOL = { n: 0, L: [] };
+    try {
+      epClsFix(); // v1.14.858: a még szolgálatba nem állt osztályú NPC-kísérők helyettesítése
+    } catch (e) {}
     const live = EPOOL.L.filter(x => !x.dead).length;
     let want = waPoolNow() - (rosOn() ? 0 : CAMP.fleet.filter(f => f.loc !== 'lost').length); // v1.14.739: havi felfutás
     if (rosOn()) {
