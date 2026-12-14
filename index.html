@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.867</title>
+<title>CEG – Konvoj kísérő kampány v1.14.868</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -31148,6 +31148,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.868 (2026-12-14) – a konvojbeli NPC-kísérő példány igazítása a már átalakult nyilvántartott hajóhoz (pl. W10: a lista Flower, a konvojban még Castle)
 //   v1.14.867 (2026-12-14) – Loch: kettős Squid (Squid1, Squid2 a DP3-4-5 és G3 helyén), 15 vízibomba (DP1); a korai osztályú NPC-kísérő cseréje a konvojba / kötelékbe besorolt példányon is
 //   v1.14.866 (2026-12-14) – Loch fregatt 1944-03-29-től (Loch Fada); a korábbi NPC-Loch Flowerré alakul (clsFixCls: CS,LO); saját kísérleti példány 6 hónappal előtte (rosEarlyC LO:6)
 //   v1.14.865 (2026-12-14) – Rang-doboz: lenyíló rang-táblázat (hajószám, fokozat, pont a következőhöz, elsüllyesztés értéke – a Beállításokból); a Castle dátuma a régi mentésben is 1943-09-01 (hiányzó bejegyzés esetén is)
@@ -31430,7 +31431,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.867';
+const VER = 'v1.14.868';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -46459,6 +46460,27 @@ const OPG = (() => {
           ' (a medál, a TP és a kopás megmaradt).'
       );
     });
+    /* v1.14.868: a konvojba / kötelékbe besorolt példány utólagos igazítása – ha a nyilvántartott hajó (EPOOL) már átalakult
+       (pl. egy korábbi verzió csak a nyilvántartást írta át), de a konvojbeli példány még a régi osztályú */
+    try {
+      const sync = e => {
+        if (!e || !e.pid) return;
+        const b = bcls(e.c);
+        if (!L.includes(b) || CAMP.rkClsOn(b)) return;
+        const x = EPOOL.L.find(y => y.pid === e.pid);
+        if (!x || x.c === e.c) return;
+        e.c = x.c;
+        e.nm = x.nm;
+        e.dmg = (x.dmg || []).slice();
+        e.b0 = x.b0;
+        e.b = Math.min(e.b | 0, x.b0) || x.b0;
+        e.fu0 = x.fu0;
+        e.fu = Math.min(e.fu || x.fu0, x.fu0);
+        CAMP.log.push('[NPC-kísérő] ' + e.pid + ': a konvojbeli példány is ' + ((D[x.c] || {}).n || x.c) + (x.nm ? ' (' + x.nm + ')' : '') + '.');
+      };
+      (NPC || []).forEach(u => (u.esc || []).forEach(sync));
+      (ETF || []).forEach(t => (t.esc || []).forEach(sync));
+    } catch (e) {}
   }
   /* epGrow: az állomány a waPool tervhez igazodik (napi ellenőrzés).
      v1.14.749 (rosOn): új kísérő CSAK akkor jön, ha a terv a korábbi legnagyobb értéke fölé nő (EPOOL.seen) – a növekmény a keretből,
