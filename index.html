@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.862</title>
+<title>CEG – Konvoj kísérő kampány v1.14.863</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -13867,6 +13867,24 @@ function seg(tp, k0) {
           : t.t == 'M'
             ? +CFG.fatHit || 0
             : +CFG.fatHitE || 0; /* a LUT-nak saját találati esélye van */
+      /* v1.14.863: a találati esély (%) a sérülés-lapra – ugyanazok a képletek, mint a dobásnál (a tapasztalat második esélye nélkül) */
+      const tdcN = Math.max(
+          2,
+          CFG.twBase * Math.max(1, t.spd || 1) +
+            (par ? CFG.twPar : df % 2) -
+            (tp.o && typeof offShift === 'function' && offMine(tp.o) ? offShift(offWpnM(tp.o, /^Torp/)) : 0)
+        ),
+        tdcP = Math.round(
+          100 *
+            (ser
+              ? Math.min(6, Math.max(0, fh)) / 6
+              : still(t)
+                ? Math.min(100, Math.max(0, +CFG.stillHit || 0)) / 100
+                : t.t == 'M'
+                  ? Math.max(0, Math.min(CFG.tmBase + (par ? 3 : (df % 2) + 1), CFG.tmHit - 1)) / (CFG.tmBase + (par ? 3 : (df % 2) + 1))
+                  : 1 / tdcN)
+        ),
+        tdcW = ser ? 'cikkcakk' : still(t) ? 'mozdulatlan cél' : 'TDC';
       const ok = ser
         ? R(1, 6, (tp.lut ? 'LUT ' : 'FAT ') + addr(x, y) + ' → ' + t.id + ' (cikkcakk)', 'találat, ha ≤ ' + fh, tp.o, v =>
             v <= fh ? 'TALÁLAT' : 'mellé'
@@ -13930,6 +13948,8 @@ function seg(tp, k0) {
           o: tp.o.id,
           ot: tp.o.t,
           ship: t.id,
+          p: tdcP /* v1.14.863: a találati esély (%) */,
+          pw: tdcW,
           m: t.t == 'M',
           dmg: evTot(t) - d0,
           res: t.t == 'M' ? evMRes(t) : t.sink ? 'elsüllyed' : '',
@@ -13937,7 +13957,7 @@ function seg(tp, k0) {
         });
         return m;
       }
-      evAdd({ t: 'tpMiss', o: tp.o.id, ot: tp.o.t, ship: t.id, esc: t.t == 'E' && !t.en, nk1: 1 }); // v1.14.432: mellé – ha a cél saját kísérő volt, az „kitérés" a jelentésben
+      evAdd({ t: 'tpMiss', o: tp.o.id, ot: tp.o.t, ship: t.id, esc: t.t == 'E' && !t.en, nk1: 1, p: tdcP, pw: tdcW }); // v1.14.863: p = a találati esély (%) // v1.14.432: mellé – ha a cél saját kísérő volt, az „kitérés" a jelentésben
     }
   }
   return null;
@@ -23799,7 +23819,7 @@ function hcEnd() {
   /* v1.14.679 (tpAnim): a keret torpedó-eseményei (találat / mellé) – a célhajó a pályáról vagy a pillanatképből (ha közben elsüllyedt) */
   const tv = +CFG.tpAnim
     ? E.filter(e => e.t === 'tpHit' || e.t === 'tpMiss')
-        .map(e => ({ hit: e.t === 'tpHit', by: e.o, q: find(e.ship) || (f.snap[e.ship] && f.snap[e.ship].o) || null, id: e.ship, res: e.res || '' }))
+        .map(e => ({ hit: e.t === 'tpHit', by: e.o, q: find(e.ship) || (f.snap[e.ship] && f.snap[e.ship].o) || null, id: e.ship, res: e.res || '', p: e.p, pw: e.pw }))
         .filter(x => x.q)
     : [];
   if (items.length || G.length || tp || miss || (f.bv && f.bv.length) || tv.length)
@@ -23914,7 +23934,10 @@ function tpScene(t, k) {
     '<style>@keyframes tpRun{0%{width:0}100%{width:var(--tw)}}@keyframes tpBoom{0%{transform:scale(.1);opacity:0}100%{transform:scale(1);opacity:1}}' +
     '@keyframes tpFlick{0%{transform:scaleY(.85) skewX(-4deg)}100%{transform:scaleY(1.1) skewX(4deg)}}@keyframes tpSmoke{0%{transform:translateY(0) scale(1)}100%{transform:translateY(-10px) scale(1.15)}}</style>' +
     '<div style="margin:4px 0 6px"><div style="font-size:12px;margin-bottom:2px">🚀 torpedó' + (t.by ? ' (' + t.by + ')' : '') + ' → <b>' + nm + '</b>: ' +
-    (t.hit ? '<b style="color:#e53935">TALÁLAT' + (t.res ? ' – ' + t.res : '') + '</b>' : 'mellé') + '</div>' +
+    (t.hit ? '<b style="color:#e53935">TALÁLAT' + (t.res ? ' – ' + t.res : '') + '</b>' : 'mellé') +
+    /* v1.14.863: a találati esély (TDC / cikkcakk / mozdulatlan cél) */
+    (t.p != null ? ' <span style="opacity:.75">· ' + (t.pw || 'TDC') + ' esély ' + t.p + '%</span>' : '') +
+    '</div>' +
     '<div style="position:relative;width:100%;height:120px;overflow:hidden;border:1px solid rgba(127,163,191,.5);border-radius:4px;background:linear-gradient(#5d7f99 0%,#8fb0c8 ' + (WL - 2) + '%,#24496b ' + WL + '%,#173450 100%)">' +
     (img
       ? '<img src="' + img + '" style="position:absolute;left:8%;width:84%;bottom:' + (100 - WL - 3) + '%;height:72%;object-fit:contain;object-position:50% 100%;pointer-events:none">'
@@ -31120,6 +31143,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.863 (2026-12-14) – a torpedó-lapon (tpAnim) a találati esély: „TDC esély 33%” (cikkcakk / mozdulatlan cél esetén annak az esélye)
 //   v1.14.862 (2026-12-14) – medál a hazaúton elveszett U-boatért (CFG.medLost); a légitámadás sebzés-kerete évszám szerint (ECO.uAirHiY: 1939:4 … 1943:12)
 //   v1.14.861 (2026-12-14) – rangpont a hazaúton (kormány / dízel 6/6 miatt) elveszett U-boatért is, ha a 6/6-os találat a te hajódé (o.lostBy)
 //   v1.14.860 (2026-12-14) – engedélykérés a látott U-boatra 25 cellán belül (CFG.permR; a bővítés és az idő a távolsághoz igazodik); a csata-jelentés az utolsó kör sérüléseinek érvényesítése után készül
@@ -31397,7 +31421,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.862';
+const VER = 'v1.14.863';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
