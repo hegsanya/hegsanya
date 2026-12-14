@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.864 (2026-12-14) – A korai Castle → Flower csere a mentés betöltésekor is lefut (nem kell megvárni a napváltást).
 - v1.14.863 (2026-12-14) – A torpedó-lapon a találati esély is látszik: „mellé · TDC esély 33%” (cikkcakknál és mozdulatlan célnál annak az esélye).
 - v1.14.862 (2026-12-14) – Medál a hazaúton (kormány / dízel 6/6 miatt) elveszett U-boatért a 6/6-os találatot adó hajónak (medLost). A légitámadás sebzése évszám szerint nő (uAirHiY: 1939: 4, 1941: 6, 1942: 9, 1943-tól 12 modulpont) – 1939–40-ben a repülők ritkán süllyesztenek U-boatot.
 - v1.14.861 (2026-12-14) – Rang-kampány: a hazaúton (kormány / dízel 6/6 miatt) elveszett U-boat is elsüllyesztésnek számít a rangpontnál, ha a 6/6-os találatot a te hajód (vagy átvett, rangon belüli NPC-hajó) adta.

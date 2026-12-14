@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.863</title>
+<title>CEG – Konvoj kísérő kampány v1.14.864</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -31143,6 +31143,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.864 (2026-12-14) – a korai Castle → Flower csere a mentés betöltésekor is lefut (epClsFix)
 //   v1.14.863 (2026-12-14) – a torpedó-lapon (tpAnim) a találati esély: „TDC esély 33%” (cikkcakk / mozdulatlan cél esetén annak az esélye)
 //   v1.14.862 (2026-12-14) – medál a hazaúton elveszett U-boatért (CFG.medLost); a légitámadás sebzés-kerete évszám szerint (ECO.uAirHiY: 1939:4 … 1943:12)
 //   v1.14.861 (2026-12-14) – rangpont a hazaúton (kormány / dízel 6/6 miatt) elveszett U-boatért is, ha a 6/6-os találat a te hajódé (o.lostBy)
@@ -31421,7 +31422,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.863';
+const VER = 'v1.14.864';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -55261,6 +55262,13 @@ const OPG = (() => {
       try {
         if (EPOOL && EPOOL.L) EPOOL.L.forEach(x => varEnsure(x.c));
       } catch (e) {}
+      /* v1.14.864: a korai (még szolgálatba nem állt) osztályú NPC-kísérők cseréje a betöltéskor is – nem kell megvárni a napváltást */
+      setTimeout(() => {
+        try {
+          epClsFix();
+          if (typeof CAMP !== 'undefined' && CAMP.save) CAMP.save();
+        } catch (e) {}
+      }, 0);
       WAC = o.wac || null;
       ETF = o.etf || [];
       etfN = o.etfN || 0;
