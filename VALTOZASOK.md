@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.857 (2026-12-14) – Parancs-papír a kampány kérdéseinél, összevonva: „kitérés vagy harc” egy papíron, OP-térképpel (a Harc után nincs második figyelmeztető papír); BdU: rádió, majd támadás / követés / elenged egy papíron (3 kérdés helyett 2); „kevés a kíséret” a konvoj-parancson harmadik gombbal; konvoj elengedése, leválás, hajó kivonása is papíron.
 - v1.14.856 (2026-12-14) – Az NPC-konvoj „megnézed az AI–AI csatát?” kérdése is parancs-papírra került (Megnézem / A háttérben), alján az OP-minitérképpel.
 - v1.14.855 (2026-12-14) – Íves mozgás (csak látvány, kapcsolható: animArc, animLoop, animLoopR): a hajók a fordulásnál ívben haladnak a cellák között, az orruk a pálya irányába néz; 135°-os és 180°-os fordulásnál a cellán belül kis fordulóhurkot írnak le; a sodorvíz-nyom a ténylegesen bejárt ívet és hurkot mutatja. A szabály nem változott.
 - v1.14.854 (2026-12-14) – Csata-parancs OP-térképpel (kapcsolható: opMini): a taktikai csatát jelző parancs-papír alján kis OP-térkép, a helyszín piros célkereszttel. Az NPC-konvoj „támadás alá került – vezényled?” kérdése böngésző-ablak helyett parancs-papírra került (Vezénylem / Gyors számítás).

@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.856</title>
+<title>CEG – Konvoj kísérő kampány v1.14.857</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -16989,6 +16989,22 @@ async function endAsk() {
   } /* v1.14.393: csata-jelentés a lezárás előtt */
   CAMP.end();
 }
+/* ===== paperAsk (v1.14.857): kérdés parancs-papíron (CFG.msgOld), különben a régi böngésző-ablak =====
+   o.title, o.to, o.stamp, o.sign, o.body (HTML), o.cell (OP-cella → kis OP-térkép az alján), o.buttons [{t, v, cls}]
+   o.fallback(): a régi (confirm) út – a visszatérési értéke a válasz. Ígéretet ad vissza (a választott gomb „v” értéke). */
+function paperAsk(o) {
+  if (CFG.msgOld && typeof parancs === 'function')
+    return parancs({
+      date: window.opDateEn ? window.opDateEn() : '',
+      title: o.title || 'PARANCS',
+      to: o.to || 'Escort Force Commander',
+      stamp: o.stamp || 'URGENT',
+      sign: o.sign || 'Western Approaches',
+      body: (o.body || '') + (o.cell && typeof opMiniHtml === 'function' ? opMiniHtml(o.cell) : ''),
+      buttons: o.buttons
+    });
+  return Promise.resolve(o.fallback ? o.fallback() : confirm(o.txt || '') ? o.buttons[0].v : o.buttons[o.buttons.length - 1].v);
+}
 /* ===== OP-MINITÉRKÉP A PARANCS-PAPÍRON (v1.14.854, CFG.opMini) =====
    opMiniHtml(cell): egy kis vászon a parancs aljára (a csata OP-helyszíne pirossal jelölve, a cella címe mellette).
    A rajz a papír megjelenése után (setTimeout) készül az OP-térkép háttérképéből (#o_map; a téma szerinti kép),
@@ -31079,6 +31095,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.857 (2026-12-14) – PARANCS-PAPÍR MINDENHOL (paperAsk): kitérés vagy harc egy papíron (a harc után nincs második papír), BdU rádió + támadás/követés/elenged (3 kérdésből 2), kevés kíséret a konvoj-parancson, elengedés / leválás / kivonás papíron
 //   v1.14.856 (2026-12-14) – az NPC-konvoj „megnézed az AI–AI csatát?” kérdése is parancs-papíron, OP-minitérképpel (npcWatchAsk visszahívással)
 //   v1.14.855 (2026-12-14) – ÍVES MOZGÁS (CFG.animArc / animLoop / animLoopR; csak látvány): ív a 45–90°-os fordulásnál, fordulóhurok a 135–180°-osnál a cellán belül, a sodorvíz-nyom a bejárt ívet mutatja
 //   v1.14.854 (2026-12-14) – OP-MINITÉRKÉP (CFG.opMini): a csatát jelző parancs-papír alján kis OP-térkép a helyszínnel; az NPC-konvoj vezénylési kérdése is parancs-papírra került (npcPendGo)
@@ -31350,7 +31367,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.856';
+const VER = 'v1.14.857';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -34158,28 +34175,39 @@ const CAMP = {
       alert('Csak a kikötőben álló, kész hajót vonhatod ki.');
       return;
     }
-    if (
-      !confirm(
-        f.id +
+    /* v1.14.857: megerősítés parancs-papíron (msgOld) */
+    const go = () => {
+      this.crewQ = this.crewQ || [];
+      this.crewQ.push(crewPack(f)); // v1.14.807: a tisztikar is
+      this.fleet = this.fleet.filter(x => x !== f);
+      this.log.push(
+        '[' + OPG.day() + '. nap] ' + f.id + ' kivonva (' + f.loc + '); a legénysége (Medál ' + (f.med | 0) + ', TP ' + (f.tp | 0) + ') a szabad legénységhez került.'
+      );
+      this.save();
+      this.refresh();
+      this.fleetView();
+    };
+    paperAsk({
+      title: 'HAJÓ KIVONÁSA',
+      body:
+        '<p><b>' + f.id + '</b> (' + (D[vcls(f)] || {}).n + ') kivonása a szolgálatból?</p><p>A hajó kikerül a flottádból. A legénysége (Medál ' +
+        (f.med | 0) + ', TP ' + (f.tp | 0) + ') a szabad legénységhez kerül, és a következő vásárolt vagy pótló hajót kapja.</p>',
+      stamp: 'OFFICIAL',
+      buttons: [
+        { t: 'Kivonom', v: true, cls: 'bad' },
+        { t: 'Mégsem', v: false }
+      ],
+      fallback: () => confirm(f.id +
           ' (' +
           (D[vcls(f)] || {}).n +
           ') kivonása a szolgálatból?\n\nA hajó kikerül a flottádból. A legénysége (Medál ' +
           (f.med | 0) +
           ', TP ' +
           (f.tp | 0) +
-          ') a szabad legénységhez kerül, és a következő vásárolt vagy pótló hajót kapja.'
-      )
-    )
-      return;
-    this.crewQ = this.crewQ || [];
-    this.crewQ.push(crewPack(f)); // v1.14.807: a tisztikar is
-    this.fleet = this.fleet.filter(x => x !== f);
-    this.log.push(
-      '[' + OPG.day() + '. nap] ' + f.id + ' kivonva (' + f.loc + '); a legénysége (Medál ' + (f.med | 0) + ', TP ' + (f.tp | 0) + ') a szabad legénységhez került.'
-    );
-    this.save();
-    this.refresh();
-    this.fleetView();
+          ') a szabad legénységhez kerül, és a következő vásárolt vagy pótló hajót kapja.')
+    }).then(ok => {
+      if (ok) go();
+    });
   },
 
   // xpOf: a hajó tapasztalata a kockákhoz – a medál és a tapasztalati pont (TP)
@@ -35601,18 +35629,27 @@ const CAMP = {
     /* v1.14.621 (ECO.cvFree): ha egy kísérő sem maradt a konvojnál – elengeded-e NPC-konvojként? */
     if (+ECO.cvFree && !this.mission && this.voy && this.voy.sailed && !this.group().length) {
       const v = this.voy;
-      if (
-        confirm(
-          'A(z) ' +
+      /* v1.14.857: parancs-papíron (msgOld) */
+      paperAsk({
+        title: 'KONVOJ KÍSÉRET NÉLKÜL',
+        body:
+          '<p>A(z) <b>' + v.code + '</b> konvoj kíséret nélkül maradt. Átadod NPC-konvojként?</p>' +
+          '<p><b>Átadom:</b> a konvojpont a mai napig jár, a konvoj NPC-ként halad tovább ' + v.to + ' felé, a következő saját konvojod Liverpoolból indul.<br>' +
+          '<b>Megtartom:</b> a konvoj a tiéd marad (te lépteted).</p>',
+        buttons: [
+          { t: 'Átadom NPC-konvojként', v: true },
+          { t: 'Megtartom', v: false }
+        ],
+        fallback: () => confirm('A(z) ' +
             v.code +
             ' konvoj kíséret nélkül maradt. Átadod NPC-konvojként?\n\nIgen: a konvojpont a mai napig jár, a konvoj NPC-ként halad tovább ' +
             v.to +
-            ' felé, a következő saját konvojod Liverpoolból indul.\nMégse: a konvoj a tiéd marad (te lépteted).'
-        )
-      ) {
+            ' felé, a következő saját konvojod Liverpoolból indul.\nMégse: a konvoj a tiéd marad (te lépteted).')
+      }).then(ok => {
+        if (!ok) return;
         OPG.cvRelease(id);
         this.fleetView();
-      }
+      });
     }
   },
   // cvStat: a konvoj összegzése: hajók száma, még haladók, elsüllyedtek, megállók, tonna, várható EGp (a megmaradt hajók rakományából a sérülést levonva) és a lehetséges max
@@ -36972,7 +37009,9 @@ const CAMP = {
   // event: az OP-on esemény keletkezett → belépés a taktikai csatába. A csatát a kampány állapotából építjük fel (teherhajók, kísérők).
   // event: az OP-n kiváltott taktikai csata; előbb parancs-papír (mi fenyeget), az „OK” után indul az event0 (v1.14.78)
   event(type, cell, w, hd, unitId, again) {
-    if (again || this.mission || !this.voy || !CFG.msgOld || !CFG.msgBat || this._evW || ECO.side === 'X')
+    const noPaper = this._evNoPaper; // v1.14.857: a kitérés-papíron már döntöttél a harcról – nincs második papír
+    this._evNoPaper = false;
+    if (noPaper || again || this.mission || !this.voy || !CFG.msgOld || !CFG.msgBat || this._evW || ECO.side === 'X')
       return this.event0(type, cell, w, hd, unitId, again); // v1.14.608: Axis oldalon nincs brit parancs-papír
     this._evW = true;
     const NM =
@@ -44679,17 +44718,30 @@ const OPG = (() => {
     /* kitérés: esemény a cellán – a játékos kikerülheti (egyszer): visszalépünk, és másik cellát kell választani; ha ott is van esemény, kötelező a harc */
     if (e != '-' && !port && !forced && CFG.evDodge && !tut) {
       const fee = +ECO.evSkipEGp || 0;
-      if (
-        confirm(
-          'Esemény (' +
-            e +
-            ') a(z) ' +
-            a +
-            ' cellában!\n\nOK = kitérés: másik cellát választasz' +
-            (fee ? ' (' + fee + ' EGp)' : '') +
-            '; ha ott is van esemény, a harc kötelező.\nMégse = a harc.'
-        )
-      ) {
+      const EVN = { U: 'U-boat', H: 'repülők', R: 'felszíni hadihajó', UH: 'U-boat és repülők', UR: 'U-boat és felszíni hadihajó', HR: 'repülők és felszíni hadihajó', UHR: 'U-boat, repülők és felszíni hadihajó' };
+      /* v1.14.857: EGY parancs-papír: harc (azonnal a taktikai pályára, második papír nélkül) vagy kitérés; alján a kis OP-térkép */
+      paperAsk({
+        title: 'ELLENSÉGES TÁMADÁS VESZÉLYE',
+        body:
+          '<p>1. Felderítés: ' + (EVN[e] || e) + ' a(z) <b>' + a + '</b> cellában.</p>' +
+          '<p>2. <b>Harc:</b> a kísérők azonnal foglalják el állásukat – a taktikai csata következik.<br>' +
+          '<b>Kitérés</b>' + (fee ? ' (' + fee + ' EGp)' : '') + ': másik cellát választasz; ha ott is van esemény, a harc kötelező.</p>',
+        cell: a,
+        buttons: [
+          { t: '⚔ Harc', v: false, cls: 'bad' },
+          { t: '↪ Kitérés' + (fee ? ' (−' + fee + ' EGp)' : ''), v: true }
+        ],
+        fallback: () =>
+          confirm(
+            'Esemény (' + e + ') a(z) ' + a + ' cellában!\n\nOK = kitérés: másik cellát választasz' + (fee ? ' (' + fee + ' EGp)' : '') +
+              '; ha ott is van esemény, a harc kötelező.\nMégse = a harc.'
+          )
+      }).then(dodge => {
+        if (!dodge) {
+          if (CFG.msgOld) CAMP._evNoPaper = true; // a harcról már döntöttél ezen a papíron
+          pickTFRest();
+          return;
+        }
         u.r = prev.r;
         u.c = prev.c;
         u.h = prev.h;
@@ -44716,9 +44768,12 @@ const OPG = (() => {
         );
         draw();
         CAMP.save();
-        return;
-      }
+      });
+      return;
     }
+    pickTFRest();
+    /* pickTFRest (v1.14.857): a lépés folytatása (küldetés, kikötés, esemény) – a kitérés-kérdés után is innen fut */
+    function pickTFRest() {
     try {
       MIS.visit(u, a);
     } catch (e_) {} /* küldetés: célcella érintése (a kitérés után, az útvonal frissítése után) */
@@ -44774,6 +44829,7 @@ const OPG = (() => {
     );
     draw();
     CAMP.save();
+    } // pickTFRest
   }
   // tfNew: új kötelék a megadott cellán (kikötőből indítva vagy a konvojról leválasztva); az indulás napján nem lép, a következő WEATHER után kap sebességet
   // tutRing: a küldetés célcellája a térképen (piros gyűrű és felirat)
@@ -47414,16 +47470,33 @@ const OPG = (() => {
       where = o.st === 'pat' ? 'a járőrterületén' : 'úton' + (od && od.cell ? ' a kijelölt helyre (' + od.cell + ')' : '');
     /* v1.14.647 (ECO.axPackDate, axRadioP): a farkasfalka-taktika előtt a kapitány maga dönt a rádióról (axRadioP %), a BdU nem kérdez */
     const preP = !!ECO.axPackDate && new Date(dateMs()).toISOString().slice(0, 10) < ECO.axPackDate && +ECO.axRadioP >= 0;
-    const radio = preP
-      ? Math.random() * 100 < +ECO.axRadioP
-      : confirm(
+    /* v1.14.857: a rádió-kérdés parancs-papíron (BdU), alján a kis OP-térképpel; a válasz után fut tovább (axGo) */
+    const radioTxt =
       '📡 BdU – ' +
-        ub +
-        (ids.length > 1 ? ' (és ' + (ids.length - 1) + ' másik U-boat)' : '') +
-        ' ' +
-        where +
-        ' célpontot talált.\n\nJelentse rádión?\nOK = igen: megtudod, hol van és mit talált (a többi U-boat odaküldhető), de a britek bemérhetik\nMégse = rádiócsend: nem tudod meg, hol van és melyik konvoj'
-    );
+      ub +
+      (ids.length > 1 ? ' (és ' + (ids.length - 1) + ' másik U-boat)' : '') +
+      ' ' +
+      where +
+      ' célpontot talált.\n\nJelentse rádión?\nOK = igen: megtudod, hol van és mit talált (a többi U-boat odaküldhető), de a britek bemérhetik\nMégse = rádiócsend: nem tudod meg, hol van és melyik konvoj';
+    const radioQ = preP
+      ? Promise.resolve(Math.random() * 100 < +ECO.axRadioP)
+      : paperAsk({
+          title: 'CÉLPONT – RÁDIÓJELENTÉS?',
+          to: 'BdU',
+          stamp: 'GEHEIM',
+          sign: 'BdU',
+          body:
+            '<p>📡 ' + ub + (ids.length > 1 ? ' (és ' + (ids.length - 1) + ' másik U-boat)' : '') + ' ' + where + ' célpontot talált.</p>' +
+            '<p><b>Rádión jelent:</b> megtudod, hol van és mit talált (a többi U-boat odaküldhető), de a britek bemérhetik.<br>' +
+            '<b>Rádiócsend:</b> nem tudod meg, hol van és melyik konvoj.</p>',
+          buttons: [
+            { t: '📡 Rádión jelent', v: true },
+            { t: 'Rádiócsend', v: false }
+          ],
+          fallback: () => confirm(radioTxt)
+        });
+    radioQ.then(radio => axGo(radio));
+    function axGo(radio) {
     if (radio) {
       ids = ids.concat(inCell).slice(0, Math.max(1, +ECO.uPackMax || 6));
       u.utIds = ids.slice();
@@ -47465,15 +47538,32 @@ const OPG = (() => {
       (radio && inCell.length ? ' (a rádió miatt csatlakozott: ' + inCell.filter(x => ids.includes(x)).join(', ') + ')' : '');
     u.utIds = ids.slice(); // a csatában ezek az U-boatok vesznek részt
     const rest = t.replace(/U/g, ''); // a nem U-boat rész (repülő / felszíni)
-    if (
-      confirm(
-        '⚔ ' +
-          ub +
-          ': támadhatok? (' +
-          info +
-          ')\n\nOK = támadás – a taktikai csatában te vezényled az U-boatokat\nMégse = nem támad most (a következő kérdés: követés)'
-      )
-    ) {
+    /* v1.14.857: támadás / követés / elengedés EGY parancs-papíron (régen két kérdés egymás után) */
+    paperAsk({
+      title: 'TÁMADÁS VAGY KÖVETÉS?',
+      to: 'BdU',
+      stamp: 'GEHEIM',
+      sign: 'BdU',
+      body:
+        '<p>⚔ ' + ub + ': ' + info + '.</p>' +
+        '<p><b>Támadás:</b> a taktikai csatában te vezényled az U-boatokat.<br>' +
+        '<b>Követés:</b> tartja a kapcsolatot, a következő napon biztosan újra érintkezik (a falka odaküldhető).<br>' +
+        '<b>Elenged:</b> nem követi, folytatja a parancsát.</p>',
+      cell: radio ? addr(u.r, u.c) : '',
+      buttons: [
+        { t: '⚔ Támadás', v: 'atk', cls: 'bad' },
+        { t: '👁 Követés', v: 'fol' },
+        { t: 'Elenged', v: 'no' }
+      ],
+      fallback: () =>
+        confirm('⚔ ' + ub + ': támadhatok? (' + info + ')\n\nOK = támadás – a taktikai csatában te vezényled az U-boatokat\nMégse = nem támad most (a következő kérdés: követés)')
+          ? 'atk'
+          : confirm('👁 ' + ub + ': kövesse a konvojt?\n\nOK = követés: tartja a kapcsolatot, a következő napon biztosan újra érintkezik (a falka odaküldhető)\nMégse = nem követi, folytatja a parancsát')
+            ? 'fol'
+            : 'no'
+    }).then(ch => axAct(ch));
+    function axAct(ch) {
+    if (ch === 'atk') {
       CFG.aiU = 0;
       CFG.aiZ = 1;
       CFG.aiA = 1;
@@ -47482,13 +47572,7 @@ const OPG = (() => {
       CAMP.npcBattle(u, t);
       return;
     }
-    if (
-      confirm(
-        '👁 ' +
-          ub +
-          ': kövesse a konvojt?\n\nOK = követés: tartja a kapcsolatot, a következő napon biztosan újra érintkezik (a falka odaküldhető)\nMégse = nem követi, folytatja a parancsát'
-      )
-    ) {
+    if (ch === 'fol') {
       u.axShadow = { ub, until: UDAY() + 1 };
       o.shadow = u.id;
       CAMP.log.push('[BdU] ' + ub + ' követi a konvojt' + (radio ? ' (' + addr(u.r, u.c) + ')' : '') + '.');
@@ -47516,6 +47600,8 @@ const OPG = (() => {
         console.error(e);
       }
     }, 60);
+    } // axAct
+    } // axGo
   }
 
   /* ===== VEZÉNYELT NPC-CSATA (v1.14.462, ECO npcAsk) =====
@@ -48235,18 +48321,29 @@ const OPG = (() => {
       say('Nincs kísérő a konvojnál.');
       return;
     }
-    if (
-      !confirm(
-        'Leválsz az ' +
+    /* v1.14.857: megerősítés parancs-papíron (msgOld) */
+    paperAsk({
+      title: 'LEVÁLÁS A KONVOJRÓL',
+      body:
+        '<p>Leválsz az <b>' + v.code + '</b> konvojról az ' + (ECO.midCol || 'M') + ' oszlopnál?</p><p>A konvoj kíséret nélkül megy tovább Halifaxba, a hajóid (' +
+        ids.join(', ') + ') önálló kötelékként folytatják.</p>',
+      cell: addr(sel[0], sel[1]),
+      buttons: [
+        { t: 'Leválok', v: true, cls: 'bad' },
+        { t: 'Maradok', v: false }
+      ],
+      fallback: () => confirm('Leválsz az ' +
           v.code +
           ' konvojról az ' +
           (ECO.midCol || 'M') +
           ' oszlopnál? A konvoj kíséret nélkül megy tovább Halifaxba, a hajóid (' +
           ids.join(', ') +
-          ') önálló kötelékként folytatják.'
-      )
-    )
-      return;
+          ') önálló kötelékként folytatják.')
+    }).then(ok => {
+      if (ok) cvDetachGo();
+    });
+    /* cvDetachGo: a leválás végrehajtása (a megerősítés után) */
+    function cvDetachGo() {
     try {
       cpDay();
     } catch (e) {} // a mai napig járó konvojpont
@@ -48299,6 +48396,7 @@ const OPG = (() => {
     CAMP.save();
     CAMP.refresh();
     draw();
+    } // cvDetachGo
   }
   /* ===== v1.14.589 NPC-KONVOJ ÁTVÉTELE WAC NÉLKÜL (ECO.adoptOn, adoptMaxE) =====
    Ha a köteléked (TF) egy NPC-konvoj cellájában csatlakozik, és a konvojnak legfeljebb adoptMaxE (2) kísérője van, a konvoj a tiéd lesz
@@ -52604,7 +52702,8 @@ const OPG = (() => {
     });
   }
   // orderStart: a konvojt indító parancs-papír; true = vállalja, false = elutasítja
-  function orderStart(v, sl, w, pen) {
+  /* v1.14.857: few = { mn } → kevés a kíséret: a figyelmeztetés és a „más csoport kíséri” gomb ugyanezen a papíron (nincs külön kérdés) */
+  function orderStart(v, sl, w, pen, few) {
     const wf = W[sel[0]][sel[1]],
       wt = ['Jó', 'Jó', 'Változó', 'Rossz', 'Viharos'][wf] || 'Jó';
     let n = 0,
@@ -52654,11 +52753,14 @@ const OPG = (() => {
         wt +
         '.</p><p>3. Várható ellenséges erő: ' +
         lv +
-        '.</p><p>4. Tartson szigorú rádiócsendet.</p>',
-      buttons: [
-        { t: 'Vállalom – a konvoj elindul', v: true },
-        { t: 'Elutasítom (−' + pen + ' EGp)', v: false, cls: 'bad' }
-      ]
+        '.</p><p>4. Tartson szigorú rádiócsendet.</p>' +
+        (few
+          ? '<p>5. <b>Kevés a kíséret:</b> csak ' + sl.length + ' kész kísérő, ' + year + '-ben ajánlott legalább ' + few.mn +
+            '. Ha nem vállalod, más csoport kíséri (büntetés nélkül; NPC-konvoj lesz, ha van szabad hely – később csatlakozhatsz hozzá).</p>'
+          : ''),
+      buttons: [{ t: 'Vállalom – a konvoj elindul', v: true }]
+        .concat(few ? [{ t: 'Más csoport kíséri (büntetés nélkül)', v: 'other' }] : [])
+        .concat([{ t: 'Elutasítom (−' + pen + ' EGp)', v: false, cls: 'bad' }])
     });
   }
   // nearAlert: a konvoj új helyén a környező (nearR) cellákban lévő eseményekről ellenség-jelzés (a taktikai csata nélkül maradt lépés után)
@@ -52975,12 +53077,14 @@ const OPG = (() => {
             if (await noEscortAsk(v, w, pen)) decline('Nincs indulásra kész kísérő.');
             return;
           }
+          let few = null; // v1.14.857: kevés a kíséret (a parancs-papíron jelenik meg)
           /* v1.14.464: az évtől függő ajánlott legkisebb kíséret (1939–40: 1, 1941: 2, 1942-től: 4) – alatta kérdez: vállalod kevesebbel, vagy más csoport kíséri */
           {
             const mn = year <= 1940 ? +ECO.cvMinE40 || 0 : year == 1941 ? +ECO.cvMinE41 || 0 : +ECO.cvMinEsc || 0;
+            few = +ECO.npcOn && sl.length < mn ? { mn } : null;
             if (
-              +ECO.npcOn &&
-              sl.length < mn &&
+              few &&
+              !CFG.msgOld && // v1.14.857: parancs-papírnál a figyelmeztetés a konvoj-parancson van
               !confirm(
                 'Kevés a kíséret: ' +
                   v.code +
@@ -53005,9 +53109,14 @@ const OPG = (() => {
               return;
             }
           }
+          const ans = CFG.msgOld ? await orderStart(v, sl, w, pen, few) : null;
+          if (ans === 'other') {
+            decline('Kevés kész kísérő (' + sl.length + ' / ' + few.mn + '), nem vállaltad.');
+            return;
+          }
           if (
             !(CFG.msgOld
-              ? await orderStart(v, sl, w, pen)
+              ? ans
               : confirm(
                   'Konvoj készül: ' +
                     v.code +
