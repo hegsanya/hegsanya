@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.852</title>
+<title>CEG – Konvoj kísérő kampány v1.14.853</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8303,6 +8303,7 @@ const CFG0 = {
   todNightP: 50 /* v1.14.851: éjjel −% */,
   todTwP: 25 /* v1.14.851: szürkületben −% */,
   todLat: 55 /* v1.14.851: földrajzi szélesség (fok) */,
+  todCloud: 1 /* v1.14.853: a felhők is sötétednek éjjel */,
   dxCompact: 1,
   aaManual: 1,
   cardFade: 0,
@@ -9021,6 +9022,7 @@ const SETUP = [
       ['todVis', 'Napszak (0/1; v1.14.851): CSAK SZABAD MOZGÁSBAN a vizuális látótáv éjjel todNightP %-kal, szürkületben todTwP %-kal kisebb (a radar, a hallás és a szonár nem változik; az égő, megállt teherhajó messziről látszik)'],
       ['todNightP', 'Napszak (v1.14.851): éjszakai látótáv-csökkenés, %'],
       ['todTwP', 'Napszak (v1.14.851): szürkületi látótáv-csökkenés, %'],
+      ['todCloud', 'Napszak (0/1; v1.14.853): a felhők is sötétednek éjjel és szürkületben (a tenger színezésével együtt, todTint)'],
       ['todLat', 'Napszak (v1.14.851): földrajzi szélesség (fok) a napkelte számításához – az Atlanti-óceán északi része ~55'],
       ['maxTWide', 'Max körök száma nagy pályán, átlós irányú konvojnál (diagWide)'],
       [
@@ -13641,6 +13643,7 @@ function kill(u, why, by) {
       why,
       by: by2,
       rkc: rkByCtl(by2) ? 1 : 0 /* v1.14.723: átvett, rangon belüli NPC-hajó süllyesztette el */,
+      rkw: rkNoWhy(by2) /* v1.14.853: ha nem jár rangpont, miért (a csata végi jelentéshez) */,
       b: u.b,
       ton: u.ton,
       dmg: u.dmg ? u.dmg.slice() : null
@@ -16864,6 +16867,20 @@ function rkByCtl(by) {
   const id = typeof by == 'string' ? by : by.id;
   const q = ships.find(x => x.id === id);
   return !!(q && rkNpcSide(q) && npcTaken(q) && rkElig(q));
+}
+/* rkNoWhy (v1.14.853): az elsüllyesztő („by”) alapján – miért NEM jár rangpont (üres = járhat; a végső döntés a rkBattle-é,
+   a saját flotta-hajóid azonosítója alapján). A csata végén a kampánynaplóba kerül: „[Rang] nincs rangpont: …” */
+function rkNoWhy(by) {
+  if (!rkMode()) return '';
+  if (!by) return 'ismeretlen elsüllyesztő';
+  const id = typeof by == 'string' ? by : by.id;
+  const q = ships.find(x => x.id === id);
+  if (!q) return '';
+  if (q.t == 'A') return id + ' repülőgép (nem a te egységed)';
+  if (!rkNpcSide(q)) return ''; // a saját hajód (vagy nem brit egység) – a rkBattle dönt
+  if (!npcTaken(q)) return id + ' ' + (q.sup ? 'támogató hadihajó' : 'NPC-kísérő') + ', az AI irányította (nem vetted át)';
+  if (!rkElig(q)) return id + ' átvett hajó, de az osztálya a rangod fölött van (piros – csak gyakorlás)';
+  return '';
 }
 /* rkTurn: körönként – a visszaadás utáni várakozás (jelzés) */
 function rkTurn() {
@@ -29601,6 +29618,20 @@ const wxFx = (() => {
       });
     } catch (e) {}
     lg.restore();
+    /* v1.14.853 (CFG.todCloud): a felhők is sötétednek a napszakkal – csak a felhő-képpontokra (source-atop) */
+    try {
+      if (+CFG.todOn && +CFG.todTint && +CFG.todCloud && typeof todAlt === 'function') {
+        const a = todAlt(),
+          dark = Math.min(1, Math.max(0, (3 - a) / 9)); // ugyanaz a görbe, mint a tengeren
+        if (dark > 0) {
+          lg.save();
+          lg.globalCompositeOperation = 'source-atop';
+          lg.fillStyle = 'rgba(10,16,36,' + (0.7 * dark).toFixed(3) + ')';
+          lg.fillRect(0, 0, lw, lh);
+          lg.restore();
+        }
+      }
+    } catch (e) {}
     fg.save();
     fg.beginPath();
     fg.rect(O, O, B, B);
@@ -30858,6 +30889,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.853 (2026-12-14) – éjjel a felhők is sötétednek (CFG.todCloud); a csata végén a kampánynapló kiírja a rangpontot nem érő elsüllyesztéseket és az okukat (rkNoWhy)
 //   v1.14.852 (2026-12-14) – kiterjesztett észlelés: 10 ↔ 25 váltakozik (előre lévő célnál megtartja), a kiterjesztett üldözésnek nincs póráza, felzárkózás csak a zónájában felbukkant ellenségnél
 //   v1.14.851 (2026-12-14) – NAPSZAK (CFG.todOn/todTint/todVis…): ☀/🌅/🌙 az óra mellett, évszakos napkelte (é. sz. 55°), a tenger színezése; szabad mozgásban éjjel −50%, szürkületben −25% vizuális látótáv
 //   v1.14.850 (2026-12-14) – KITERJESZTETT ÉSZLELÉS (CFG.aiDetX/aiDetXP/aiDetXR): sakktábla módban az AI-kísérő körönként 50% eséllyel 25 cellára terjeszti ki a figyelést (megtartja), és a konvoj és a kísérő előtt lévő célra fordul
@@ -31125,7 +31157,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.852';
+const VER = 'v1.14.853';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -39289,6 +39321,11 @@ const CAMP = {
       this.rkAdd(add, why + ' (' + +ECO.rkSink + '% / elsüllyesztés)');
     }
     if (nA) this.rkAdd(nA * (+ECO.rkAir || 0), nA + ' lelőtt repülő');
+    /* v1.14.853: a rangpontot NEM érő elsüllyesztések és az okuk (U-boat, német hadihajó) */
+    const no = KL.filter(k => (k.t === 'U' || (k.t === 'E' && k.en)) && !by(k)).map(
+      k => k.id + ' – ' + (k.rkw || ((k.by ? (typeof k.by == 'string' ? k.by : k.by.id) + ' ' : '') + 'nem a te hajód'))
+    );
+    if (no.length) this.log.push('[Rang] nincs rangpont: ' + no.join('; ') + '.');
     /* v1.14.845 (ECO.rkRepel): elhárított U-boat – a te (első) támadásod után nem talált teherhajót; az elsüllyesztett nem (azért az elsüllyesztés jár) */
     if (+ECO.rkRepel && typeof RPL !== 'undefined') {
       const sunkU = new Set(KL.filter(k => k.t === 'U').map(k => k.id)),
