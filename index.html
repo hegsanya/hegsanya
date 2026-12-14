@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.861</title>
+<title>CEG – Konvoj kísérő kampány v1.14.862</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8663,6 +8663,7 @@ const CFG0 = {
   zSurfAll: 1 /* v1.14.820: hadihajó ellen KÖZÖSEN – minden kísérő (akinek a zónájában nincs U-boat) */,
   zSurf: 1 /* v1.14.819: német felszíni hadihajóra a legközelebbi 2 kísérő megy, zónától függetlenül */,
   permOn: 1 /* v1.14.817: engedélykérés a Commodore-tól (NPC-konvojban) */,
+  medLost: 1 /* v1.14.862: medál a hazaúton elveszett U-boatért */,
   permR: 25 /* v1.14.860: engedély a látott U-boatra is, ennyi cellán belül */,
   permAdd: 5 /* v1.14.817: az engedély ennyi cellával bővíti a harci zónát */,
   permT: 5 /* v1.14.817: az engedély ennyi körig tart (találatonként egy kör vissza) */,
@@ -10169,6 +10170,7 @@ const SETUP = [
       ['zSurfAll', 'FENYEGETÉS SZERINTI TAKTIKA (0/1; v1.14.820): német hadihajó (romboló, cirkáló) ellen a kíséret KÖZÖSEN lép fel – minden kísérő megy, kivéve akinek a harci zónájában U-boat van (az a zónájáért felel). Repülő ellen a kísérők a helyükön maradnak, U-boat ellen a harci zóna érvényes. 0 = csak a legközelebbi aiResp (legalább 2) kísérő'],
       ['zSurf', 'NÉMET ROMBOLÓ / CIRKÁLÓ ELLEN (0/1; v1.14.819): a felszíni hadihajóra a hozzá legközelebbi aiResp (legalább 2) kísérő megy, a zónájától függetlenül, felzárkózási parancs, póráz és üldözési kör-korlát nélkül – a romboló a zónákon kívülről is az egész konvojt lövi. 0 = a v1.14.805-ös szabály (csak a saját harci zónában lévőre)'],
       ['permOn', 'ENGEDÉLYKÉRÉS (0/1; v1.14.817): NPC-konvojban a saját kézi hajód U-boat-kontaktnál (npcDetect cellán belül) a hajókártyán engedélyt kérhet a Commodore-tól a kivizsgálásra: a harci zóna minden irányban permAdd cellával nő, permT körre. Elutasítja, ha nem te vagy a célhoz legközelebbi kísérő, ha a zónádban egy másik U-boat van, vagy ha a cél a konvoj mögött van. A helyes kérésért ECO.permRk rangpont. Minden találat egy kört visszaad (3/5-nél két találat → 1/5); „↩ Vissza a helyemre” bármikor'],
+      ['medLost', 'Medál a hazaúton elveszett U-boatért (0/1; v1.14.862): ha az U-boat a csata után a kormány / dízel 6/6-os sérülése miatt elvész, a 6/6-os találatot adó hajó (saját vagy NPC) +1 medált kap – mint egy elsüllyesztésért'],
       ['permR', 'Engedélykérés (v1.14.860): a saját érzékelési körön (npcDetect) túl a látott (felderített) U-boatra is kérhető ennyi cellán belül (0 = csak az érzékelési körön belül); a zóna-bővítés akkora, hogy a cél beleessen, az idő a távolsághoz igazodik'],
       ['permAdd', 'Engedélykérés (v1.14.817): a harci zóna bővítése minden irányban, cella'],
       ['permT', 'Engedélykérés (v1.14.817): az engedély hossza, kör'],
@@ -31118,6 +31120,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.862 (2026-12-14) – medál a hazaúton elveszett U-boatért (CFG.medLost); a légitámadás sebzés-kerete évszám szerint (ECO.uAirHiY: 1939:4 … 1943:12)
 //   v1.14.861 (2026-12-14) – rangpont a hazaúton (kormány / dízel 6/6 miatt) elveszett U-boatért is, ha a 6/6-os találat a te hajódé (o.lostBy)
 //   v1.14.860 (2026-12-14) – engedélykérés a látott U-boatra 25 cellán belül (CFG.permR; a bővítés és az idő a távolsághoz igazodik); a csata-jelentés az utolsó kör sérüléseinek érvényesítése után készül
 //   v1.14.859 (2026-12-14) – osztályonkénti kísérleti ablak (ECO.rosEarlyC, alap CS:4): saját Castle legkorábban 1943-05-től
@@ -31394,7 +31397,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.861';
+const VER = 'v1.14.862';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31920,6 +31923,7 @@ const ECO0 = {
   uAtlBox2: 'A1-U20',
   uAirAtt: '1939:5,1941:10,1942:20,1943:40,1944:50',
   uAirHi: 12,
+  uAirHiY: '1939:4,1941:6,1942:9,1943:12' /* v1.14.862: a légitámadás sebzés-kerete évszám szerint (felülírja az uAirHi-t) */,
   uSink6: 10,
   uSinkMax: 50,
   uScuttle: 10,
@@ -32472,6 +32476,7 @@ const ECO_L = {
   uRest: 'U-boat pihenő a bázison hazaérés után (v1.14.510, nap, tól-ig; alap 7-14)',
   uAirAtt:
     'Felderített U-boat légitámadása év szerint (v1.14.512, „év:%”, vesszővel; alap 1939:5,1941:10,1942:20,1943:40,1944:50 – a háború elején a légi tengeralattjáró-vadászat gyenge volt, 1943-tól erős); a sebzés a kísérőket ért bomba szabálya szerint',
+  uAirHiY: 'Légitámadás sebzés-kerete évszám szerint (v1.14.862): év:modulpont, vesszővel – 1939–40-ben a gyenge bombák ritkán süllyesztenek (alap 1939:4, 1941:6, 1942:9, 1943:12); üres = uAirHi',
   uAirHi: 'Légitámadás sebzés-kerete (v1.14.512): d(1; ennyi) modulpont, véletlen modulokra (alap 12)',
   uSink6: 'Elsüllyedés felderítéskor (v1.14.512, %): 6/6-os modulonként ennyi (a merülés kétszer számít; alap 10)',
   uSinkMax: 'Elsüllyedés felderítéskor legfeljebb (v1.14.512, %; alap 50)',
@@ -38307,6 +38312,19 @@ const CAMP = {
             p.dead = true;
             this.thrSunk(this.ev && this.ev.npc);
             rep.push(id + ' a kormány / dízel sérülése miatt elveszett a hazaúton (elsüllyesztésnek számít)');
+            /* v1.14.862 (CFG.medLost): medál a 6/6-os találatot adó hajónak a hazaúton elveszett U-boatért (mint egy elsüllyesztésért) */
+            try {
+              if (+CFG.medLost && o.lostBy) {
+                const f = this.get(o.lostBy),
+                  E = OPG.epool(),
+                  x = !f && E && E.L.find(y => y.pid === o.lostBy && !y.dead);
+                const tgt = f || x;
+                if (tgt) {
+                  tgt.med = (tgt.med | 0) + 1;
+                  rep.push(o.lostBy + ' medált kap (' + id + ' a hazaúton elveszett).');
+                }
+              }
+            } catch (e) {}
             /* v1.14.861: elsüllyesztésnek számít a rangpontnál is – ha a 6/6-os sérülést a te (vagy átvett, rangon belüli) hajód okozta */
             try {
               if (this.rkOn() && +ECO.rkSink && o.lostBy && (o.lostRk || this.rkIds().has(o.lostBy))) {
@@ -52072,7 +52090,17 @@ const OPG = (() => {
     /* bomba-keret szétosztása a modulokra (mint a kísérőket ért bombatalálat) */
     const L = utMods().length,
       lst = [];
-    let B = nrnd(1, Math.max(1, +ECO.uAirHi || 12)),
+    /* v1.14.862 (ECO.uAirHiY): a sebzés-keret évszám szerint – 1939–41-ben gyenge bombák (100 fontos AS-bomba), 1942-től Torpex, 1943-tól erős */
+    let hi = +ECO.uAirHi || 12;
+    String(ECO.uAirHiY || '')
+      .split(',')
+      .map(x => x.split(':').map(Number))
+      .filter(a => a.length == 2 && isFinite(a[0]) && isFinite(a[1]))
+      .sort((a, b) => a[0] - b[0])
+      .forEach(([y, v]) => {
+        if (year >= y) hi = v;
+      });
+    let B = nrnd(1, Math.max(1, hi)),
       B0 = B;
     while (B > 0) {
       const i = nrnd(0, L - 1),
