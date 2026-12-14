@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.849</title>
+<title>CEG – Konvoj kísérő kampány v1.14.851</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8297,6 +8297,12 @@ const CFG0 = {
   opPortShips: 1,
   fuelAuto: 0,
   tacClock: 1,
+  todOn: 1 /* v1.14.851: napszak (évszakos napkelte) */,
+  todTint: 1 /* v1.14.851: a tenger színezése a napszak szerint */,
+  todVis: 1 /* v1.14.851: éjszakai látótáv-csökkenés (csak szabad mozgás) */,
+  todNightP: 50 /* v1.14.851: éjjel −% */,
+  todTwP: 25 /* v1.14.851: szürkületben −% */,
+  todLat: 55 /* v1.14.851: földrajzi szélesség (fok) */,
   dxCompact: 1,
   aaManual: 1,
   cardFade: 0,
@@ -8708,6 +8714,9 @@ const CFG0 = {
   npcDetectX: 25 /* v1.14.650: német kampányban a brit AI kísérő észlelési köre */,
   npcLeash: 12,
   npcChase: 15,
+  aiDetX: 1 /* v1.14.850: sakktábla módban kiterjesztett észlelés (0/1) */,
+  aiDetXP: 50 /* v1.14.850: körönkénti esély (%) */,
+  aiDetXR: 25 /* v1.14.850: a kiterjesztett észlelési kör (cella) */,
   supOn: 1,
   supNpcSim: 1 /* v1.14.667: támogatás az AI NPC-csatákban is */,
   supCA: 50,
@@ -9007,6 +9016,12 @@ const SETUP = [
         'Dobás-ablak tömörítése: táblázat helyett rövid sorok kockalappal, kisebb fejléc, szöveg nélkül (az animáció marad) (0/1; v1.14.379)'
       ],
       ['tacClock', 'Óra a körszámláló mellett: a nap = a csata hossza, indulás 00:00 (0/1; v1.14.377)'],
+      ['todOn', 'NAPSZAK (0/1; v1.14.851): az óra mellett ☀ nappal / 🌅 szürkület / 🌙 éjszaka; a napkelte és napnyugta a kampány dátuma (évszak) és a szélesség (todLat) szerint – az óra fölé húzva látszik'],
+      ['todTint', 'Napszak (0/1; v1.14.851): a tenger színezése – éjjel sötétkék fátyol, szürkületben narancs derengés (a hajók olvashatók maradnak)'],
+      ['todVis', 'Napszak (0/1; v1.14.851): CSAK SZABAD MOZGÁSBAN a vizuális látótáv éjjel todNightP %-kal, szürkületben todTwP %-kal kisebb (a radar, a hallás és a szonár nem változik; az égő, megállt teherhajó messziről látszik)'],
+      ['todNightP', 'Napszak (v1.14.851): éjszakai látótáv-csökkenés, %'],
+      ['todTwP', 'Napszak (v1.14.851): szürkületi látótáv-csökkenés, %'],
+      ['todLat', 'Napszak (v1.14.851): földrajzi szélesség (fok) a napkelte számításához – az Atlanti-óceán északi része ~55'],
       ['maxTWide', 'Max körök száma nagy pályán, átlós irányú konvojnál (diagWide)'],
       [
         'diagWide',
@@ -10128,6 +10143,9 @@ const SETUP = [
       ['rclLamp', 'Felzárkózási parancs (0/1; v1.14.777): villogó ⚑ figyelmeztető lámpa a Hajókártya grafikájának tetején, amíg a parancs él; kattintásra a kártya aljára ugrik, a parancs-sávhoz'],
       ['npcDetect', 'Ennyi cellán belül veszi észre az U-boatot és fordul felé – brit oldalon (az NPC és a saját AI-ra bízott kísérő is)'],
       ['npcDetectX', 'Ugyanez német kampányban (v1.14.650): a brit AI kísérő ennyi cellán belül fordul az U-boat felé – a nagyobb érték egy emberi brit játékos taktikáját utánozza (a köd / fogAI továbbra is korlátoz)'],
+      ['aiDetX', 'KITERJESZTETT ÉSZLELÉS (0/1; v1.14.850): csak sakktábla módban (irány- / kanyar-kocka) – minden AI-kísérő körönként aiDetXP % eséllyel aiDetXR cellára terjeszti ki az észlelési körét (npcDetect helyett), és a csata végéig megtartja; ebben a körben a konvoj ÉS a kísérő ELŐTT lévő célra fordul (a harci zónán túl is; egy célra egy kísérő; a felzárkózási parancs érvényes)'],
+      ['aiDetXP', 'Kiterjesztett észlelés (v1.14.850): körönkénti esély, %'],
+      ['aiDetXR', 'Kiterjesztett észlelés (v1.14.850): az észlelési kör, cella'],
       ['npcLeash', 'Póráz (régi): ennyi cellára távolodhat a zóna közepétől üldözéskor – v1.14.778 óta csak akkor érvényes, ha a felzárkózási parancs (rclOn) ki van kapcsolva; bekapcsolva a rclTab a póráz'],
       ['zLay', 'ZÓNA-ELRENDEZÉS (0/1; v1.14.779): a csata elején a kísérők zónái a konvoj tényleges méretéhez és a kísérők számához igazodnak – 7 × 6-os rács a konvoj körül, 8 állás: A B C elöl (bal, közép, jobb), D E oldalt, F G H hátul; az 1. hely (a te hajód) B. 0 = a régi 6 fix zóna'],
       ['zLayO', 'Zóna-elrendezés (v1.14.779): ÓCEÁNI (széles) konvoj – „|”-lal elválasztva 1, 2, 3 … kísérőre a betűk (pl. 3 kísérő: A,C,G)'],
@@ -19652,9 +19670,45 @@ function rclPick(s, d) {
     return !!w && rclOut(s, s.x + w[0], s.y + w[1]) <= now;
   });
 }
+/* ===== KITERJESZTETT ÉSZLELÉS (v1.14.850, CFG.aiDetX) =====
+   Csak SAKKTÁBLA módban (irány- / kanyar-kocka, nem szabad mozgás):
+   – minden AI-kísérő körönként CFG.aiDetXP % eséllyel CFG.aiDetXR cellára terjeszti ki az észlelési körét,
+     és ezt a csata végéig megtartja (e.detX = 1);
+   – a kiterjesztett körben (npcDetect-en túl) csak az ELŐRE lévő célra fordul:
+     a cél a konvoj eleje előtt van ÉS a kísérő előtt is (a haladási irányban) – a harci zónán kívül is;
+   – egy célra egy kiterjesztett kísérő megy (ha már más üldözi, nem csatlakozik);
+   – a felzárkózási parancs és a póráz ugyanúgy érvényes (a Commodore visszahívhatja). */
+function aiDetXRoll(e) {
+  if (!+CFG.aiDetX || +CFG.turnRule) return false; // ki van kapcsolva, vagy szabad mozgás
+  if (!e.detX && e.detXT !== turn) {
+    e.detXT = turn; // körönként egy dobás
+    if (Math.random() * 100 < (+CFG.aiDetXP || 0)) {
+      e.detX = 1;
+      if (+CFG.rLogChase && typeof rlAdd === 'function') rlAdd(e.id + ': kiterjesztett figyelés (' + (+CFG.aiDetXR || 25) + ' cella)', 'ra');
+    }
+  }
+  return !!e.detX;
+}
+/* aiDetXAhead: a „q” cél a konvoj eleje előtt és az „e” kísérő előtt van-e (a konvoj haladási iránya szerint) */
+function aiDetXAhead(e, q) {
+  const cm = cmd(),
+    Fr = cvSpan()[1],
+    bq = loc(q.x - cm.x, q.y - cm.y)[1],
+    be = loc(e.x - cm.x, e.y - cm.y)[1];
+  return bq > Fr && bq > be;
+}
+/* aiDetXOk: a kiterjesztett észlelés alapján mehet-e „e” a „q” célra (d = a távolság) */
+function aiDetXOk(e, q, d) {
+  if (!e.detX || !+CFG.aiDetX || +CFG.turnRule) return false;
+  if (d > (+CFG.aiDetXR || 25)) return false;
+  if (!aiDetXAhead(e, q)) return false;
+  if (e.chT === q.id) return true; // már üldözi
+  return !ships.some(o => o !== e && o.t == 'E' && !o.en && !o.sunk && o.chT === q.id); // egy cél – egy kísérő
+}
 function aiTurnE(e) {
   if (e.done) return;
   sel = e;
+  aiDetXRoll(e); // v1.14.850: kiterjesztett észlelés (sakktábla mód)
   if (CFG.aiEsc && CFG.fog) {
     // aiEsc: szenzor-kezelés: radar végig be; szonár aiSonP % eséllyel be, kontaktusnál (detSeen) bent marad
     if (e.rq > 0) e.emR = 1;
@@ -19680,7 +19734,7 @@ function aiTurnE(e) {
   us.forEach(u => {
     const d = cheb(e, u);
     if (d >= td) return;
-    if (d > CFG.npcClose && !respOk(e, u.x, u.y) && !(+CFG.zSurf && u.t == 'E' && surfResp(e, u.x, u.y))) return; // nem az ő oldala: a zónájában marad (v1.14.819: a felszíni ellenség a legközelebbieké)
+    if (d > CFG.npcClose && !respOk(e, u.x, u.y) && !(+CFG.zSurf && u.t == 'E' && surfResp(e, u.x, u.y)) && !aiDetXOk(e, u, d)) return; // v1.14.850: a kiterjesztett körben az előre lévő cél is // nem az ő oldala: a zónájában marad (v1.14.819: a felszíni ellenség a legközelebbieké)
     td = d;
     tg = u;
   });
@@ -19694,9 +19748,11 @@ function aiTurnE(e) {
     inCZ = !!(tg && e.zid && ZONE[e.zid] && inZ(ZONE[e.zid], tg.x - cm.x, tg.y - cm.y)),
     /* v1.14.819 (CFG.zSurf): a felelős kísérő a német felszíni hadihajóra felzárkózási parancs, póráz és kör-korlát nélkül megy */
     surfGo = !!(tg && +CFG.zSurf && tg.t == 'E' && tg.en && surfResp(e, tg.x, tg.y)),
+    /* v1.14.850 (CFG.aiDetX): a kiterjesztett észlelési körben lévő, előre (a konvoj és a kísérő előtt) lévő cél */
+    extGo = !!(tg && aiDetXOk(e, tg, td)),
     chase =
       surfGo ||
-      ((!e.rcl || near || inCZ) && tg && (td <= npcDet() || resp || inMine(tg)) && ((e.chaseN || 0) < CFG.npcChase || zLate()) && leashOk); // v1.14.769: felzárkózási parancs alatt nem üldöz; v1.14.802: a saját zónában lévőt mindig; v1.14.804: a késői szakaszban nincs üldözési korlát
+      ((!e.rcl || near || inCZ) && tg && (td <= npcDet() || resp || inMine(tg) || extGo) && ((e.chaseN || 0) < CFG.npcChase || zLate()) && leashOk); // v1.14.769: felzárkózási parancs alatt nem üldöz; v1.14.802: a saját zónában lévőt mindig; v1.14.804: a késői szakaszban nincs üldözési korlát
   e.chT = chase ? tg.id : null; // v1.14.804: kit üldöz (egy U-boat – egy kísérő)
   e.aiWhy = tg
     ? tg.id +
@@ -19706,20 +19762,20 @@ function aiTurnE(e) {
       (tg.dep || 0) +
       '; zónaközép-távolság ' +
       zdE.toFixed(1) +
-      (resp ? ' (az ő oldala)' : near ? ' (önvédelem)' : '') +
+      (resp ? ' (az ő oldala)' : near ? ' (önvédelem)' : extGo ? ' (kiterjesztett figyelés, előttünk)' : '') +
       '; ' +
       (chase
         ? 'üldözi'
         : e.rcl
           ? 'felzárkózási parancs'
-          : td > npcDet() && !resp
+          : td > npcDet() && !resp && !extGo
           ? 'érzékelési körön kívül'
           : (e.chaseN || 0) >= CFG.npcChase
             ? 'üldözési limit lejárt'
             : 'póráz miatt nem üldözi')
     : 'nincs U-boat';
   if (chase) e.chaseN = (e.chaseN || 0) + 1;
-  else if (!tg || (td > npcDet() && !resp && !inMine(tg))) e.chaseN = 0;
+  else if (!tg || (td > npcDet() && !resp && !inMine(tg) && !extGo)) e.chaseN = 0;
   /* v1.14.703 (CFG.rLogChase): az üldözés kezdete és vége a Rádiónaplóba (állapotváltáskor egyszer) */
   if (+CFG.rLogChase && typeof rlAdd === 'function') {
     if (chase && !e.rlCh) rlAdd(e.id + ': kontakt – üldözöm (' + td + ' cella)', 'ra');
@@ -23898,6 +23954,88 @@ const inZ = (z, dx, dy) => {
 // tacClk (v1.14.377, tacClock): az óra a körszámláló mellett: a nap (24 óra) = a csata hossza (mxT), indulás 00:00
 /* v1.14.560: a nap hossza = EBBEN a csatában a körök száma (maxT – a konvoj helyétől függ: 29, 33 …), nem a beállított felső korlát (mxT) */
 const dayT = () => Math.max(1, typeof maxT !== 'undefined' && maxT > 0 && maxT < 99 ? maxT : mxT());
+/* ===== NAPSZAK (v1.14.851, CFG.todOn) =====
+   A csata órája a körből adódik (tacClk: a nap = a csata hossza, 1. kör = éjfél).
+   A nap magassága a kampány dátumából (évszak) és a földrajzi szélességből (CFG.todLat, alap é. sz. 55°) számolódik:
+     – nappal:    a nap a horizont fölött;
+     – szürkület: a nap 0 … −6° között (polgári szürkület);
+     – éjszaka:   a nap −6° alatt.
+   Hatások (mind kapcsolható):
+     – todTint: a tenger színezése (éjjel sötétkék fátyol, szürkületben narancs derengés);
+     – todVis:  CSAK SZABAD MOZGÁSBAN a vizuális látótáv éjjel −todNightP %, szürkületben −todTwP % (a radar, a hallás, a szonár nem változik;
+                a megállt, égő teherhajó éjjel is messziről látszik). */
+function todDate() {
+  try {
+    return window.opDateObj ? window.opDateObj() : null;
+  } catch (e) {
+    return null;
+  }
+}
+/* todDecl: a nap deklinációja (fok) a dátum szerint – kampány nélkül október 1. (napéjegyenlőség körül) */
+function todDecl() {
+  const d = todDate() || new Date(Date.UTC(1941, 9, 1)),
+    n = (d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1; // az év napja
+  return -23.44 * Math.cos((2 * Math.PI * (n + 10)) / 365);
+}
+/* todHour: a csata órája (0–24, tört) – ugyanaz, mint a körszámláló melletti óra */
+function todHour() {
+  return ((typeof turn !== 'undefined' ? turn : 0) * 24) / dayT();
+}
+/* todAlt: a nap magassága (fok) az adott órában (helyi napidő: dél = 12:00) */
+function todAlt(h) {
+  const r = Math.PI / 180,
+    la = (+CFG.todLat || 55) * r,
+    de = todDecl() * r,
+    H = 15 * ((h == null ? todHour() : h) - 12) * r;
+  return Math.asin(Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H)) / r;
+}
+/* todPhase: 'day' | 'tw' (szürkület) | 'night'; kikapcsolva mindig 'day' */
+function todPhase() {
+  if (!+CFG.todOn) return 'day';
+  const a = todAlt();
+  return a >= 0 ? 'day' : a >= -6 ? 'tw' : 'night';
+}
+/* todRiseSet: [napkelte, napnyugta] órában; null = sarki éjszaka, [0,24] = éjféli nap */
+function todRiseSet() {
+  const r = Math.PI / 180,
+    la = (+CFG.todLat || 55) * r,
+    de = todDecl() * r,
+    c = (Math.sin(-0.83 * r) - Math.sin(la) * Math.sin(de)) / (Math.cos(la) * Math.cos(de));
+  if (c >= 1) return null;
+  if (c <= -1) return [0, 24];
+  const H = Math.acos(c) / r / 15;
+  return [12 - H, 12 + H];
+}
+/* todHM: óra (tört) → „hh:mm” */
+function todHM(h) {
+  const m = Math.round(h * 60),
+    hh = Math.floor(m / 60) % 24,
+    mm = m % 60;
+  return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+}
+/* todVisF: a vizuális látótáv szorzója – csak szabad mozgásban (CFG.turnRule) és bekapcsolt todVis mellett */
+function todVisF() {
+  if (!+CFG.todOn || !+CFG.todVis || !+CFG.turnRule) return 1;
+  const p = todPhase();
+  if (p == 'night') return Math.max(0, 1 - (+CFG.todNightP || 0) / 100);
+  if (p == 'tw') return Math.max(0, 1 - (+CFG.todTwP || 0) / 100);
+  return 1;
+}
+/* todTint: a tenger színezése a pálya területén (a hajók és jelölések később rajzolódnak, olvashatók maradnak) */
+function todTint(g, x, y, w, h) {
+  if (!+CFG.todOn || !+CFG.todTint) return;
+  const a = todAlt(),
+    dark = Math.min(1, Math.max(0, (3 - a) / 9)), // +3° fölött 0, −6° alatt 1
+    glow = Math.max(0, 1 - Math.abs(a + 1) / 5); // a horizont körül (−6° … +4°) narancs derengés
+  if (dark > 0) {
+    g.fillStyle = 'rgba(8,18,48,' + (0.5 * dark).toFixed(3) + ')';
+    g.fillRect(x, y, w, h);
+  }
+  if (glow > 0) {
+    g.fillStyle = 'rgba(255,120,40,' + (0.16 * glow).toFixed(3) + ')';
+    g.fillRect(x, y, w, h);
+  }
+}
 function tacClk() {
   let e = document.getElementById('tclk');
   if (!e) {
@@ -23917,6 +24055,20 @@ function tacClk() {
     mm = m % 60;
   e.textContent = '· ' + (m >= 1440 ? '24:00' : (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm);
   e.title = 'A csata ideje: a nap = ' + dayT() + ' kör (' + Math.round(1440 / dayT()) + ' perc / kör), indulás 00:00';
+  /* v1.14.851 (CFG.todOn): a napszak jele és a napkelte / napnyugta a dátum szerint */
+  if (+CFG.todOn) {
+    const p = todPhase(),
+      rs = todRiseSet(),
+      d = todDate();
+    e.textContent += ' ' + (p == 'night' ? '🌙' : p == 'tw' ? '🌅' : '☀');
+    e.title +=
+      '\n' +
+      (p == 'night' ? 'Éjszaka' : p == 'tw' ? 'Szürkület' : 'Nappal') +
+      (d ? ' – ' + d.toISOString().slice(0, 10) : '') +
+      ', é. sz. ' + (+CFG.todLat || 55) + '°: ' +
+      (rs == null ? 'sarki éjszaka' : rs[0] <= 0 ? 'a nap nem nyugszik le' : 'napkelte ' + todHM(rs[0]) + ', napnyugta ' + todHM(rs[1])) +
+      (todVisF() < 1 ? '\nLátótáv: ' + Math.round(todVisF() * 100) + '% (szabad mozgás)' : '');
+  }
 }
 // placeConvoy: a felállított konvojt úgy tolja el, hogy hátul 5 szabad cella maradjon (az irányban), oldalra pedig középre kerüljön; kiszámolja, hány kör fér bele (capT).
 function placeConvoy() {
@@ -27041,7 +27193,12 @@ function fogViewer() {
 }
 // Látótáv (W0-ban) a célpont osztálya szerint
 const stoppedM = t => !!(t && t.t == 'M' && (t.stop || t.stopN)); // megállt / a találat után megálló teherhajó: ég, füstöl
+/* v1.14.851: a látótáv szabad mozgásban a napszakkal csökken (todVisF); a megállt, égő teherhajó éjjel is messziről látszik */
 function fogSight(t) {
+  const v = fogSight0(t);
+  return stoppedM(t) ? v : Math.round(v * todVisF());
+}
+function fogSight0(t) {
   if (t.t == 'M') return CFG.fogStop > 0 && stoppedM(t) ? Math.max(CFG.fogMer, +CFG.fogStop) : CFG.fogMer;
   if (t.t == 'A') return CFG.fogAir;
   if (t.t == 'U') return t.dep > 0 ? 0 : CFG.fogU;
@@ -27156,7 +27313,7 @@ function fogBy(o, t, w) {
   w = fogWP(o, t, w);
   const d = cheb(o, t);
   /* v1.14.577 */ let sight = fogSight(t);
-  if (o.t == 'M' && t.t == 'U') sight = CFG.fogUm; // a teherhajó a felszíni U-boatot csak kisebb (3 cella) távolságról veszi észre
+  if (o.t == 'M' && t.t == 'U') sight = Math.round(CFG.fogUm * todVisF()); // v1.14.851: éjjel kevesebb; a teherhajó a felszíni U-boatot csak kisebb (3 cella) távolságról veszi észre
   sight = Math.max(0, sight - w);
   if (!(o.t == 'U' && o.dep > 0) && d <= sight) return o.t == 'M' ? 1 : 2; // látás (merült U-boat nem lát)
   if (
@@ -27168,7 +27325,7 @@ function fogBy(o, t, w) {
     d <=
       Math.max(
         0,
-        (CFG.fogStopPer && CFG.fogStop > 0 && stoppedM(t) ? Math.max(+CFG.fogPerR || 0, +CFG.fogStop) : +CFG.fogPerR || 0) - w
+        (CFG.fogStopPer && CFG.fogStop > 0 && stoppedM(t) ? Math.max(+CFG.fogPerR || 0, +CFG.fogStop) : Math.round((+CFG.fogPerR || 0) * todVisF())) - w // v1.14.851: éjjel a periszkóp is kevesebbet lát
       )
   )
     return 2; // periszkóp: a 1/8 mélységű U-boat a felszíni hajót (az állót is) fogPerR cellára látja
@@ -28836,8 +28993,8 @@ function fogDrawRings() {
   };
   // látás: a kijelölt hajó ennyi távolról veszi észre a rombolót / a felszíni U-boatot (a merült U-boat nem lát)
   if (!(s.t == 'U' && s.dep > 0) && s.t != 'A') {
-    add(CFG.fogDd - w, '#b7791f', 'látás: romboló', 1);
-    add((s.t == 'M' ? CFG.fogUm : CFG.fogU) - w, '#b7791f', 'látás: felszíni U', 1);
+    add(CFG.fogDd * todVisF() - w, '#b7791f', 'látás: romboló', 1); // v1.14.851: napszak
+    add((s.t == 'M' ? CFG.fogUm : CFG.fogU) * todVisF() - w, '#b7791f', 'látás: felszíni U', 1);
   }
   if (CFG.fogEar && s.t == 'E' && s.sq > 0) {
     const st = Math.min(5, fogSp(s));
@@ -29203,6 +29360,12 @@ const wxFx = (() => {
     const m = +CFG.wxDusk || 0;
     if (!m) return false;
     if (m >= 2) return true;
+    /* v1.14.851: napszakkal (todOn) a valódi napmagasság szerint: a nap −6° … +6° között */
+    if (+CFG.todOn)
+      try {
+        const a = todAlt();
+        return a >= -6 && a <= 6;
+      } catch (e) {}
     try {
       const h = ((typeof turn !== 'undefined' ? turn : 0) * 24) / Math.max(1, typeof dayT === 'function' ? dayT() : 33);
       return (h >= 17 && h < 21) || (h >= 4 && h < 7);
@@ -29797,6 +29960,9 @@ function draw() {
         for (let x = 1; x <= N; x++) if (isLand(x, y)) g.fillRect(O + (x - 1) * S, O + (y - 1) * S, S, S);
     }
   } /* v1.14.321: szárazföld az OP térképről */
+  try {
+    todTint(g, O, O, N * S, N * S); // v1.14.851: napszak – éjjel sötétkék, szürkületben narancs fátyol a tengeren
+  } catch (e) {}
   g.strokeStyle = storm ? 'rgba(255,255,255,.2)' : CFG.blue ? 'rgba(255,255,255,.3)' : 'rgba(60,90,110,.25)';
   g.lineWidth = 1;
   g.beginPath();
@@ -30677,6 +30843,8 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.851 (2026-12-14) – NAPSZAK (CFG.todOn/todTint/todVis…): ☀/🌅/🌙 az óra mellett, évszakos napkelte (é. sz. 55°), a tenger színezése; szabad mozgásban éjjel −50%, szürkületben −25% vizuális látótáv
+//   v1.14.850 (2026-12-14) – KITERJESZTETT ÉSZLELÉS (CFG.aiDetX/aiDetXP/aiDetXR): sakktábla módban az AI-kísérő körönként 50% eséllyel 25 cellára terjeszti ki a figyelést (megtartja), és a konvoj és a kísérő előtt lévő célra fordul
 //   v1.14.849 (2026-12-13) – rangpont az utolsó körben végzetes sérüléssel elsüllyesztett U-boatért is (rkBattle az applyDamage után)
 //   v1.14.848 (2026-12-13) – BITTERN: a Black Swan rajzát használja (3 × 2 × 4" lövegállás; a régi Bittern-rajzon 4 lövegállás volt, mint az Egreten) – kép, hajótest-maszk, modul-helyek
 //   v1.14.847 (2026-12-13) – az előléptetési ajánlatok sötét módban is olvashatók (a szín a témától örököl; az NPC-ajánlat halvány kék kerettel / háttérrel, a címkék áttetszőek)
@@ -30941,7 +31109,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.849';
+const VER = 'v1.14.851';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -52066,6 +52234,7 @@ const OPG = (() => {
 
   // opDateEn: a játék mostani dátuma angolul (a parancs-papír fejlécéhez)
   window.opDateEn = () => enDate(dateOf(day, year));
+  window.opDateObj = () => dateOf(day, year); // v1.14.851: a napszak (napkelte) a dátumból
   window.nearAlert = (r, c) => nearAlert(r, c);
   window.dir4 = () => dir4();
   // noEscortAsk (v1.14.369): a készülő konvojhoz nincs indulásra kész, kijelölt kísérő. true = elutasítja a konvojt (büntetés), false = visszalép (előbb a Flottát rendezi).

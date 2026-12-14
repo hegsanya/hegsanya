@@ -671,6 +671,8 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.851 (2026-12-14) – Napszak (kapcsolható: todOn, todTint, todVis): az óra mellett ☀ nappal / 🌅 szürkület / 🌙 éjszaka, a napkelte és napnyugta a kampány dátuma szerint (é. sz. 55°, todLat); a tenger éjjel sötétkék, szürkületben narancsos; csak szabad mozgásban a vizuális látótáv éjjel −50%, szürkületben −25% (radar, hallás, szonár nem változik; az égő teherhajó messziről látszik).
+- v1.14.850 (2026-12-14) – Kiterjesztett észlelés (sakktábla mód, kapcsolható: aiDetX): minden AI-kísérő körönként 50% eséllyel 25 cellára terjeszti ki az észlelési körét és megtartja; a konvoj és a kísérő ELŐTT lévő célra fordul, a harci zónán túl is (egy célra egy kísérő, a felzárkózási parancs érvényes).
 - v1.14.849 (2026-12-13) – Rang-kampány: az utolsó körben végzetes sérüléssel elsüllyesztett U-boat is rangpontot ad (a rangpont-számítás a sérülések érvényesítése után fut; NPC-konvojnál eddig kimaradt).
 - v1.14.848 (2026-12-13) – Bittern: a Black Swan rajzát használja (3 × 2 × 4" lövegállás; a régi rajzon 4 volt)
 - v1.14.847 (2026-12-13) – Az előléptetési és a kérvény-ablak sötét módban is olvasható (a téma színeivel; az NPC-ajánlat halvány kék háttérrel)
