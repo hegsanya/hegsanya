@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.851</title>
+<title>CEG – Konvoj kísérő kampány v1.14.852</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -10143,7 +10143,7 @@ const SETUP = [
       ['rclLamp', 'Felzárkózási parancs (0/1; v1.14.777): villogó ⚑ figyelmeztető lámpa a Hajókártya grafikájának tetején, amíg a parancs él; kattintásra a kártya aljára ugrik, a parancs-sávhoz'],
       ['npcDetect', 'Ennyi cellán belül veszi észre az U-boatot és fordul felé – brit oldalon (az NPC és a saját AI-ra bízott kísérő is)'],
       ['npcDetectX', 'Ugyanez német kampányban (v1.14.650): a brit AI kísérő ennyi cellán belül fordul az U-boat felé – a nagyobb érték egy emberi brit játékos taktikáját utánozza (a köd / fogAI továbbra is korlátoz)'],
-      ['aiDetX', 'KITERJESZTETT ÉSZLELÉS (0/1; v1.14.850): csak sakktábla módban (irány- / kanyar-kocka) – minden AI-kísérő körönként aiDetXP % eséllyel aiDetXR cellára terjeszti ki az észlelési körét (npcDetect helyett), és a csata végéig megtartja; ebben a körben a konvoj ÉS a kísérő ELŐTT lévő célra fordul (a harci zónán túl is; egy célra egy kísérő; a felzárkózási parancs érvényes)'],
+      ['aiDetX', 'KITERJESZTETT ÉSZLELÉS (0/1; v1.14.850/852): csak sakktábla módban (irány- / kanyar-kocka) – minden AI-kísérő körönként aiDetXP % eséllyel aiDetXR cellára terjeszti ki az észlelési körét (npcDetect helyett); ha ott nincs előre lévő ellenség, visszaáll és újra dob (10 ↔ 25 váltakozik); a konvoj ÉS a kísérő ELŐTT lévő célt megtartja és rámegy, a harci zónán túl is (póráz nélkül; egy célra egy kísérő); felzárkózási parancsot közben csak akkor kap, ha a saját zónájában ellenség bukkant fel'],
       ['aiDetXP', 'Kiterjesztett észlelés (v1.14.850): körönkénti esély, %'],
       ['aiDetXR', 'Kiterjesztett észlelés (v1.14.850): az észlelési kör, cella'],
       ['npcLeash', 'Póráz (régi): ennyi cellára távolodhat a zóna közepétől üldözéskor – v1.14.778 óta csak akkor érvényes, ha a felzárkózási parancs (rclOn) ki van kapcsolva; bekapcsolva a rclTab a póráz'],
@@ -19625,6 +19625,8 @@ function rclTurn() {
       return;
     }
     if (e.rcl || !d) return;
+    /* v1.14.852 (CFG.aiDetX): kiterjesztett üldözés alatt csak akkor hívja vissza, ha a kísérő zónájában ellenség bukkant fel */
+    if (e.extCh && !aiDetXZoneThreat(e)) return;
     const p = rclP(e, out.length - 1);
     if (p > 0 && Math.random() * 100 < p) {
       e.rcl = true;
@@ -19672,22 +19674,34 @@ function rclPick(s, d) {
 }
 /* ===== KITERJESZTETT ÉSZLELÉS (v1.14.850, CFG.aiDetX) =====
    Csak SAKKTÁBLA módban (irány- / kanyar-kocka, nem szabad mozgás):
-   – minden AI-kísérő körönként CFG.aiDetXP % eséllyel CFG.aiDetXR cellára terjeszti ki az észlelési körét,
-     és ezt a csata végéig megtartja (e.detX = 1);
+   – minden AI-kísérő körönként CFG.aiDetXP % eséllyel CFG.aiDetXR cellára terjeszti ki az észlelési körét (e.detX = 1);
+   – v1.14.852: ha a kiterjesztett körben nincs előre lévő ismert ellenség, a következő körben visszaáll (npcDetect) és újra dob –
+     a figyelés 10 és 25 között váltakozik; ha van előre lévő cél, megtartja és rámegy; ha a cél eltűnik / elsüllyed, újra váltakozik;
+   – v1.14.852: a kiterjesztett üldözés (e.extCh) alatt nincs póráz, és felzárkózási parancsot csak akkor kap,
+     ha közben a saját harci zónájában ellenség bukkant fel (aiDetXZoneThreat); az üldözési korlát (npcChase) marad;
    – a kiterjesztett körben (npcDetect-en túl) csak az ELŐRE lévő célra fordul:
      a cél a konvoj eleje előtt van ÉS a kísérő előtt is (a haladási irányban) – a harci zónán kívül is;
-   – egy célra egy kiterjesztett kísérő megy (ha már más üldözi, nem csatlakozik);
-   – a felzárkózási parancs és a póráz ugyanúgy érvényes (a Commodore visszahívhatja). */
+   – egy célra egy kiterjesztett kísérő megy (ha már más üldözi, nem csatlakozik). */
 function aiDetXRoll(e) {
   if (!+CFG.aiDetX || +CFG.turnRule) return false; // ki van kapcsolva, vagy szabad mozgás
-  if (!e.detX && e.detXT !== turn) {
-    e.detXT = turn; // körönként egy dobás
-    if (Math.random() * 100 < (+CFG.aiDetXP || 0)) {
-      e.detX = 1;
-      if (+CFG.rLogChase && typeof rlAdd === 'function') rlAdd(e.id + ': kiterjesztett figyelés (' + (+CFG.aiDetXR || 25) + ' cella)', 'ra');
-    }
-  }
+  if (e.detXT === turn) return !!e.detX; // körönként egyszer
+  e.detXT = turn;
+  /* van-e előre lévő, ismert ellenség a kiterjesztett körben? – akkor megtartja */
+  if (e.detX && aiDetXAny(e)) return true;
+  /* nincs (vagy eddig nem volt kiterjesztve): újra dob – a figyelés 10 és 25 között váltakozik */
+  e.detX = Math.random() * 100 < (+CFG.aiDetXP || 0) ? 1 : 0;
   return !!e.detX;
+}
+/* aiDetXAny: van-e ismert ellenség (U-boat, német hadihajó) a kiterjesztett körön belül, előre (a konvoj és a kísérő előtt) */
+function aiDetXAny(e) {
+  const R = +CFG.aiDetXR || 25;
+  return ships.some(q => (q.t == 'U' || (q.t == 'E' && q.en)) && !q.sunk && aiK(e, q) && cheb(e, q) <= R && aiDetXAhead(e, q));
+}
+/* aiDetXZoneThreat: van-e ismert ellenség a kísérő saját HARCI zónájában (akkor a kiterjesztett üldözés alatt is visszahívható) */
+function aiDetXZoneThreat(e) {
+  if (!e.zid || !ZONE[e.zid]) return false;
+  const cm = cmd();
+  return ships.some(q => (q.t == 'U' || (q.t == 'E' && q.en)) && !q.sunk && aiK(e, q) && inZ(ZONE[e.zid], q.x - cm.x, q.y - cm.y));
 }
 /* aiDetXAhead: a „q” cél a konvoj eleje előtt és az „e” kísérő előtt van-e (a konvoj haladási iránya szerint) */
 function aiDetXAhead(e, q) {
@@ -19752,8 +19766,9 @@ function aiTurnE(e) {
     extGo = !!(tg && aiDetXOk(e, tg, td)),
     chase =
       surfGo ||
-      ((!e.rcl || near || inCZ) && tg && (td <= npcDet() || resp || inMine(tg) || extGo) && ((e.chaseN || 0) < CFG.npcChase || zLate()) && leashOk); // v1.14.769: felzárkózási parancs alatt nem üldöz; v1.14.802: a saját zónában lévőt mindig; v1.14.804: a késői szakaszban nincs üldözési korlát
+      ((!e.rcl || near || inCZ) && tg && (td <= npcDet() || resp || inMine(tg) || extGo) && ((e.chaseN || 0) < CFG.npcChase || zLate()) && (leashOk || extGo)); // v1.14.852: a kiterjesztett üldözésnek nincs póráza // v1.14.769: felzárkózási parancs alatt nem üldöz; v1.14.802: a saját zónában lévőt mindig; v1.14.804: a késői szakaszban nincs üldözési korlát
   e.chT = chase ? tg.id : null; // v1.14.804: kit üldöz (egy U-boat – egy kísérő)
+  e.extCh = !!(chase && extGo); // v1.14.852: kiterjesztett üldözés – a felzárkózási parancs csak a zónájában felbukkant ellenségre jár
   e.aiWhy = tg
     ? tg.id +
       ' ' +
@@ -30843,6 +30858,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.852 (2026-12-14) – kiterjesztett észlelés: 10 ↔ 25 váltakozik (előre lévő célnál megtartja), a kiterjesztett üldözésnek nincs póráza, felzárkózás csak a zónájában felbukkant ellenségnél
 //   v1.14.851 (2026-12-14) – NAPSZAK (CFG.todOn/todTint/todVis…): ☀/🌅/🌙 az óra mellett, évszakos napkelte (é. sz. 55°), a tenger színezése; szabad mozgásban éjjel −50%, szürkületben −25% vizuális látótáv
 //   v1.14.850 (2026-12-14) – KITERJESZTETT ÉSZLELÉS (CFG.aiDetX/aiDetXP/aiDetXR): sakktábla módban az AI-kísérő körönként 50% eséllyel 25 cellára terjeszti ki a figyelést (megtartja), és a konvoj és a kísérő előtt lévő célra fordul
 //   v1.14.849 (2026-12-13) – rangpont az utolsó körben végzetes sérüléssel elsüllyesztett U-boatért is (rkBattle az applyDamage után)
@@ -31109,7 +31125,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.851';
+const VER = 'v1.14.852';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
