@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.854</title>
+<title>CEG – Konvoj kísérő kampány v1.14.855</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8581,6 +8581,9 @@ const CFG0 = {
   trailSm: 1,
   anim: 1,
   animMs: 450,
+  animArc: 1 /* v1.14.855: íves mozgás (csak látvány) */,
+  animLoop: 1 /* v1.14.855: fordulóhurok 135°/180°-nál */,
+  animLoopR: 0.22 /* v1.14.855: a hurok sugara (cella) */,
   wxSmSpread: 1.5,
   wxSmPow: 1.3,
   wxSm: 1,
@@ -10465,6 +10468,9 @@ const SETUP = [
       ],
       ['anim', 'Animált mozgás a pályán (0/1): a hajók csúsznak és fokozatosan fordulnak (csak megjelenítés)'],
       ['animMs', 'Animált mozgás: a csúszás / fordulás ideje (ms)'],
+      ['animArc', 'ÍVES MOZGÁS (0/1; v1.14.855; csak látvány, az anim mellett): a hajó a fordulásnál ívben halad a cellák között, az orra a pálya irányába néz; a sodorvíz-nyom a bejárt ívet mutatja. A szabály (cellák, 8 irány) nem változik'],
+      ['animLoop', 'Fordulóhurok (0/1; v1.14.855): 135°-os és 180°-os fordulásnál a hajó a cellában kis hurkot ír le, mielőtt az új irányba indul (0 = csak ív)'],
+      ['animLoopR', 'Fordulóhurok sugara (v1.14.855), cellában (0.1–0.35)'],
       [
         'mapArt',
         'Jelölés a pályán: 0 = négyzetek, 1 = felülnézeti hajóképek (ha van kép az osztályhoz), 2 = kör + vonal (a vonal hossza a mai sebesség), 3 = kapszula: kétcellás hajó-sziluett az irányba fordítva (az orr hegyes; a hajó helye továbbra is az orr-cellában van)'
@@ -20120,8 +20126,74 @@ function visOf(s) {
     return { x: s.x, y: s.y, a: ta };
   }
   let v = s._v;
-  if (!v || Math.abs(v.x - s.x) > 8 || Math.abs(v.y - s.y) > 8) v = s._v = { x: s.x, y: s.y, a: ta };
+  if (!v || Math.abs(v.x - s.x) > 8 || Math.abs(v.y - s.y) > 8) v = s._v = { x: s.x, y: s.y, a: ta, tx: s.x, ty: s.y }; // v1.14.855: tx/ty = az ív célja
   return v;
+}
+/* ===== ÍVES MOZGÁS ÉS FORDULÓHUROK (v1.14.855, CFG.animArc / animLoop) – CSAK LÁTVÁNY =====
+   A szabály nem változik: a hajó cellaközéppontból cellaközéppontba lép, a 8 irány szerint.
+   Az animáció viszont nem egyenesen csúszik, hanem:
+     – kis fordulásnál (legfeljebb 90°) sima ívben (másodfokú görbe: a kezdő érintő az előző haladási irány);
+     – nagy fordulásnál (135°, 180°) a hajó a cellában kicsit túlfut, kis fordulókört ír le (hurok), és onnan fut az új cél felé.
+   Az orr mindig a pálya érintőjének irányába néz. A bejárt pontok a sodorvíz-nyomba (fxWake) kerülnek, így a hurok utólag is látszik. */
+function arcPath(v, tx, ty) {
+  const dx = tx - v.x,
+    dy = ty - v.y,
+    L = Math.hypot(dx, dy);
+  if (L < 1e-6 || L > 3) return null; // nincs mozgás, vagy ugrás (pl. elhelyezés) – nincs ív
+  const din = v.md || [Math.cos(v.a), Math.sin(v.a)], // az eddigi haladási irány (egységvektor)
+    dout = [dx / L, dy / L],
+    cr = din[0] * dout[1] - din[1] * dout[0],
+    dt = din[0] * dout[0] + din[1] * dout[1],
+    ang = Math.atan2(cr, dt); // előjeles fordulás (radián)
+  const pts = [[v.x, v.y]];
+  if (Math.abs(ang) < 0.1) {
+    pts.push([tx, ty]); // egyenes
+  } else if (Math.abs(ang) <= Math.PI / 2 + 0.05 || !+CFG.animLoop) {
+    /* ív: másodfokú görbe, a vezérlőpont az előző irányban a lépés felénél */
+    const C = [v.x + din[0] * L * 0.5, v.y + din[1] * L * 0.5];
+    for (let i = 1; i <= 12; i++) {
+      const t = i / 12,
+        u = 1 - t;
+      pts.push([u * u * v.x + 2 * u * t * C[0] + t * t * tx, u * u * v.y + 2 * u * t * C[1] + t * t * ty]);
+    }
+  } else {
+    /* hurok: kis túlfutás, fordulókör (sugár animLoopR cella) a fordulás irányába, aztán az új cél felé */
+    const r = Math.min(0.35, Math.max(0.1, +CFG.animLoopR || 0.22)),
+      ov = 0.12,
+      sg = ang >= 0 ? 1 : -1,
+      p = [v.x + din[0] * ov, v.y + din[1] * ov],
+      n = [-din[1] * sg, din[0] * sg], // a fordulás felőli oldal
+      c = [p[0] + n[0] * r, p[1] + n[1] * r],
+      th0 = Math.atan2(p[1] - c[1], p[0] - c[0]);
+    pts.push(p);
+    for (let i = 1; i <= 16; i++) {
+      const th = th0 + (ang * i) / 16;
+      pts.push([c[0] + r * Math.cos(th), c[1] + r * Math.sin(th)]);
+    }
+    pts.push([tx, ty]);
+  }
+  /* hosszak (az egyenletes haladáshoz) */
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum, len: cum[cum.length - 1], L, dout };
+}
+/* arcAt: a pálya „d” hosszánál lévő pont és az érintő szöge */
+function arcAt(P, d) {
+  const c = P.cum;
+  let i = 1;
+  while (i < c.length - 1 && c[i] < d) i++;
+  const a = P.pts[i - 1],
+    b = P.pts[i],
+    seg = c[i] - c[i - 1] || 1,
+    t = Math.min(1, Math.max(0, (d - c[i - 1]) / seg));
+  return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, a: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+}
+/* arcWake: a bejárt pont a hajó sodorvíz-nyomába (cella-koordinátában; legfeljebb ~6 lépésnyi) */
+function arcWake(v) {
+  const w = v.wk || (v.wk = []),
+    l = w[w.length - 1];
+  if (!l || Math.hypot(l[0] - v.x, l[1] - v.y) > 0.06) w.push([v.x, v.y]);
+  if (w.length > 110) w.shift();
 }
 let animOn = false,
   animT = 0;
@@ -20141,6 +20213,33 @@ function animLoop(now) {
     const v = s._v;
     if (!v) continue;
     const ta = angOf(s);
+    /* v1.14.855 (CFG.animArc): új cél → íves pálya (ív vagy fordulóhurok), amelyen a hajó végigmegy */
+    if (+CFG.animArc && (v.tx !== s.x || v.ty !== s.y)) {
+      const P = arcPath(v, s.x, s.y);
+      v.tx = s.x;
+      v.ty = s.y;
+      v.pth = P;
+      v.pd = 0;
+      if (P) v.md = P.dout;
+      else v.wk = []; // ugrás: a nyom újrakezdődik
+    }
+    if (v.pth) {
+      const P = v.pth,
+        dur = Math.max(30, +CFG.animMs || 450) * Math.min(2.5, Math.max(1, P.len / P.L)); // a hurok tovább tart
+      v.pd += (dt / dur) * P.len;
+      const q = arcAt(P, Math.min(v.pd, P.len));
+      v.x = q.x;
+      v.y = q.y;
+      v.a = q.a;
+      arcWake(v);
+      if (v.pd >= P.len) {
+        v.pth = null;
+        v.x = s.x;
+        v.y = s.y;
+      }
+      mv = true;
+      continue;
+    }
     v.x += (s.x - v.x) * k;
     v.y += (s.y - v.y) * k;
     let da = ta - v.a;
@@ -26928,8 +27027,23 @@ function fxTrails() {
   for (const s of ships) {
     const tr = trail[s.id];
     if (!tr || !tr.length || FOGH.has(s) || (s.t == 'U' && s.dep > 0) || (s.t == 'M' && !CFG.fxWakeM)) continue;
-    const vp = CFG.trailSm ? visOf(s) : { x: s.x, y: s.y },
-      pts = tr.concat([[vp.x, vp.y]]).map(p => [O + (p[0] - 0.5) * S, O + (p[1] - 0.5) * S]);
+    const vp = CFG.trailSm ? visOf(s) : { x: s.x, y: s.y };
+    /* v1.14.855: íves mozgásnál a ténylegesen bejárt (íves / hurkos) pálya a nyom */
+    if (+CFG.animArc && CFG.anim && s._v && s._v.wk && s._v.wk.length > 2) {
+      const w = s._v.wk.concat([[vp.x, vp.y]]).map(p => [O + (p[0] - 0.5) * S, O + (p[1] - 0.5) * S]),
+        n = w.length;
+      for (let i = 1; i < n; i++) {
+        const a = i / n;
+        g.strokeStyle = s.t == 'A' ? 'rgba(20,20,20,' + (0.2 + 0.6 * a) + ')' : 'rgba(255,255,255,' + (0.1 + 0.5 * a) + ')';
+        g.lineWidth = 1.5 + 4 * a;
+        g.beginPath();
+        g.moveTo(w[i - 1][0], w[i - 1][1]);
+        g.lineTo(w[i][0], w[i][1]);
+        g.stroke();
+      }
+      continue;
+    }
+    const pts = tr.concat([[vp.x, vp.y]]).map(p => [O + (p[0] - 0.5) * S, O + (p[1] - 0.5) * S]);
     if (CFG.trailSm && pts.length > 2) {
       // íves nyom: másodfokú görbék a pontok között (a pontok a görbe vezérlői), a vége a hajó (animált) helyén
       const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
@@ -30965,6 +31079,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.855 (2026-12-14) – ÍVES MOZGÁS (CFG.animArc / animLoop / animLoopR; csak látvány): ív a 45–90°-os fordulásnál, fordulóhurok a 135–180°-osnál a cellán belül, a sodorvíz-nyom a bejárt ívet mutatja
 //   v1.14.854 (2026-12-14) – OP-MINITÉRKÉP (CFG.opMini): a csatát jelző parancs-papír alján kis OP-térkép a helyszínnel; az NPC-konvoj vezénylési kérdése is parancs-papírra került (npcPendGo)
 //   v1.14.853 (2026-12-14) – éjjel a felhők is sötétednek (CFG.todCloud); a csata végén a kampánynapló kiírja a rangpontot nem érő elsüllyesztéseket és az okukat (rkNoWhy)
 //   v1.14.852 (2026-12-14) – kiterjesztett észlelés: 10 ↔ 25 váltakozik (előre lévő célnál megtartja), a kiterjesztett üldözésnek nincs póráza, felzárkózás csak a zónájában felbukkant ellenségnél
@@ -31234,7 +31349,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.854';
+const VER = 'v1.14.855';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
