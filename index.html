@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.870</title>
+<title>CEG – Konvoj kísérő kampány v1.14.871</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3950,16 +3950,37 @@ function sideFor(k) {
   return best ? best[3] : '';
 }
 /* artBgSt (v1.14.268): a hajókép hátterének stílusa az artBg beállítás szerint; a class a Tervrajz-témának kell (mindig 'shipimg') */
-function artBgSt() {
+/* ART_WL (v1.14.871): a vízvonal a rajz aljától, a kép magasságának arányában (a rajzokból mérve: a piros fenékfesték sáv teteje;
+   ahol nincs piros sáv, a hajótest alja ~ a vízvonal). A „tenger és ég” háttérnél (artBg 3) a tenger eddig ér, és áttetsző tenger-réteg
+   takarja a vízvonal alatti részt – a piros sáv a víz alá kerül. Ismeretlen osztály: ART_WL._ */
+const ART_WL = { _: 0.012, BS: 0.021, H: 0.021, T: 0.021, FL: 0.008, COUNTY: 0.008, HIPPER: 0.018, TOWN: 0.017, Z: 0.018, VW: 0.017, M: 0.053 };
+function artWLf(k) {
+  let c = typeof bcls === 'function' ? bcls(k) : k;
+  if (typeof ART_FORCE !== 'undefined' && ART_FORCE[c]) c = ART_FORCE[c];
+  return ART_WL[c] != null ? ART_WL[c] : ART_WL._;
+}
+/* artWLpos: a vízvonal helye a doboz aljától (CSS): a 4 px kitöltés + a kép magasságának f része (+ artWL beállítás, %-ban, finomhangolásra) */
+const artWLpos = k => 'calc(4px + ' + (artWLf(k) + (+CFG.artWL || 0) / 100).toFixed(4) + ' * (100% - 8px))';
+/* artSea (v1.14.871): az áttetsző tenger-réteg a kép előtt (csak artBg 3) – a hajótest vízvonal alatti része a víz alá kerül */
+function artSea(html, k) {
+  if (typeof CFG === 'undefined' || +CFG.artBg !== 3 || !html) return html;
+  const mw = /max-width:(\d+)px/.exec(html); // a burkoló olyan széles, mint a kép (különben a tenger-réteg túllógna)
+  return (
+    '<span style="position:relative;display:flow-root;' + (mw ? 'max-width:' + mw[1] + 'px' : '') + '">' +
+    html +
+    '<span style="position:absolute;left:0;right:0;bottom:4px;height:' + artWLpos(k) +
+    ';border-radius:0 0 6px 6px;background:linear-gradient(to top,rgba(26,70,112,.95),rgba(47,106,154,.82));border-top:1px solid rgba(200,230,250,.55);pointer-events:none"></span></span>'
+  );
+}
+function artBgSt(k) {
   const m = typeof CFG !== 'undefined' ? +CFG.artBg || 0 : 0;
   if (m == 1) return 'background:transparent';
   if (m == 2) return 'background:color-mix(in srgb,var(--bg) 55%,#fff)'; /* a lap alapszínénél kicsit halványabb */
   /* v1.14.870: 3 = tenger és ég – a vízvonal alatt (artWL % a kép aljától) kék tenger, fölötte az ég: a horizonton világos, fölfelé sötétkék */
   if (m == 3) {
-    const wl = Math.max(0, Math.min(50, +CFG.artWL || 0));
-    return (
-      'background:linear-gradient(to top,#1f4f7a 0%,#2f6a9a ' + wl + '%,#b9dcf2 ' + wl + '%,#7fb4e0 ' + (wl + 35) + '%,#1d4f8f 100%)'
-    );
+    /* v1.14.871: a vízvonal osztályonként (ART_WL) – alatta tenger, fölötte az ég (a horizonton világos, fölfelé sötétkék) */
+    const wl = artWLpos(k || '');
+    return 'background:linear-gradient(to top,#1f4f7a 0%,#2f6a9a ' + wl + ',#b9dcf2 ' + wl + ',#7fb4e0 60%,#1d4f8f 100%)';
   }
   return 'background:#e8f0f5';
 }
@@ -6785,15 +6806,15 @@ function sideImg(k, id, w, f) {
   /* f.img: a hajóhoz kézzel rögzített kép (SIDE-név) */ const u =
     typeof CFG !== 'undefined' && CFG.sideArt == 0 ? '' : (f && f.img && sideByName(f.img)) || sideFor(k);
   return u
-    ? '<img src="' +
+    ? artSea('<img src="' +
         u +
         '" style="width:100%;max-width:' +
         (w || 420) +
         'px;display:block;margin:4px 0;' +
-        artBgSt() +
+        artBgSt(k) +
         ';border-radius:6px;padding:4px" class="shipimg" alt="' +
         k +
-        '">'
+        '">', k)
     : artImg(k, id, +CFG.cardImgW > 0 ? w : Math.min(w || 300, 300));
 }
 const ART_FORCE = { BS: 'BB', BI: 'BB' }; // v1.14.848: a Bittern a Black Swan rajzát használja (3 × 2 × 4" löveg)
@@ -6819,15 +6840,15 @@ function artFor(k, id) {
 function artImg(k, id, w) {
   const u = artFor(k, id);
   return u
-    ? '<img src="' +
+    ? artSea('<img src="' +
         u +
         '" style="width:100%;max-width:' +
         (w || 300) +
         'px;display:block;margin:4px 0;' +
-        artBgSt() +
+        artBgSt(k) +
         ';border-radius:6px;padding:4px" class="shipimg" alt="' +
         k +
-        '">'
+        '">', k)
     : '';
 }
 
@@ -8561,7 +8582,7 @@ const CFG0 = {
   maxTWide: 70,
   sideArt: 1,
   artBg: 3 /* v1.14.870: tenger és ég (0 = a régi világos) */,
-  artWL: 9 /* v1.14.870: a vízvonal a hajókép aljától, % */,
+  artWL: 0 /* v1.14.871: a vízvonal finomhangolása (%, az osztályonkénti mért értékhez hozzáadva) */,
   mapOpts: 1,
   jokerOn: 1,
   hfWx: 0,
@@ -10500,7 +10521,7 @@ const SETUP = [
         'artBg',
         'Hajókép háttere: 0 = világos kék-szürke (régi), 1 = átlátszó, 2 = a lap alapszínénél kicsit halványabb (sötét témában az átlátszó / halvány háttéren a fekete rajz kevésbé látszik), 3 = tenger és ég (v1.14.870: a vízvonal alatt kék tenger, fölötte világoskékből sötétkékbe hajló ég)'
       ],
-      ['artWL', 'Hajókép háttere, tenger és ég (v1.14.870): a vízvonal magassága a kép aljától, % (0–50)'],
+      ['artWL', 'Hajókép háttere, tenger és ég (v1.14.871): a vízvonal finomhangolása, % – az osztályonként a rajzból mért vízvonalhoz adódik (0 = a mért érték; pl. 2 = kicsit magasabb víz)'],
       [
         'white',
         'Fehér (Excel) téma (0/1): fehér háttér, Calibri betű, szürke cellahatárok, zöld kiemelés; a sötét témát kikapcsolja (gyors választó: ◐ a felső sávban)'
@@ -31162,6 +31183,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.871 (2026-12-14) – tenger és ég: a vízvonal osztályonként (ART_WL, a rajzokból mérve), áttetsző tenger-réteg a vízvonal alatt – a piros fenékfesték a víz alá kerül
 //   v1.14.870 (2026-12-14) – hajókép háttere: tenger és ég (CFG.artBg 3, artWL); Tengely lap: Medál / TP oszlop az U-boatoknál (élő és elsüllyedt)
 //   v1.14.869 (2026-12-14) – Grimsby sloop: a felhasználó sötétebbre festett rajza (art/grimsby_uj.png; a régi: grimsby_regi.png)
 //   v1.14.868 (2026-12-14) – a konvojbeli NPC-kísérő példány igazítása a már átalakult nyilvántartott hajóhoz (pl. W10: a lista Flower, a konvojban még Castle)
@@ -31447,7 +31469,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.870';
+const VER = 'v1.14.871';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
