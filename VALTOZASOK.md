@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.872 (2026-12-14) – Tenger és ég: a v1.14.870-ben mentett vízvonal-beállítás (artWL 9) egyszer 0-ra áll, így a tenger a vízvonalig ér, a hajó nem „süllyed”.
 - v1.14.871 (2026-12-14) – Tenger és ég háttér: a vízvonal osztályonként a rajzból mérve (ART_WL), a vízvonal alatt áttetsző tenger-réteg – a piros fenékfesték a víz alá kerül (artWL: finomhangolás).
 - v1.14.870 (2026-12-14) – Hajókép háttere: tenger és ég (artBg 3, alap; artWL a vízvonal magassága) – a vízvonal alatt kék tenger, fölötte a horizonton világos, fölfelé sötétkék ég. Tengely lap: Medál / TP oszlop az U-boatoknál (élő és elsüllyedt).
 - v1.14.869 (2026-12-14) – Grimsby sloop: új, sötétebbre festett rajz (a fehér háttér átlátszó, a lobogó megmaradt; a régi rajz art/grimsby_regi.png).

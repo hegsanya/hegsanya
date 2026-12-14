@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.871</title>
+<title>CEG – Konvoj kísérő kampány v1.14.872</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -11362,6 +11362,11 @@ try {
 if (!CFG.bg870) {
   if (+CFG.artBg === 0) CFG.artBg = 3;
   CFG.bg870 = 1;
+}
+/* v1.14.872: a v1.14.870 alap artWL = 9 (a vízvonal a kép aljától) a v1.14.871-től finomhangolás – a mentett 9 → 0, különben a tenger 9 %-kal magasabb */
+if (!CFG.wl872) {
+  if (+CFG.artWL === 9) CFG.artWL = 0;
+  CFG.wl872 = 1;
 }
 /* v1.14.387: egyszeri átállás – a vihar extra rajz-animációja (wxSmSwirl) alapból ki: a mentett 60 → 0 */
 /* v1.14.451: a tutorial bennragadt ideiglenes beállításai (ismertetőjel: stopBase = 100000 – ezt csak a gyakorlat állítja) → vissza az alapértékre (egyszer):
@@ -31183,6 +31188,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.872 (2026-12-14) – a v1.14.870-ből mentett artWL = 9 egyszer 0-ra áll (a tenger a vízvonalig ér, nem 9 %-kal fölötte)
 //   v1.14.871 (2026-12-14) – tenger és ég: a vízvonal osztályonként (ART_WL, a rajzokból mérve), áttetsző tenger-réteg a vízvonal alatt – a piros fenékfesték a víz alá kerül
 //   v1.14.870 (2026-12-14) – hajókép háttere: tenger és ég (CFG.artBg 3, artWL); Tengely lap: Medál / TP oszlop az U-boatoknál (élő és elsüllyedt)
 //   v1.14.869 (2026-12-14) – Grimsby sloop: a felhasználó sötétebbre festett rajza (art/grimsby_uj.png; a régi: grimsby_regi.png)
@@ -31469,7 +31475,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.871';
+const VER = 'v1.14.872';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
