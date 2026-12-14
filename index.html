@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.873</title>
+<title>CEG – Konvoj kísérő kampány v1.14.874</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -31217,6 +31217,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.874 (2026-12-14) – Tengely lap: a dízel 6/6-tal vesztegelő U-boat jele („⚓ vesztegel, 3. nap”), a vészjavítás után „(félgőz)”
 //   v1.14.873 (2026-12-14) – német felszíni hajó: befejezi a megkezdett teherhajót (CFG.zFocus / zFocusP 75 %), a régi „legépebb célt” választó súlyozás helyett
 //   v1.14.872 (2026-12-14) – a v1.14.870-ből mentett artWL = 9 egyszer 0-ra áll (a tenger a vízvonalig ér, nem 9 %-kal fölötte)
 //   v1.14.871 (2026-12-14) – tenger és ég: a vízvonal osztályonként (ART_WL, a rajzokból mérve), áttetsző tenger-réteg a vízvonal alatt – a piros fenékfesték a víz alá kerül
@@ -31505,7 +31506,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.873';
+const VER = 'v1.14.874';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -43423,7 +43424,16 @@ function axisHTML() {
         return [
           id,
           bName(p.base || 'W'),
-          XS && p.dead ? 'úton – ismeretlen' : XS && o && !['base', 'trn'].includes(o.st) ? 'a tengeren (lásd fent)' : stOf0(p),
+          (XS && p.dead ? 'úton – ismeretlen' : XS && o && !['base', 'trn'].includes(o.st) ? 'a tengeren (lásd fent)' : stOf0(p)) +
+            /* v1.14.874: a dízel 6/6-tal vesztegelő U-boat (és hányadik napja), illetve a vészjavítás utáni félgőz */
+            (!(XS && p.dead) && o && !['base', 'trn'].includes(o.st)
+              ? (() => {
+                  const di = D.VIIC.mod.findIndex(m => m[0].startsWith('Diesel'));
+                  if (di >= 0 && (p.dmg || [])[di] >= D.VIIC.mod[di][1])
+                    return ' <b title="a dízel 6/6: nem halad; naponta 1/6 eséllyel vészjavítás, ' + (+ECO.uScuttle || 10) + ' nap után a legénység elsüllyeszti">⚓ vesztegel' + (o.stuck ? ', ' + o.stuck + '. nap' : '') + '</b>';
+                  return o.slow ? ' <span title="vészjavított dízel: 2 naponta 1 cella">(félgőz)</span>' : '';
+                })()
+              : ''),
           XS && o && !['base', 'trn'].includes(o.st)
             ? (k => (k ? k.cell + ' (ismert)' : 'ismeretlen'))(OPG.knowOf('X', id))
             : o
