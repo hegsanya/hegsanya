@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.855</title>
+<title>CEG – Konvoj kísérő kampány v1.14.856</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -31079,6 +31079,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.856 (2026-12-14) – az NPC-konvoj „megnézed az AI–AI csatát?” kérdése is parancs-papíron, OP-minitérképpel (npcWatchAsk visszahívással)
 //   v1.14.855 (2026-12-14) – ÍVES MOZGÁS (CFG.animArc / animLoop / animLoopR; csak látvány): ív a 45–90°-os fordulásnál, fordulóhurok a 135–180°-osnál a cellán belül, a sodorvíz-nyom a bejárt ívet mutatja
 //   v1.14.854 (2026-12-14) – OP-MINITÉRKÉP (CFG.opMini): a csatát jelző parancs-papír alján kis OP-térkép a helyszínnel; az NPC-konvoj vezénylési kérdése is parancs-papírra került (npcPendGo)
 //   v1.14.853 (2026-12-14) – éjjel a felhők is sötétednek (CFG.todCloud); a csata végén a kampánynapló kiírja a rangpontot nem érő elsüllyesztéseket és az okukat (rkNoWhy)
@@ -31349,7 +31350,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.855';
+const VER = 'v1.14.856';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -47616,23 +47617,26 @@ const OPG = (() => {
       return true;
     }
     if (+ECO.npcSim && CAMP.canSim()) {
-      if (npcWatchAsk(u, t)) {
-        CAMP.npcWatch(u, t, r => {
-          npcSimMsg(u, r);
-          setTimeout(() => {
-            try {
-              npcRunPend();
-            } catch (e) {}
-          }, 300);
-        });
-        return true;
-      }
-      npcSimOne(u, t);
-      setTimeout(() => {
-        try {
-          npcRunPend();
-        } catch (e) {}
-      }, 80);
+      /* v1.14.856: a „megnézed?” kérdés parancs-papíron is lehet (aszinkron), ezért visszahívással */
+      npcWatchAsk(u, t, yes => {
+        if (yes) {
+          CAMP.npcWatch(u, t, r => {
+            npcSimMsg(u, r);
+            setTimeout(() => {
+              try {
+                npcRunPend();
+              } catch (e) {}
+            }, 300);
+          });
+          return;
+        }
+        npcSimOne(u, t);
+        setTimeout(() => {
+          try {
+            npcRunPend();
+          } catch (e) {}
+        }, 80);
+      });
       return true;
     } // v1.14.469: a hajóid is AI-ként harcolnak; v1.14.470: megnézhető
     const r = npcFight(u, t);
@@ -47668,34 +47672,70 @@ const OPG = (() => {
     }
     const t = u.simQ;
     delete u.simQ;
-    if (npcWatchAsk(u, t)) {
-      CAMP.npcWatch(u, t, r => {
-        npcSimMsg(u, r);
-        setTimeout(() => {
-          try {
-            npcRunSim();
-          } catch (e) {
-            console.error(e);
-          }
-        }, 300);
-      });
-      return;
-    } // v1.14.470: megnézés a taktikai lapon
-    try {
-      npcSimOne(u, t);
-    } catch (e) {
-      console.error('[npcSim]', e);
-      npcFight(u, t);
-    }
-    npcRunSim();
+    npcWatchAsk(u, t, yes => {
+      if (yes) {
+        CAMP.npcWatch(u, t, r => {
+          npcSimMsg(u, r);
+          setTimeout(() => {
+            try {
+              npcRunSim();
+            } catch (e) {
+              console.error(e);
+            }
+          }, 300);
+        });
+        return;
+      } // v1.14.470: megnézés a taktikai lapon
+      try {
+        npcSimOne(u, t);
+      } catch (e) {
+        console.error('[npcSim]', e);
+        npcFight(u, t);
+      }
+      npcRunSim();
+    });
   }
   /* npcWatchAsk (v1.14.470, ECO npcWatch): 0 = a háttérben; 1 = kérdez; 2 = mindig megnézed */
-  function npcWatchAsk(u, t) {
+  /* v1.14.856: visszahívással (cb(igen/nem)) – msgOld mellett parancs-papíron, alján az OP-minitérképpel */
+  function npcWatchAsk(u, t, cb) {
     const w = +ECO.npcWatch || 0;
-    if (!w || !CAMP.canSim()) return false;
-    if (w >= 2) return true;
+    if (!w || !CAMP.canSim()) return cb(false);
+    if (w >= 2) return cb(true);
     const nm = { U: 'U-boat', H: 'repülőtámadás', R: 'felszíni támadás', K: 'kombinált támadás' }[t] || 'támadás';
-    return confirm(
+    const head =
+      '⚔ ' +
+      u.code +
+      ' (' +
+      u.from +
+      ' → ' +
+      u.to +
+      ', ' +
+      u.m +
+      ' teherhajó, ' +
+      u.esc.length +
+      ' kísérő) ' +
+      nm +
+      ' alá került a(z) ' +
+      addr(u.r, u.c) +
+      ' cellában.';
+    if (CFG.msgOld && typeof parancs === 'function') {
+      parancs({
+        date: window.opDateEn ? window.opDateEn() : '',
+        title: 'NPC-KONVOJ TÁMADÁS ALATT',
+        to: 'Escort Force Commander',
+        stamp: 'URGENT',
+        sign: 'Western Approaches',
+        body:
+          '<p>' + head + '</p><p>Megnézed a csatát a taktikai lapon (AI–AI, körönként vagy lejátszással), vagy a háttérben fut le (csak az eredmény)?</p>' +
+          opMiniHtml(addr(u.r, u.c)),
+        buttons: [
+          { t: 'Megnézem', v: true },
+          { t: 'A háttérben', v: false }
+        ]
+      }).then(v => cb(!!v));
+      return;
+    }
+    return cb(confirm(
       '⚔ ' +
         u.code +
         ' (' +
@@ -47711,7 +47751,7 @@ const OPG = (() => {
         ' alá került a(z) ' +
         addr(u.r, u.c) +
         ' cellában.\n\nOK = megnézem (AI–AI csata a taktikai lapon, körönként vagy lejátszással)\nMégse = a háttérben (csak az eredmény)'
-    );
+    ));
   }
   function npcSimMsg(u, r) {
     const m = $('o_msg');

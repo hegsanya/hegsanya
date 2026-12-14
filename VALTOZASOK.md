@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.856 (2026-12-14) – Az NPC-konvoj „megnézed az AI–AI csatát?” kérdése is parancs-papírra került (Megnézem / A háttérben), alján az OP-minitérképpel.
 - v1.14.855 (2026-12-14) – Íves mozgás (csak látvány, kapcsolható: animArc, animLoop, animLoopR): a hajók a fordulásnál ívben haladnak a cellák között, az orruk a pálya irányába néz; 135°-os és 180°-os fordulásnál a cellán belül kis fordulóhurkot írnak le; a sodorvíz-nyom a ténylegesen bejárt ívet és hurkot mutatja. A szabály nem változott.
 - v1.14.854 (2026-12-14) – Csata-parancs OP-térképpel (kapcsolható: opMini): a taktikai csatát jelző parancs-papír alján kis OP-térkép, a helyszín piros célkereszttel. Az NPC-konvoj „támadás alá került – vezényled?” kérdése böngésző-ablak helyett parancs-papírra került (Vezénylem / Gyors számítás).
 - v1.14.853 (2026-12-14) – Napszak: éjjel és szürkületben a felhők is sötétednek (todCloud). Rang-kampány: a csata végén a napló kiírja, melyik elsüllyesztés nem ért rangpontot és miért („[Rang] nincs rangpont: U52 – W7 NPC-kísérő, az AI irányította …”).
