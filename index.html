@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.858</title>
+<title>CEG – Konvoj kísérő kampány v1.14.859</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -31095,6 +31095,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.859 (2026-12-14) – osztályonkénti kísérleti ablak (ECO.rosEarlyC, alap CS:4): saját Castle legkorábban 1943-05-től
 //   v1.14.858 (2026-12-14) – Castle szolgálatba: 1943-09-01; a még szolgálatba nem állt osztályú NPC-kísérő naponta Flowerré alakul (ECO.clsFix/clsFixCls/clsFixTo), medál, TP, kopás marad
 //   v1.14.857 (2026-12-14) – PARANCS-PAPÍR MINDENHOL (paperAsk): kitérés vagy harc egy papíron (a harc után nincs második papír), BdU rádió + támadás/követés/elenged (3 kérdésből 2), kevés kíséret a konvoj-parancson, elengedés / leválás / kivonás papíron
 //   v1.14.856 (2026-12-14) – az NPC-konvoj „megnézed az AI–AI csatát?” kérdése is parancs-papíron, OP-minitérképpel (npcWatchAsk visszahívással)
@@ -31368,7 +31369,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.858';
+const VER = 'v1.14.859';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31825,6 +31826,7 @@ const ECO0 = {
   clsFix: 1 /* v1.14.858: a még szolgálatba nem állt osztályú NPC-kísérők helyettesítése (0/1) */,
   clsFixCls: 'CS' /* v1.14.858: érintett osztályok */,
   clsFixTo: 'FL' /* v1.14.858: helyettesítő osztály */,
+  rosEarlyC: 'CS:4' /* v1.14.859: osztályonkénti kísérleti ablak (hónap) */,
   rosEarly: 12 /* v1.14.760: a játékos ennyi hónappal a szolgálati dátum előtt is kaphat hajót (kísérleti példány) */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
@@ -32349,6 +32351,7 @@ const ECO_L = {
   clsFix: 'Korai NPC-kísérő cseréje (0/1; v1.14.858): az az NPC-kísérő, amelynek osztálya a mai dátumon még nem állt szolgálatba (grpFrom), naponta átalakul a helyettesítő osztállyá; a medál, a TP és a kopás megmarad, a név az új osztály keretéből jön',
   clsFixCls: 'Korai NPC-kísérő cseréje (v1.14.858): érintett osztályok, vesszővel (alap: CS = Castle)',
   clsFixTo: 'Korai NPC-kísérő cseréje (v1.14.858): a helyettesítő osztály (alap: FL = Flower)',
+  rosEarlyC: 'Kísérleti ablak osztályonként (v1.14.859): osztály:hónap, vesszővel – felülírja a rosEarly értéket (alap: CS:4 = a Castle 1943-05-től, a Squid-próbák idejétől)',
   rosEarly:
     'Kísérleti hajó (hónap; v1.14.760): a játékos (vásárlás, WAC-kiutalás, Rang-kampány) ennyi hónappal az osztály szolgálati dátuma előtt is kaphat hajót a keret várakozó hajói közül – „kísérleti példány”; az NPC-k csak a dátumtól (0 = nincs)',
   epWait:
@@ -39044,7 +39047,14 @@ const CAMP = {
   /* rkClsOnP (v1.14.760): a JÁTÉKOS kaphatja-e már az osztályt – a szolgálati dátum előtt ECO.rosEarly hónappal is (kísérleti példány) */
   rkClsOnP(c) {
     if (this.rkClsOn(c)) return true;
-    const m = +ECO.rosEarly || 0;
+    let m = +ECO.rosEarly || 0;
+    /* v1.14.859 (ECO.rosEarlyC): osztályonkénti kísérleti ablak (hónap), pl. „CS:4” – a Castle csak 1943-05-től (a Squid-próbák ideje) */
+    String(ECO.rosEarlyC || '')
+      .split(',')
+      .forEach(x => {
+        const [k, v] = x.split(':');
+        if (k && v != null && k.trim() === c) m = +v || 0;
+      });
     if (!m) return false;
     const d = new Date(this.rkClsFrom(c));
     d.setUTCMonth(d.getUTCMonth() - m);

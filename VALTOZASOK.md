@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.859 (2026-12-14) – Kísérleti ablak osztályonként (rosEarlyC): saját Castle legkorábban 1943 májusától (a Squid-próbák ideje), a többi osztálynál marad a 12 hónap.
 - v1.14.858 (2026-12-14) – A Castle korvett 1943-09-01-től áll szolgálatba (Hadleigh Castle: 1943-09-18, mindjárt Squiddel). A még szolgálatba nem állt osztályú NPC-kísérő (régi mentésből) naponta Flowerré alakul: azonosító, medál, TP, kopás marad, a név a Flower-keretből jön (kapcsolható: clsFix, clsFixCls, clsFixTo).
 - v1.14.857 (2026-12-14) – Parancs-papír a kampány kérdéseinél, összevonva: „kitérés vagy harc” egy papíron, OP-térképpel (a Harc után nincs második figyelmeztető papír); BdU: rádió, majd támadás / követés / elenged egy papíron (3 kérdés helyett 2); „kevés a kíséret” a konvoj-parancson harmadik gombbal; konvoj elengedése, leválás, hajó kivonása is papíron.
 - v1.14.856 (2026-12-14) – Az NPC-konvoj „megnézed az AI–AI csatát?” kérdése is parancs-papírra került (Megnézem / A háttérben), alján az OP-minitérképpel.
