@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.861 (2026-12-14) – Rang-kampány: a hazaúton (kormány / dízel 6/6 miatt) elveszett U-boat is elsüllyesztésnek számít a rangpontnál, ha a 6/6-os találatot a te hajód (vagy átvett, rangon belüli NPC-hajó) adta.
 - v1.14.860 (2026-12-14) – Engedélykérés a látott (felderített) U-boatra is, 25 cellán belül (permR): a zóna-bővítés akkora, hogy a cél beleessen, az engedély ideje a távolsághoz igazodik. A csata-jelentés az utolsó kör sérüléseinek érvényesítése után készül (eddig a végzetes sérüléssel elsüllyedt U-boat „a pályán maradt”-ként szerepelt).
 - v1.14.859 (2026-12-14) – Kísérleti ablak osztályonként (rosEarlyC): saját Castle legkorábban 1943 májusától (a Squid-próbák ideje), a többi osztálynál marad a 12 hónap.
 - v1.14.858 (2026-12-14) – A Castle korvett 1943-09-01-től áll szolgálatba (Hadleigh Castle: 1943-09-18, mindjárt Squiddel). A még szolgálatba nem állt osztályú NPC-kísérő (régi mentésből) naponta Flowerré alakul: azonosító, medál, TP, kopás marad, a név a Flower-keretből jön (kapcsolható: clsFix, clsFixCls, clsFixTo).

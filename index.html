@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.860</title>
+<title>CEG – Konvoj kísérő kampány v1.14.861</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -13608,6 +13608,10 @@ function hurt(s, i, v, by) {
   if (s.t == 'U' && (m[0] == 'Kormány' || m[0] == 'Diesel') && s.dmg[i] >= m[1] && was < m[1]) {
     s.lostN = (s.lostN || 0) + 1;
     s.lost = true;
+    if (by) {
+      s.lostBy = typeof by == 'string' ? by : by.id; // v1.14.861: ki lőtte 6/6-ra (a hazaúton elveszett U-boat rangpontjához)
+      s.lostRk = rkByCtl(by) ? 1 : 0; // átvett, rangon belüli NPC-hajó volt-e
+    }
     t +=
       ' – ' +
       m[0] +
@@ -31114,6 +31118,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.861 (2026-12-14) – rangpont a hazaúton (kormány / dízel 6/6 miatt) elveszett U-boatért is, ha a 6/6-os találat a te hajódé (o.lostBy)
 //   v1.14.860 (2026-12-14) – engedélykérés a látott U-boatra 25 cellán belül (CFG.permR; a bővítés és az idő a távolsághoz igazodik); a csata-jelentés az utolsó kör sérüléseinek érvényesítése után készül
 //   v1.14.859 (2026-12-14) – osztályonkénti kísérleti ablak (ECO.rosEarlyC, alap CS:4): saját Castle legkorábban 1943-05-től
 //   v1.14.858 (2026-12-14) – Castle szolgálatba: 1943-09-01; a még szolgálatba nem állt osztályú NPC-kísérő naponta Flowerré alakul (ECO.clsFix/clsFixCls/clsFixTo), medál, TP, kopás marad
@@ -31389,7 +31394,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.860';
+const VER = 'v1.14.861';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -38302,6 +38307,13 @@ const CAMP = {
             p.dead = true;
             this.thrSunk(this.ev && this.ev.npc);
             rep.push(id + ' a kormány / dízel sérülése miatt elveszett a hazaúton (elsüllyesztésnek számít)');
+            /* v1.14.861: elsüllyesztésnek számít a rangpontnál is – ha a 6/6-os sérülést a te (vagy átvett, rangon belüli) hajód okozta */
+            try {
+              if (this.rkOn() && +ECO.rkSink && o.lostBy && (o.lostRk || this.rkIds().has(o.lostBy))) {
+                const add = Math.round((this.rkNeedOf(this.rk.lv | 0) * +ECO.rkSink) / 100);
+                this.rkAdd(add, id + ' a hazaúton elveszett (' + o.lostBy + ' kormány / dízel 6/6 találata; ' + +ECO.rkSink + '% / elsüllyesztés)');
+              } else if (this.rkOn() && o.lostBy) this.log.push('[Rang] nincs rangpont: ' + id + ' (hazaúton elveszett) – ' + o.lostBy + ' nem a te hajód.');
+            } catch (e) {}
           }
         o.lostN = 0;
         o.lost = false;
