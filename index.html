@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.872</title>
+<title>CEG – Konvoj kísérő kampány v1.14.873</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8755,6 +8755,8 @@ const CFG0 = {
   npcDetectX: 25 /* v1.14.650: német kampányban a brit AI kísérő észlelési köre */,
   npcLeash: 12,
   npcChase: 15,
+  zFocus: 1 /* v1.14.873: a német felszíni hajó befejezi a megkezdett teherhajót (0/1) */,
+  zFocusP: 75 /* v1.14.873: eddig a sérülésig (%) fókuszál */,
   aiDetX: 1 /* v1.14.850: sakktábla módban kiterjesztett észlelés (0/1) */,
   aiDetXP: 50 /* v1.14.850: körönkénti esély (%) */,
   aiDetXR: 25 /* v1.14.850: a kiterjesztett észlelési kör (cella) */,
@@ -10186,6 +10188,8 @@ const SETUP = [
       ['rclLamp', 'Felzárkózási parancs (0/1; v1.14.777): villogó ⚑ figyelmeztető lámpa a Hajókártya grafikájának tetején, amíg a parancs él; kattintásra a kártya aljára ugrik, a parancs-sávhoz'],
       ['npcDetect', 'Ennyi cellán belül veszi észre az U-boatot és fordul felé – brit oldalon (az NPC és a saját AI-ra bízott kísérő is)'],
       ['npcDetectX', 'Ugyanez német kampányban (v1.14.650): a brit AI kísérő ennyi cellán belül fordul az U-boat felé – a nagyobb érték egy emberi brit játékos taktikáját utánozza (a köd / fogAI továbbra is korlátoz)'],
+      ['zFocus', 'Német felszíni hajó – befejezés (0/1; v1.14.873): a megkezdett (már sérült) teherhajóra lő és felé tart, amíg el nem süllyed vagy el nem éri a zFocusP sérülést; utána a következőre (a régi: a legépebb teherhajót választotta – szétszórt sérülések)'],
+      ['zFocusP', 'Német felszíni hajó – befejezés (v1.14.873): eddig a rakomány-sérülésig (%) marad a célon'],
       ['aiDetX', 'KITERJESZTETT ÉSZLELÉS (0/1; v1.14.850/852): csak sakktábla módban (irány- / kanyar-kocka) – minden AI-kísérő körönként aiDetXP % eséllyel aiDetXR cellára terjeszti ki az észlelési körét (npcDetect helyett); ha ott nincs előre lévő ellenség, visszaáll és újra dob (10 ↔ 25 váltakozik); a konvoj ÉS a kísérő ELŐTT lévő célt megtartja és rámegy, a harci zónán túl is (póráz nélkül; egy célra egy kísérő); felzárkózási parancsot közben csak akkor kap, ha a saját zónájában ellenség bukkant fel'],
       ['aiDetXP', 'Kiterjesztett észlelés (v1.14.850): körönkénti esély, %'],
       ['aiDetXR', 'Kiterjesztett észlelés (v1.14.850): az észlelési kör, cella'],
@@ -18144,6 +18148,19 @@ function zThreat(z, f) {
   });
   return n;
 }
+/* ===== zFoc (v1.14.873, CFG.zFocus / zFocusP): a német felszíni hajó a teherhajót „befejezi” =====
+   A régi súlyozás a kevésbé sérült teherhajót részesítette előnyben (szétszórt sérülések). Most: a már megsérült, de még
+   zFocusP % (alap 75) alatti teherhajó az első (minél sérültebb, annál inkább; a kiválasztott fókusz-cél – z.focusM – még +10),
+   a zFocusP fölötti (már „elintézett”) hátrébb kerül – később magától elsüllyedhet. Visszaadott érték: pont a célválasztáshoz. */
+function zFocR(t) {
+  return Math.max(0, (t.cd || 0) / Math.max(1, t.cp || 1));
+}
+function zFoc(z, t) {
+  const lim = Math.max(1, +CFG.zFocusP || 75) / 100,
+    r = zFocR(t);
+  if (r >= lim) return -15; // már legalább 75 %-ig sérült: hátrébb
+  return 20 + r * 30 + (z.focusM === t.id ? 10 : 0);
+}
 function aiTurnZ(z) {
   if (z.done) return;
   sel = z;
@@ -18170,6 +18187,12 @@ function aiTurnZ(z) {
       goal = q;
     }
   });
+  /* v1.14.873 (CFG.zFocus): a fókuszban lévő (megkezdett, még 75 % alatti) teherhajó felé tart, ha ismert */
+  if (+CFG.zFocus && z.focusM) {
+    const fq = ships.find(q => q.id === z.focusM && q.t == 'M' && !q.sink && aiK(z, q));
+    if (fq && zFocR(fq) < Math.max(1, +CFG.zFocusP || 75) / 100) goal = fq;
+    else z.focusM = null;
+  }
   if (zCenter() && z.en) {
     const km = ships.filter(q => q.t == 'M' && !q.sink && aiK(z, q));
     if (km.length)
@@ -18210,7 +18233,11 @@ function aiTurnZ(z) {
         d = Math.max(Math.abs(dx), Math.abs(dy)),
         L = Math.hypot(dx, dy) || 1,
         cs = (dx * v[0] + dy * v[1]) / L / Math.hypot(v[0], v[1]);
-      return (d <= rg && cs >= 0.7 ? 100 : 0) + (t.t == 'M' ? 10 + Math.max(0, t.cp - (t.cd || 0)) / 10 : 5) - d * 0.01;
+      return (
+        (d <= rg && cs >= 0.7 ? 100 : 0) +
+        (t.t == 'M' ? 10 + (+CFG.zFocus ? zFoc(z, t) : Math.max(0, t.cp - (t.cd || 0)) / 10) : 5) /* v1.14.873: befejezés */ -
+        d * 0.01
+      );
     }; // az útban lévő hajó (3 cellán belül, előre) elsőbbséget élvez
   // zHard: a kör célpont-típusa – zavaró kísérő (zAnnoyD-n belül) esetén mindig kísérő, különben zEscP % eséllyel kísérő, egyébként teherhajó; kísérőnél egy közös célpontra (fókusz) lő
   let zs = null,
@@ -18237,7 +18264,7 @@ function aiTurnZ(z) {
       ? ((t.t == 'E') == (zs == 'E') ? 100 : 0) +
         (t === zf ? 50 : 0) -
         cheb(z, t) * 0.01 +
-        (t.t == 'M' ? Math.max(0, t.cp - (t.cd || 0)) / 100 : 0)
+        (t.t == 'M' ? (+CFG.zFocus ? zFoc(z, t) : Math.max(0, t.cp - (t.cd || 0)) / 100) : 0) /* v1.14.873 */
       : pr(t, rg);
   const out = [];
   mounts(z.c).forEach(M => {
@@ -18256,6 +18283,8 @@ function aiTurnZ(z) {
       const m = shootCore(z, gi, t);
       if (m) out.push(m);
     });
+    /* v1.14.873: a megkezdett teherhajó lesz a fókusz (amíg el nem süllyed vagy el nem éri a zFocusP sérülést) */
+    if (+CFG.zFocus && t.t == 'M') z.focusM = ships.includes(t) && !t.sink && zFocR(t) < Math.max(1, +CFG.zFocusP || 75) / 100 ? t.id : null;
   });
   if (!z.brk || +CFG.zBrkFire) aiTorpZ(z); // v1.14.645: elszakadva csak alkalmi célra (≤ 3 cella, lásd aiTorpZ)
   if (out.length) say(out.join(' | '));
@@ -31188,6 +31217,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.873 (2026-12-14) – német felszíni hajó: befejezi a megkezdett teherhajót (CFG.zFocus / zFocusP 75 %), a régi „legépebb célt” választó súlyozás helyett
 //   v1.14.872 (2026-12-14) – a v1.14.870-ből mentett artWL = 9 egyszer 0-ra áll (a tenger a vízvonalig ér, nem 9 %-kal fölötte)
 //   v1.14.871 (2026-12-14) – tenger és ég: a vízvonal osztályonként (ART_WL, a rajzokból mérve), áttetsző tenger-réteg a vízvonal alatt – a piros fenékfesték a víz alá kerül
 //   v1.14.870 (2026-12-14) – hajókép háttere: tenger és ég (CFG.artBg 3, artWL); Tengely lap: Medál / TP oszlop az U-boatoknál (élő és elsüllyedt)
@@ -31475,7 +31505,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.872';
+const VER = 'v1.14.873';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
