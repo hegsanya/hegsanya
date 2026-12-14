@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.864</title>
+<title>CEG – Konvoj kísérő kampány v1.14.865</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -31143,6 +31143,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.865 (2026-12-14) – Rang-doboz: lenyíló rang-táblázat (hajószám, fokozat, pont a következőhöz, elsüllyesztés értéke – a Beállításokból); a Castle dátuma a régi mentésben is 1943-09-01 (hiányzó bejegyzés esetén is)
 //   v1.14.864 (2026-12-14) – a korai Castle → Flower csere a mentés betöltésekor is lefut (epClsFix)
 //   v1.14.863 (2026-12-14) – a torpedó-lapon (tpAnim) a találati esély: „TDC esély 33%” (cikkcakk / mozdulatlan cél esetén annak az esélye)
 //   v1.14.862 (2026-12-14) – medál a hazaúton elveszett U-boatért (CFG.medLost); a légitámadás sebzés-kerete évszám szerint (ECO.uAirHiY: 1939:4 … 1943:12)
@@ -31422,7 +31423,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.864';
+const VER = 'v1.14.865';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -39741,7 +39742,38 @@ const CAMP = {
             : 'nincs') +
           ' <button style="padding:0 6px;line-height:18px" onclick="CAMP.rkReqShow()">📝 Kérvény</button>'
         : '') +
-      '</small></div>'
+      '</small>' +
+      this.rkLadderHTML() /* v1.14.865: lenyíló rang-táblázat */ +
+      '</div>'
+    );
+  },
+  /* rkLadderHTML (v1.14.865): lenyíló lista – a rangok, mivel mi jár (hajószám, legerősebb fokozat és osztályai)
+     és mennyi pont kell a következő ranghoz; a pontok a Beállításokból (rkNeed + rkStep × szint), az elsüllyesztés értéke rkSink % */
+  rkLadderHTML() {
+    const cur = this.rk.lv | 0,
+      sk = +ECO.rkSink || 0;
+    const rows = RANKS.map((R, i) => {
+      const last = i >= RANKS.length - 1,
+        need = this.rkNeedOf(i),
+        cls = FLEET_CLS.filter(c => RANK_TIER[c] === R.top)
+          .map(c => D[c].n.replace(/ (corvette|sloop|frigate|destroyer)$/, '') + (this.rkClsOn(c) ? '' : ' <span style="opacity:.6">(' + String(new Date(this.rkClsFrom(c)).getUTCFullYear()) + '-től)</span>'))
+          .join(', ');
+      return (
+        '<tr' + (i === cur ? ' style="font-weight:700;background:rgba(255,200,60,.15)"' : '') + '>' +
+        '<td>' + (i === cur ? '▶ ' : '') + R.n + ' <small style="opacity:.7">' + R.en + '</small></td>' +
+        '<td style="text-align:center">' + R.k + '</td>' +
+        '<td>' + RANK_TIER_N[R.top] + (cls ? '<br><small>' + cls + '</small>' : '') + '</td>' +
+        '<td style="text-align:center">' + (last ? '–' : need) + '</td>' +
+        '<td style="text-align:center">' + (last || !sk ? '–' : Math.round((need * sk) / 100)) + '</td>' +
+        '</tr>'
+      );
+    }).join('');
+    return (
+      '<details style="margin-top:4px"><summary style="cursor:pointer"><small>📋 Rangok – mivel mi jár, mennyi pont kell</small></summary>' +
+      '<table style="font-size:12px;margin-top:4px;border-collapse:collapse;width:100%">' +
+      '<tr><th style="text-align:left">Rang</th><th>Hajó</th><th style="text-align:left">Legerősebb fokozat (osztályok)</th><th>Pont a következőhöz</th><th>Elsüllyesztés ér</th></tr>' +
+      rows +
+      '</table><small style="opacity:.75">Ponthatár: ' + (+ECO.rkNeed || 100) + ' + ' + (+ECO.rkStep || 0) + ' × szint (Beállítások: rkNeed, rkStep); elsüllyesztés: a ponthatár ' + sk + '%-a.</small></details>'
     );
   },
   // Pályafutás-statisztika hajónként: f.cr = {n: csaták, air: lelőtt repülő, bh: sérülést okozó vízibomba, uh: megsérült U-boat, us: elsüllyesztett U-boat (ez ad Medalt)}
@@ -46336,7 +46368,17 @@ const OPG = (() => {
      a régi hely visszakerül a várakozók közé. Csak az ECO.clsFixCls listában szereplő osztályokra (alap: CS). */
   function epClsFix() {
     /* régi mentés: a Castle szolgálati dátuma 1943-01-01 volt → 1943-09-01 */
-    if (/CS:1943-01-01/.test(String(ECO.grpFrom || ''))) ECO.grpFrom = String(ECO.grpFrom).replace('CS:1943-01-01', 'CS:1943-09-01');
+    /* v1.14.865: ha a mentés grpFrom-jából hiányzik a Castle, vagy korábbi dátummal szerepel → CS:1943-09-01 (egyszer; utána a kézi beállítás marad) */
+    if (!ECO.csDate865) {
+      const P = String(ECO.grpFrom || '')
+        .split(',')
+        .map(x => x.trim())
+        .filter(Boolean)
+        .filter(x => !/^CS:/.test(x));
+      P.push('CS:1943-09-01');
+      ECO.grpFrom = P.join(',');
+      ECO.csDate865 = 1;
+    }
     if (!+ECO.clsFix || !EPOOL || !EPOOL.L) return;
     const L = String(ECO.clsFixCls || 'CS')
         .split(',')
