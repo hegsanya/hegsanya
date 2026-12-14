@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.865</title>
+<title>CEG – Konvoj kísérő kampány v1.14.866</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -31143,6 +31143,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.866 (2026-12-14) – Loch fregatt 1944-03-29-től (Loch Fada); a korábbi NPC-Loch Flowerré alakul (clsFixCls: CS,LO); saját kísérleti példány 6 hónappal előtte (rosEarlyC LO:6)
 //   v1.14.865 (2026-12-14) – Rang-doboz: lenyíló rang-táblázat (hajószám, fokozat, pont a következőhöz, elsüllyesztés értéke – a Beállításokból); a Castle dátuma a régi mentésben is 1943-09-01 (hiányzó bejegyzés esetén is)
 //   v1.14.864 (2026-12-14) – a korai Castle → Flower csere a mentés betöltésekor is lefut (epClsFix)
 //   v1.14.863 (2026-12-14) – a torpedó-lapon (tpAnim) a találati esély: „TDC esély 33%” (cikkcakk / mozdulatlan cél esetén annak az esélye)
@@ -31423,7 +31424,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.865';
+const VER = 'v1.14.866';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -31803,7 +31804,7 @@ const ECO0 = {
   idleWarn: 7 /* v1.14.630 */,
   priceX: 2 /* v1.14.630: a hajóárak szorzója */,
   grpReplTab: '1:FL,2:FL,3:FM,4:RV,5:BS,6:H,7:T',
-  grpFrom: 'FM:1940-06-01,RV:1942-01-01,BS:1942-01-01,CS:1943-09-01,LO:1943-01-01', // v1.14.858: Castle 1943-09 (Hadleigh Castle: 1943-09-18)
+  grpFrom: 'FM:1940-06-01,RV:1942-01-01,BS:1942-01-01,CS:1943-09-01,LO:1944-03-29', // v1.14.866: Loch 1944-03-29 (Loch Fada); v1.14.858: Castle 1943-09 (Hadleigh Castle: 1943-09-18)
   // v1.14.748: ellentmondásos forrásokból a kedvezőbb (korábbi) dátum; a Black Swan, a többi sloop és a Flower 1939-től
   grpReplEgp: 1000,
   grpReplXp: 10,
@@ -31878,9 +31879,9 @@ const ECO0 = {
   oceanFu: 4500 /* v1.14.765: e teljes üzemanyag alatt a 3-as sebességű hajó rövid hatótávú */,
   oceanRt: 'ON,HX,PQ,QP' /* v1.14.765: óceáni útvonalak (rövid hatótávú hajó nem mehet) */,
   clsFix: 1 /* v1.14.858: a még szolgálatba nem állt osztályú NPC-kísérők helyettesítése (0/1) */,
-  clsFixCls: 'CS' /* v1.14.858: érintett osztályok */,
+  clsFixCls: 'CS,LO' /* v1.14.858: érintett osztályok */,
   clsFixTo: 'FL' /* v1.14.858: helyettesítő osztály */,
-  rosEarlyC: 'CS:4' /* v1.14.859: osztályonkénti kísérleti ablak (hónap) */,
+  rosEarlyC: 'CS:4,LO:6' /* v1.14.859: osztályonkénti kísérleti ablak (hónap) */,
   rosEarly: 12 /* v1.14.760: a játékos ennyi hónappal a szolgálati dátum előtt is kaphat hajót (kísérleti példány) */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
@@ -46378,6 +46379,19 @@ const OPG = (() => {
       P.push('CS:1943-09-01');
       ECO.grpFrom = P.join(',');
       ECO.csDate865 = 1;
+    }
+    /* v1.14.866: a Loch fregatt 1944-03-29-től (Loch Fada) – a régi mentésben is (egyszer) */
+    if (!ECO.loDate866) {
+      const P = String(ECO.grpFrom || '')
+        .split(',')
+        .map(x => x.trim())
+        .filter(Boolean)
+        .filter(x => !/^LO:/.test(x));
+      P.push('LO:1944-03-29');
+      ECO.grpFrom = P.join(',');
+      ECO.loDate866 = 1;
+      if (!/\bLO\b/.test(String(ECO.clsFixCls || ''))) ECO.clsFixCls = (String(ECO.clsFixCls || 'CS').trim() || 'CS') + ',LO';
+      if (!/\bLO:/.test(String(ECO.rosEarlyC || ''))) ECO.rosEarlyC = (String(ECO.rosEarlyC || '').trim() ? ECO.rosEarlyC + ',' : '') + 'LO:6';
     }
     if (!+ECO.clsFix || !EPOOL || !EPOOL.L) return;
     const L = String(ECO.clsFixCls || 'CS')

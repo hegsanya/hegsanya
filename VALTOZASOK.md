@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.866 (2026-12-14) – A Loch fregatt 1944-03-29-től áll szolgálatba (Loch Fada); a korábbi NPC-Loch Flowerré alakul (medál, TP, kopás marad); saját kísérleti példány legkorábban 6 hónappal előtte. A régi mentésben is beáll.
 - v1.14.865 (2026-12-14) – Rang-doboz: lenyíló „Rangok” táblázat – rangonként az irányítható hajók száma, a legerősebb fokozat és osztályai (a még nem elérhetők évszámmal), a következő ranghoz kellő pont és az elsüllyesztés értéke (a Beállításokból). A Castle szolgálati dátuma a régi mentésben is 1943-09-01 lesz (akkor is, ha hiányzott).
 - v1.14.864 (2026-12-14) – A korai Castle → Flower csere a mentés betöltésekor is lefut (nem kell megvárni a napváltást).
 - v1.14.863 (2026-12-14) – A torpedó-lapon a találati esély is látszik: „mellé · TDC esély 33%” (cikkcakknál és mozdulatlan célnál annak az esélye).
