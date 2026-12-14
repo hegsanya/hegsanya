@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.853</title>
+<title>CEG – Konvoj kísérő kampány v1.14.854</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8573,6 +8573,7 @@ const CFG0 = {
   supFee: 300,
   entOnce: 0,
   msgOld: 1,
+  opMini: 1 /* v1.14.854: kis OP-térkép a csata-parancs alján */,
   msgNear: 1,
   nearR: 5,
   nearInfo: 0,
@@ -8876,6 +8877,7 @@ const SETUP = [
         'msgOld',
         'Régi, gépelt parancs-papír az üzenetekhez: konvoj-indítás, ellenség-jelzés, csata-jelentés (0/1; 0 = a régi párbeszédablak / napló)'
       ],
+      ['opMini', 'OP-térkép a csata-parancson (0/1; v1.14.854): a taktikai csatát jelző parancs-papír alján kis OP-térkép, a csata helyszíne pirossal jelölve; az NPC-konvoj vezénylési kérdése is parancs-papírra kerül (msgOld)'],
       ['msgNear', 'Ellenséges erő jelzése a konvoj körül haladás közben (0/1)'],
       ['nearR', 'A jelzés sugara cellában (Chebyshev-távolság)'],
       ['nearInfo', 'A jelzés részletes: típus is (1), vagy csak irány és távolság (0)'],
@@ -16980,6 +16982,80 @@ async function endAsk() {
     } catch (e) {}
   } /* v1.14.393: csata-jelentés a lezárás előtt */
   CAMP.end();
+}
+/* ===== OP-MINITÉRKÉP A PARANCS-PAPÍRON (v1.14.854, CFG.opMini) =====
+   opMiniHtml(cell): egy kis vászon a parancs aljára (a csata OP-helyszíne pirossal jelölve, a cella címe mellette).
+   A rajz a papír megjelenése után (setTimeout) készül az OP-térkép háttérképéből (#o_map; a téma szerinti kép),
+   ugyanazzal az eltolással és mérettel, mint az OP lapon (imgDX, imgDY, imgS; 32 képpont / oszlop, mapH / 20 / sor). */
+function opMiniHtml(cell) {
+  if (!+CFG.opMini || !cell) return '';
+  const id = 'opMini' + Math.floor(Math.random() * 1e9);
+  setTimeout(() => {
+    try {
+      opMiniDraw(id, cell);
+    } catch (e) {}
+  }, 30);
+  return (
+    '<div style="margin-top:8px;text-align:center"><canvas id="' + id + '" width="448" height="245" ' +
+    'style="width:100%;max-width:448px;border:1px solid rgba(0,0,0,.35);border-radius:3px"></canvas>' +
+    '<div style="font-size:11px;opacity:.75">A csata helyszíne: <b>' + cell + '</b></div></div>'
+  );
+}
+/* opMiniParse: „W12” → [sor, oszlop] (0-tól) */
+function opMiniParse(a) {
+  const m = /^([A-Z]+)(\d+)$/.exec(String(a || ''));
+  if (!m) return null;
+  let col = 0;
+  for (const ch of m[1]) col = col * 26 + ch.charCodeAt(0) - 64;
+  return [+m[2] - 1, col - 1];
+}
+function opMiniDraw(id, cell) {
+  const cv = document.getElementById(id),
+    map = document.getElementById('o_map'),
+    rc = opMiniParse(cell);
+  if (!cv || !map || !rc) return;
+  const g = cv.getContext('2d'),
+    MW = map.offsetWidth || 1344, // az OP-térkép mérete (rejtett lapon az alapméret)
+    MH = map.offsetHeight || 736,
+    s = cv.width / MW,
+    rh = (+CFG.mapH || 736) / 20,
+    k = (+CFG.imgS || 100) / 100;
+  cv.height = Math.round(MH * s);
+  /* a háttérkép (a téma szerint: #o_map háttere vagy a --mapimg változó) */
+  const st = getComputedStyle(map);
+  let mm = /url\("?([^")]+)"?\)/.exec(st.backgroundImage || '');
+  if (!mm) mm = /url\("?([^")]+)"?\)/.exec(getComputedStyle(document.documentElement).getPropertyValue('--mapimg') || '');
+  const mark = () => {
+    const x = (rc[1] * 32 + 16) * s,
+      y = (rc[0] * rh + rh / 2) * s;
+    g.lineWidth = 2.5;
+    g.strokeStyle = '#c62828';
+    g.fillStyle = 'rgba(198,40,40,.25)';
+    g.beginPath();
+    g.arc(x, y, 9, 0, 2 * Math.PI);
+    g.fill();
+    g.stroke();
+    g.beginPath(); // célkereszt
+    g.moveTo(x - 14, y);
+    g.lineTo(x - 5, y);
+    g.moveTo(x + 5, y);
+    g.lineTo(x + 14, y);
+    g.moveTo(x, y - 14);
+    g.lineTo(x, y - 5);
+    g.moveTo(x, y + 5);
+    g.lineTo(x, y + 14);
+    g.stroke();
+  };
+  g.fillStyle = st.backgroundColor || '#6bcfe4';
+  g.fillRect(0, 0, cv.width, cv.height);
+  if (!mm) return mark();
+  const im = new Image();
+  im.onload = () => {
+    g.drawImage(im, (+CFG.imgDX || 0) * 32 * s, (+CFG.imgDY || 0) * rh * s, 1440 * k * s, 869 * k * s);
+    mark();
+  };
+  im.onerror = mark;
+  im.src = mm[1];
 }
 // askPaper (v1.14.379): igen / nem kérdés parancs-papíron (msgOld = 1) vagy a régi böngésző-ablakban; true = igen
 async function askPaper(title, body, yes, no, plain, stamp) {
@@ -30889,6 +30965,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.854 (2026-12-14) – OP-MINITÉRKÉP (CFG.opMini): a csatát jelző parancs-papír alján kis OP-térkép a helyszínnel; az NPC-konvoj vezénylési kérdése is parancs-papírra került (npcPendGo)
 //   v1.14.853 (2026-12-14) – éjjel a felhők is sötétednek (CFG.todCloud); a csata végén a kampánynapló kiírja a rangpontot nem érő elsüllyesztéseket és az okukat (rkNoWhy)
 //   v1.14.852 (2026-12-14) – kiterjesztett észlelés: 10 ↔ 25 váltakozik (előre lévő célnál megtartja), a kiterjesztett üldözésnek nincs póráza, felzárkózás csak a zónájában felbukkant ellenségnél
 //   v1.14.851 (2026-12-14) – NAPSZAK (CFG.todOn/todTint/todVis…): ☀/🌅/🌙 az óra mellett, évszakos napkelte (é. sz. 55°), a tenger színezése; szabad mozgásban éjjel −50%, szürkületben −25% vizuális látótáv
@@ -31157,7 +31234,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.853';
+const VER = 'v1.14.854';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -36809,7 +36886,8 @@ const CAMP = {
         cell +
         ').</p><p>2. <b>' +
         (tf ? 'Hajtsa végre a feladatot!' : 'Védje meg a konvojt!') +
-        '</b> A kísérők azonnal foglalják el állásukat.</p><p>3. Az ellenség a csata során lép a pályára.</p>',
+        '</b> A kísérők azonnal foglalják el állásukat.</p><p>3. Az ellenség a csata során lép a pályára.</p>' +
+        opMiniHtml(cell), // v1.14.854: kis OP-térkép a helyszínnel
       buttons: [{ t: 'OK', v: true }]
     }).then(() => {
       this._evW = false;
@@ -47370,7 +47448,8 @@ const OPG = (() => {
           x.ships.join(', ') +
           ')'
       ); /* v1.14.518 */
-    const go = confirm(
+    /* v1.14.854: a kérdés parancs-papíron (CFG.msgOld), alján a kis OP-térképpel; a régi böngésző-ablak msgOld = 0 mellett */
+    const txt =
       '⚔ ' +
         u.id +
         ' (' +
@@ -47392,7 +47471,31 @@ const OPG = (() => {
         ' teherhajó, ' +
         u.esc.length +
         ' saját kísérő.\n\nOK = vezénylem (taktikai csata: a hajóid a te irányításod alatt, a konvoj kísérői NPC-AI-ként)\nMégse = gyors számítás (csak az eredmény)'
-    );
+    ;
+    if (CFG.msgOld && typeof parancs === 'function') {
+      const tl = txt.split('\n');
+      parancs({
+        date: window.opDateEn ? window.opDateEn() : '',
+        title: 'NPC-KONVOJ TÁMADÁS ALATT',
+        to: 'Escort Force Commander',
+        stamp: 'URGENT',
+        sign: 'Western Approaches',
+        body:
+          tl
+            .filter(x => x.trim() && !/^OK =|^Mégse =/.test(x))
+            .map(x => '<p>' + x + '</p>')
+            .join('') + opMiniHtml(addr(u.r, u.c)),
+        buttons: [
+          { t: 'Vezénylem (taktikai csata)', v: true, cls: 'bad' },
+          { t: 'Gyors számítás', v: false }
+        ]
+      }).then(v => npcPendGo(u, t, !!v));
+      return true;
+    }
+    return npcPendGo(u, t, confirm(txt));
+  }
+  /* npcPendGo (v1.14.854): a vezénylési kérdés válasza után – vezényelt csata, AI-csata vagy gyors számítás */
+  function npcPendGo(u, t, go) {
     if (go) {
       CAMP.npcBattle(u, t);
       return true;
