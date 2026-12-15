@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.884</title>
+<title>CEG – Konvoj kísérő kampány v1.14.885</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -211,6 +211,47 @@ html[data-skin="blue"] #vHOME::before {
 /* v1.14.696: rádiónapló – javítás (kék-zöld) */
 #rlbody .rf {
   color: #79c0ff;
+}
+/* v1.14.885: a Rádiónapló a stílus-témát követi (CFG.rlTheme → body.rlTheme): a lap színei (--pn, --fg, --ln) és betűje;
+   világos témákban sötétebb kiemelő színek, a sötét témákban marad a régi (élénk) sor */
+body.rlTheme #rlog {
+  background: color-mix(in srgb, var(--pn) 94%, transparent);
+  color: var(--fg);
+  border-color: var(--ln);
+  font-family: inherit;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+body.rlTheme #rlhd {
+  border-bottom-color: var(--ln);
+}
+html:not([data-theme="dark"]):not([data-skin="blue"]) body.rlTheme #rlbody .rc {
+  color: #8a6200;
+}
+html:not([data-theme="dark"]):not([data-skin="blue"]) body.rlTheme #rlbody .ra {
+  color: #b35300;
+}
+html:not([data-theme="dark"]):not([data-skin="blue"]) body.rlTheme #rlbody .rh {
+  color: #c62828;
+}
+html:not([data-theme="dark"]):not([data-skin="blue"]) body.rlTheme #rlbody .rs {
+  color: #2e7d32;
+}
+html:not([data-theme="dark"]):not([data-skin="blue"]) body.rlTheme #rlbody .rf {
+  color: #1565c0;
+}
+/* ceruza-témák: papír, kézzel húzott keret, színes ceruza a kiemelésekhez */
+html[data-skin="pencil"] body.rlTheme #rlog,
+html[data-skin="sketch"] body.rlTheme #rlog {
+  background-color: var(--pn);
+  background-image: var(--paperimg, none);
+  border: 1.5px solid var(--pcl2);
+  border-radius: 255px 10px 225px 10px / 10px 225px 10px 255px;
+}
+html[data-skin="sketch"] body.rlTheme #rlbody .rf {
+  color: #2f4f9a;
+}
+html[data-skin="sketch"] body.rlTheme #rlbody .rh {
+  color: #aa2823;
 }
 html[data-skin="blue"] #rlog {
   background: rgba(11, 60, 112, 0.93);
@@ -8450,6 +8491,8 @@ const CFG0 = {
   wxSun12: 1,
   npcSimEmpty: 3,
   npcWAuto: 0,
+  npcWIcon: 1 /* v1.14.885: az NPC-csata sáv gombjai csak ikonok (a felirat a súgóban) */,
+  rlTheme: 1 /* v1.14.885: a Rádiónapló a stílus-témát követi */,
   wxDram4: 1,
   wxDram4S: 150,
   wxBandW: 100,
@@ -10961,6 +11004,8 @@ const SETUP = [
         'npcSimEmpty',
         'NPC AI-csata vége (v1.14.529): ennyi kör után ér véget, ha az ellenség (U-boat, repülő, hadihajó) már megjelent, de azóta nincs a pályán (kilépett / elsüllyedt)'
       ],
+      ['npcWIcon', 'NPC AI-csata sáv (v1.14.885): 1 = csak ikon-gombok (▶ ⏸ ⏭ ⏩ 🎮 ↩, a felirat rávíve látszik) – kevesebb helyet foglal; 0 = ikon + felirat (régi)'],
+      ['rlTheme', 'Rádiónapló (v1.14.885): 1 = a stílus-témát követi (a lap színei és betűje; ceruza-témában papír); 0 = mindig sötét ablak (régi)'],
       [
         'npcWAuto',
         'A megnézett NPC AI-csata a végén magától lezárul (0/1; alap 0: a „Vége – eredmény” gomb villog, az ok a sávban)'
@@ -31840,6 +31885,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.885 (2026-12-15) – NPC AI-csata sáv: csak ikon-gombok (CFG.npcWIcon); a Rádiónapló a stílus-témát követi (CFG.rlTheme)
 //   v1.14.884 (2026-12-15) – ceruza-témák: a hajókép háttere „tenger és ég” színes ceruzás változatban (artBg 3; a hajótest papírral kitöltve); Főoldal gombjai papír hátteret kapnak
 //   v1.14.883 (2026-12-15) – ceruza-témák: a sérülés-nézetben csak körvonal (grafit / ceruza-szín); keskeny betű (Arial Narrow / Roboto Condensed) mindkét ceruza-témában
 //   v1.14.882 (2026-12-15) – ceruza-témák javítása: közismert (gépírós) betű – telefonon nem üres a gomb; gyorsítás (kész papír-csempe az élő SVG-zaj helyett, a pálya háttere gyorsítótárból, a felhő szűrő nélkül, az OP-térkép keverési mód nélkül); a Hajókártya papír hátteret kap; ceruzás sérülés-nézet
@@ -32139,7 +32185,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.884';
+const VER = 'v1.14.885';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -38097,7 +38143,7 @@ const CAMP = {
       if (w.length && W.run) {
         W.run = false;
         const b = $('npcWrun');
-        if (b) b.textContent = '▶ Lejátszás';
+        if (b) b.textContent = W.lbl ? W.lbl('▶', 'Lejátszás') : '▶ Lejátszás';
       }
       return w.length > 0;
     };
@@ -38121,7 +38167,8 @@ const CAMP = {
         W.run = false;
         const b = $('npcWrun');
         if (b) {
-          b.textContent = '✔ Vége – eredmény';
+          b.textContent = W.lbl ? W.lbl('✔', 'Vége – eredmény') : '✔ Vége – eredmény';
+          b.title = 'Vége – eredmény';
           b.onclick = finish;
           b.style.cssText = 'background:#ef6c00;color:#fff;font-weight:bold;animation:npcWblink 1s 6';
         }
@@ -38144,13 +38191,20 @@ const CAMP = {
       if (one()) return;
       W.t = setTimeout(tick, W.ms);
     };
+    /* v1.14.885 (CFG.npcWIcon): ikon-gombok – a felirat csak a súgóban (title); lbl(ikon, felirat) a gomb szövege */
+    const IC = !!+CFG.npcWIcon,
+      lbl = (ic, t) => (IC ? ic : ic + ' ' + t),
+      bs = IC ? ' style="min-width:34px;padding:4px 6px;font-size:16px;line-height:1"' : '';
+    W.lbl = lbl;
     bar.innerHTML =
-      '<b id="npcWhud"></b><button id="npcWrun">▶ Lejátszás</button><button id="npcWone">⏭ 1 kör</button>' +
-      '<select id="npcWms"><option value="1500">lassú</option><option value="800" selected>normál</option><option value="300">gyors</option><option value="60">nagyon gyors</option></select>' +
-      '<button id="npcWend" title="A hátralévő körök azonnal, rajz nélkül (az átvett hajókat is az AI viszi)">⏩ Végig</button>' +
+      '<b id="npcWhud"></b><button id="npcWrun" title="Lejátszás / szünet"' + bs + '>' + lbl('▶', 'Lejátszás') + '</button>' +
+      '<button id="npcWone" title="1 kör"' + bs + '>' + lbl('⏭', '1 kör') + '</button>' +
+      '<select id="npcWms" title="Sebesség"><option value="1500">' + (IC ? '🐢' : 'lassú') + '</option><option value="800" selected>' + (IC ? '▷' : 'normál') +
+      '</option><option value="300">' + (IC ? '▷▷' : 'gyors') + '</option><option value="60">' + (IC ? '▷▷▷' : 'nagyon gyors') + '</option></select>' +
+      '<button id="npcWend" title="Végig: a hátralévő körök azonnal, rajz nélkül (az átvett hajókat is az AI viszi)"' + bs + '>' + lbl('⏩', 'Végig') + '</button>' +
       (+CFG.npcTake === 1 && !rkMode()
-        ? '<button id="npcWtake" title="Az összes saját oldali kísérőt (NPC, támogató, a saját hajóid) átveszed – egyenként a hajókártya AI pipájával is">🎮 Átveszem a kíséretet</button>' +
-          '<button id="npcWgive" title="Minden átvett hajó vissza az AI-nak">↩ Mind AI-nak</button>'
+        ? '<button id="npcWtake" title="Átveszem a kíséretet: az összes saját oldali kísérőt (NPC, támogató, a saját hajóid) átveszed – egyenként a hajókártya AI pipájával is"' + bs + '>' + lbl('🎮', 'Átveszem a kíséretet') + '</button>' +
+          '<button id="npcWgive" title="Mind AI-nak: minden átvett hajó vissza az AI-nak"' + bs + '>' + lbl('↩', 'Mind AI-nak') + '</button>'
         : '');
     /* v1.14.624: átvétel / visszaadás egyben (a pipa hajónként is működik) */
     const setAll = v => {
@@ -38164,7 +38218,7 @@ const CAMP = {
     if ($('npcWtake'))
       $('npcWtake').onclick = () => {
         W.run = false;
-        $('npcWrun').textContent = '▶ Lejátszás';
+        $('npcWrun').textContent = W.lbl('▶', 'Lejátszás');
         setAll(false);
       };
     if ($('npcWgive')) $('npcWgive').onclick = () => setAll(true);
@@ -38174,11 +38228,11 @@ const CAMP = {
     $('npcWrun').onclick = () => {
       if (W.run) {
         W.run = false;
-        $('npcWrun').textContent = '▶ Lejátszás';
+        $('npcWrun').textContent = W.lbl('▶', 'Lejátszás');
         return;
       }
       W.run = true;
-      $('npcWrun').textContent = '⏸ Szünet';
+      $('npcWrun').textContent = W.lbl('⏸', 'Szünet');
       tick();
     };
     $('npcWone').onclick = () => {
@@ -43091,6 +43145,7 @@ function tblApply(v) {
   b.classList.toggle('tblFont', !!CFG.tblFont && th !== 'white' && !CFG.blue);
   b.classList.toggle('rpFuel', !!+CFG.rpFuel); // v1.14.620: üzemanyag-csík a Napi jelentés papírján
   b.classList.toggle('rpTheme', !!+CFG.rpTheme); // v1.14.622: a Napi jelentés a téma színeit követi
+  b.classList.toggle('rlTheme', !!+CFG.rlTheme); // v1.14.885: a Rádiónapló a téma színeit követi
   const sl = document.getElementById('nDK');
   const orig = !!(CFG.origTh === 1 && th === 'light'),
     navy = !!(CFG.origTh === 2 && th === 'dark' && !CFG.blue),

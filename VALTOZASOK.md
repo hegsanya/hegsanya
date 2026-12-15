@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.885 (2026-12-15) – NPC AI-csata sáv: csak ikon-gombok, a felirat rávíve látszik (CFG.npcWIcon); a Rádiónapló a stílus-témát követi – a lap színei és betűje, ceruza-témában papír (CFG.rlTheme)
 - v1.14.884 (2026-12-15) – ceruza-témák: a hajókép háttere „tenger és ég” színes ceruzás változatban (artBg 3, a hajótest papírral kitöltve); a Főoldal gombjai papír hátteret kapnak, a Játék gomb piros satírozott
 - v1.14.883 (2026-12-15) – ceruza-témák: a sérülés-nézetben csak körvonal (grafit, vázlatfüzetben a hajó ceruza-színe); keskeny betű (Arial Narrow / Roboto Condensed / Helvetica Neue Condensed) mindkét ceruza-témában, a gombokon is
 - v1.14.882 (2026-12-15) – ceruza-témák javítása: közismert gépírós betű (telefonon is látszik a gomb szövege; vázlatfüzetben PC-n kézírás, ha van); gyorsítás (papír-csempe az élő SVG-zaj helyett, a pálya háttere gyorsítótárból, felhő szűrő nélkül, OP-térkép keverés nélkül); a Hajókártya és a panelek papír hátteret kapnak; ceruzás sérülés-sziluett
