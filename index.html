@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.889</title>
+<title>CEG – Konvoj kísérő kampány v1.14.890</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -32076,6 +32076,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.890 (2026-12-15) – EGYÜTT BÉRBE (ECO.lendTog): „🔗 Együtt” jelölés a Flotta lapon – a jelölt bérbe adott hajók egy NPC-konvojba, elsőbbséggel (a kiszorult NPC-kísérő a kikötőben javításra megy); kevés helynél papír kérdez; a következő konvoj becsült indulása (OPG.npcNextEst)
 //   v1.14.889 (2026-12-15) – CERUZA – ÉJSZAKA (vörös fény): új téma (CFG.pencil = 3, a sötét témára épül), és a munkalap / vázlatfüzet éjszaka magától átvált rá a taktikai lapon (CFG.pcAuto)
 //   v1.14.888 (2026-12-15) – NAPSZAK: a földrajzi szélesség a csata OP-cellájának sorából (CFG.todLatCell, táblázat: CFG.todLatRow; Murmanszk 69°, Gibraltár 36°)
 //   v1.14.887 (2026-12-15) – RANGPONT: elsüllyesztés fix 100 pont (ECO.rkSinkFix; 0 = régi %), hazaúton elveszett U-boat ennek 50%-a (ECO.rkLostP); Rang-táblázatban „Utolsó előléptetés visszavonása” gomb (CAMP.rkUndo)
@@ -32380,7 +32381,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.889';
+const VER = 'v1.14.890';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -32756,6 +32757,7 @@ const ECO0 = {
   crewRet: 1 /* v1.14.629: kivonáskor a legénység átszáll */,
   idleOn: 1 /* v1.14.630: a WAC kölcsönkéri a sokáig tétlen hajót */,
   lendOn: 1 /* v1.14.681: bérbeadás a Flotta lapon */,
+  lendTog: 1 /* v1.14.890: „🔗 Együtt” jelölés a bérbe adott hajóknál – egy NPC-konvojba, a te hajóid elsőbbséggel */,
   idleDays: '1939:20,1940:30,1941:40,1942:50,1943:60,1944:70,1945:80' /* v1.14.630 */,
   idleWarn: 7 /* v1.14.630 */,
   priceX: 2 /* v1.14.630: a hajóárak szorzója */,
@@ -33234,6 +33236,8 @@ const ECO_L = {
     'Tartalék fenntartási díja (EGp / nap / hajó; v1.14.629): naponta a csoportlétszám fölötti hajók után (alap 2)',
   lendOn:
     'Bérbeadás a Flotta lapon (0/1; v1.14.681): a kikötőben kész hajó „📤 Bérbe” gombbal a kikötőjéből induló következő NPC-konvoj kíséretébe áll – a tiéd marad, a csatában átveheted, a célkikötőben visszakapod. Bérleti díj (v1.14.683): naponta a kísérés értéke – a konvoj rakomány-értéke / a becsült út napjai / a kísérők száma, hajónként',
+  lendTog:
+    'Együtt bérbe (0/1; v1.14.890): a bérbe állított hajó mellett „🔗 Együtt” pipa a Flotta lapon – a jelölt hajókat a WAC EGY induló NPC-konvojba sorolja, a te hajóid elsőbbséget kapnak (escOver = home: a legrosszabb állapotú NPC-kísérő a kikötőben marad, javításra / felújításra); ha csak részben férnek be, parancs-papír kérdez (melyik menjen, vagy várnak együtt); a következő konvoj becsült indulása a hajó alatt és a papíron',
   idleOn:
     'A WAC kölcsönkéri a tétlen hajót (0/1; v1.14.630): a kikötőben KÉSZ állapotban álló hajó tétlenségi napokat gyűjt (a javítás, szerviz, átépítés napjai nem számítanak; kifutáskor nullázódik). Ha eléri az idleDays értéket, a WAC egy onnan induló NPC-konvojhoz sorolja: a hajó a tiéd marad, a csatában átveheted, a célkikötőben visszakapod',
   idleDays:
@@ -35132,6 +35136,10 @@ const CAMP = {
     if (f.lend) {
       if (!+ECO.lendOn || !this.inPort(f) || f.st !== 'ready') {
         if (!this.inPort(f)) delete f.lend;
+      } else if (f.lendTog && +ECO.lendTog) {
+        /* v1.14.890: az „🔗 Együtt” jelölt hajók egy csoportként – kikötőnként naponta egyszer */
+        this.lendGroupDay(f.loc);
+        if (!f.lend) return;
       } else
         try {
           if (OPG.npcLend(f.id, true)) {
@@ -35171,6 +35179,87 @@ const CAMP = {
       }
     }
   },
+  /* lendGroupDay (v1.14.890, ECO.lendTog): az „🔗 Együtt” jelölt, bérbe adott hajók besorolása EGY NPC-konvojba – kikötőnként naponta egyszer.
+     Ha csak részben férnek be, parancs-papír kérdez: melyik menjen, vagy várjanak együtt a következőre (a becsült indulással). */
+  lendGroupDay(port) {
+    const d = OPG.day();
+    this._lgD = this._lgD || {};
+    if (this._lgD[port] === d) return;
+    this._lgD[port] = d;
+    const ids = this.fleet.filter(f => f.lend && f.lendTog && f.loc === port && f.st === 'ready').map(f => f.id);
+    if (!ids.length) return;
+    let r = { st: 'wait' };
+    try {
+      r = OPG.npcLendGroup(port, ids);
+    } catch (e) {
+      console.error('[lendGroup]', e);
+    }
+    if (r.st === 'ok') {
+      ids.forEach(id => {
+        const f = this.get(id);
+        if (f && String(f.loc).startsWith('npc:')) {
+          delete f.lend;
+          delete f.lendTog;
+        }
+      });
+      this.log.push('[' + d + '. nap] Együtt bérbe adva: ' + ids.join(', ') + ' → ' + r.u.code + ' (' + r.u.from + ' → ' + r.u.to + ').');
+      return;
+    }
+    if (r.st !== 'one') return;
+    /* csak részben férnek be – kérdés (a bérbeadás nem áll le: ha a „Várunk” a válasz, holnap újra próbálja) */
+    const est = this.lendEstTx(port);
+    paperAsk({
+      title: 'BÉRBEADÁS – NINCS ELÉG HELY',
+      body:
+        '<p>A ' + port + ' kikötőből induló <b>' + r.u.code + '</b> (' + r.u.from + ' → ' + r.u.to + ') kíséretében csak <b>' + r.room +
+        '</b> hajódnak van hely, az együtt bérbe adott hajóid: <b>' + ids.join(', ') + '</b>.</p><p>Melyik menjen? A többi a kikötőben vár a következő konvojra.</p>' +
+        (est ? '<p>' + est + '</p>' : ''),
+      stamp: 'WAC',
+      buttons: ids
+        .slice(0, 3)
+        .map(id => ({ t: 'Csak ' + id + ' menjen', v: id }))
+        .concat([{ t: 'Várunk a következőre, együtt', v: '' }]),
+      fallback: () => {
+        const a = prompt('Csak ' + r.room + ' hely van a ' + r.u.code + ' konvojban. Melyik hajó menjen (' + ids.join(', ') + ')? Üresen hagyva: várnak együtt.', '');
+        return a && ids.includes(a.trim()) ? a.trim() : '';
+      }
+    }).then(v => {
+      if (!v) {
+        this.log.push('[' + d + '. nap] ' + ids.join(', ') + ' együtt várnak a következő konvojra (' + port + ').');
+        return;
+      }
+      let ok = false;
+      try {
+        ok = OPG.npcLend(v, true, r.u);
+      } catch (e) {}
+      const f = this.get(v);
+      if (ok && f) {
+        delete f.lend;
+        delete f.lendTog;
+        this.log.push('[' + d + '. nap] ' + v + ' bérbe adva → ' + r.u.code + ' (a többi együtt vár).');
+      }
+      this.save();
+      this.refresh();
+    });
+  },
+  /* lendEstTx (v1.14.890): „Következő konvoj innen: ~a–b nap (ON, OG)” – OPG.npcNextEst becslése */
+  lendEstTx(port) {
+    let e = null;
+    try {
+      e = OPG.npcNextEst(port);
+    } catch (x) {}
+    if (!e) return '';
+    return 'Következő NPC-konvoj ' + port + ' kikötőből: kb. <b>' + (e.lo === e.hi ? e.lo : e.lo + '–' + e.hi) + ' nap</b> múlva (' + e.codes.join(' vagy ') + '; becslés).';
+  },
+  /* lendTogToggle (v1.14.890): az „🔗 Együtt” jelölés be / ki – a bérbe adott hajó a többi jelölttel egy konvojba megy */
+  lendTogToggle(id, on) {
+    const f = this.get(id);
+    if (!f) return;
+    if (on) f.lendTog = 1;
+    else delete f.lendTog;
+    this.save();
+    this.refresh();
+  },
   /* lendToggle (v1.14.681): bérbeadás be / ki – bekapcsoláskor azonnal megpróbálja (ha ma indul NPC-konvoj a kikötőből) */
   lendToggle(id) {
     const f = this.get(id);
@@ -35182,9 +35271,12 @@ const CAMP = {
       f.lend = 1;
       f.sel = false;
       let ok = false;
-      try {
-        ok = OPG.npcLend(id, true);
-      } catch (e) {}
+      /* v1.14.890: ha a kikötőben már van „🔗 Együtt” jelölt bérbe adott hajó, ez is azonnal a csoportba kerül (nem megy előre egyedül) */
+      if (+ECO.lendTog && this.fleet.some(q => q !== f && q.lend && q.lendTog && q.loc === f.loc)) f.lendTog = 1;
+      else
+        try {
+          ok = OPG.npcLend(id, true);
+        } catch (e) {}
       if (ok) delete f.lend;
       say(id + (ok ? ': bérbe adva – az NPC-konvoj kíséretében halad, a célkikötőben visszakapod.' : ': bérbe kijelölve – a kikötőből induló következő NPC-konvojjal megy.'));
     }
@@ -41174,7 +41266,16 @@ const CAMP = {
       '</select>' +
       (f.st === 'repair' ? '<br><small>' + stx(f) + '</small>' : '') +
       (f.svcQ ? '<br><small>dokkhelyre vár</small>' : '') +
-      (f.st === 'ready' && this.idleTx(f) ? '<br><small>' + this.idleTx(f) + '</small>' : '')
+      (f.st === 'ready' && this.idleTx(f) ? '<br><small>' + this.idleTx(f) + '</small>' : '') +
+      /* v1.14.890 (ECO.lendTog): bérbe állított hajónál az „🔗 Együtt” jelölés és a következő konvoj becsült indulása */
+      (cur === 'lend' && f.lend && +ECO.lendTog
+        ? '<br><label title="A jelölt, bérbe adott hajóidat a WAC egy NPC-konvojba sorolja; a te hajóid elsőbbséget kapnak (a legrosszabb állapotú NPC-kísérő a kikötőben marad javításra)"><input type="checkbox"' +
+          (f.lendTog ? ' checked' : '') +
+          ' onchange="CAMP.lendTogToggle(\'' + f.id + '\',this.checked)"> 🔗 Együtt' +
+          (f.lendTog ? ' (' + this.fleet.filter(q => q.lend && q.lendTog && q.loc === f.loc).length + ' hajó)' : '') +
+          '</label>' +
+          (this.lendEstTx(f.loc) ? '<br><small>' + this.lendEstTx(f.loc) + '</small>' : '')
+        : '')
     );
   },
   // fltSorted: a flotta a kiválasztott oszlop szerint rendezve (stabil; fltSortCol < 0 vagy fltSort = 0: az eredeti sorrend)
@@ -41616,6 +41717,7 @@ const CAMP = {
           'crewRet',
           'idleOn',
           'lendOn',
+          'lendTog',
           'idleDays',
           'idleWarn',
           'priceX',
@@ -49318,7 +49420,10 @@ const OPG = (() => {
     u.escHome = (u.escHome || []).concat(out.map(e => ({ nid: e.nid, pid: e.pid, c: e.c, d: day, y: year, cell: addr(u.r, u.c) })));
     const m =
       out.map(e => e.nid + ' (' + ((D[e.c] || {}).n || e.c) + ')').join(', ') +
-      ' hazaindult – a helyét a te hajóid veszik át (' +
+      (Math.max(Math.abs(u.r - parse(PORTS[u.from])[0]), Math.abs(u.c - parse(PORTS[u.from])[1])) <= 2
+        ? ' a kikötőben marad (a WAC javításra / felújításra küldi)' // v1.14.890: induláskor – a WAC kihasználja
+        : ' hazaindult') +
+      ' – a helyét a te hajóid veszik át (' +
       u.code +
       ', legfeljebb ' +
       mx +
@@ -50280,12 +50385,105 @@ const OPG = (() => {
   }
   /* npcLend (v1.14.630, ECO.idleOn): a WAC a tétlen hajót (fid) egy, a kikötőjéből induló NPC-konvojhoz sorolja – a hajó a tiéd marad
      (npc:… helyen, a csatában átveheted), a célkikötőben visszakapod. Ha ma nem indul onnan konvoj, holnap újra próbálja. */
-  function npcLend(fid, own) {
+  /* ===== v1.14.890: EGYÜTT BÉRBE ADOTT HAJÓK (ECO.lendTog) =====
+     npcLendRoom(u): hány saját hajó fér még be az induló konvojba – a WAC a saját hajóidnak elsőbbséget ad:
+       ECO.escOver = 'home' → a legrosszabb állapotú NPC-kísérők kiszorulnak (a kikötőben javításra / felújításra mennek),
+       'allow' → nincs korlát, 'deny' → csak a szabad hely */
+  function npcLendRoom(u) {
+    const mx = +ECO.maxGroup || 6,
+      have = u.esc.length + npcMine(u).length,
+      md = String(ECO.escOver || 'home');
+    if (md === 'allow') return 99;
+    if (md === 'deny') return Math.max(0, mx - have);
+    return Math.max(0, mx - have + u.esc.length);
+  }
+  /* npcLendGroup(port, ids): az „🔗 Együtt” jelölt hajók besorolása EGY induló konvojba.
+     Visszaad: { st: 'ok', u } – mind besorolva; { st: 'one', u, room } – csak részben férnek be (kérdezni kell);
+               { st: 'wait' } – ma nincs induló konvoj (vagy nincs benne hely) */
+  function npcLendGroup(port, ids) {
+    const fs = ids.map(id => CAMP.get(id)).filter(f => f && f.st === 'ready' && f.loc === port);
+    if (!fs.length || !PORTS[port] || !+ECO.npcOn) return { st: 'wait' };
+    const [pr, pc] = parse(PORTS[port]);
+    /* az onnan induló konvojok, amelyek még a kikötő közelében járnak (≤ 2 cella) */
+    const C = NPC.filter(u => !u.pend && u.from === port && u.to !== port && Math.max(Math.abs(u.r - pr), Math.abs(u.c - pc)) <= 2);
+    if (!C.length) return { st: 'wait' };
+    /* a legtöbb helyet adó konvoj; egyenlőnél a kevesebb kísérős */
+    C.sort((a, b) => npcLendRoom(b) - npcLendRoom(a) || a.esc.length + npcMine(a).length - (b.esc.length + npcMine(b).length));
+    const u = C[0],
+      room = npcLendRoom(u);
+    if (room >= fs.length) {
+      fs.forEach(f => npcLend(f.id, true, u));
+      return { st: 'ok', u };
+    }
+    if (room >= 1) return { st: 'one', u, room };
+    return { st: 'wait' };
+  }
+  /* npcNextEst(port) (v1.14.890): becslés, körülbelül hány nap múlva indul a következő NPC-konvoj a kikötőből.
+     A konvojok útvonal-kvóta szerint indulnak (ECO.npcQuota, kelet-parti párok: ECO.npcEast): ha a kvótában van hely,
+     naponta npcSpawnP % eséllyel (és a csoport útvonalai közül véletlenül választ); ha tele van, az úton lévő konvoj
+     célba éréséig (a hátralévő tengeri út cellában ≈ nap) várni kell, utána ugyanez az esély.
+     Visszaad: { lo, hi, codes } vagy null (innen nem indul NPC-konvoj) */
+  function npcNextEst(port) {
+    if (!+ECO.npcOn || !PORTS[port]) return null;
+    const R = Object.keys(ROUTES).filter(k => ROUTES[k][0] === port && routeOK(k));
+    if (!R.length) return null;
+    const p = Math.max(1, +ECO.npcSpawnP || 0) / 100;
+    /* a csoportok (kvóta + kelet-parti párok), amelyekben van innen induló útvonal */
+    let G = [];
+    if (npcQuotaOn()) G = npcQuotaList().concat(npcEastList());
+    else
+      G = [
+        {
+          /* kvóta nélkül: a közös korlát (npcMax), a kelet-parti útvonalak nélkül (azok külön párokban indulnak) */
+          codes: Object.keys(ROUTES).filter(k => routeOK(k) && !ROUTES[k].includes('Methil') && !ROUTES[k].includes('Southend')),
+          n: +ECO.npcMax || 0
+        }
+      ].concat(npcEastList());
+    G = G.filter(q => q.codes.some(c => R.includes(c)));
+    if (!G.length) return null;
+    const hiOf = pe => Math.max(1, Math.ceil(Math.log(0.1) / Math.log(1 - Math.min(0.99, Math.max(0.01, pe))))); // 90%-os felső becslés
+    /* 1) a szabad csoportok együtt: naponta bármelyikből indulhat innen konvoj */
+    let pNo = 1,
+      codesFree = [];
+    const full = [];
+    G.forEach(q => {
+      const mine = q.codes.filter(c => R.includes(c)),
+        pe = p * (mine.length / q.codes.length), // a csoportból innen induló útvonal esélye
+        run = NPC.filter(u => q.codes.includes(npcCode(u)));
+      if (run.length < q.n) {
+        pNo *= 1 - pe;
+        codesFree = codesFree.concat(mine.filter(c => !codesFree.includes(c)));
+      } else full.push({ q, mine, pe, run });
+    });
+    if (codesFree.length) return { lo: 1, hi: hiOf(1 - pNo), codes: codesFree };
+    /* 2) minden csoport tele: a leghamarabb célba érő konvoj hátralévő útja (tengeri cella ≈ nap), utána a napi esély */
+    let best = null;
+    full.forEach(F => {
+      let rem = 1e9;
+      F.run.forEach(u => {
+        try {
+          const [tr, tc] = parse(PORTS[u.to]),
+            [fr, fc] = parse(PORTS[u.from]),
+            d = seaMap(tr, tc, fr, fc)[u.r][u.c];
+          if (d >= 0) rem = Math.min(rem, d);
+        } catch (e) {}
+      });
+      if (rem >= 1e9) rem = 5;
+      const lo = rem + 1,
+        hi = rem + hiOf(F.pe);
+      if (!best || lo < best.lo) best = { lo, hi, codes: F.mine };
+    });
+    return best;
+  }
+  function npcLend(fid, own, uT) {
     const f = CAMP.get(fid);
     if (!f || f.st !== 'ready' || !PORTS[f.loc] || !+ECO.npcOn) return false;
     const [pr, pc] = parse(PORTS[f.loc]);
-    /* az onnan induló konvoj, amely még a kikötő közelében jár (≤ 2 cella – a kikötőből utoléri) */
-    const C = NPC.filter(u => !u.pend && u.from === f.loc && u.to !== f.loc && Math.max(Math.abs(u.r - pr), Math.abs(u.c - pc)) <= 2);
+    /* az onnan induló konvoj, amely még a kikötő közelében jár (≤ 2 cella – a kikötőből utoléri);
+       v1.14.890: uT = a megadott konvoj (az együtt bérbe adott hajók csoportja ugyanabba megy) */
+    const C = uT
+      ? [uT]
+      : NPC.filter(u => !u.pend && u.from === f.loc && u.to !== f.loc && Math.max(Math.abs(u.r - pr), Math.abs(u.c - pc)) <= 2);
     if (!C.length) return false;
     /* a legkevesebb kísérővel induló konvoj kapja */
     C.sort((a, b) => a.esc.length + npcMine(a).length - (b.esc.length + npcMine(b).length));
@@ -56202,7 +56400,9 @@ const OPG = (() => {
     uIn: (r, c) => uIn(r, c),
     thrNow: () => thrAt(dateMs()),
     npcPortJoin: (n, f) => npcPortJoin(n, f),
-    npcLend: (f, own) => npcLend(f, own),
+    npcLend: (f, own, uT) => npcLend(f, own, uT),
+    npcLendGroup: (port, ids) => npcLendGroup(port, ids), // v1.14.890
+    npcNextEst: port => npcNextEst(port), // v1.14.890
     npcShow: id => npcShow(id),
     npcFromVoy: v => npcFromVoy(v),
     npcMer: id => npcMer(id),
