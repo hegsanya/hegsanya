@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.881</title>
+<title>CEG – Konvoj kísérő kampány v1.14.882</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -2116,12 +2116,17 @@ html[data-theme="dark"] textarea {
 }
 html[data-theme="white"][data-skin="pencil"] body,
 html[data-theme="white"][data-skin="sketch"] body {
-  font-family: "Ink Free", "Segoe Print", "Comic Relief", "Comic Neue", "Comic Sans MS", cursive;
+  /* v1.14.882: közismert, minden eszközön meglévő betű – a munkalap gépírós, a vázlatfüzet kézírásos, ha van (különben gépírós);
+     a „cursive” tartalék kimaradt: telefonon üres gombokat adott */
+  font-family: "Courier New", Courier, "Liberation Mono", "Nimbus Mono PS", monospace;
   font-size: 13px;
   color: var(--fg);
   background-color: var(--bg);
-  /* papír-szemcse: SVG zaj (feTurbulence) halványan a háttérszín fölött */
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.28 0 0 0 0 0.25 0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  /* papír-szemcse: kész, kis csempe (pcPaperTile – egyszer készül), nem élő SVG-szűrő → gyors */
+  background-image: var(--paperimg, none);
+}
+html[data-theme="white"][data-skin="sketch"] body {
+  font-family: "Segoe Print", "Ink Free", "Bradley Hand", "Courier New", Courier, monospace;
 }
 html[data-theme="white"][data-skin="pencil"] #nav,
 html[data-theme="white"][data-skin="sketch"] #nav {
@@ -2184,7 +2189,9 @@ html[data-theme="white"][data-skin="sketch"] #msg,
 html[data-theme="white"][data-skin="sketch"] #o_msg,
 html[data-theme="white"][data-skin="sketch"] #vTAC #side,
 html[data-theme="white"][data-skin="sketch"] .scr {
-  background: transparent;
+  /* v1.14.882: papír háttér (eddig átlátszó – a lebegő Hajókártya alatt a pálya látszott) */
+  background-color: var(--pn);
+  background-image: var(--paperimg, none);
   border: 1.5px solid var(--pcl2);
   border-radius: 4px 10px 6px 12px / 12px 6px 10px 4px;
   box-shadow: none;
@@ -2227,11 +2234,11 @@ html[data-theme="white"][data-skin="sketch"] h3 {
 /* OP-térkép: a meglévő (fehér téma) térkép ceruzásítva – szürke, papír alapon */
 html[data-theme="white"][data-skin="pencil"] #o_map {
   filter: grayscale(1) contrast(1.05) brightness(1.02);
-  mix-blend-mode: multiply; /* a fehér térkép-alap helyén a papír látszik */
+  opacity: 0.88; /* v1.14.882: a keverési mód (lassú) helyett: a papír halványan átlátszik */
 }
 html[data-theme="white"][data-skin="sketch"] #o_map {
   filter: grayscale(1) sepia(0.35) contrast(1.05);
-  mix-blend-mode: multiply;
+  opacity: 0.88;
 }
 /* a ceruza-hajókép: nincs keret-árnyék, papír alapon */
 html[data-theme="white"][data-skin="pencil"] img.shipimg,
@@ -6647,6 +6654,7 @@ function dmgGrid(s, cmp) {
     }
   });
   let g = '';
+  const PCd = typeof pencilSkin === 'function' && pencilSkin(); // v1.14.882: ceruzás sérülés-nézet (papír, grafit)
   boxes.forEach(b => {
     const st = s.st[b.i] || 0,
       dm = s.dmg[b.i] || 0,
@@ -6674,16 +6682,16 @@ function dmgGrid(s, cmp) {
       '" height="' +
       bh +
       '" rx="1.5" fill="' +
-      (nw ? 'rgba(245,124,0,.95)' : fx ? 'rgba(46,125,50,.95)' : bad ? 'rgba(229,57,53,.85)' : 'rgba(10,30,60,.55)') +
+      (nw ? 'rgba(245,124,0,.95)' : fx ? 'rgba(46,125,50,.95)' : bad ? 'rgba(229,57,53,.85)' : PCd ? 'rgba(255,255,250,.7)' : 'rgba(10,30,60,.55)') +
       '" stroke="' +
-      (nw ? '#ffe0b2' : fx ? '#c8e6c9' : bad ? '#ffcdd2' : '#cfe8ff') +
+      (nw ? '#ffe0b2' : fx ? '#c8e6c9' : bad ? '#ffcdd2' : PCd ? '#34353b' : '#cfe8ff') +
       '" stroke-width="1"/>' +
       '<text x="' +
       b.x +
       '" y="' +
       (b.y + 3) +
       '" text-anchor="middle" font-size="7.5" font-family="monospace" fill="' +
-      (bad || fx ? '#fff' : '#cfe8ff') +
+      (bad || fx ? '#fff' : PCd ? '#34353b' : '#cfe8ff') +
       '">' +
       b.n
         .replace('Engine', 'Eng')
@@ -6701,7 +6709,7 @@ function dmgGrid(s, cmp) {
   return (
     '<div class="dgWrap" style="position:relative;margin:4px 0;max-width:' +
     imgW(420) +
-    'px;border:1px solid #5b87b5;border-radius:6px;overflow:hidden;background:#0d2b4a">' +
+    'px;border:1px solid ' + (PCd ? 'var(--pcl2)' : '#5b87b5') + ';border-radius:6px;overflow:hidden;background:' + (PCd ? 'var(--pn)' : '#0d2b4a') + '">' +
     '<svg viewBox="0 0 ' +
     W +
     ' ' +
@@ -6710,8 +6718,13 @@ function dmgGrid(s, cmp) {
     '<feMorphology in="SourceAlpha" operator="erode" radius="1" result="o1"/><feMorphology in="o1" operator="dilate" radius="1" result="open"/><feMorphology in="open" operator="erode" radius="1" result="e"/><feComposite in="open" in2="e" operator="out" result="edge"/><feFlood flood-color="#cfe8ff"/><feComposite in2="edge" operator="in"/></filter></defs>' +
     '<path d="' +
     gr +
-    '" stroke="rgba(207,232,255,.12)" stroke-width=".6" fill="none"/>' +
-    (u ? '<image href="' + u + '" width="' + W + '" height="' + H + '" filter="url(#dgOut)"/>' : hullSvg(cls)) +
+    '" stroke="' + (PCd ? 'rgba(70,75,90,.18)' : 'rgba(207,232,255,.12)') + '" stroke-width=".6" fill="none"/>' +
+    /* ceruza-témában a ceruzás rajz (szűrő nélkül), egyébként a körvonal-szűrős eredeti */
+    (u
+      ? PCd
+        ? '<image href="' + pencilSrc(u, pencilCol(cls)) + '" width="' + W + '" height="' + H + '"/>'
+        : '<image href="' + u + '" width="' + W + '" height="' + H + '" filter="url(#dgOut)"/>'
+      : hullSvg(cls)) +
     g +
     '</svg>' +
     cardBadges(s, k, 1) +
@@ -30412,12 +30425,13 @@ const wxFx = (() => {
     fg.clip();
     fg.globalAlpha = Math.min(1, A * Math.max(0, (+CFG.wxCloudA >= 0 ? +CFG.wxCloudA : 100) / 100));
     /* v1.14.881: ceruza-témában a felhő szürke, halvány grafit-maszat */
+    /* v1.14.882: szűrő helyett (lassú) szorzó keverés – a világos felhőrész eltűnik, a sötét grafit-maszat marad */
     if (pencilSkin()) {
-      fg.filter = 'grayscale(1) contrast(0.85)';
-      fg.globalAlpha *= 0.55;
+      fg.globalCompositeOperation = 'multiply';
+      fg.globalAlpha *= 0.6;
     }
     fg.drawImage(lay, 0, 0, lw * hf, lh * hf);
-    fg.filter = 'none';
+    fg.globalCompositeOperation = 'source-over';
     fg.restore();
   }
   /* ===== v1.14.691 (CFG.rainTop): ESŐ FELÜLNÉZETBŐL =====
@@ -30717,11 +30731,45 @@ const wxFx = (() => {
    pcSea(g, wxv): papír alap + ferde ceruza-satírozás (az időjárással sűrűsödik); a vázlatfüzetben halvány kék ceruza;
    pcGrid(g): remegős, kézzel húzott rács (a remegés vonalanként rögzített – nem villog), grafit színnel.
    A remegés / satírozás saját, rögzített sorozatból jön (pcH) – a játék dobásait nem érinti. */
+/* pcPaperTile (v1.14.882): a papír-szemcse csempe (160×160, egyszer készül, data URL) – az élő SVG-zaj helyett (az lassította a gépet) */
+let PC_TILE = '';
+function pcPaperTile() {
+  if (PC_TILE) return PC_TILE;
+  const c = document.createElement('canvas');
+  c.width = c.height = 160;
+  const x = c.getContext('2d');
+  for (let i = 0; i < 1400; i++) {
+    const v = pcH(i, 3),
+      w = pcH(i, 5);
+    x.fillStyle = 'rgba(70,60,50,' + (0.03 + w * 0.06).toFixed(3) + ')';
+    x.fillRect(Math.floor(v * 160), Math.floor(pcH(i, 9) * 160), 1, 1);
+  }
+  PC_TILE = c.toDataURL('image/png');
+  return PC_TILE;
+}
 function pcH(i, j) {
   let h = Math.imul(i * 374761393 + j * 668265263, 1274126177);
   h ^= h >>> 13;
   h = Math.imul(h, 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+/* pcBoard (v1.14.882): a papír + satírozás + rács EGY gyorsítótárazott képben (témánként, időjárásonként, méretenként) –
+   képkockánként csak egy drawImage (eddig minden képkockán újra rajzolta a sok vonalat → lassú) */
+const PC_BRD = {};
+function pcBoard(g, wxv) {
+  const key = pencilSkin() + '|' + wxv + '|' + cv.width + 'x' + cv.height + '|' + N + '|' + S + '|' + O;
+  let c = PC_BRD[key];
+  if (!c) {
+    for (const k in PC_BRD) delete PC_BRD[k]; // csak az aktuális marad
+    c = document.createElement('canvas');
+    c.width = cv.width;
+    c.height = cv.height;
+    const x = c.getContext('2d');
+    pcSea(x, wxv);
+    pcGrid(x);
+    PC_BRD[key] = c;
+  }
+  g.drawImage(c, 0, 0);
 }
 function pcSea(g, wxv) {
   const sk = pencilSkin() === 'sketch',
@@ -30815,7 +30863,7 @@ function draw() {
     : css('--sea');
   g.fillRect(0, 0, cv.width, cv.height);
   const PC = pencilSkin(); // v1.14.881: ceruza-téma – papír, satírozás, kézzel húzott rács
-  if (PC) pcSea(g, wxv);
+  if (PC) pcBoard(g, wxv); // v1.14.882: gyorsítótárból (papír + satírozás + rács)
   if (!PC && wb && +CFG.wxWave && !L1on) {
     const wv2 = +CFG.wxWave == 2,
       pr = wv2 ? [0.04, 0.1, 0.18, 0.3, 0.45][wxv] : [0.03, 0.05, 0.05, 0.05, 0.05][wxv];
@@ -30860,8 +30908,9 @@ function draw() {
   } catch (e) {}
   g.strokeStyle = storm ? 'rgba(255,255,255,.2)' : CFG.blue ? 'rgba(255,255,255,.3)' : 'rgba(60,90,110,.25)';
   g.lineWidth = 1;
-  if (PC) pcGrid(g);
-  else {
+  if (PC) {
+    /* a rács a pcBoard képben van */
+  } else {
     g.beginPath();
     for (let i = 0; i <= N; i++) {
       g.moveTo(O + i * S, O);
@@ -31741,6 +31790,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.882 (2026-12-15) – ceruza-témák javítása: közismert (gépírós) betű – telefonon nem üres a gomb; gyorsítás (kész papír-csempe az élő SVG-zaj helyett, a pálya háttere gyorsítótárból, a felhő szűrő nélkül, az OP-térkép keverési mód nélkül); a Hajókártya papír hátteret kap; ceruzás sérülés-nézet
 //   v1.14.881 (2026-12-15) – CERUZA-TÉMÁK (3. lépés): a taktikai pálya papír alapon, időjárás szerinti ceruza-satírozás, remegős rács, grafit (kék / piros) nyomvonal, szürke felhő-maszat, halvány éjszaka
 //   v1.14.880 (2026-12-15) – CERUZA-TÉMÁK (1–2. lépés): „Ceruza – munkalap” és „Ceruza – vázlatfüzet” a téma-választóban (papír, grafit, kézírásos betű, kézzel húzott keretek), a hajóképek ceruza-szűrővel (pencilSrc)
 //   v1.14.879 (2026-12-15) – PEHELYFELHŐ (CFG.wxCirrus / wxCirrusF): W2-ben szálas fátyolfelhő; W1-ben előjelként a nap második felében, ha a szomszéd cellában rosszabb az idő
@@ -32037,7 +32087,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.881';
+const VER = 'v1.14.882';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -42963,6 +43013,9 @@ function tblApply(v) {
   document.documentElement.dataset.theme = th;
   document.documentElement.dataset.skin =
     CFG.blue && th === 'dark' ? 'blue' : th === 'white' && +CFG.pencil ? (+CFG.pencil === 2 ? 'sketch' : 'pencil') : ''; // v1.14.880: ceruza-témák
+  try {
+    if (pencilSkin()) document.documentElement.style.setProperty('--paperimg', 'url(' + pcPaperTile() + ')'); // v1.14.882
+  } catch (e) {}
   {
     const sw = +CFG.sideW > 0 ? +CFG.sideW : CFG.blue ? 780 : +CFG.cardFit ? imgW(420) + 16 : 0;
     /* cardFit (v1.14.313): a kártya szélessége = a hajó-grafika szélessége (a grafika szélessége + 2×8 px belső tér; v1.14.314: cardImgW) */ if (
