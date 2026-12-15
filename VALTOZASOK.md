@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.876 (2026-12-15) – A mentett útvonal (útvonal-vonal) a taktikai pályán íves, lekerekített görbe, mint a sodorvíz-nyom (pathSm; 0 = a régi egyenes törtvonal).
 - v1.14.875 (2026-12-14) – Egret sloop: új, sötétebbre festett rajz (a fehér háttér átlátszó, a lobogó megmaradt; a régi rajz art/egret_regi.png).
 - v1.14.874 (2026-12-14) – Tengely lap: a dízel 6/6-tal vesztegelő U-boat az Állapot oszlopban „⚓ vesztegel, 3. nap” jelet kap (rávíve a szabály), a vészjavítás után „(félgőz)”.
 - v1.14.873 (2026-12-14) – Német felszíni hajók: a megkezdett teherhajót befejezik – rá lőnek és felé tartanak, amíg el nem süllyed vagy el nem éri a 75%-os sérülést (zFocus, zFocusP), csak utána jön a következő. A régi súlyozás a legépebb teherhajót választotta, ezért szóródtak a sérülések.

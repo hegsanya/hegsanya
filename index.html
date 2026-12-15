@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.875</title>
+<title>CEG – Konvoj kísérő kampány v1.14.876</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8615,6 +8615,7 @@ const CFG0 = {
   trailSm: 1,
   anim: 1,
   animMs: 450,
+  pathSm: 1 /* v1.14.876: íves (lekerekített) mentett útvonal */,
   animArc: 1 /* v1.14.855: íves mozgás (csak látvány) */,
   animLoop: 1 /* v1.14.855: fordulóhurok 135°/180°-nál */,
   animLoopR: 0.22 /* v1.14.855: a hurok sugara (cella) */,
@@ -10510,6 +10511,7 @@ const SETUP = [
       ],
       ['anim', 'Animált mozgás a pályán (0/1): a hajók csúsznak és fokozatosan fordulnak (csak megjelenítés)'],
       ['animMs', 'Animált mozgás: a csúszás / fordulás ideje (ms)'],
+      ['pathSm', 'Íves útvonal (0/1; v1.14.876): a mentett útvonal (útvonal-vonal) lekerekített görbe, mint a sodorvíz-nyom – a sarkoknál nem fut át pontosan a cellaközépen; 0 = a régi, cellától celláig egyenes vonal'],
       ['animArc', 'ÍVES MOZGÁS (0/1; v1.14.855; csak látvány, az anim mellett): a hajó a fordulásnál ívben halad a cellák között, az orra a pálya irányába néz; a sodorvíz-nyom a bejárt ívet mutatja. A szabály (cellák, 8 irány) nem változik'],
       ['animLoop', 'Fordulóhurok (0/1; v1.14.855): 135°-os és 180°-os fordulásnál a hajó a cellában kis hurkot ír le, mielőtt az új irányba indul (0 = csak ív)'],
       ['animLoopR', 'Fordulóhurok sugara (v1.14.855), cellában (0.1–0.35)'],
@@ -26774,11 +26776,25 @@ function drawPaths() {
     g.strokeStyle = p.c;
     g.lineWidth = m == 1 ? 2.5 : 1.6;
     g.beginPath();
-    p.pts.forEach((q, i) => {
-      const X = O + (q[0] - 0.5) * S,
-        Y = O + (q[1] - 0.5) * S;
-      i ? g.lineTo(X, Y) : g.moveTo(X, Y);
-    });
+    if (+CFG.pathSm) {
+      /* v1.14.876 (CFG.pathSm): íves útvonal – a cellaközéppontok a vezérlőpontok, a görbe a szomszédos pontok felezőpontjain halad át
+         (mint a sodorvíz-nyom); a sarkokat lekerekíti, ezért nem fut át pontosan minden cellán. Az ismétlődő (helyben maradó) pontok kimaradnak. */
+      const P = [];
+      p.pts.forEach(q => {
+        const X = O + (q[0] - 0.5) * S,
+          Y = O + (q[1] - 0.5) * S,
+          l = P[P.length - 1];
+        if (!l || Math.abs(l[0] - X) > 0.5 || Math.abs(l[1] - Y) > 0.5) P.push([X, Y]);
+      });
+      g.moveTo(P[0][0], P[0][1]);
+      for (let i = 1; i < P.length - 1; i++) g.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2);
+      if (P.length > 1) g.lineTo(P[P.length - 1][0], P[P.length - 1][1]);
+    } else
+      p.pts.forEach((q, i) => {
+        const X = O + (q[0] - 0.5) * S,
+          Y = O + (q[1] - 0.5) * S;
+        i ? g.lineTo(X, Y) : g.moveTo(X, Y);
+      });
     g.stroke();
     g.fillStyle = p.c;
     p.pts.forEach(q => {
@@ -31217,6 +31233,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.876 (2026-12-15) – íves mentett útvonal (CFG.pathSm): a cellaközéppontok közti lekerekített görbe a törtvonal helyett
 //   v1.14.875 (2026-12-14) – Egret sloop: a felhasználó sötétebbre festett rajza (art/egret_uj.png; a régi: egret_regi.png)
 //   v1.14.874 (2026-12-14) – Tengely lap: a dízel 6/6-tal vesztegelő U-boat jele („⚓ vesztegel, 3. nap”), a vészjavítás után „(félgőz)”
 //   v1.14.873 (2026-12-14) – német felszíni hajó: befejezi a megkezdett teherhajót (CFG.zFocus / zFocusP 75 %), a régi „legépebb célt” választó súlyozás helyett
@@ -31507,7 +31524,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.875';
+const VER = 'v1.14.876';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
