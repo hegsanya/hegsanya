@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.887</title>
+<title>CEG – Konvoj kísérő kampány v1.14.888</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8767,6 +8767,9 @@ const CFG0 = {
   todNightP: 50 /* v1.14.851: éjjel −% */,
   todTwP: 25 /* v1.14.851: szürkületben −% */,
   todLat: 55 /* v1.14.851: földrajzi szélesség (fok) */,
+  todLatCell: 1 /* v1.14.888: a szélesség a csata OP-cellájának sorából (todLatRow); 0 = mindig todLat */,
+  todLatRow:
+    '1:74,2:72.5,3:71,4:69,5:67.5,6:66,7:64,8:62,9:60,10:58,11:56,12:53.5,13:51.5,14:48,15:45,16:42,17:39,18:36,19:33,20:30' /* v1.14.888: OP-sor → szélesség (fok); a kikötők: Murmanszk 4, Reykjavík 7, Methil 11, Liverpool 12, Southend 13, Halifax 15, Gibraltár 18 */,
   todCloud: 1 /* v1.14.853: a felhők is sötétednek éjjel */,
   dxCompact: 1,
   aaManual: 1,
@@ -9498,7 +9501,9 @@ const SETUP = [
       ['todNightP', 'Napszak (v1.14.851): éjszakai látótáv-csökkenés, %'],
       ['todTwP', 'Napszak (v1.14.851): szürkületi látótáv-csökkenés, %'],
       ['todCloud', 'Napszak (0/1; v1.14.853): a felhők is sötétednek éjjel és szürkületben (a tenger színezésével együtt, todTint)'],
-      ['todLat', 'Napszak (v1.14.851): földrajzi szélesség (fok) a napkelte számításához – az Atlanti-óceán északi része ~55'],
+      ['todLat', 'Napszak (v1.14.851): földrajzi szélesség (fok) a napkelte számításához – az Atlanti-óceán északi része ~55; a csata-cella szerinti számításnál (todLatCell) csak tartalék (gyakorló csata, ismeretlen cella)'],
+      ['todLatCell', 'Napszak (v1.14.888): 1 = a szélesség a csata OP-cellájának SORÁBÓL (pl. T12 → 12. sor → 53,5°; a táblázat: todLatRow) – a PQ-konvojoknál (Murmanszk 69°) télen sarki éjszaka, nyáron éjféli nap; 0 = mindig todLat'],
+      ['todLatRow', 'Napszak (v1.14.888): OP-sor → földrajzi szélesség (fok), „sor:fok” vesszővel; a hiányzó sorok a szomszédokból számolódnak. A kikötők: Murmanszk (4. sor) 69°, Reykjavík (7.) 64°, Methil (11.) 56°, Liverpool (12.) 53,5°, Southend (13.) 51,5°, Halifax (15.) 45°, Gibraltár (18.) 36°'],
       ['maxTWide', 'Max körök száma nagy pályán, átlós irányú konvojnál (diagWide)'],
       [
         'diagWide',
@@ -24765,10 +24770,42 @@ function todDecl() {
 function todHour() {
   return ((typeof turn !== 'undefined' ? turn : 0) * 24) / dayT();
 }
+/* todLatNow (v1.14.888): a napszak-számítás földrajzi szélessége (fok)
+   – CFG.todLatCell = 1 és van csata-cella (CAMP.ev.cell, pl. 'T12'): a cella SORA (a szám) → a todLatRow táblázat
+     (két megadott sor között egyenes vonallal, a szélein a legközelebbi érték);
+   – különben a fix CFG.todLat (alap 55) */
+function todLatNow() {
+  const fix = +CFG.todLat || 55;
+  if (!+CFG.todLatCell) return fix;
+  let cell = '';
+  try {
+    if (typeof CAMP !== 'undefined' && CAMP.battle && CAMP.ev && CAMP.ev.cell) cell = String(CAMP.ev.cell);
+  } catch (e) {}
+  const m = /(\d+)$/.exec(cell);
+  if (!m) return fix;
+  const row = +m[1];
+  /* a táblázat: [[sor, fok], …] sor szerint rendezve */
+  const T = String(CFG.todLatRow || '')
+    .split(',')
+    .map(x => x.split(':').map(Number))
+    .filter(x => x.length === 2 && isFinite(x[0]) && isFinite(x[1]))
+    .sort((a, b) => a[0] - b[0]);
+  if (!T.length) return fix;
+  if (row <= T[0][0]) return T[0][1];
+  if (row >= T[T.length - 1][0]) return T[T.length - 1][1];
+  for (let i = 1; i < T.length; i++) {
+    if (row <= T[i][0]) {
+      const [r0, l0] = T[i - 1],
+        [r1, l1] = T[i];
+      return l0 + ((l1 - l0) * (row - r0)) / (r1 - r0);
+    }
+  }
+  return fix;
+}
 /* todAlt: a nap magassága (fok) az adott órában (helyi napidő: dél = 12:00) */
 function todAlt(h) {
   const r = Math.PI / 180,
-    la = (+CFG.todLat || 55) * r,
+    la = todLatNow() * r, // v1.14.888: a csata-cella sora szerint
     de = todDecl() * r,
     H = 15 * ((h == null ? todHour() : h) - 12) * r;
   return Math.asin(Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H)) / r;
@@ -24782,7 +24819,7 @@ function todPhase() {
 /* todRiseSet: [napkelte, napnyugta] órában; null = sarki éjszaka, [0,24] = éjféli nap */
 function todRiseSet() {
   const r = Math.PI / 180,
-    la = (+CFG.todLat || 55) * r,
+    la = todLatNow() * r, // v1.14.888: a csata-cella sora szerint
     de = todDecl() * r,
     c = (Math.sin(-0.83 * r) - Math.sin(la) * Math.sin(de)) / (Math.cos(la) * Math.cos(de));
   if (c >= 1) return null;
@@ -24859,7 +24896,7 @@ function tacClk() {
       '\n' +
       (p == 'night' ? 'Éjszaka' : p == 'tw' ? 'Szürkület' : 'Nappal') +
       (d ? ' – ' + d.toISOString().slice(0, 10) : '') +
-      ', é. sz. ' + (+CFG.todLat || 55) + '°: ' +
+      ', é. sz. ' + Math.round(todLatNow() * 10) / 10 + '°' + (+CFG.todLatCell && CAMP.battle && CAMP.ev && CAMP.ev.cell ? ' (' + CAMP.ev.cell + ')' : '') + ': ' +
       (rs == null ? 'sarki éjszaka' : rs[0] <= 0 ? 'a nap nem nyugszik le' : 'napkelte ' + todHM(rs[0]) + ', napnyugta ' + todHM(rs[1])) +
       (todVisF() < 1 ? '\nLátótáv: ' + Math.round(todVisF() * 100) + '% (szabad mozgás)' : '');
   }
@@ -31911,6 +31948,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.888 (2026-12-15) – NAPSZAK: a földrajzi szélesség a csata OP-cellájának sorából (CFG.todLatCell, táblázat: CFG.todLatRow; Murmanszk 69°, Gibraltár 36°)
 //   v1.14.887 (2026-12-15) – RANGPONT: elsüllyesztés fix 100 pont (ECO.rkSinkFix; 0 = régi %), hazaúton elveszett U-boat ennek 50%-a (ECO.rkLostP); Rang-táblázatban „Utolsó előléptetés visszavonása” gomb (CAMP.rkUndo)
 //   v1.14.886 (2026-12-15) – repülő kártyáján bomba / torpedó jelzés (CFG.airLoad); az NPC-csata sáv gombjai látszanak a ceruza-témákban
 //   v1.14.885 (2026-12-15) – NPC AI-csata sáv: csak ikon-gombok (CFG.npcWIcon); a Rádiónapló a stílus-témát követi (CFG.rlTheme)
@@ -32213,7 +32251,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.887';
+const VER = 'v1.14.888';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

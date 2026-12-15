@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.888 (2026-12-15) – NAPSZAK: a földrajzi szélesség a csata OP-cellájának sorából (todLatCell; táblázat todLatRow: Murmanszk 4. sor 69°, Reykjavík 7. 64°, Liverpool 12. 53,5°, Halifax 15. 45°, Gibraltár 18. 36°) – PQ-konvojoknál télen sarki éjszaka, nyáron éjféli nap
 - v1.14.887 (2026-12-15) – RANGPONT: elsüllyesztés fix 100 pont (rkSinkFix; 0 = régi %-os szabály), a hazaúton elveszett U-boat ennek 50%-a (rkLostP); a Rang-táblázatban „Utolsó előléptetés visszavonása” gomb
 - v1.14.886 (2026-12-15) – a német repülő kártyáján a grafika tetején jelzés: van-e még bombája / torpedója (CFG.airLoad); az NPC AI-csata sáv gombjai látszanak a ceruza-témákban (papír háttér)
 - v1.14.885 (2026-12-15) – NPC AI-csata sáv: csak ikon-gombok, a felirat rávíve látszik (CFG.npcWIcon); a Rádiónapló a stílus-témát követi – a lap színei és betűje, ceruza-témában papír (CFG.rlTheme)
