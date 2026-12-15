@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.892</title>
+<title>CEG – Konvoj kísérő kampány v1.14.893</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8879,6 +8879,9 @@ const CFG0 = {
   floeLat: 66,
   floeP: 4 /* v1.14.892: a cellák ennyi %-án jégtábla */,
   wxIce: 1 /* v1.14.892: jegesedés a hajókártya grafikáján hóban */,
+  uShSurf: 1 /* v1.14.893: az AI-U-boat a felszín felé törekszik, ha nincs kísérő a közelben */,
+  uShSafe: 8,
+  uShSurfB: 2,
   pcAuto: 1 /* v1.14.889: a ceruza-témák éjszaka (taktikai lap) magától az éjszakai, vörös fényű ceruza-témára váltanak */,
   todLatCell: 1 /* v1.14.888: a szélesség a csata OP-cellájának sorából (todLatRow); 0 = mindig todLat */,
   todLatRow:
@@ -9626,6 +9629,9 @@ const SETUP = [
       ['floeLat', 'Jégtáblák (v1.14.892): ettől a szélességtől (fok; alap 66)'],
       ['floeP', 'Jégtáblák (v1.14.892): a cellák ennyi %-án (alap 4)'],
       ['wxIce', 'Jegesedés (0/1; v1.14.892): hóban a hajókártya grafikáján fehér dér a hajón, a körökkel és az időjárással (W4) egyre vastagabb – csak látvány'],
+      ['uShSurf', 'U-boat AI (v1.14.893; a kapcsolattartáshoz – ECO.uShadow): 1 = a felszín felé törekszik, ha nincs ismert kísérő uShSafe cellán belül (mélységenként uShSurfB pont a sekélyebb javára) – a csata hossza véletlen, így a végén jó eséllyel a felszínen van, és követheti a konvojt; 0 = nincs'],
+      ['uShSafe', 'U-boat AI (v1.14.893): a felszín felé csak akkor törekszik, ha egyetlen ismert kísérő sincs ennyi cellán belül (alap 8)'],
+      ['uShSurfB', 'U-boat AI (v1.14.893): a felszín-törekvés erőssége – mélységszintenként ennyi pont (alap 2)'],
       ['pcAuto', 'Ceruza-témák (v1.14.889): 1 = a munkalap és a vázlatfüzet a taktikai lapon ÉJSZAKA (a napszak szerint, todOn) magától átvált a „Ceruza – éjszaka (vörös fény)” témára, nappal és a többi lapon vissza; 0 = nincs váltás (az éjszakai téma a téma-választóban kézzel is választható)'],
       ['todLatCell', 'Napszak (v1.14.888): 1 = a szélesség a csata OP-cellájának SORÁBÓL (pl. T12 → 12. sor → 53,5°; a táblázat: todLatRow) – a PQ-konvojoknál (Murmanszk 69°) télen sarki éjszaka, nyáron éjféli nap; 0 = mindig todLat'],
       ['todLatRow', 'Napszak (v1.14.888): OP-sor → földrajzi szélesség (fok), „sor:fok” vesszővel; a hiányzó sorok a szomszédokból számolódnak. A kikötők: Murmanszk (4. sor) 69°, Reykjavík (7.) 64°, Methil (11.) 56°, Liverpool (12.) 53,5°, Southend (13.) 51,5°, Halifax (15.) 45°, Gibraltár (18.) 36°'],
@@ -13133,6 +13139,28 @@ function uEnter(id) {
     delete s.exX;
     delete s.exY;
   }
+  /* v1.14.893 (uShadow): a konvojt követő U-boat a konvoj HÁTULJA kivételével bárhol beléphet (a leghátsó teherhajó mögé nem) */
+  try {
+    const p = CAMP.ub && CAMP.ub[s.id];
+    if (!back && +ECO.uShadow && p && p.op && p.op.shEnter) {
+      delete p.op.shEnter;
+      const mer = ships.filter(q => q.t == 'M' && !q.sunk);
+      if (mer.length) {
+        const minAl = Math.min.apply(null, mer.map(q => icInfo(q).al));
+        for (let k = 0; k < 60; k++) {
+          const x = R(eL(), eH()),
+            y = R(eL(), eH());
+          const ic = icInfo({ x, y });
+          if (ic.al < minAl - 1) continue; // a konvoj mögött: nem
+          if (ships.some(q => q.x === x && q.y === y)) continue;
+          s.x = x;
+          s.y = y;
+          break;
+        }
+        alogAdd(s.id + ': a konvojt követve lép be – ' + addr(s.x, s.y) + ' (nem a konvoj mögött).');
+      }
+    }
+  } catch (e) {}
   {
     const sn = seaNear(s.x, s.y);
     s.x = sn[0];
@@ -18922,6 +18950,13 @@ function aiTurnU(u) {
       if (c5.length) cands = c5;
     }
   }
+  /* v1.14.893 (CFG.uShSurf): a felszín felé törekszik – ha nincs ismert kísérő uShSafe cellán belül, a sekélyebb mélység pontot kap
+     (a csata hossza véletlen: a végén a felszínen lévő U-boat követheti a konvojt) */
+  const shSafe = !!(
+    +CFG.uShSurf &&
+    +ECO.uShadow &&
+    !ships.some(q => q.t == 'E' && !q.en && aiK(u, q) && cheb(u, q) <= (+CFG.uShSafe || 8))
+  );
   for (const d of cands) {
     const k =
       d == 1 && schUse(u)
@@ -18937,7 +18972,7 @@ function aiTurnU(u) {
       const f = aiSim(u, seq, d),
         sc0 = aiScore(u, f, d),
         w = AIW,
-        sc = sc0 + (R(0, 100) / 100 - 0.5) * CFG.aiNoise * 0.5;
+        sc = sc0 + (R(0, 100) / 100 - 0.5) * CFG.aiNoise * 0.5 + (shSafe ? ((u.dep - d) * (+CFG.uShSurfB || 2)) : 0); // v1.14.893: felszín felé
       if (!best || sc > best.sc) best = { sc, d, seq, f, w };
     }
   }
@@ -32278,6 +32313,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.893 (2026-12-15) – KAPCSOLATTARTÁS (ECO.uShadow): a csata végén a felszínen, a pályán maradt U-boat másnap követi a konvojt (biztos érintkezés, őrhelytől legfeljebb uShPost cella, belépés a konvoj hátulja kivételével bárhol, rádió → farkasfalka); az AI-U-boat a felszín felé törekszik (CFG.uShSurf)
 //   v1.14.892 (2026-12-15) – SARKI IDŐJÁRÁS (csak látvány): hó / hóvihar eső helyett a hideg szélességeken és hónapokban (wxSnow), sarki fény (wxAurora), jégtáblák (wxFloe), jegesedés a hajókártyán (wxIce)
 //   v1.14.891 (2026-12-15) – W3 ESŐ a W4 mintájára: felülnézetből (rainTop), ritkábban és halványabban
 //   v1.14.890 (2026-12-15) – EGYÜTT BÉRBE (ECO.lendTog): „🔗 Együtt” jelölés a Flotta lapon – a jelölt bérbe adott hajók egy NPC-konvojba, elsőbbséggel (a kiszorult NPC-kísérő a kikötőben javításra megy); kevés helynél papír kérdez; a következő konvoj becsült indulása (OPG.npcNextEst)
@@ -32585,7 +32621,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.892';
+const VER = 'v1.14.893';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -33102,6 +33138,8 @@ const ECO0 = {
   npcQuota: 'HX:3,ON:2,HG:3,OG:2,PQ:3,QP:2,LR+RL:1',
   npcEast: 'LM+ML:1,LS+SL:1', // v1.14.731: kelet-parti NPC-konvojok (Methil, Southend) – útvonal-páronként egyszerre 1, mindkét rendszerben
   uTrack: 0,
+  uShadow: 1 /* v1.14.893: kapcsolattartás – a csata végén a felszínen maradt U-boat másnap követi a konvojt */,
+  uShPost: 2 /* v1.14.893: a követő U-boat legfeljebb ennyi OP-cellára hagyhatja el az őrhelyét */,
   uTrackShow: 1,
   uPatLoops: 2,
   uSpd2: 50,
@@ -33678,6 +33716,9 @@ const ECO_L = {
   uStuckAir: 'Veszteglő U-boat (dízel 6/6) elleni légitámadás (v1.14.657, %): a felderítés utáni támadás esélye ennyi %-a (alap 200; legfeljebb 95 %)',
   uScuttle: 'Dízel 6/6: ennyi nap után a legénység elsüllyeszti, ha a napi 1/6-os vészjavítás nem sikerült (v1.14.512; alap 10)',
   uSurfDet: 'Csak a felszínen haladó U-boat (merülés / akku 6/6) felderítése (v1.14.512, % a normálhoz; alap 150)',
+  uShadow:
+    'KAPCSOLATTARTÁS (0/1; v1.14.893; uTrack): az az U-boat, amelyik a csata UTOLSÓ körében a FELSZÍNEN van és a pályán maradt (a szélén kilépett = feladta; víz alatt = elvesztette a kapcsolatot; hazainduló nem), másnap követi a konvojt: BIZTOSAN érintkezik (nincs felderítési dobás), a felderítő kockájával (uDieRecon) lép be, a konvoj hátulja kivételével bárhol; rádiózhat – a környező U-boatok a konvojhoz csatlakoznak (farkasfalka); a csata-jelentésben és HF/DF-nél a naplóban látszik. Sakktáblán is',
+  uShPost: 'Kapcsolattartás (v1.14.893): a követő (és a rádióval odahívott) U-boat legfeljebb ennyi OP-cellára távolodhat el a hivatalos őrhelyétől (a járőrcelláinak legközelebbikétől); ha a konvoj messzebb megy, a követés véget ér (alap 2)',
   uConvDet:
     'Találkozás (v1.14.513, %): a konvoj cellájában járőröző U-boat felderítési esélye (alap 25 ≈ a konvoj 30–40 tmf-es sávja a 160 tmf-es cellában)',
   uWxMod: 'Találkozás: időjárás módosító W0…W4 (v1.14.513; alap 10,0,-5,-10,-20)',
@@ -39599,6 +39640,23 @@ const CAMP = {
               rep.push(id + ' mélyen a víz alatt maradt, elvesztette a konvojt');
             }
           } catch (e) {}
+          /* v1.14.893 (ECO.uShadow): KAPCSOLATTARTÁS – ha a csata utolsó körében a FELSZÍNEN van és a pályán maradt
+             (nem lépett ki a szélén), nem megy haza, és nem kötelék-csata volt: másnap követi a konvojt (új esély a támadásra) */
+          try {
+            const onB = !!ships.find(q => q.id === id && !q.sunk);
+            if (+ECO.uShadow && onB && (o.dep | 0) === 0 && !tf && (p.op.st === 'out' || p.op.st === 'pat')) {
+              let key = 'saját';
+              if (this.ev && this.ev.npc) {
+                const nu = OPG.npc().find(x => x.id === this.ev.npc);
+                key = nu ? nu.code : null;
+              }
+              if (key) {
+                p.op.shC = key;
+                p.op.shU = OPG.day() + 1;
+                rep.push(id + ' a felszínen maradt, követi a konvojt (holnap újra támadhat)');
+              }
+            }
+          } catch (e) {}
         }
         for (let k = 0; k < (o.lostN || 0) && !p.dead; k++)
           if (R(0, 1)) {
@@ -42130,6 +42188,8 @@ const CAMP = {
           'uStuckAir',
           'uSurfDet',
           'uRep6',
+          'uShadow',
+          'uShPost',
           'uConvDet',
           'uWxMod',
           'uBigConv',
@@ -51595,6 +51655,8 @@ const OPG = (() => {
           p.tp = p.tpLow;
         } else p.tpLow = t;
       }
+      /* v1.14.893 (uShadow): a brit konvojt követő U-boat aznap nem járőrözik tovább – a konvojjal érintkezik (utShadowJoin) */
+      if (o.shC && o.shU >= UDAY() && (o.st === 'out' || o.st === 'pat')) return;
       /* v1.14.607 (Axis): követés – az U-boat a konvoj cellájában marad (a konvojjal halad), amíg a követés tart */
       if (o.shadow) {
         const cu = (typeof NPC !== 'undefined' ? NPC : []).find(x => x.id === o.shadow);
@@ -51811,6 +51873,89 @@ const OPG = (() => {
       .slice(0, Math.max(1, +ECO.uPackMax || 6));
   }
   /* az OP-esemény kiegészítése: a sorsolt (U nélküli) eseményhez a nyilvántartás U-boatjai (CAMP.utPreset a csatának) */
+  /* ===== v1.14.893: KAPCSOLATTARTÁS (ECO.uShadow) – a csata végén a felszínen, a pályán maradt U-boat követi a konvojt =====
+     utShadowJoin(key, r, c): a konvojt (key = NPC-konvoj kódja, vagy 'saját') követő U-boatok másnap BIZTOSAN érintkeznek
+     (nincs felderítési dobás), és a konvoj cellájába kerülnek – de csak ha ez a cella legfeljebb uShPost (2) OP-cellára van
+     a hivatalos őrhelyüktől (a járőrcelláik közül a legközelebbitől); különben a követés véget ér, visszatérnek az őrhelyre.
+     A követő rádiózik: a környező U-boatok (akik egy nap alatt odaérnek, és az őrhelyüktől legfeljebb uShPost cellára kerülnének)
+     a konvojhoz csatlakoznak – farkasfalka. Visszaad: a résztvevő U-boatok azonosítói. */
+  function utPostD(o, r, c) {
+    if (!o.pc || !o.pc.length) return 0;
+    return Math.min.apply(
+      null,
+      o.pc.map(a => Math.max(Math.abs(a[0] - r), Math.abs(a[1] - c)))
+    );
+  }
+  function utShadowJoin(key, r, c) {
+    if (!+ECO.uShadow || !+ECO.uTrack) return [];
+    const lim = ECO.uShPost == null ? 2 : +ECO.uShPost,
+      live = utLiveSea(),
+      sh = [];
+    live.forEach(id => {
+      const p = CAMP.ub[id],
+        o = p.op;
+      if (!o || o.shC !== key || !(o.shU >= UDAY())) return;
+      if (!(o.st === 'out' || o.st === 'pat')) {
+        delete o.shC;
+        return;
+      }
+      if (utPostD(o, r, c) > lim) {
+        /* túl messze az őrhelytől: a követés véget ér */
+        delete o.shC;
+        utLog(id + ': a ' + key + ' konvoj követése véget ért – ' + addr(r, c) + ' már túl messze van az őrhelyétől (' + lim + ' cella).');
+        return;
+      }
+      o.r = r;
+      o.c = c;
+      o.ct = key;
+      o.ctD = UDAY();
+      o.recon = 1; // a felderítő kockája (uDieRecon)
+      o.shEnter = 1; // a csatában a konvoj hátulja kivételével bárhol léphet be
+      delete o.shC;
+      sh.push(id);
+    });
+    if (!sh.length) return [];
+    /* rádió – a falka: a környező, járőrön lévő U-boatok, akik egy nap alatt odaérnek, és az őrhelyüktől legfeljebb lim cellára kerülnek */
+    let radio = false;
+    sh.forEach(id => {
+      const p = CAMP.ub[id];
+      if (p.rad == null) p.rad = nrnd(30, 70);
+      if (ECO.side !== 'X' && Math.random() * 100 < p.rad) {
+        radio = true;
+        if (year >= 1942 && Math.random() * 100 < (+ECO.uHfdf || 0)) {
+          p.op.vis = UDAY();
+          knowSet('A', id, r, c, 'hfdf');
+          CAMP.log.push('[' + UDAY() + '. nap] HF/DF: ' + id + ' kapcsolatot tart a ' + key + ' konvojjal (' + addr(r, c) + ').');
+        }
+      }
+    });
+    const join = radio
+      ? live.filter(id => {
+          if (sh.includes(id)) return false;
+          const p = CAMP.ub[id],
+            o = p.op;
+          return (
+            o &&
+            o.st === 'pat' &&
+            (p.tp == null || p.tp > 2) &&
+            Math.max(Math.abs(o.r - r), Math.abs(o.c - c)) <= utSpd() &&
+            utPostD(o, r, c) <= lim
+          );
+        })
+      : [];
+    join.forEach(id => {
+      const o = CAMP.ub[id].op;
+      o.r = r;
+      o.c = c;
+      o.ct = key;
+      o.ctD = UDAY();
+      delete o.recon;
+    });
+    utLog(
+      addr(r, c) + ': ' + sh.join(', ') + ' követte a ' + key + ' konvojt' + (radio ? ' és rádiózott' + (join.length ? ', odaért: ' + join.join(', ') : '') : ' (rádió nélkül)') + '.'
+    );
+    return sh.concat(join);
+  }
   function utEv(e, r, c, o) {
     if (!+ECO.uTrack || tut) return e;
     if (noBat(r, c)) {
@@ -51824,7 +51969,12 @@ const OPG = (() => {
       return '-';
     } /* v1.14.535: csata nélküli cella */
     /* U-boatok (a nyilvántartásból) */
-    const g = o.tf ? utTFfind(r, c, o.tf.ships.length) : utEncounter(r, c, o.key || 'C', o.esc, o.m, o.w);
+    let g = o.tf ? utTFfind(r, c, o.tf.ships.length) : utEncounter(r, c, o.key || 'C', o.esc, o.m, o.w);
+    /* v1.14.893 (uShadow): a konvojt követő U-boatok (és a rádióval odahívottak) biztosan érintkeznek */
+    if (!o.tf) {
+      const shg = utShadowJoin(o.key || 'C', r, c);
+      if (shg.length) g = g.concat(shg.filter(id => !g.includes(id))).slice(0, Math.max(1, +ECO.uPackMax || 6));
+    }
     if (o.npc) {
       o.npc.utIds = g.length ? g : null;
     } else CAMP.utPreset = g.length ? g : null;
@@ -56606,6 +56756,8 @@ const OPG = (() => {
     npcPortJoin: (n, f) => npcPortJoin(n, f),
     npcLend: (f, own, uT) => npcLend(f, own, uT),
     npcLendGroup: (port, ids) => npcLendGroup(port, ids), // v1.14.890
+    utLog: t => utLog(t), // v1.14.893
+    utShadowJoin: (k, r, c) => utShadowJoin(k, r, c), // v1.14.893
     npcNextEst: port => npcNextEst(port), // v1.14.890
     npcShow: id => npcShow(id),
     npcFromVoy: v => npcFromVoy(v),
