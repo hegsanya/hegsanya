@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.877 (2026-12-15) – Az ügyeletes tiszt riadót rendel: ha a hajód ismert ellenséget (U-boat, német hadihajó, repülő) észlel 10 cellán belül, automatikusan harci riadó (minden modul riadó); a kapitány a Tisztikar lapon megtarthatja, modulonként mérsékelheti vagy megszüntetheti – lefújás után ugyanarra a kontaktra nem rendel újra, csak új ellenségre (offAlAuto, offAlR). A hajókártya grafikáján villogó „🔔 RIADÓ” jelző, a tisztikar-sávon „RIADÓ (ügyeletes)”.
 - v1.14.876 (2026-12-15) – A mentett útvonal (útvonal-vonal) a taktikai pályán íves, lekerekített görbe, mint a sodorvíz-nyom (pathSm; 0 = a régi egyenes törtvonal).
 - v1.14.875 (2026-12-14) – Egret sloop: új, sötétebbre festett rajz (a fehér háttér átlátszó, a lobogó megmaradt; a régi rajz art/egret_regi.png).
 - v1.14.874 (2026-12-14) – Tengely lap: a dízel 6/6-tal vesztegelő U-boat az Állapot oszlopban „⚓ vesztegel, 3. nap” jelet kap (rávíve a szabály), a vészjavítás után „(félgőz)”.

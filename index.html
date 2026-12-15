@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.876</title>
+<title>CEG – Konvoj kísérő kampány v1.14.877</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3297,6 +3297,8 @@ body.opN #vOP #o_notes > div:not(#zz):nth-child(2n)::before {
 .stNo {
   color: #e0533f;
 }
+/* v1.14.877: a riadó-jelző villogása */
+@keyframes alBlink{0%,100%{opacity:1}50%{opacity:.55}}
 </style></head><body>
 <!-- Felső sáv: verzió, nézetváltó, EGp, mentés/betöltés -->
 <div class="bar" id="nav"><b>⚓ CEG – Konvoj kísérő <span id="ver"></span></b>
@@ -4859,6 +4861,14 @@ function offAct(id, act, a, b) {
   } else if (act === 'alarm') {
     /* v1.14.784: a riadó gomb minden modult riadóba állít (2); a riadó vége mindet őrség-módba (0) */
     O.alarm = !O.alarm;
+    /* v1.14.877: a kapitány lefújta a riadót – az ekkor ismert ellenségekre az ügyeletes tiszt nem rendel újat */
+    if (!O.alarm)
+      try {
+        const e = ships.find(q => q.id === o.id),
+          R_ = +ECO.offAlR || 10;
+        O.alOff = e ? ships.filter(q => (q.t == 'U' || q.t == 'A' || (q.t == 'E' && q.en)) && !q.sunk && cheb(e, q) <= R_).map(q => q.id) : [];
+        O.alAuto = 0;
+      } catch (x) {}
     offMods(o)
       .filter(m => modSkill(m) && !offPostOf(m))
       .forEach(m => {
@@ -5078,6 +5088,31 @@ const offAdv = () => +ECO.offLevel === 2;
    – csatában: ismert U-boat offAutoR cellán belül → minden modul riadó; csak repülő → a löveg és a légvédelem riadó; offAutoQ körig nincs fenyegetés → riadó vége;
      a 35% alá fáradt riadós tiszt modulja készültségre vált; a Gépész 30% alatt pihen, 80% felett visszamegy;
    – OP-napon: az üres híd-posztokat a szabad, képzett tisztekkel tölti fel; nyugodt napon a pihent (≥ 60%), képzés nélküli tisztek elkezdik a következő képzést. */
+/* ===== offWatchAlarm (v1.14.877, ECO.offAlAuto / offAlR) – AZ ÜGYELETES TISZT RIADÓT RENDEL =====
+   Kézi vezetésnél is (az automata elv – O.auto – ezt amúgy is megteszi): ha a hajó ismert ellenséget (U-boat, német hadihajó,
+   repülő) észlel offAlR cellán belül, és nincs riadó, az ügyeletes tiszt elrendeli – minden modul riadó (mint a „🔔 Harci riadó” gomb).
+   A kapitány (a játékos) a Tisztikar lapon megtarthatja, modulonként mérsékelheti (készültség / legénység), vagy megszüntetheti.
+   Ha megszüntette, ugyanarra a kontaktra nem rendel újra – csak ha ÚJ ellenség bukkan fel (O.alOff: a lefújáskor ismert ellenségek). */
+function offWatchAlarm(e, o, O) {
+  if (!+ECO.offAlAuto || O.auto) return;
+  const R_ = +ECO.offAlR || 10,
+    ids = ships
+      .filter(q => (q.t == 'U' || q.t == 'A' || (q.t == 'E' && q.en)) && !q.sunk && cheb(e, q) <= R_ && (typeof aiK !== 'function' || aiK(e, q)))
+      .map(q => q.id);
+  if (!ids.length) {
+    O.alOff = null; // nincs kontakt: a következő ellenség újra riadót vált ki
+    return;
+  }
+  if (O.alarm) return;
+  const fresh = ids.filter(id => !(O.alOff || []).includes(id));
+  if (!fresh.length) return; // a kapitány lefújta – ugyanerre a kontaktra nem rendel újra
+  O.alarm = true;
+  O.alAuto = typeof turn !== 'undefined' ? turn : 1;
+  offMods(o)
+    .filter(m => modSkill(m) && !offPostOf(m))
+    .forEach(m => (O.ready[m] = 2));
+  say('🔔 ' + e.id + ': az ügyeletes tiszt HARCI RIADÓT rendelt el (' + fresh.join(', ') + '). A Tisztikar lapon megtarthatod, mérsékelheted vagy megszüntetheted.');
+}
 function offAutoTurn(e, o, O) {
   if (!O.auto) return;
   const R_ = +ECO.offAutoR || 6,
@@ -5159,6 +5194,7 @@ function offTurn() {
       O.btH = Math.min(24, (+O.btH || 0) + 24 / Math.max(1, typeof dayT === 'function' ? dayT() : 33));
       try {
         offAutoTurn(e, o, O); // v1.14.790: automata elv
+        offWatchAlarm(e, o, O); // v1.14.877: az ügyeletes tiszt riadót rendel (kézi vezetésnél)
       } catch (x) {}
       O.L.forEach(of => {
         /* v1.14.792: ÓRÁS rendszer – egy kör = 24 / (a nap köreinek száma) óra (W4-ben akár 6 óra); szolgálatban offFatD / 8 % óránként,
@@ -5273,7 +5309,7 @@ function offStrip(s) {
   offBrInit(o, O);
   const w = offWatchNow(O),
     mods = offMods(o);
-  let h = '<div style="margin-top:4px;font-size:11px">🎓 ' + (w ? '<b>' + w + ' őrség</b> ' : '') + (O.alarm ? '<b style="color:#d32f2f">🔔 RIADÓ</b> ' : '');
+  let h = '<div style="margin-top:4px;font-size:11px">🎓 ' + (w ? '<b>' + w + ' őrség</b> ' : '') + (O.alarm ? '<b style="color:#d32f2f" title="' + (O.alAuto ? 'az ügyeletes tiszt rendelte el (' + O.alAuto + '. kör)' : 'a kapitány rendelte el') + ' – a Tisztikar lapon tartható, mérsékelhető, megszüntethető">🔔 RIADÓ' + (O.alAuto ? ' (ügyeletes)' : '') + '</b> ' : '');
   OFF_POSTS.forEach(([p, n, k]) => {
     if (!offHasPost(o, p)) return;
     const of = offPostMan(o, O, p),
@@ -5929,6 +5965,21 @@ function rclJump() {
     if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, 30);
 }
+/* offAlBadge (v1.14.877): piros 🔔 jelző a hajókártya grafikáján, amíg a hajón harci riadó van (ki rendelte el: a címben) */
+function offAlBadge(s) {
+  try {
+    if (!offMine(s)) return '';
+    const o = offShip(s.id),
+      O = o && offGet(o);
+    if (!O || !O.alarm) return '';
+    return (
+      '<div title="HARCI RIADÓ – ' + (O.alAuto ? 'az ügyeletes tiszt rendelte el (' + O.alAuto + '. kör)' : 'a kapitány rendelte el') +
+      '; a Tisztikar lapon megtartható, mérsékelhető vagy megszüntethető" style="position:absolute;right:6px;top:34px;z-index:3;background:rgba(198,40,40,.9);color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:700;animation:alBlink 1.2s infinite">🔔 RIADÓ</div>'
+    );
+  } catch (e) {
+    return '';
+  }
+}
 function cardBadges(s, k, noStep) {
   if (!+CFG.cardBadge || !k || !(s.t == 'E' || s.t == 'U')) return '';
   const pill =
@@ -5947,7 +5998,8 @@ function cardBadges(s, k, noStep) {
         '%</span>'
       : '';
   let h =
-    '<div style="' + pill + ';left:6px"><span title="Medálok">🏅 ' + (s.med | 0) + '</span>' + (ag ? ' ' + ag : '') + '</div>';
+    '<div style="' + pill + ';left:6px"><span title="Medálok">🏅 ' + (s.med | 0) + '</span>' + (ag ? ' ' + ag : '') + '</div>' +
+    offAlBadge(s) /* v1.14.877: riadó-jelző a grafikán */;
   /* v1.14.481: irány- / kanyar-kockánál a medál alatt egy négyzetben az aktuális lépés (csizma + szám / összes lépés) */
   try {
     if (!noStep && stepBoxOn(s)) {
@@ -31233,6 +31285,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.877 (2026-12-15) – AZ ÜGYELETES TISZT RIADÓT RENDEL (ECO.offAlAuto / offAlR): ellenség észlelésekor automatikus harci riadó, a kapitány megtarthatja / mérsékelheti / megszüntetheti; 🔔 RIADÓ jelző a hajókártya grafikáján
 //   v1.14.876 (2026-12-15) – íves mentett útvonal (CFG.pathSm): a cellaközéppontok közti lekerekített görbe a törtvonal helyett
 //   v1.14.875 (2026-12-14) – Egret sloop: a felhasználó sötétebbre festett rajza (art/egret_uj.png; a régi: egret_regi.png)
 //   v1.14.874 (2026-12-14) – Tengely lap: a dízel 6/6-tal vesztegelő U-boat jele („⚓ vesztegel, 3. nap”), a vészjavítás után „(félgőz)”
@@ -31524,7 +31577,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.876';
+const VER = 'v1.14.877';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -32170,6 +32223,8 @@ const ECO0 = {
   offRndP: 50 /* v1.14.783: a köri fáradás / pihenés esélye % */,
   offHireEgp: 300 /* v1.14.795: plusz tiszt ára (tapasztalt: kétszeres) */,
   offHireExp: 70 /* v1.14.795: tapasztalt tiszt induló tudása % */,
+  offAlAuto: 1 /* v1.14.877: az ügyeletes tiszt riadót rendel ellenség észlelésekor (kézi vezetésnél is) */,
+  offAlR: 10 /* v1.14.877: ennyi cellán belüli ismert ellenségre */,
   offAutoR: 6 /* v1.14.790: automata elv: fenyegetés távolsága (cella) */,
   offAutoQ: 3 /* v1.14.790: automata elv: ennyi nyugodt kör után vége a riadónak */,
   offWpnMax: 30 /* v1.14.787: a fegyver-eltolás legnagyobb esélye % (fel és le egyformán) */,
@@ -32757,6 +32812,9 @@ const ECO_L = {
   offRndP: 'Tisztikar – fáradás (v1.14.783): taktikai körönként ennyi % eséllyel fárad / pihen egy tiszt (nem mindenki egyformán, minden körben); az offFatT / offRestT ehhez igazítva duplázva',
   offHireEgp: 'Tisztikar (v1.14.795): plusz tiszt felvétele kikötőben ennyi EGp-ért (újonc: az első képessége offStart %; tapasztalt: kétszeres ár, offHireExp %); bármely szerep, kivéve az Elsőtisztet; hajónként sloop / korvett +2, romboló +3',
   offHireExp: 'Tisztikar (v1.14.795): a tapasztalt felvett tiszt első képességének induló értéke %',
+  offAlAuto:
+    'Ügyeletes tiszt – automatikus riadó (0/1; v1.14.877): ha a hajód ismert ellenséget (U-boat, német hadihajó, repülő) észlel offAlR cellán belül, az ügyeletes tiszt harci riadót rendel (minden modul riadó); a kapitány a Tisztikar lapon megtarthatja, modulonként mérsékelheti vagy megszüntetheti – lefújás után ugyanarra a kontaktra nem rendel újra, csak új ellenségre. A hajókártya grafikáján villogó 🔔 RIADÓ jelző',
+  offAlR: 'Ügyeletes tiszt – automatikus riadó (v1.14.877): a figyelt távolság, cella',
   offAutoR: 'Tisztikar – automata elv (v1.14.790; hajónként a Tisztikar lapon „🤖 Automata elv”): ennyi cellán belüli ismert U-boat → minden modul riadó; csak repülő → a löveg és a légvédelem riadó. A 35% alá fáradt riadós tiszt modulja készültségre vált; a Gépész 30% alatt pihen, 80%-tól visszamegy; OP-napon az üres híd-posztokat feltölti, nyugodt napon a pihent tisztek képzést kezdenek',
   offAutoQ: 'Tisztikar – automata elv (v1.14.790): ennyi fenyegetés nélküli kör után vége a riadónak',
   offWpnMax: 'Tisztikar – fegyverek (v1.14.787): az eltolás esélye = |szorzó − 1|, legfeljebb ennyi % (felfelé és lefelé egyformán). Löveg: ±1 mellé-lehetőség (pl. 1:4 / 1:6 az 1:5 helyett); vízibomba (csak teljes mélység-tartományú dobásnál): a mellé ment bomba a cél felé csúszik / a találat elcsúszik; torpedó (TDC 1:N): 1:(N − 1) / 1:(N + 1)',
