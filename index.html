@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.883</title>
+<title>CEG – Konvoj kísérő kampány v1.14.884</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -2693,6 +2693,34 @@ html[data-theme="dark"] body.tblOP[data-view="MIS"] .misSheet {
   font-size: 11px;
   opacity: 0.8;
 }
+/* v1.14.884: Főoldal a ceruza-témákban – a gombok papír hátteret kapnak (a ceruzás gomb-szabály átlátszóvá tette őket a sötét képen) */
+html[data-theme="white"][data-skin="pencil"] #vHOME .hm-b,
+html[data-theme="white"][data-skin="sketch"] #vHOME .hm-b,
+html[data-theme="white"][data-skin="pencil"] #vHOME select,
+html[data-theme="white"][data-skin="sketch"] #vHOME select,
+html[data-theme="white"][data-skin="pencil"] #vHOME .hm-opt button,
+html[data-theme="white"][data-skin="sketch"] #vHOME .hm-opt button {
+  background-color: var(--pn);
+  background-image: var(--paperimg, none);
+  color: var(--fg);
+  border: 1.5px solid var(--pcl2);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+html[data-theme="white"][data-skin="pencil"] #vHOME .hm-b:hover,
+html[data-theme="white"][data-skin="sketch"] #vHOME .hm-b:hover {
+  filter: brightness(1.06);
+}
+html[data-theme="white"][data-skin="pencil"] #vHOME .hm-b small,
+html[data-theme="white"][data-skin="sketch"] #vHOME .hm-b small {
+  opacity: 0.85;
+}
+/* a „Játék” gomb: piros ceruzás kitöltés, papír-szegély */
+html[data-theme="white"][data-skin="pencil"] #vHOME .hm-go,
+html[data-theme="white"][data-skin="sketch"] #vHOME .hm-go {
+  background: repeating-linear-gradient(115deg, transparent 0 4px, rgba(255, 255, 255, 0.18) 4px 5px), linear-gradient(180deg, #b8463d, #8e2a22);
+  color: #fff;
+  border: 1.5px solid var(--pn);
+}
 /* ===== FŐOLDAL (homePage): teljes képernyős kép, a fő gombok (Játék, Új kampány, Betöltés, Mentés, Tutorial, Beállítások, Téma, Nézet) itt vannak; a felső sorban csak a játékhoz kellő gombok maradnak ===== */
 body.hmOn [data-hm] {
   display: none !important;
@@ -4134,7 +4162,19 @@ function artSea(html, k) {
   );
 }
 function artBgSt(k) {
-  /* v1.14.880: ceruza-témában papír alap, a vízvonal alatt halvány satírozott sáv */
+  /* v1.14.884: ceruza-témában is „tenger és ég” (artBg 3) – színes ceruzás változat: tompított kék átmenet + ferde satír-vonalak fölötte */
+  if (typeof pencilSkin === 'function' && pencilSkin() && typeof CFG !== 'undefined' && +CFG.artBg === 3) {
+    const wl = artWLpos(k || ''),
+      sk = pencilSkin() === 'sketch',
+      /* a satírozás: vékony, ferde, halvány vonalak (mintha ceruzával színezték volna) */
+      hat = 'repeating-linear-gradient(115deg,transparent 0 4px,rgba(255,255,255,.22) 4px 5px,transparent 5px 7px,rgba(30,50,80,.10) 7px 8px)',
+      /* tenger: lent sötétebb, a vízvonalig; ég: a horizonton világos, fölfelé sötétkék (mint a normál témában, csak tompább) */
+      sky = sk
+        ? 'linear-gradient(to top,#3d5f86 0%,#5a7ea6 ' + wl + ',#d6e4ee ' + wl + ',#a7c3dd 60%,#56789f 100%)'
+        : 'linear-gradient(to top,#4a5d73 0%,#6b8098 ' + wl + ',#dfe6ec ' + wl + ',#b3c3d3 60%,#61748b 100%)';
+    return 'background:' + hat + ',' + sky + ';border:1.3px solid var(--pcl2)';
+  }
+  /* v1.14.880: ceruza-témában (más háttér-beállításnál) papír alap, a vízvonal alatt halvány satírozott sáv */
   if (typeof pencilSkin === 'function' && pencilSkin())
     return (
       'background:repeating-linear-gradient(115deg,transparent 0 5px,' + (pencilSkin() === 'sketch' ? 'rgba(90,111,138,.22)' : 'rgba(80,84,96,.16)') +
@@ -7045,7 +7085,7 @@ function pencilCol(k) {
 }
 function pencilSrc(u, col) {
   if (!u || !/^data:image/.test(u)) return u;
-  const key = col + '|' + u.length + '|' + u.slice(-40);
+  const key = pencilSkin() + '|' + col + '|' + u.length + '|' + u.slice(-40); // v1.14.884: a papírszín témánként más
   const hit = PENC[key];
   if (hit && hit.url) return hit.url;
   if (hit) return u; // számolás folyamatban
@@ -7072,7 +7112,9 @@ function pencilSrc(u, col) {
       }
       const out = x.createImageData(W, H),
         o = out.data,
-        C = PENC_COL[col] || PENC_COL.g;
+        C = PENC_COL[col] || PENC_COL.g,
+        /* v1.14.884: a hajótest papírszínnel kitöltve (a ceruzavonalak alatt) – így az ég-háttér nem látszik át a testen */
+        P = pencilSkin() === 'sketch' ? [246, 238, 220] : [244, 244, 240];
       let h = 987654321;
       const rnd = () => {
         h = (h * 1103515245 + 12345) >>> 0;
@@ -7090,10 +7132,15 @@ function pencilSrc(u, col) {
             h1 = (xx + y) % 5 === 0 ? Math.min(1, dark * 1.6) : 0,
             h2 = (xx - y + 1000) % 5 === 0 ? Math.max(0, Math.min(1, dark * 1.6 - 0.7)) : 0,
             v = Math.min(1, line * 0.95 + (h1 + h2) * 0.55) * (0.75 + 0.25 * rnd());
-          o[i * 4] = C[0];
-          o[i * 4 + 1] = C[1];
-          o[i * 4 + 2] = C[2];
-          o[i * 4 + 3] = Math.round(255 * v);
+          /* keverés: ceruzavonal (v) a papír-kitöltés (al) fölött */
+          const pa = al[i] > 0.5 ? 1 : 0, // csak a test (a félig átlátszó szél nem)
+            A = v + pa * (1 - v);
+          if (A <= 0) {
+            o[i * 4 + 3] = 0;
+            continue;
+          }
+          for (let ch = 0; ch < 3; ch++) o[i * 4 + ch] = Math.round((C[ch] * v + P[ch] * pa * (1 - v)) / A);
+          o[i * 4 + 3] = Math.round(255 * A);
         }
       x.putImageData(out, 0, 0);
       PENC[key].url = c.toDataURL('image/png');
@@ -10843,7 +10890,7 @@ const SETUP = [
       ],
       [
         'artBg',
-        'Hajókép háttere: 0 = világos kék-szürke (régi), 1 = átlátszó, 2 = a lap alapszínénél kicsit halványabb (sötét témában az átlátszó / halvány háttéren a fekete rajz kevésbé látszik), 3 = tenger és ég (v1.14.870: a vízvonal alatt kék tenger, fölötte világoskékből sötétkékbe hajló ég)'
+        'Hajókép háttere (a ceruza-témákban a 3 színes ceruzás ég-tenger, a többi papír; v1.14.884): 0 = világos kék-szürke (régi), 1 = átlátszó, 2 = a lap alapszínénél kicsit halványabb (sötét témában az átlátszó / halvány háttéren a fekete rajz kevésbé látszik), 3 = tenger és ég (v1.14.870: a vízvonal alatt kék tenger, fölötte világoskékből sötétkékbe hajló ég)'
       ],
       ['artWL', 'Hajókép háttere, tenger és ég (v1.14.871): a vízvonal finomhangolása, % – az osztályonként a rajzból mért vízvonalhoz adódik (0 = a mért érték; pl. 2 = kicsit magasabb víz)'],
       [
@@ -31793,6 +31840,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.884 (2026-12-15) – ceruza-témák: a hajókép háttere „tenger és ég” színes ceruzás változatban (artBg 3; a hajótest papírral kitöltve); Főoldal gombjai papír hátteret kapnak
 //   v1.14.883 (2026-12-15) – ceruza-témák: a sérülés-nézetben csak körvonal (grafit / ceruza-szín); keskeny betű (Arial Narrow / Roboto Condensed) mindkét ceruza-témában
 //   v1.14.882 (2026-12-15) – ceruza-témák javítása: közismert (gépírós) betű – telefonon nem üres a gomb; gyorsítás (kész papír-csempe az élő SVG-zaj helyett, a pálya háttere gyorsítótárból, a felhő szűrő nélkül, az OP-térkép keverési mód nélkül); a Hajókártya papír hátteret kap; ceruzás sérülés-nézet
 //   v1.14.881 (2026-12-15) – CERUZA-TÉMÁK (3. lépés): a taktikai pálya papír alapon, időjárás szerinti ceruza-satírozás, remegős rács, grafit (kék / piros) nyomvonal, szürke felhő-maszat, halvány éjszaka
@@ -32091,7 +32139,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.883';
+const VER = 'v1.14.884';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
