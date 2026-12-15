@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.877</title>
+<title>CEG – Konvoj kísérő kampány v1.14.878</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -4865,7 +4865,7 @@ function offAct(id, act, a, b) {
     if (!O.alarm)
       try {
         const e = ships.find(q => q.id === o.id),
-          R_ = +ECO.offAlR || 10;
+          R_ = npcDet(); // v1.14.878: az észlelési kör (npcDetect)
         O.alOff = e ? ships.filter(q => (q.t == 'U' || q.t == 'A' || (q.t == 'E' && q.en)) && !q.sunk && cheb(e, q) <= R_).map(q => q.id) : [];
         O.alAuto = 0;
       } catch (x) {}
@@ -5088,14 +5088,14 @@ const offAdv = () => +ECO.offLevel === 2;
    – csatában: ismert U-boat offAutoR cellán belül → minden modul riadó; csak repülő → a löveg és a légvédelem riadó; offAutoQ körig nincs fenyegetés → riadó vége;
      a 35% alá fáradt riadós tiszt modulja készültségre vált; a Gépész 30% alatt pihen, 80% felett visszamegy;
    – OP-napon: az üres híd-posztokat a szabad, képzett tisztekkel tölti fel; nyugodt napon a pihent (≥ 60%), képzés nélküli tisztek elkezdik a következő képzést. */
-/* ===== offWatchAlarm (v1.14.877, ECO.offAlAuto / offAlR) – AZ ÜGYELETES TISZT RIADÓT RENDEL =====
+/* ===== offWatchAlarm (v1.14.877, ECO.offAlAuto; v1.14.878: a távolság az npcDetect) – AZ ÜGYELETES TISZT RIADÓT RENDEL =====
    Kézi vezetésnél is (az automata elv – O.auto – ezt amúgy is megteszi): ha a hajó ismert ellenséget (U-boat, német hadihajó,
-   repülő) észlel offAlR cellán belül, és nincs riadó, az ügyeletes tiszt elrendeli – minden modul riadó (mint a „🔔 Harci riadó” gomb).
+   repülő) észlel az észlelési körön (npcDetect) belül, és nincs riadó, az ügyeletes tiszt elrendeli – minden modul riadó (mint a „🔔 Harci riadó” gomb).
    A kapitány (a játékos) a Tisztikar lapon megtarthatja, modulonként mérsékelheti (készültség / legénység), vagy megszüntetheti.
    Ha megszüntette, ugyanarra a kontaktra nem rendel újra – csak ha ÚJ ellenség bukkan fel (O.alOff: a lefújáskor ismert ellenségek). */
 function offWatchAlarm(e, o, O) {
   if (!+ECO.offAlAuto || O.auto) return;
-  const R_ = +ECO.offAlR || 10,
+  const R_ = npcDet(), // v1.14.878: ugyanaz az észlelési kör, mint az AI-kísérőké (npcDetect)
     ids = ships
       .filter(q => (q.t == 'U' || q.t == 'A' || (q.t == 'E' && q.en)) && !q.sunk && cheb(e, q) <= R_ && (typeof aiK !== 'function' || aiK(e, q)))
       .map(q => q.id);
@@ -31285,6 +31285,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.878 (2026-12-15) – az ügyeletes tiszt riadójának távolsága az npcDetect (a külön offAlR beállítás megszűnt)
 //   v1.14.877 (2026-12-15) – AZ ÜGYELETES TISZT RIADÓT RENDEL (ECO.offAlAuto / offAlR): ellenség észlelésekor automatikus harci riadó, a kapitány megtarthatja / mérsékelheti / megszüntetheti; 🔔 RIADÓ jelző a hajókártya grafikáján
 //   v1.14.876 (2026-12-15) – íves mentett útvonal (CFG.pathSm): a cellaközéppontok közti lekerekített görbe a törtvonal helyett
 //   v1.14.875 (2026-12-14) – Egret sloop: a felhasználó sötétebbre festett rajza (art/egret_uj.png; a régi: egret_regi.png)
@@ -31577,7 +31578,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.877';
+const VER = 'v1.14.878';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -32224,7 +32225,6 @@ const ECO0 = {
   offHireEgp: 300 /* v1.14.795: plusz tiszt ára (tapasztalt: kétszeres) */,
   offHireExp: 70 /* v1.14.795: tapasztalt tiszt induló tudása % */,
   offAlAuto: 1 /* v1.14.877: az ügyeletes tiszt riadót rendel ellenség észlelésekor (kézi vezetésnél is) */,
-  offAlR: 10 /* v1.14.877: ennyi cellán belüli ismert ellenségre */,
   offAutoR: 6 /* v1.14.790: automata elv: fenyegetés távolsága (cella) */,
   offAutoQ: 3 /* v1.14.790: automata elv: ennyi nyugodt kör után vége a riadónak */,
   offWpnMax: 30 /* v1.14.787: a fegyver-eltolás legnagyobb esélye % (fel és le egyformán) */,
@@ -32813,8 +32813,7 @@ const ECO_L = {
   offHireEgp: 'Tisztikar (v1.14.795): plusz tiszt felvétele kikötőben ennyi EGp-ért (újonc: az első képessége offStart %; tapasztalt: kétszeres ár, offHireExp %); bármely szerep, kivéve az Elsőtisztet; hajónként sloop / korvett +2, romboló +3',
   offHireExp: 'Tisztikar (v1.14.795): a tapasztalt felvett tiszt első képességének induló értéke %',
   offAlAuto:
-    'Ügyeletes tiszt – automatikus riadó (0/1; v1.14.877): ha a hajód ismert ellenséget (U-boat, német hadihajó, repülő) észlel offAlR cellán belül, az ügyeletes tiszt harci riadót rendel (minden modul riadó); a kapitány a Tisztikar lapon megtarthatja, modulonként mérsékelheti vagy megszüntetheti – lefújás után ugyanarra a kontaktra nem rendel újra, csak új ellenségre. A hajókártya grafikáján villogó 🔔 RIADÓ jelző',
-  offAlR: 'Ügyeletes tiszt – automatikus riadó (v1.14.877): a figyelt távolság, cella',
+    'Ügyeletes tiszt – automatikus riadó (0/1; v1.14.877): ha a hajód ismert ellenséget (U-boat, német hadihajó, repülő) észlel az észlelési körön (npcDetect) belül, az ügyeletes tiszt harci riadót rendel (minden modul riadó); a kapitány a Tisztikar lapon megtarthatja, modulonként mérsékelheti vagy megszüntetheti – lefújás után ugyanarra a kontaktra nem rendel újra, csak új ellenségre. A hajókártya grafikáján villogó 🔔 RIADÓ jelző',
   offAutoR: 'Tisztikar – automata elv (v1.14.790; hajónként a Tisztikar lapon „🤖 Automata elv”): ennyi cellán belüli ismert U-boat → minden modul riadó; csak repülő → a löveg és a légvédelem riadó. A 35% alá fáradt riadós tiszt modulja készültségre vált; a Gépész 30% alatt pihen, 80%-tól visszamegy; OP-napon az üres híd-posztokat feltölti, nyugodt napon a pihent tisztek képzést kezdenek',
   offAutoQ: 'Tisztikar – automata elv (v1.14.790): ennyi fenyegetés nélküli kör után vége a riadónak',
   offWpnMax: 'Tisztikar – fegyverek (v1.14.787): az eltolás esélye = |szorzó − 1|, legfeljebb ennyi % (felfelé és lefelé egyformán). Löveg: ±1 mellé-lehetőség (pl. 1:4 / 1:6 az 1:5 helyett); vízibomba (csak teljes mélység-tartományú dobásnál): a mellé ment bomba a cél felé csúszik / a találat elcsúszik; torpedó (TDC 1:N): 1:(N − 1) / 1:(N + 1)',
