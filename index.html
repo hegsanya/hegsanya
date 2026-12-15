@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.890</title>
+<title>CEG – Konvoj kísérő kampány v1.14.891</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -10065,7 +10065,7 @@ const SETUP = [
         'Eső felülnézetből (0/1; v1.14.691): W4-ben az esőcseppek a látott terület széléről a közepe felé esnek és zsugorodnak, mintha magasról néznéd, ahogy lefelé hullanak a tengerre (a közép = a képernyőn látott rész közepe); 0 = a régi, ferdén lefelé futó csíkok'
       ],
       ['wxBolt', 'Villám (0/1; v1.14.833): W4-ben ritka, rövid fehér felvillanás a teljes pályán (az eső módjától függetlenül)'],
-      ['wxRain3', 'W3 eső (0/1; v1.14.833): ritka, halványabb ferde esőcsíkok W3-ban (a W4 zuhogó esőjének kb. negyede); alapból ki'],
+      ['wxRain3', 'W3 eső (0/1; v1.14.833): ritka, halványabb eső W3-ban (a W4 zuhogó esőjének kb. negyede); v1.14.891: a W4 mintájára – felülnézetből, ha a rainTop be van kapcsolva; alapból ki'],
       ['wxDusk', 'NARANCS FELHŐK (0/1/2; v1.14.835): W3-ban a felhősávok harmada narancs-vörösen izzik, mint az alacsony napnál, erős szélben – 1 = csak alkonyatkor és hajnalban (a csata órája 17–21, 4–7), 2 = mindig, 0 = soha'],
       [
         'wxCloud',
@@ -30917,11 +30917,14 @@ const wxFx = (() => {
       fg.restore();
     };
     if (+CFG.wxRain3) {
+      /* v1.14.891: a W3 eső is a W4 mintájára – felülnézetből (rainTop), csak ritkábban (a W4 negyede) és halványabban */
+      const rc3 = +CFG.rainTop ? rainTopCenter() : null,
+        r3 = (x0, y0, ww, hh, n_) => (rc3 ? rainTopDraw(x0, y0, ww, hh, rc3[0], rc3[1], n_, t, A * 0.7) : rain3(x0, y0, ww, hh, n_));
       if (RG_)
         RG_.forEach(q => {
-          if (q.wx === 3) rain3(q.x, q.y, q.w, q.h, Math.min(300, Math.ceil(((q.w * q.h) / (S * S)) * 0.025)));
+          if (q.wx === 3) r3(q.x, q.y, q.w, q.h, Math.min(300, Math.ceil(((q.w * q.h) / (S * S)) * 0.025)));
         });
-      else if (w === 3) rain3(O, O, B, B, Math.min(400, Math.ceil(N * N * 0.025)));
+      else if (w === 3) r3(O, O, B, B, Math.min(400, Math.ceil(N * N * 0.025)));
     }
     // vihar (W4): ferde eső-csíkok a TELJES pályán (v1.14.413; korábban csak a keretben) és ritka, rövid felvillanás
     if (RG_) {
@@ -32076,6 +32079,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.891 (2026-12-15) – W3 ESŐ a W4 mintájára: felülnézetből (rainTop), ritkábban és halványabban
 //   v1.14.890 (2026-12-15) – EGYÜTT BÉRBE (ECO.lendTog): „🔗 Együtt” jelölés a Flotta lapon – a jelölt bérbe adott hajók egy NPC-konvojba, elsőbbséggel (a kiszorult NPC-kísérő a kikötőben javításra megy); kevés helynél papír kérdez; a következő konvoj becsült indulása (OPG.npcNextEst)
 //   v1.14.889 (2026-12-15) – CERUZA – ÉJSZAKA (vörös fény): új téma (CFG.pencil = 3, a sötét témára épül), és a munkalap / vázlatfüzet éjszaka magától átvált rá a taktikai lapon (CFG.pcAuto)
 //   v1.14.888 (2026-12-15) – NAPSZAK: a földrajzi szélesség a csata OP-cellájának sorából (CFG.todLatCell, táblázat: CFG.todLatRow; Murmanszk 69°, Gibraltár 36°)
@@ -32381,7 +32385,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.890';
+const VER = 'v1.14.891';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

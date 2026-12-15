@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.891 (2026-12-15) – W3 eső a W4 mintájára: felülnézetből (rainTop), ritkábban és halványabban
 - v1.14.890 (2026-12-15) – EGYÜTT BÉRBE (lendTog): „🔗 Együtt” pipa a bérbe állított hajóknál a Flotta lapon – a jelölt hajók egy NPC-konvojba kerülnek, elsőbbséggel (a kiszorult NPC-kísérő a kikötőben marad javításra / felújításra); ha csak részben férnek be, parancs-papír kérdez (melyik menjen, vagy várnak együtt); a következő NPC-konvoj becsült indulása (kb. a–b nap, útvonalakkal)
 - v1.14.889 (2026-12-15) – CERUZA – ÉJSZAKA (vörös fény): új téma a téma-választóban (sötét bordó papír, vörös-narancs vonalak, borostyán saját / vörös német hajó, negatív vörös OP-térkép); a munkalap és a vázlatfüzet a taktikai lapon éjszaka magától átvált rá (pcAuto)
 - v1.14.888 (2026-12-15) – NAPSZAK: a földrajzi szélesség a csata OP-cellájának sorából (todLatCell; táblázat todLatRow: Murmanszk 4. sor 69°, Reykjavík 7. 64°, Liverpool 12. 53,5°, Halifax 15. 45°, Gibraltár 18. 36°) – PQ-konvojoknál télen sarki éjszaka, nyáron éjféli nap
