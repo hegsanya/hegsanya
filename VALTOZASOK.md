@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.894 (2026-12-15) – ÚTON LÉVŐ U-BOAT JELENTÉSE (uTransRep): a kifelé / hazafelé tartó U-boat észlelheti a konvojt (hazafelé a fele eséllyel – uTransHome; Diesel 6/6-tal nem), nem támad, csak rádiózik (+20 %); a környező járőrözők (őrhelytől legfeljebb 2 cella) odamennek és támadhatnak; 1942-től HF/DF
 - v1.14.893 (2026-12-15) – KAPCSOLATTARTÁS (uShadow): a csata utolsó körében a felszínen, a pályán maradt U-boat másnap követi a konvojt – biztos érintkezés, a felderítő kockájával lép be, a konvoj hátulja kivételével bárhol; az őrhelyétől legfeljebb 2 OP-cellára (uShPost); rádióval a környező U-boatokat is odahívhatja (farkasfalka); az AI-U-boat a felszín felé törekszik, ha nincs kísérő a közelben (uShSurf)
 - v1.14.892 (2026-12-15) – SARKI IDŐJÁRÁS (csak látvány): hó eső helyett a hideg szélességeken és hónapokban (W4 = hóvihar: vízszintes hó, fehér pára, hófúvás-roham), sarki fény éjjel tiszta égnél, jégtáblák a pályán (66° fölött), jegesedés a hajókártya grafikáján; mind kapcsolható (wxSnow, wxAurora, wxFloe, wxIce)
 - v1.14.891 (2026-12-15) – W3 eső a W4 mintájára: felülnézetből (rainTop), ritkábban és halványabban

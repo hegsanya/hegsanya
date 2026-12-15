@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.893</title>
+<title>CEG – Konvoj kísérő kampány v1.14.894</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -32313,6 +32313,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.894 (2026-12-15) – ÚTON LÉVŐ U-BOAT JELENTÉSE (ECO.uTransRep): a kifelé / hazafelé tartó U-boat észlelheti és rádión jelentheti a konvojt (nem támad); a környező járőrözők odamennek
 //   v1.14.893 (2026-12-15) – KAPCSOLATTARTÁS (ECO.uShadow): a csata végén a felszínen, a pályán maradt U-boat másnap követi a konvojt (biztos érintkezés, őrhelytől legfeljebb uShPost cella, belépés a konvoj hátulja kivételével bárhol, rádió → farkasfalka); az AI-U-boat a felszín felé törekszik (CFG.uShSurf)
 //   v1.14.892 (2026-12-15) – SARKI IDŐJÁRÁS (csak látvány): hó / hóvihar eső helyett a hideg szélességeken és hónapokban (wxSnow), sarki fény (wxAurora), jégtáblák (wxFloe), jegesedés a hajókártyán (wxIce)
 //   v1.14.891 (2026-12-15) – W3 ESŐ a W4 mintájára: felülnézetből (rainTop), ritkábban és halványabban
@@ -32621,7 +32622,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.893';
+const VER = 'v1.14.894';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -33139,6 +33140,8 @@ const ECO0 = {
   npcEast: 'LM+ML:1,LS+SL:1', // v1.14.731: kelet-parti NPC-konvojok (Methil, Southend) – útvonal-páronként egyszerre 1, mindkét rendszerben
   uTrack: 0,
   uShadow: 1 /* v1.14.893: kapcsolattartás – a csata végén a felszínen maradt U-boat másnap követi a konvojt */,
+  uTransRep: 1 /* v1.14.894: az úton lévő (kifelé / hazafelé tartó) U-boat jelentheti a konvojt, de nem támad */,
+  uTransHome: 50 /* v1.14.894: a hazafelé tartó felderítési esélye (% a rendeshez képest) */,
   uShPost: 2 /* v1.14.893: a követő U-boat legfeljebb ennyi OP-cellára hagyhatja el az őrhelyét */,
   uTrackShow: 1,
   uPatLoops: 2,
@@ -33718,6 +33721,9 @@ const ECO_L = {
   uSurfDet: 'Csak a felszínen haladó U-boat (merülés / akku 6/6) felderítése (v1.14.512, % a normálhoz; alap 150)',
   uShadow:
     'KAPCSOLATTARTÁS (0/1; v1.14.893; uTrack): az az U-boat, amelyik a csata UTOLSÓ körében a FELSZÍNEN van és a pályán maradt (a szélén kilépett = feladta; víz alatt = elvesztette a kapcsolatot; hazainduló nem), másnap követi a konvojt: BIZTOSAN érintkezik (nincs felderítési dobás), a felderítő kockájával (uDieRecon) lép be, a konvoj hátulja kivételével bárhol; rádiózhat – a környező U-boatok a konvojhoz csatlakoznak (farkasfalka); a csata-jelentésben és HF/DF-nél a naplóban látszik. Sakktáblán is',
+  uTransRep:
+    'ÚTON LÉVŐ U-BOAT JELENTÉSE (0/1; v1.14.894; uTrack): a kifelé / hazafelé tartó U-boat is észreveheti a cellájában a konvojt (a rendes felderítési eséllyel; a hazafelé tartó uTransHome %-ával; a Diesel 6/6-tal vesztegelő nem), de NEM támad – rádiózik (+20 %), és a környező, járőröző U-boatok odamennek (az őrhelyüktől legfeljebb uShPost cellára), ők támadhatnak (d25); 1942-től HF/DF bemérheti',
+  uTransHome: 'Úton lévő U-boat jelentése (v1.14.894): a hazafelé tartó felderítési esélye a rendeshez képest (%; alap 50)',
   uShPost: 'Kapcsolattartás (v1.14.893): a követő (és a rádióval odahívott) U-boat legfeljebb ennyi OP-cellára távolodhat el a hivatalos őrhelyétől (a járőrcelláinak legközelebbikétől); ha a konvoj messzebb megy, a követés véget ér (alap 2)',
   uConvDet:
     'Találkozás (v1.14.513, %): a konvoj cellájában járőröző U-boat felderítési esélye (alap 25 ≈ a konvoj 30–40 tmf-es sávja a 160 tmf-es cellában)',
@@ -42190,6 +42196,8 @@ const CAMP = {
           'uRep6',
           'uShadow',
           'uShPost',
+          'uTransRep',
+          'uTransHome',
           'uConvDet',
           'uWxMod',
           'uBigConv',
@@ -51804,7 +51812,53 @@ const OPG = (() => {
         had = o.ct === key && o.ctD === UDAY() - 1;
       return Math.random() * 100 < (had ? keep : base);
     });
-    if (!sh.length) return [];
+    /* v1.14.894 (ECO.uTransRep): ÚTON LÉVŐ U-BOAT JELENTÉSE – a kifelé / hazafelé tartó U-boat is észreveheti a konvojt a cellájában
+       (a hazafelé tartó uTransHome %-os eséllyel; a Diesel 6/6-tal vesztegelő nem figyel), de NEM támad: csak rádiózik,
+       és a környező, járőröző U-boatok odamennek (az őrhelyüktől legfeljebb uShPost cellára) – ők támadhatnak (d25). */
+    let trJoin = [];
+    if (+ECO.uTransRep && ECO.side !== 'X') {
+      const lim = ECO.uShPost == null ? 2 : +ECO.uShPost;
+      const T = utLiveSea().filter(id => {
+        const o = CAMP.ub[id].op;
+        return (o.st == 'out' || o.st == 'home') && o.r === r && o.c === c && !ut66(CAMP.ub[id], 'Diesel');
+      });
+      const seen = T.filter(id => Math.random() * 100 < base * (CAMP.ub[id].op.st == 'home' ? (ECO.uTransHome == null ? 50 : +ECO.uTransHome) / 100 : 1));
+      let rad = false;
+      seen.forEach(id => {
+        const p = CAMP.ub[id];
+        if (p.rad == null) p.rad = nrnd(30, 70);
+        if (Math.random() * 100 < p.rad + 20) {
+          /* a jelentés a dolga: +20 % */
+          rad = true;
+          if (year >= 1942 && Math.random() * 100 < (+ECO.uHfdf || 0)) {
+            p.op.vis = UDAY();
+            knowSet('A', id, r, c, 'hfdf');
+            CAMP.log.push('[' + UDAY() + '. nap] HF/DF: ' + id + ' (úton) jelentette a ' + key + ' konvojt (' + addr(r, c) + ').');
+          }
+        }
+      });
+      if (rad) {
+        trJoin = P.filter(id => {
+          if (at.includes(id)) return false;
+          const o = CAMP.ub[id].op;
+          return Math.max(Math.abs(o.r - r), Math.abs(o.c - c)) <= utSpd() && utPostD(o, r, c) <= lim;
+        });
+        trJoin.forEach(id => {
+          const o = CAMP.ub[id].op;
+          o.r = r;
+          o.c = c;
+          o.ct = key;
+          o.ctD = UDAY();
+          delete o.recon; // a rádióval odahívott: d25
+        });
+      }
+      if (seen.length)
+        utLog(
+          addr(r, c) + ': ' + seen.join(', ') + ' (úton) észlelte a ' + key + ' konvojt' +
+            (rad ? ', rádiózott' + (trJoin.length ? ' – odaért: ' + trJoin.join(', ') : ' – senki nem ért oda') : ' (rádió nélkül)') + '; nem támad.'
+        );
+    }
+    if (!sh.length) return trJoin.slice(0, Math.max(1, +ECO.uPackMax || 6));
     /* rádió */
     const canJoin = P.filter(id => {
       const o = CAMP.ub[id].op;
@@ -51837,7 +51891,7 @@ const OPG = (() => {
       const i = o.pc.findIndex(a => a[0] === r && a[1] === c);
       if (i >= 0) o.pi = i;
     });
-    const all = sh.concat(join);
+    const all = sh.concat(join).concat(trJoin.filter(id => !sh.includes(id) && !join.includes(id))); // v1.14.894: az úton lévő jelentésére odaértek
     all.forEach(id => {
       const o = CAMP.ub[id].op;
       o.ct = key;
@@ -56758,6 +56812,7 @@ const OPG = (() => {
     npcLendGroup: (port, ids) => npcLendGroup(port, ids), // v1.14.890
     utLog: t => utLog(t), // v1.14.893
     utShadowJoin: (k, r, c) => utShadowJoin(k, r, c), // v1.14.893
+    utEncounter: (r, c, k, e, m, w) => utEncounter(r, c, k, e, m, w), // v1.14.894 (teszthez)
     npcNextEst: port => npcNextEst(port), // v1.14.890
     npcShow: id => npcShow(id),
     npcFromVoy: v => npcFromVoy(v),
