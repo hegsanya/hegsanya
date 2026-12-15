@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.888</title>
+<title>CEG – Konvoj kísérő kampány v1.14.889</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -241,6 +241,7 @@ html:not([data-theme="dark"]):not([data-skin="blue"]) body.rlTheme #rlbody .rf {
 }
 /* ceruza-témák: papír, kézzel húzott keret, színes ceruza a kiemelésekhez */
 html[data-skin="pencil"] body.rlTheme #rlog,
+html[data-skin="night"] body.rlTheme #rlog,
 html[data-skin="sketch"] body.rlTheme #rlog {
   background-color: var(--pn);
   background-image: var(--paperimg, none);
@@ -2135,7 +2136,8 @@ html[data-theme="dark"] textarea {
    A fehér téma szerkezetére épülnek, de papír háttérrel, grafit színekkel és kézírásos betűvel:
      pencil = „navigációs munkalap”: hideg szürke papír, grafit, színek nélkül;
      sketch = „vázlatfüzet”: meleg, sárgás papír, satírozás, a saját kék, az ellenség piros ceruzával. */
-:root[data-theme="white"][data-skin="pencil"] {
+:root[data-theme="white"][data-skin="pencil"],
+:root[data-theme="dark"][data-skin="night"] {
   --bg: #eeeeea;
   --fg: #34353b;
   --pn: #f2f2ee;
@@ -2156,6 +2158,7 @@ html[data-theme="dark"] textarea {
   --pcl2: #7a6a58;
 }
 html[data-theme="white"][data-skin="pencil"] body,
+html[data-theme="dark"][data-skin="night"] body,
 html[data-theme="white"][data-skin="sketch"] body {
   /* v1.14.882: közismert, minden eszközön meglévő betű – a munkalap gépírós, a vázlatfüzet kézírásos, ha van (különben gépírós);
      a „cursive” tartalék kimaradt: telefonon üres gombokat adott */
@@ -2173,20 +2176,28 @@ html[data-theme="white"][data-skin="sketch"] body {
   font-family: "Arial Narrow", "Roboto Condensed", "sans-serif-condensed", "Helvetica Neue Condensed", "Liberation Sans Narrow", Arial, sans-serif;
 }
 html[data-theme="white"][data-skin="pencil"] #nav,
+html[data-theme="dark"][data-skin="night"] #nav,
 html[data-theme="white"][data-skin="sketch"] #nav {
   background: transparent;
   border-bottom: 1.5px solid var(--pcl2);
 }
 html[data-theme="white"][data-skin="pencil"] #nav > *,
+html[data-theme="dark"][data-skin="night"] #nav > *,
 html[data-theme="white"][data-skin="pencil"] #nav button,
+html[data-theme="dark"][data-skin="night"] #nav button,
 html[data-theme="white"][data-skin="pencil"] #nav select,
+html[data-theme="dark"][data-skin="night"] #nav select,
 html[data-theme="white"][data-skin="sketch"] #nav > *,
 html[data-theme="white"][data-skin="sketch"] #nav button,
 html[data-theme="white"][data-skin="sketch"] #nav select,
 html[data-theme="white"][data-skin="pencil"] button,
+html[data-theme="dark"][data-skin="night"] button,
 html[data-theme="white"][data-skin="pencil"] select,
+html[data-theme="dark"][data-skin="night"] select,
 html[data-theme="white"][data-skin="pencil"] input[type="text"],
+html[data-theme="dark"][data-skin="night"] input[type="text"],
 html[data-theme="white"][data-skin="pencil"] input[type="number"],
+html[data-theme="dark"][data-skin="night"] input[type="number"],
 html[data-theme="white"][data-skin="sketch"] button,
 html[data-theme="white"][data-skin="sketch"] select,
 html[data-theme="white"][data-skin="sketch"] input[type="text"],
@@ -2200,7 +2211,9 @@ html[data-theme="white"][data-skin="sketch"] input[type="number"] {
   border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
 }
 html[data-theme="white"][data-skin="pencil"] button.go,
-html[data-theme="white"][data-skin="pencil"] #nav button.go {
+html[data-theme="dark"][data-skin="night"] button.go,
+html[data-theme="white"][data-skin="pencil"] #nav button.go,
+html[data-theme="dark"][data-skin="night"] #nav button.go {
   background: rgba(52, 53, 59, 0.1);
   color: var(--fg);
   border-width: 2px;
@@ -2214,19 +2227,27 @@ html[data-theme="white"][data-skin="sketch"] #nav button.go {
   border-width: 2px;
   font-weight: 700;
 }
-html[data-theme="white"][data-skin="pencil"] a {
+html[data-theme="white"][data-skin="pencil"] a,
+html[data-theme="dark"][data-skin="night"] a {
   color: var(--fg);
 }
 html[data-theme="white"][data-skin="sketch"] a {
   color: #2f4f9a;
 }
 html[data-theme="white"][data-skin="pencil"] .bar > *,
+html[data-theme="dark"][data-skin="night"] .bar > *,
 html[data-theme="white"][data-skin="pencil"] #card,
+html[data-theme="dark"][data-skin="night"] #card,
 html[data-theme="white"][data-skin="pencil"] #log,
+html[data-theme="dark"][data-skin="night"] #log,
 html[data-theme="white"][data-skin="pencil"] #msg,
+html[data-theme="dark"][data-skin="night"] #msg,
 html[data-theme="white"][data-skin="pencil"] #o_msg,
+html[data-theme="dark"][data-skin="night"] #o_msg,
 html[data-theme="white"][data-skin="pencil"] #vTAC #side,
+html[data-theme="dark"][data-skin="night"] #vTAC #side,
 html[data-theme="white"][data-skin="pencil"] .scr,
+html[data-theme="dark"][data-skin="night"] .scr,
 html[data-theme="white"][data-skin="sketch"] .bar > *,
 html[data-theme="white"][data-skin="sketch"] #card,
 html[data-theme="white"][data-skin="sketch"] #log,
@@ -2242,6 +2263,7 @@ html[data-theme="white"][data-skin="sketch"] .scr {
   box-shadow: none;
 }
 html[data-theme="white"][data-skin="pencil"] table th,
+html[data-theme="dark"][data-skin="night"] table th,
 html[data-theme="white"][data-skin="sketch"] table th {
   background: transparent;
   color: var(--fg);
@@ -2249,18 +2271,23 @@ html[data-theme="white"][data-skin="sketch"] table th {
   border-bottom: 1.5px solid var(--pcl);
 }
 html[data-theme="white"][data-skin="pencil"] table td,
+html[data-theme="dark"][data-skin="night"] table td,
 html[data-theme="white"][data-skin="pencil"] table th,
+html[data-theme="dark"][data-skin="night"] table th,
 html[data-theme="white"][data-skin="sketch"] table td,
 html[data-theme="white"][data-skin="sketch"] table th {
   border-color: var(--ln);
   border-style: dashed;
 }
 html[data-theme="white"][data-skin="pencil"] table tr:nth-child(even) td,
+html[data-theme="dark"][data-skin="night"] table tr:nth-child(even) td,
 html[data-theme="white"][data-skin="sketch"] table tr:nth-child(even) td {
   background: transparent;
 }
 html[data-theme="white"][data-skin="pencil"] #sidehd,
+html[data-theme="dark"][data-skin="night"] #sidehd,
 html[data-theme="white"][data-skin="pencil"] #sidetab,
+html[data-theme="dark"][data-skin="night"] #sidetab,
 html[data-theme="white"][data-skin="sketch"] #sidehd,
 html[data-theme="white"][data-skin="sketch"] #sidetab {
   background: transparent;
@@ -2268,8 +2295,11 @@ html[data-theme="white"][data-skin="sketch"] #sidetab {
   border-bottom: 1.5px solid var(--pcl);
 }
 html[data-theme="white"][data-skin="pencil"] h1,
+html[data-theme="dark"][data-skin="night"] h1,
 html[data-theme="white"][data-skin="pencil"] h2,
+html[data-theme="dark"][data-skin="night"] h2,
 html[data-theme="white"][data-skin="pencil"] h3,
+html[data-theme="dark"][data-skin="night"] h3,
 html[data-theme="white"][data-skin="sketch"] h1,
 html[data-theme="white"][data-skin="sketch"] h2,
 html[data-theme="white"][data-skin="sketch"] h3 {
@@ -2277,7 +2307,8 @@ html[data-theme="white"][data-skin="sketch"] h3 {
   font-family: inherit;
 }
 /* OP-térkép: a meglévő (fehér téma) térkép ceruzásítva – szürke, papír alapon */
-html[data-theme="white"][data-skin="pencil"] #o_map {
+html[data-theme="white"][data-skin="pencil"] #o_map,
+html[data-theme="dark"][data-skin="night"] #o_map {
   filter: grayscale(1) contrast(1.05) brightness(1.02);
   opacity: 0.88; /* v1.14.882: a keverési mód (lassú) helyett: a papír halványan átlátszik */
 }
@@ -2287,8 +2318,49 @@ html[data-theme="white"][data-skin="sketch"] #o_map {
 }
 /* a ceruza-hajókép: nincs keret-árnyék, papír alapon */
 html[data-theme="white"][data-skin="pencil"] img.shipimg,
+html[data-theme="dark"][data-skin="night"] img.shipimg,
 html[data-theme="white"][data-skin="sketch"] img.shipimg {
   box-shadow: none;
+}
+/* ===== v1.14.889: CERUZA – ÉJSZAKA (vörös fény) (CFG.pencil = 3, vagy a napszak szerint automatikusan: CFG.pcAuto) =====
+   <html data-theme="dark" data-skin="night">: a sötét téma szerkezetére épül (minden lap sötét), a ceruza-szabályok „night” másolataival;
+   a hajóhídi éjszakai térképasztal: sötét bordó-barna papír, a vonalak tompa vörös-narancs fényben (a szem megőrzi a sötéthez szokást) */
+:root[data-theme="dark"][data-skin="night"] {
+  --bg: #2a0f0b;
+  --fg: #f2a68a;
+  --pn: #331310;
+  --ln: #7a3526;
+  --ac: #ff8a5c;
+  --sea: #2a0f0b;
+  --pcl: #e59478;
+  --pcl2: #a85a44;
+}
+html[data-theme="dark"][data-skin="night"] button.go,
+html[data-theme="dark"][data-skin="night"] #nav button.go {
+  background: rgba(255, 120, 80, 0.14);
+  color: #ffb08a;
+  border-color: #ff8a5c;
+}
+html[data-theme="dark"][data-skin="night"] a {
+  color: #ffb08a;
+}
+/* OP-térkép éjjel: negatív, vörösre színezett, tompa */
+html[data-theme="dark"][data-skin="night"] #o_map {
+  filter: grayscale(1) invert(1) sepia(1) saturate(2.6) hue-rotate(-25deg) brightness(0.55) contrast(1.1);
+  opacity: 0.95;
+}
+html[data-theme="dark"][data-skin="night"] #npcWbar button,
+html[data-theme="dark"][data-skin="night"] #npcWbar select {
+  border-color: #a85a44;
+}
+html[data-theme="dark"][data-skin="night"] #vHOME .hm-go {
+  background: repeating-linear-gradient(115deg, transparent 0 4px, rgba(255, 255, 255, 0.1) 4px 5px), linear-gradient(180deg, #8e2a22, #5e1812);
+  color: #ffd2c0;
+  border-color: #a85a44;
+}
+html[data-theme="dark"][data-skin="night"] input,
+html[data-theme="dark"][data-skin="night"] textarea {
+  color: var(--fg);
 }
 /* ===== v1.14.114: FEHÉR („EXCEL”) TÉMA (CFG.white → <html data-theme="white">): fehér lap, szürke cellahatárok, zöld sáv; nincs fa asztal / papír ===== */
 :root[data-theme="white"] {
@@ -2736,8 +2808,10 @@ html[data-theme="dark"] body.tblOP[data-view="MIS"] .misSheet {
 }
 /* v1.14.886: az NPC AI-csata sáv gombjai a ceruza-témákban papír háttérrel (eddig átlátszók, sötét jel a sötét sávon → nem látszottak) */
 html[data-theme="white"][data-skin="pencil"] #npcWbar button,
+html[data-theme="dark"][data-skin="night"] #npcWbar button,
 html[data-theme="white"][data-skin="sketch"] #npcWbar button,
 html[data-theme="white"][data-skin="pencil"] #npcWbar select,
+html[data-theme="dark"][data-skin="night"] #npcWbar select,
 html[data-theme="white"][data-skin="sketch"] #npcWbar select {
   background-color: var(--pn);
   background-image: var(--paperimg, none);
@@ -2747,10 +2821,13 @@ html[data-theme="white"][data-skin="sketch"] #npcWbar select {
 }
 /* v1.14.884: Főoldal a ceruza-témákban – a gombok papír hátteret kapnak (a ceruzás gomb-szabály átlátszóvá tette őket a sötét képen) */
 html[data-theme="white"][data-skin="pencil"] #vHOME .hm-b,
+html[data-theme="dark"][data-skin="night"] #vHOME .hm-b,
 html[data-theme="white"][data-skin="sketch"] #vHOME .hm-b,
 html[data-theme="white"][data-skin="pencil"] #vHOME select,
+html[data-theme="dark"][data-skin="night"] #vHOME select,
 html[data-theme="white"][data-skin="sketch"] #vHOME select,
 html[data-theme="white"][data-skin="pencil"] #vHOME .hm-opt button,
+html[data-theme="dark"][data-skin="night"] #vHOME .hm-opt button,
 html[data-theme="white"][data-skin="sketch"] #vHOME .hm-opt button {
   background-color: var(--pn);
   background-image: var(--paperimg, none);
@@ -2759,15 +2836,18 @@ html[data-theme="white"][data-skin="sketch"] #vHOME .hm-opt button {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
 }
 html[data-theme="white"][data-skin="pencil"] #vHOME .hm-b:hover,
+html[data-theme="dark"][data-skin="night"] #vHOME .hm-b:hover,
 html[data-theme="white"][data-skin="sketch"] #vHOME .hm-b:hover {
   filter: brightness(1.06);
 }
 html[data-theme="white"][data-skin="pencil"] #vHOME .hm-b small,
+html[data-theme="dark"][data-skin="night"] #vHOME .hm-b small,
 html[data-theme="white"][data-skin="sketch"] #vHOME .hm-b small {
   opacity: 0.85;
 }
 /* a „Játék” gomb: piros ceruzás kitöltés, papír-szegély */
 html[data-theme="white"][data-skin="pencil"] #vHOME .hm-go,
+html[data-theme="dark"][data-skin="night"] #vHOME .hm-go,
 html[data-theme="white"][data-skin="sketch"] #vHOME .hm-go {
   background: repeating-linear-gradient(115deg, transparent 0 4px, rgba(255, 255, 255, 0.18) 4px 5px), linear-gradient(180deg, #b8463d, #8e2a22);
   color: #fff;
@@ -3541,7 +3621,7 @@ body.opN #vOP #o_notes > div:not(#zz):nth-child(2n)::before {
 </style></head><body>
 <!-- Felső sáv: verzió, nézetváltó, EGp, mentés/betöltés -->
 <div class="bar" id="nav"><b>⚓ CEG – Konvoj kísérő <span id="ver"></span></b>
-<select id="nDK" data-hm="1" onchange="setTheme(this.value)" title="Téma: normál / sötét / fehér (Excel)"><option value="light">◐ Normál</option><option value="orig">◐ Világoskék</option><option value="navy">◐ Eredeti (sötétkék)</option><option value="dark">◐ Sötét</option><option value="white">◐ Fehér</option><option value="blue">◐ Tervrajz</option><option value="pencil">✎ Ceruza – munkalap</option><option value="sketch">✎ Ceruza – vázlatfüzet</option></select><button id="nHOME" onclick="showView('HOME')" title="Főoldal: mentés, betöltés, beállítások, tutorial" style="display:none">⌂ Főoldal</button><button id="nOP" onclick="showView('OP')">OP térkép</button><button id="nTAC" onclick="showView('TAC')">Taktikai csata</button><button id="nFLT" onclick="CAMP.fleetView()">Flotta</button><button id="nNPC" onclick="npcView()" title="Az NPC-konvojok: teherhajók (tonna, rakomány, légvédelem, sérülés) és kísérők (épség, sérült modulok, vízibomba, üzemanyag)">NPC</button><button id="nAX" onclick="axisView()" title="A német egységek: U-boatok (flottillák, állapot, sérülés) és a német hajóosztályok; Axis oldalon: U-flottilla">Tengely</button><button id="nMIS" onclick="MIS.view()" title="Küldetések: járőr célcellákkal, jutalommal">Küldetések</button><button id="nTG" onclick="navToggle()" style="display:none" title="A felső gombsor elrejtése / megjelenítése (az OP és a taktikai lapon)">▲ Menü</button><span id="navx" style="display:contents"><button id="nHT" onclick="hintToggle()" title="Súgó-szövegek megjelenítése / elrejtése (OP, Taktikai, hajókártya)">ⓘ Súgó</button><button id="nXT" onclick="xtToggle()" title="Az OP és a Taktikai lap összes extra beállítása (rétegek, zónák, csata-beállítások, OP / taktikai beállítások) egyszerre kinyílik / becsukódik">⚙ Extrák</button><button id="nVW" data-hm="1" onclick="simpleToggle()" title="Egyszerű nézet (kezdőknek) / Teljes nézet (hangolás): elrejti vagy megmutatja a hangolási elemeket">Nézet: Egyszerű</button><button id="nTUT" data-hm="1" onclick="CAMP.tutView()">Tutorial</button><button id="nSET" data-hm="1" onclick="CAMP.setupView()">Beállítások</button><button id="nLEG" onclick="legView()" title="A térkép jelöléseinek magyarázata">Jelmagyarázat</button><button id="nSUM" onclick="CAMP.summary()">Összegzés</button>
+<select id="nDK" data-hm="1" onchange="setTheme(this.value)" title="Téma: normál / sötét / fehér (Excel)"><option value="light">◐ Normál</option><option value="orig">◐ Világoskék</option><option value="navy">◐ Eredeti (sötétkék)</option><option value="dark">◐ Sötét</option><option value="white">◐ Fehér</option><option value="blue">◐ Tervrajz</option><option value="pencil">✎ Ceruza – munkalap</option><option value="sketch">✎ Ceruza – vázlatfüzet</option><option value="pencilN">✎ Ceruza – éjszaka (vörös fény)</option></select><button id="nHOME" onclick="showView('HOME')" title="Főoldal: mentés, betöltés, beállítások, tutorial" style="display:none">⌂ Főoldal</button><button id="nOP" onclick="showView('OP')">OP térkép</button><button id="nTAC" onclick="showView('TAC')">Taktikai csata</button><button id="nFLT" onclick="CAMP.fleetView()">Flotta</button><button id="nNPC" onclick="npcView()" title="Az NPC-konvojok: teherhajók (tonna, rakomány, légvédelem, sérülés) és kísérők (épség, sérült modulok, vízibomba, üzemanyag)">NPC</button><button id="nAX" onclick="axisView()" title="A német egységek: U-boatok (flottillák, állapot, sérülés) és a német hajóosztályok; Axis oldalon: U-flottilla">Tengely</button><button id="nMIS" onclick="MIS.view()" title="Küldetések: járőr célcellákkal, jutalommal">Küldetések</button><button id="nTG" onclick="navToggle()" style="display:none" title="A felső gombsor elrejtése / megjelenítése (az OP és a taktikai lapon)">▲ Menü</button><span id="navx" style="display:contents"><button id="nHT" onclick="hintToggle()" title="Súgó-szövegek megjelenítése / elrejtése (OP, Taktikai, hajókártya)">ⓘ Súgó</button><button id="nXT" onclick="xtToggle()" title="Az OP és a Taktikai lap összes extra beállítása (rétegek, zónák, csata-beállítások, OP / taktikai beállítások) egyszerre kinyílik / becsukódik">⚙ Extrák</button><button id="nVW" data-hm="1" onclick="simpleToggle()" title="Egyszerű nézet (kezdőknek) / Teljes nézet (hangolás): elrejti vagy megmutatja a hangolási elemeket">Nézet: Egyszerű</button><button id="nTUT" data-hm="1" onclick="CAMP.tutView()">Tutorial</button><button id="nSET" data-hm="1" onclick="CAMP.setupView()">Beállítások</button><button id="nLEG" onclick="legView()" title="A térkép jelöléseinek magyarázata">Jelmagyarázat</button><button id="nSUM" onclick="CAMP.summary()">Összegzés</button>
 <span>EGp: <input id="egp" type="number" step="1" style="width:84px;font-weight:700" title="Szerkeszthető: javítsd, ha a félbehagyott CL/CA támogatás árát újra levonta" onchange="CAMP.setEgp(this.value)"></span><button data-hm="1" onclick="CAMP.exportFile()">Mentés fájlba</button><button data-hm="1" onclick="document.getElementById('imp').click()">Betöltés</button>
 <input type="file" id="imp" accept=".json" style="display:none" onchange="CAMP.importFile(this.files[0])"><button data-hm="1" onclick="CAMP.newCamp()">Új kampány</button></span></div>
 <div class="bar" id="qb" title="Gyorsbeállítók: egy kattintás a csoport összes beállítását átállítja (a Beállítások lapon látszik)"></div>
@@ -3558,7 +3638,7 @@ body.opN #vOP #o_notes > div:not(#zz):nth-child(2n)::before {
 <button class="hm-b" onclick="CAMP.setupView()"><span class="ic">⚙</span><span>Beállítások<small>szabályok, nehézség, gazdaság</small></span></button>
 </div>
 <div id="hm_store" style="margin-top:10px;font-size:12px;line-height:1.4;color:#e8e2d2;padding:5px 8px;border-radius:6px;background:rgba(0,0,0,.35)"></div>   <!-- v1.14.446: tárhely-sor (homeStore) -->
-<div class="hm-opt"><label>Téma <select id="hm_th" onchange="setTheme(this.value)"><option value="light">Normál</option><option value="orig">Világoskék</option><option value="navy">Eredeti (sötétkék)</option><option value="dark">Sötét</option><option value="white">Fehér</option><option value="blue">Tervrajz</option><option value="pencil">Ceruza – munkalap</option><option value="sketch">Ceruza – vázlatfüzet</option></select></label><button id="hm_vw" style="display:none" onclick="simpleToggle()" title="Egyszerű nézet (kezdőknek) / Teljes nézet (hangolás)">Nézet: Egyszerű</button></div>
+<div class="hm-opt"><label>Téma <select id="hm_th" onchange="setTheme(this.value)"><option value="light">Normál</option><option value="orig">Világoskék</option><option value="navy">Eredeti (sötétkék)</option><option value="dark">Sötét</option><option value="white">Fehér</option><option value="blue">Tervrajz</option><option value="pencil">Ceruza – munkalap</option><option value="sketch">Ceruza – vázlatfüzet</option><option value="pencilN">Ceruza – éjszaka (vörös fény)</option></select></label><button id="hm_vw" style="display:none" onclick="simpleToggle()" title="Egyszerű nézet (kezdőknek) / Teljes nézet (hangolás)">Nézet: Egyszerű</button></div>
 </div></div>
 <div id="vOP"><!-- OP nézet: a térkép feletti (görgetéskor tapadó) műveleti sáv, az üzenet és a lépés-jelzés, a lenyitható NAPI JELENTÉS (v1.14.592), majd a térkép; a ritkán használt részek lenyithatók -->
 <div class="bar actbar" id="o_act">
@@ -4218,10 +4298,13 @@ function artBgSt(k) {
   if (typeof pencilSkin === 'function' && pencilSkin() && typeof CFG !== 'undefined' && +CFG.artBg === 3) {
     const wl = artWLpos(k || ''),
       sk = pencilSkin() === 'sketch',
+      nt = pcNight(), // v1.14.889: éjjel sötét, vörös fényű ég és tenger
       /* a satírozás: vékony, ferde, halvány vonalak (mintha ceruzával színezték volna) */
       hat = 'repeating-linear-gradient(115deg,transparent 0 4px,rgba(255,255,255,.22) 4px 5px,transparent 5px 7px,rgba(30,50,80,.10) 7px 8px)',
       /* tenger: lent sötétebb, a vízvonalig; ég: a horizonton világos, fölfelé sötétkék (mint a normál témában, csak tompább) */
-      sky = sk
+      sky = nt
+        ? 'linear-gradient(to top,#1e0806 0%,#30100c ' + wl + ',#5a1f16 ' + wl + ',#3c140f 60%,#1a0705 100%)'
+        : sk
         ? 'linear-gradient(to top,#3d5f86 0%,#5a7ea6 ' + wl + ',#d6e4ee ' + wl + ',#a7c3dd 60%,#56789f 100%)'
         : 'linear-gradient(to top,#4a5d73 0%,#6b8098 ' + wl + ',#dfe6ec ' + wl + ',#b3c3d3 60%,#61748b 100%)';
     return 'background:' + hat + ',' + sky + ';border:1.3px solid var(--pcl2)';
@@ -4229,7 +4312,7 @@ function artBgSt(k) {
   /* v1.14.880: ceruza-témában (más háttér-beállításnál) papír alap, a vízvonal alatt halvány satírozott sáv */
   if (typeof pencilSkin === 'function' && pencilSkin())
     return (
-      'background:repeating-linear-gradient(115deg,transparent 0 5px,' + (pencilSkin() === 'sketch' ? 'rgba(90,111,138,.22)' : 'rgba(80,84,96,.16)') +
+      'background:repeating-linear-gradient(115deg,transparent 0 5px,' + (pcNight() ? 'rgba(255,120,90,.16)' : pencilSkin() === 'sketch' ? 'rgba(90,111,138,.22)' : 'rgba(80,84,96,.16)') +
       ' 5px 6px) bottom/100% ' + artWLpos(k || '') + ' no-repeat;border:1.3px solid var(--pcl2)'
     );
   const m = typeof CFG !== 'undefined' ? +CFG.artBg || 0 : 0;
@@ -6791,16 +6874,16 @@ function dmgGrid(s, cmp) {
       '" height="' +
       bh +
       '" rx="1.5" fill="' +
-      (nw ? 'rgba(245,124,0,.95)' : fx ? 'rgba(46,125,50,.95)' : bad ? 'rgba(229,57,53,.85)' : PCd ? 'rgba(255,255,250,.7)' : 'rgba(10,30,60,.55)') +
+      (nw ? 'rgba(245,124,0,.95)' : fx ? 'rgba(46,125,50,.95)' : bad ? 'rgba(229,57,53,.85)' : PCd ? (pcNight() ? 'rgba(60,20,15,.8)' : 'rgba(255,255,250,.7)') : 'rgba(10,30,60,.55)') +
       '" stroke="' +
-      (nw ? '#ffe0b2' : fx ? '#c8e6c9' : bad ? '#ffcdd2' : PCd ? '#34353b' : '#cfe8ff') +
+      (nw ? '#ffe0b2' : fx ? '#c8e6c9' : bad ? '#ffcdd2' : PCd ? (pcNight() ? '#e59478' : '#34353b') : '#cfe8ff') +
       '" stroke-width="1"/>' +
       '<text x="' +
       b.x +
       '" y="' +
       (b.y + 3) +
       '" text-anchor="middle" font-size="7.5" font-family="monospace" fill="' +
-      (bad || fx ? '#fff' : PCd ? '#34353b' : '#cfe8ff') +
+      (bad || fx ? '#fff' : PCd ? (pcNight() ? '#f2a68a' : '#34353b') : '#cfe8ff') +
       '">' +
       b.n
         .replace('Engine', 'Eng')
@@ -6826,11 +6909,17 @@ function dmgGrid(s, cmp) {
     '" style="display:block;width:100%" xmlns="http://www.w3.org/2000/svg"><defs><filter id="dgOut" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
     '<feMorphology in="SourceAlpha" operator="erode" radius="1" result="o1"/><feMorphology in="o1" operator="dilate" radius="1" result="open"/><feMorphology in="open" operator="erode" radius="1" result="e"/><feComposite in="open" in2="e" operator="out" result="edge"/><feFlood flood-color="' +
     /* v1.14.883: ceruza-témában is csak körvonal, grafit (vázlatfüzetben a hajó ceruza-színe) */
-    (PCd ? (pencilSkin() === 'sketch' ? { g: '#3f362e', b: '#28469a', r: '#aa2823' }[pencilCol(cls)] || '#3f362e' : '#34353b') : '#cfe8ff') +
+    (PCd
+      ? pcNight()
+        ? { g: '#e28c70', b: '#ffbe78', r: '#ff543c' }[pencilCol(cls)] || '#e28c70' // v1.14.889: éjjel vörös fény
+        : pencilSkin() === 'sketch'
+        ? { g: '#3f362e', b: '#28469a', r: '#aa2823' }[pencilCol(cls)] || '#3f362e'
+        : '#34353b'
+      : '#cfe8ff') +
     '"/><feComposite in2="edge" operator="in"/></filter></defs>' +
     '<path d="' +
     gr +
-    '" stroke="' + (PCd ? 'rgba(70,75,90,.18)' : 'rgba(207,232,255,.12)') + '" stroke-width=".6" fill="none"/>' +
+    '" stroke="' + (PCd ? (pcNight() ? 'rgba(240,130,100,.14)' : 'rgba(70,75,90,.18)') : 'rgba(207,232,255,.12)') + '" stroke-width=".6" fill="none"/>' +
     /* minden témában a körvonal-szűrős eredeti (v1.14.883: a ceruzás teljes rajz helyett – csak körvonal) */
     (u ? '<image href="' + u + '" width="' + W + '" height="' + H + '" filter="url(#dgOut)"/>' : hullSvg(cls)) +
     g +
@@ -7137,12 +7226,18 @@ function imgW(old) {
    és elkészülte után a kártya / pálya újrarajzolódik. A véletlen szemcse saját, rögzített sorozat – a játék dobásait nem érinti. */
 const PENC = {};
 function pencilSkin() {
-  return typeof document !== 'undefined' ? (/^(pencil|sketch)$/.test(document.documentElement.dataset.skin || '') ? document.documentElement.dataset.skin : '') : '';
+  return typeof document !== 'undefined' ? (/^(pencil|sketch|night)$/.test(document.documentElement.dataset.skin || '') ? document.documentElement.dataset.skin : '') : '';
 }
 const PENC_COL = { g: [52, 53, 59], b: [40, 70, 150], r: [170, 40, 35] };
+/* v1.14.889: éjszakai (vörös fény) ceruza-színek: grafit → tompa lazac, saját → borostyán, német → élénk vörös */
+const PENC_COLN = { g: [226, 140, 112], b: [255, 190, 120], r: [255, 84, 60] };
+/* pcNight (v1.14.889): az éjszakai ceruza-téma aktív-e (kézi választás vagy a napszak szerinti automatikus váltás) */
+function pcNight() {
+  return pencilSkin() === 'night';
+}
 /* pencilCol(k): sketch témában a német / ellenséges osztály piros, a teherhajó grafit, a saját kék; pencil témában minden grafit */
 function pencilCol(k) {
-  if (pencilSkin() !== 'sketch') return 'g';
+  if (pencilSkin() !== 'sketch' && pencilSkin() !== 'night') return 'g'; // v1.14.889: éjjel is színkódolt
   const c = typeof bcls === 'function' ? bcls(k) : k;
   if (/^(VIIC|VII|IX|U|Z|HIPPER|X|A|AT|FW)/.test(c)) return 'r';
   if (c === 'M') return 'g';
@@ -7177,9 +7272,10 @@ function pencilSrc(u, col) {
       }
       const out = x.createImageData(W, H),
         o = out.data,
-        C = PENC_COL[col] || PENC_COL.g,
+        PC0 = pcNight() ? PENC_COLN : PENC_COL, // v1.14.889
+        C = PC0[col] || PC0.g,
         /* v1.14.884: a hajótest papírszínnel kitöltve (a ceruzavonalak alatt) – így az ég-háttér nem látszik át a testen */
-        P = pencilSkin() === 'sketch' ? [246, 238, 220] : [244, 244, 240];
+        P = pcNight() ? [52, 20, 16] : pencilSkin() === 'sketch' ? [246, 238, 220] : [244, 244, 240]; // v1.14.889: éjjel sötét papír
       let h = 987654321;
       const rnd = () => {
         h = (h * 1103515245 + 12345) >>> 0;
@@ -8767,6 +8863,7 @@ const CFG0 = {
   todNightP: 50 /* v1.14.851: éjjel −% */,
   todTwP: 25 /* v1.14.851: szürkületben −% */,
   todLat: 55 /* v1.14.851: földrajzi szélesség (fok) */,
+  pcAuto: 1 /* v1.14.889: a ceruza-témák éjszaka (taktikai lap) magától az éjszakai, vörös fényű ceruza-témára váltanak */,
   todLatCell: 1 /* v1.14.888: a szélesség a csata OP-cellájának sorából (todLatRow); 0 = mindig todLat */,
   todLatRow:
     '1:74,2:72.5,3:71,4:69,5:67.5,6:66,7:64,8:62,9:60,10:58,11:56,12:53.5,13:51.5,14:48,15:45,16:42,17:39,18:36,19:33,20:30' /* v1.14.888: OP-sor → szélesség (fok); a kikötők: Murmanszk 4, Reykjavík 7, Methil 11, Liverpool 12, Southend 13, Halifax 15, Gibraltár 18 */,
@@ -9502,6 +9599,7 @@ const SETUP = [
       ['todTwP', 'Napszak (v1.14.851): szürkületi látótáv-csökkenés, %'],
       ['todCloud', 'Napszak (0/1; v1.14.853): a felhők is sötétednek éjjel és szürkületben (a tenger színezésével együtt, todTint)'],
       ['todLat', 'Napszak (v1.14.851): földrajzi szélesség (fok) a napkelte számításához – az Atlanti-óceán északi része ~55; a csata-cella szerinti számításnál (todLatCell) csak tartalék (gyakorló csata, ismeretlen cella)'],
+      ['pcAuto', 'Ceruza-témák (v1.14.889): 1 = a munkalap és a vázlatfüzet a taktikai lapon ÉJSZAKA (a napszak szerint, todOn) magától átvált a „Ceruza – éjszaka (vörös fény)” témára, nappal és a többi lapon vissza; 0 = nincs váltás (az éjszakai téma a téma-választóban kézzel is választható)'],
       ['todLatCell', 'Napszak (v1.14.888): 1 = a szélesség a csata OP-cellájának SORÁBÓL (pl. T12 → 12. sor → 53,5°; a táblázat: todLatRow) – a PQ-konvojoknál (Murmanszk 69°) télen sarki éjszaka, nyáron éjféli nap; 0 = mindig todLat'],
       ['todLatRow', 'Napszak (v1.14.888): OP-sor → földrajzi szélesség (fok), „sor:fok” vesszővel; a hiányzó sorok a szomszédokból számolódnak. A kikötők: Murmanszk (4. sor) 69°, Reykjavík (7.) 64°, Methil (11.) 56°, Liverpool (12.) 53,5°, Southend (13.) 51,5°, Halifax (15.) 45°, Gibraltár (18.) 36°'],
       ['maxTWide', 'Max körök száma nagy pályán, átlós irányú konvojnál (diagWide)'],
@@ -11395,9 +11493,10 @@ function setTheme(t) {
     }
   }
   CFG.blue = t == 'blue' ? 1 : 0;
-  CFG.dark = t == 'dark' || t == 'blue' || t == 'navy' ? 1 : 0;
+  CFG.dark = t == 'dark' || t == 'blue' || t == 'navy' || t == 'pencilN' ? 1 : 0;
   CFG.white = t == 'white' || t == 'pencil' || t == 'sketch' ? 1 : 0; /* a Tervrajz a sötét témára épül (dark=1 + blue=1) */
-  CFG.pencil = t == 'pencil' ? 1 : t == 'sketch' ? 2 : 0; /* v1.14.880: a ceruza-témák a fehér téma szerkezetére épülnek */
+  CFG.pencil = t == 'pencil' ? 1 : t == 'sketch' ? 2 : t == 'pencilN' ? 3 : 0; /* v1.14.880: a ceruza-témák a fehér téma szerkezetére épülnek; v1.14.889: 3 = éjszaka (vörös fény), a sötét témára épül */
+  window.PC_AUTO_N = false;
   saveCfg();
   try {
     tblApply();
@@ -24847,6 +24946,7 @@ function todTint(g, x, y, w, h) {
   if (!+CFG.todOn || !+CFG.todTint) return;
   /* v1.14.881: ceruza-témában az éjszaka csak halvány grafit-árnyék (a papír nem lesz sötétkék) */
   if (typeof pencilSkin === 'function' && pencilSkin()) {
+    if (pcNight()) return; // v1.14.889: az éjszakai ceruza-téma már sötét
     const a = todAlt(),
       dk = Math.min(1, Math.max(0, (3 - a) / 9));
     if (dk > 0) {
@@ -27258,7 +27358,9 @@ function drawPaths() {
     /* v1.14.881: ceruza-témában a vonal grafit; vázlatfüzetben a saját kék, az ellenség piros (a teherhajó grafit) */
     const pc = pencilSkin()
       ? (q =>
-          pencilSkin() === 'sketch'
+          pcNight()
+            ? p.k == 'M' ? '#b0604c' : q && (q.en || q.t == 'U' || q.t == 'A') ? '#ff5a44' : '#ffb070' // v1.14.889: vörös fény
+            : pencilSkin() === 'sketch'
             ? p.k == 'M' ? '#3f362e' : q && (q.en || q.t == 'U' || q.t == 'A') ? '#aa2823' : '#28469a'
             : p.k == 'M' ? '#6b6e78' : '#34353b')(find(id))
       : p.c;
@@ -27676,7 +27778,9 @@ function fxTrails() {
     /* v1.14.881: ceruza-témában a sodorvíz-nyom grafit (vázlatfüzetben a saját kék, az ellenség piros) és vékonyabb */
     const WKC = q =>
       pencilSkin()
-        ? pencilSkin() === 'sketch'
+        ? pcNight()
+          ? q.en || q.t == 'U' ? 'rgba(255,90,68,' : q.t == 'M' ? 'rgba(176,96,76,' : 'rgba(255,176,112,' // v1.14.889
+          : pencilSkin() === 'sketch'
           ? q.en || q.t == 'U' ? 'rgba(170,40,35,' : q.t == 'M' ? 'rgba(63,54,46,' : 'rgba(40,70,150,'
           : 'rgba(52,53,59,'
         : 'rgba(255,255,255,';
@@ -30586,7 +30690,7 @@ const wxFx = (() => {
     /* v1.14.882: szűrő helyett (lassú) szorzó keverés – a világos felhőrész eltűnik, a sötét grafit-maszat marad */
     if (pencilSkin()) {
       fg.globalCompositeOperation = 'multiply';
-      fg.globalAlpha *= 0.6;
+      fg.globalAlpha *= pcNight() ? 0.3 : 0.6; // v1.14.889: éjjel halványabb (a sötét papíron szürke folt lenne)
     }
     fg.drawImage(lay, 0, 0, lw * hf, lh * hf);
     fg.globalCompositeOperation = 'source-over';
@@ -30890,18 +30994,22 @@ const wxFx = (() => {
    pcGrid(g): remegős, kézzel húzott rács (a remegés vonalanként rögzített – nem villog), grafit színnel.
    A remegés / satírozás saját, rögzített sorozatból jön (pcH) – a játék dobásait nem érinti. */
 /* pcPaperTile (v1.14.882): a papír-szemcse csempe (160×160, egyszer készül, data URL) – az élő SVG-zaj helyett (az lassította a gépet) */
-let PC_TILE = '';
+let PC_TILE = '',
+  PC_TILE_N = ''; // v1.14.889: az éjszakai (sötét papír) csempe külön
 function pcPaperTile() {
-  if (PC_TILE) return PC_TILE;
+  const nt = pcNight();
+  if (nt && PC_TILE_N) return PC_TILE_N;
+  if (!nt && PC_TILE) return PC_TILE;
   const c = document.createElement('canvas');
   c.width = c.height = 160;
   const x = c.getContext('2d');
   for (let i = 0; i < 1400; i++) {
     const v = pcH(i, 3),
       w = pcH(i, 5);
-    x.fillStyle = 'rgba(70,60,50,' + (0.03 + w * 0.06).toFixed(3) + ')';
+    x.fillStyle = (nt ? 'rgba(255,150,120,' : 'rgba(70,60,50,') + (0.03 + w * 0.06).toFixed(3) + ')';
     x.fillRect(Math.floor(v * 160), Math.floor(pcH(i, 9) * 160), 1, 1);
   }
+  if (nt) return (PC_TILE_N = c.toDataURL('image/png'));
   PC_TILE = c.toDataURL('image/png');
   return PC_TILE;
 }
@@ -30943,7 +31051,7 @@ function pcSea(g, wxv) {
   g.beginPath();
   g.rect(W0, H0, L, L);
   g.clip();
-  g.strokeStyle = sk ? 'rgba(70,95,140,' + a + ')' : 'rgba(70,72,84,' + a + ')';
+  g.strokeStyle = pcNight() ? 'rgba(240,110,80,' + a * 1.1 + ')' : sk ? 'rgba(70,95,140,' + a + ')' : 'rgba(70,72,84,' + a + ')'; // v1.14.889: éjjel vörös satír
   g.lineWidth = 0.8;
   g.lineCap = 'round';
   for (let k = -L, n = 0; k < L * 2; k += step, n++) {
@@ -30960,6 +31068,7 @@ function pcSea(g, wxv) {
 }
 function pcGrid(g) {
   const sk = pencilSkin() === 'sketch',
+    nt = pcNight(), // v1.14.889
     L = N * S,
     seg = Math.max(2, Math.round(L / 40));
   g.save();
@@ -30969,8 +31078,8 @@ function pcGrid(g) {
   for (let i = 0; i <= N; i++) {
     const edge = i === 0 || i === N;
     g.lineWidth = edge ? 1.6 : 0.7;
-    if (edge) g.strokeStyle = sk ? 'rgba(63,54,46,.8)' : 'rgba(52,53,59,.8)';
-    else g.strokeStyle = sk ? 'rgba(90,75,60,.34)' : 'rgba(70,75,90,.32)';
+    if (edge) g.strokeStyle = nt ? 'rgba(240,140,110,.75)' : sk ? 'rgba(63,54,46,.8)' : 'rgba(52,53,59,.8)';
+    else g.strokeStyle = nt ? 'rgba(230,110,80,.26)' : sk ? 'rgba(90,75,60,.34)' : 'rgba(70,75,90,.32)';
     /* függőleges és vízszintes vonal, szakaszonként kis remegéssel */
     [0, 1].forEach(d => {
       g.beginPath();
@@ -30986,7 +31095,26 @@ function pcGrid(g) {
   }
   g.restore();
 }
+/* pcAutoSkin (v1.14.889, CFG.pcAuto): a ceruza-témák (munkalap, vázlatfüzet) a taktikai lapon éjszaka (todPhase = 'night')
+   magától átváltanak az éjszakai, vörös fényű ceruza-témára; nappal / szürkületkor és a többi lapon vissza az eredetire */
+function pcAutoSkin() {
+  const want =
+    +CFG.pcAuto === 1 &&
+    +CFG.todOn === 1 &&
+    (+CFG.pencil === 1 || +CFG.pencil === 2) &&
+    document.body.dataset.view === 'TAC' &&
+    todPhase() === 'night';
+  if (!!window.PC_AUTO_N === want) return;
+  window.PC_AUTO_N = want;
+  try {
+    tblApply();
+    if (typeof card === 'function') setTimeout(card, 0); // a kártya-képek az új színekkel
+  } catch (e) {}
+}
 function draw() {
+  try {
+    pcAutoSkin(); // v1.14.889
+  } catch (e) {}
   try {
     sinkWatch();
   } catch (e) {} /* v1.14.436: süllyedés-értesítő */
@@ -31948,6 +32076,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.889 (2026-12-15) – CERUZA – ÉJSZAKA (vörös fény): új téma (CFG.pencil = 3, a sötét témára épül), és a munkalap / vázlatfüzet éjszaka magától átvált rá a taktikai lapon (CFG.pcAuto)
 //   v1.14.888 (2026-12-15) – NAPSZAK: a földrajzi szélesség a csata OP-cellájának sorából (CFG.todLatCell, táblázat: CFG.todLatRow; Murmanszk 69°, Gibraltár 36°)
 //   v1.14.887 (2026-12-15) – RANGPONT: elsüllyesztés fix 100 pont (ECO.rkSinkFix; 0 = régi %), hazaúton elveszett U-boat ennek 50%-a (ECO.rkLostP); Rang-táblázatban „Utolsó előléptetés visszavonása” gomb (CAMP.rkUndo)
 //   v1.14.886 (2026-12-15) – repülő kártyáján bomba / torpedó jelzés (CFG.airLoad); az NPC-csata sáv gombjai látszanak a ceruza-témákban
@@ -32251,7 +32380,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.888';
+const VER = 'v1.14.889';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -43218,7 +43347,10 @@ function advApply() {
 // tblApply: a térkép-asztal téma osztályai a törzsön (tblOp, tblFont) + az aktuális nézet (data-view); a téma csak az OP lapon látszik
 function tblApply(v) {
   // téma: dark = sötét, white = fehér (Excel), különben normál; a fehér téma nem használja a fa asztalt / papírt / írógép betűt
-  const th = CFG.dark ? 'dark' : CFG.white ? 'white' : 'light';
+  const th0 = CFG.dark ? 'dark' : CFG.white ? 'white' : 'light',
+    /* v1.14.889: a napszak szerinti automatikus éjszakai ceruza-téma (pcAutoSkin) idejére a sötét téma szerkezete */
+    autoN = !!window.PC_AUTO_N && (+CFG.pencil === 1 || +CFG.pencil === 2) && th0 === 'white',
+    th = autoN ? 'dark' : th0;
   {
     const om = document.getElementById('o_map');
     if (om && !window.OPMAPIMG && !document.documentElement.dataset.skin) {
@@ -43235,7 +43367,15 @@ function tblApply(v) {
   } /* a Tervrajz térkép az eredeti képből élrajzot csinál (--mapimg) */
   document.documentElement.dataset.theme = th;
   document.documentElement.dataset.skin =
-    CFG.blue && th === 'dark' ? 'blue' : th === 'white' && +CFG.pencil ? (+CFG.pencil === 2 ? 'sketch' : 'pencil') : ''; // v1.14.880: ceruza-témák
+    CFG.blue && th === 'dark'
+      ? 'blue'
+      : th === 'dark' && (autoN || +CFG.pencil === 3) // v1.14.889: éjszakai ceruza (vörös fény)
+      ? 'night'
+      : th === 'white' && +CFG.pencil
+      ? +CFG.pencil === 2
+        ? 'sketch'
+        : 'pencil'
+      : ''; // v1.14.880: ceruza-témák
   try {
     if (pencilSkin()) document.documentElement.style.setProperty('--paperimg', 'url(' + pcPaperTile() + ')'); // v1.14.882
   } catch (e) {}
@@ -43258,15 +43398,27 @@ function tblApply(v) {
   }
   /* v1.14.212: térkép-váltó gomb csak sötét témában */ const b = document.body;
   if (v) b.dataset.view = v;
-  b.classList.toggle('tblOP', !!CFG.tblOp && th !== 'white' && !CFG.blue);
-  b.classList.toggle('tblFont', !!CFG.tblFont && th !== 'white' && !CFG.blue);
+  b.classList.toggle('tblOP', !!CFG.tblOp && th !== 'white' && !CFG.blue && !+CFG.pencil);
+  b.classList.toggle('tblFont', !!CFG.tblFont && th !== 'white' && !CFG.blue && !+CFG.pencil);
   b.classList.toggle('rpFuel', !!+CFG.rpFuel); // v1.14.620: üzemanyag-csík a Napi jelentés papírján
   b.classList.toggle('rpTheme', !!+CFG.rpTheme); // v1.14.622: a Napi jelentés a téma színeit követi
   b.classList.toggle('rlTheme', !!+CFG.rlTheme); // v1.14.885: a Rádiónapló a téma színeit követi
   const sl = document.getElementById('nDK');
   const orig = !!(CFG.origTh === 1 && th === 'light'),
     navy = !!(CFG.origTh === 2 && th === 'dark' && !CFG.blue),
-    thv = CFG.blue ? 'blue' : orig ? 'orig' : navy ? 'navy' : th === 'white' && +CFG.pencil ? (+CFG.pencil === 2 ? 'sketch' : 'pencil') : th; // v1.14.880
+    thv = CFG.blue
+      ? 'blue'
+      : orig
+      ? 'orig'
+      : navy
+      ? 'navy'
+      : +CFG.pencil === 3 && th0 === 'dark'
+      ? 'pencilN' // v1.14.889
+      : th0 === 'white' && +CFG.pencil
+      ? +CFG.pencil === 2
+        ? 'sketch'
+        : 'pencil'
+      : th0; // v1.14.880
   document.documentElement.dataset.orig = orig ? '1' : navy ? 'navy' : '';
   /* Eredeti (kék) téma jelzése a CSS-nek */ if (sl && sl.value !== thv) sl.value = thv;
   const s2 = document.getElementById('hm_th');
