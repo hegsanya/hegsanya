@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.891</title>
+<title>CEG – Konvoj kísérő kampány v1.14.892</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7326,16 +7326,21 @@ function sideImg(k, id, w, f) {
   /* f.img: a hajóhoz kézzel rögzített kép (SIDE-név) */ let u =
     typeof CFG !== 'undefined' && CFG.sideArt == 0 ? '' : (f && f.img && sideByName(f.img)) || sideFor(k);
   if (u && pencilSkin()) u = pencilSrc(u, pencilCol(k)); // v1.14.880: ceruza-téma – ceruzavázlat
+  /* v1.14.892: jegesedés – dér-réteg a hajó képpontjain (csak hóban, csata közben) */
+  const ic = u ? iceOv(u) : '';
+  const im = u
+    ? '<img src="' +
+      u +
+      '" style="width:100%;max-width:' +
+      (w || 420) +
+      'px;display:block;margin:4px 0;' +
+      artBgSt(k) +
+      ';border-radius:6px;padding:4px" class="shipimg" alt="' +
+      k +
+      '">'
+    : '';
   return u
-    ? artSea('<img src="' +
-        u +
-        '" style="width:100%;max-width:' +
-        (w || 420) +
-        'px;display:block;margin:4px 0;' +
-        artBgSt(k) +
-        ';border-radius:6px;padding:4px" class="shipimg" alt="' +
-        k +
-        '">', k)
+    ? artSea(ic ? '<span style="position:relative;display:block;max-width:' + (w || 420) + 'px">' + im + ic + '</span>' : im, k)
     : artImg(k, id, +CFG.cardImgW > 0 ? w : Math.min(w || 300, 300));
 }
 const ART_FORCE = { BS: 'BB', BI: 'BB' }; // v1.14.848: a Bittern a Black Swan rajzát használja (3 × 2 × 4" löveg)
@@ -8863,6 +8868,17 @@ const CFG0 = {
   todNightP: 50 /* v1.14.851: éjjel −% */,
   todTwP: 25 /* v1.14.851: szürkületben −% */,
   todLat: 55 /* v1.14.851: földrajzi szélesség (fok) */,
+  wxSnow: 1 /* v1.14.892: hó eső helyett a sarkvidéki csatákban (szélesség + hónap) – csak látvány */,
+  snowLat: 63 /* v1.14.892: ettől a szélességtől hó a snowM hónapokban */,
+  snowM: '10-4' /* v1.14.892: hónapok (tól-ig, átfordulhat az év végén) */,
+  snowLat2: 67 /* v1.14.892: ettől a szélességtől hó a snowM2 hónapokban */,
+  snowM2: '9-6',
+  wxAurora: 1 /* v1.14.892: sarki fény éjszaka, tiszta égnél */,
+  auroraLat: 60,
+  wxFloe: 1 /* v1.14.892: jégtáblák a pályán hóban, floeLat felett */,
+  floeLat: 66,
+  floeP: 4 /* v1.14.892: a cellák ennyi %-án jégtábla */,
+  wxIce: 1 /* v1.14.892: jegesedés a hajókártya grafikáján hóban */,
   pcAuto: 1 /* v1.14.889: a ceruza-témák éjszaka (taktikai lap) magától az éjszakai, vörös fényű ceruza-témára váltanak */,
   todLatCell: 1 /* v1.14.888: a szélesség a csata OP-cellájának sorából (todLatRow); 0 = mindig todLat */,
   todLatRow:
@@ -9599,6 +9615,17 @@ const SETUP = [
       ['todTwP', 'Napszak (v1.14.851): szürkületi látótáv-csökkenés, %'],
       ['todCloud', 'Napszak (0/1; v1.14.853): a felhők is sötétednek éjjel és szürkületben (a tenger színezésével együtt, todTint)'],
       ['todLat', 'Napszak (v1.14.851): földrajzi szélesség (fok) a napkelte számításához – az Atlanti-óceán északi része ~55; a csata-cella szerinti számításnál (todLatCell) csak tartalék (gyakorló csata, ismeretlen cella)'],
+      ['wxSnow', 'SARKI IDŐJÁRÁS (v1.14.892; csak látvány): 1 = hó esik eső helyett, ha a csata szélessége (todLatCell: a csata-cella sora) és a hónap szerint hideg van (snowLat / snowM, snowLat2 / snowM2); W1–W2 kevés, imbolygó pehely, W3 ferdén sodródó havazás, W4 HÓVIHAR: sűrű, vízszintes hó, fehér pára a széleken, időnként hófúvás-roham (villám helyett); 0 = mindig eső'],
+      ['snowLat', 'Hó (v1.14.892): ettől a szélességtől (fok) hó esik a snowM hónapokban (alap 63 = Reykjavík sora és északabbra)'],
+      ['snowM', 'Hó (v1.14.892): a hónapok „tól-ig” (alap 10-4 = októbertől áprilisig; átfordulhat az év végén)'],
+      ['snowLat2', 'Hó (v1.14.892): ettől a szélességtől (fok) hó esik a snowM2 hónapokban (alap 67 = a Murmanszki út)'],
+      ['snowM2', 'Hó (v1.14.892): a hónapok a snowLat2 fölött (alap 9-6 = szeptembertől júniusig; júliusban, augusztusban eső)'],
+      ['wxAurora', 'Sarki fény (0/1; v1.14.892): éjszaka, auroraLat szélesség fölött, tiszta égnél (W0–W2) zöld–lila fényfátyol hullámzik a tengeren'],
+      ['auroraLat', 'Sarki fény (v1.14.892): ettől a szélességtől (fok; alap 60)'],
+      ['wxFloe', 'Jégtáblák (0/1; v1.14.892): hóban, floeLat szélesség fölött szabálytalan fehér jégtáblák a pálya celláin – csak látvány, a hajók áthaladhatnak'],
+      ['floeLat', 'Jégtáblák (v1.14.892): ettől a szélességtől (fok; alap 66)'],
+      ['floeP', 'Jégtáblák (v1.14.892): a cellák ennyi %-án (alap 4)'],
+      ['wxIce', 'Jegesedés (0/1; v1.14.892): hóban a hajókártya grafikáján fehér dér a hajón, a körökkel és az időjárással (W4) egyre vastagabb – csak látvány'],
       ['pcAuto', 'Ceruza-témák (v1.14.889): 1 = a munkalap és a vázlatfüzet a taktikai lapon ÉJSZAKA (a napszak szerint, todOn) magától átvált a „Ceruza – éjszaka (vörös fény)” témára, nappal és a többi lapon vissza; 0 = nincs váltás (az éjszakai téma a téma-választóban kézzel is választható)'],
       ['todLatCell', 'Napszak (v1.14.888): 1 = a szélesség a csata OP-cellájának SORÁBÓL (pl. T12 → 12. sor → 53,5°; a táblázat: todLatRow) – a PQ-konvojoknál (Murmanszk 69°) télen sarki éjszaka, nyáron éjféli nap; 0 = mindig todLat'],
       ['todLatRow', 'Napszak (v1.14.888): OP-sor → földrajzi szélesség (fok), „sor:fok” vesszővel; a hiányzó sorok a szomszédokból számolódnak. A kikötők: Murmanszk (4. sor) 69°, Reykjavík (7.) 64°, Methil (11.) 56°, Liverpool (12.) 53,5°, Southend (13.) 51,5°, Halifax (15.) 45°, Gibraltár (18.) 36°'],
@@ -24901,6 +24928,81 @@ function todLatNow() {
   }
   return fix;
 }
+/* ===== v1.14.892: SARKI IDŐJÁRÁS – segédfüggvények =====
+   wxSnow(): hó esik-e eső helyett – a csata szélessége (todLatNow: a csata-cella sora) és a hónap szerint:
+     ≥ snowLat (63°) a snowM hónapokban (10-4 = októbertől áprilisig), ≥ snowLat2 (67°) a snowM2 hónapokban (9-6);
+   iceLvl(): a hajók jegesedése (0–1, csak a kártya-grafika) – hóban a körökkel nő, az időjárással gyorsabban;
+   wxFloe: jégtáblák a pályán (≥ floeLat, hóban). Sakktáblán mind csak látvány. */
+function wxSnowMon(r, m) {
+  const p = String(r || '')
+    .split('-')
+    .map(Number);
+  if (p.length !== 2 || !p[0] || !p[1]) return false;
+  return p[0] <= p[1] ? m >= p[0] && m <= p[1] : m >= p[0] || m <= p[1];
+}
+function wxSnow() {
+  if (!+CFG.wxSnow) return false;
+  const d = todDate();
+  if (!d) return false;
+  const la = todLatNow(),
+    m = d.getUTCMonth() + 1;
+  if (la >= (+CFG.snowLat2 || 67) && wxSnowMon(CFG.snowM2, m)) return true;
+  return la >= (+CFG.snowLat || 63) && wxSnowMon(CFG.snowM, m);
+}
+function iceLvl() {
+  if (!+CFG.wxIce || !wxSnow()) return 0;
+  const w = Math.min(4, Math.max(0, +(($('wx') || {}).value) || 0)),
+    tn = typeof turn !== 'undefined' ? turn : 0;
+  return Math.min(1, 0.15 + (tn / 25) * [0.1, 0.2, 0.4, 0.7, 1][w]);
+}
+/* iceOv (v1.14.892): a hajókép fölé dér-réteg – csak a hajó képpontjain (maszk = maga a kép), felül (felépítmény, árboc) erősebb */
+function iceOv(u) {
+  const L = iceLvl();
+  if (!L || !u) return '';
+  const m = 'url(' + u + ') center/100% 100% no-repeat';
+  return (
+    '<span title="Jegesedés ' + Math.round(L * 100) + '%" style="position:absolute;left:4px;right:4px;top:8px;bottom:8px;pointer-events:none;' +
+    '-webkit-mask:' + m + ';mask:' + m + ';' +
+    'background:radial-gradient(circle at 30% 40%,rgba(255,255,255,.5) 0 1px,transparent 1.5px) 0 0/5px 5px,' +
+    'linear-gradient(to bottom,rgba(240,248,255,' + (0.85 * L).toFixed(2) + '),rgba(230,240,250,' + (0.35 * L).toFixed(2) + '));opacity:' + (0.5 + 0.5 * L).toFixed(2) + '"></span>'
+  );
+}
+/* floeDraw (v1.14.892): jégtáblák – szabálytalan fehér sokszögek a cellákban (cellánként állandó minta), a pálya tengerén */
+function floeDraw(g) {
+  if (!+CFG.wxFloe || !wxSnow() || todLatNow() < (+CFG.floeLat || 66)) return;
+  const P = Math.max(0, +CFG.floeP || 0) / 100;
+  if (!P) return;
+  const PC = pencilSkin(),
+    ph = +CFG.todOn ? todPhase() : 'day';
+  g.save();
+  g.globalAlpha = ph === 'night' ? 0.55 : ph === 'tw' ? 0.8 : 1; // éjjel halványabb
+  g.fillStyle = PC ? (pcNight() ? 'rgba(90,40,32,.9)' : 'rgba(255,255,255,.75)') : 'rgba(246,250,253,.95)';
+  g.strokeStyle = 'rgba(150,185,210,.9)'; // kékes jégperem
+  if (PC) g.strokeStyle = pcNight() ? 'rgba(240,140,110,.7)' : 'rgba(60,62,70,.7)';
+  g.lineWidth = 1;
+  for (let i = 1; i <= N; i++)
+    for (let j = 1; j <= N; j++) {
+      if (typeof isLand === 'function' && landM() && isLand(i, j)) continue;
+      const hh = pcH(i * 3 + 1, j * 5 + 2);
+      if (hh >= P) continue;
+      const cx = O + (i - 0.5) * S,
+        cy = O + (j - 0.5) * S,
+        R = S * (0.3 + pcH(i, j * 7) * 0.45),
+        k = 6 + Math.floor(pcH(j, i) * 3);
+      g.beginPath();
+      for (let q = 0; q < k; q++) {
+        const a = (q / k) * Math.PI * 2 + pcH(i + q, j) * 0.4,
+          rr = R * (0.65 + pcH(i * 11 + q, j * 13) * 0.35);
+        const X = cx + Math.cos(a) * rr,
+          Y = cy + Math.sin(a) * rr;
+        q ? g.lineTo(X, Y) : g.moveTo(X, Y);
+      }
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+  g.restore();
+}
 /* todAlt: a nap magassága (fok) az adott órában (helyi napidő: dél = 12:00) */
 function todAlt(h) {
   const r = Math.PI / 180,
@@ -30715,6 +30817,90 @@ const wxFx = (() => {
      szórva a teljes területen; a csepp onnan kifelé (a középponttól, cx, cy, elfelé) 8–10 cellányiról indul, a becsapódási pont felé
      „esik” (rövidül, halványul, lassul), és ott csobban. A középpont közelében a csepp útja rövidebb (onnan nézve szinte felülről esik).
      t = idő (s), A = átlátszóság-szorzó */
+  /* snowDraw (v1.14.892): hópelyhek a (x, y, w, h) téglalapban, wv = időjárás (0–4).
+     A pehely lassan esik (felülnézetben: sodródik a széllel és imbolyog), W3-tól ferdén, W4-ben szinte vízszintesen száguld;
+     W4: fehér pára a pálya szélein (eltakarja a távolt), és időnként végigsöprő hófúvás-roham. */
+  function snowDraw(x, y, w, h, wv, t, A) {
+    const per = [0.015, 0.03, 0.06, 0.1, 0.18][wv] || 0.03, // pehely / cella
+      n = Math.min(900, Math.ceil(((w * h) / (S * S)) * per)),
+      spd = [6, 9, 16, 30, 70][wv] || 9, // sodródás (px/s)
+      ang = [0.3, 0.4, 0.6, 0.9, 1.25][wv] || 0.4; // a szél iránya (radián; 0 = lefelé)
+    fg.save();
+    fg.beginPath();
+    fg.rect(x, y, w, h);
+    fg.clip();
+    fg.fillStyle = 'rgba(255,255,255,' + (wv >= 4 ? 0.85 : 0.75) * A + ')';
+    const sx = Math.sin(ang) * spd,
+      sy = Math.cos(ang) * spd;
+    for (let i = 0; i < n; i++) {
+      const r = 0.7 + hash(i * 23 + 1) * (wv >= 4 ? 1.1 : 1.6), // méret
+        k = 0.6 + hash(i * 23 + 5) * 0.8, // saját sebesség-szorzó
+        wob = Math.sin(t * (1 + hash(i * 23 + 9)) + i) * (wv >= 4 ? 1 : 4), // imbolygás
+        px = x + ((((hash(i * 23 + 3) * w + t * sx * k + wob) % w) + w) % w),
+        py = y + ((((hash(i * 23 + 7) * h + t * sy * k) % h) + h) % h);
+      if (wv >= 4) {
+        /* hóvihar: rövid, a szél irányába húzott csík */
+        fg.fillRect(px, py, 1 + r * 2.5, r);
+      } else {
+        fg.beginPath();
+        fg.arc(px, py, r, 0, Math.PI * 2);
+        fg.fill();
+      }
+    }
+    if (wv >= 4) {
+      /* fehér pára a széleken (hullámzik) */
+      const pulse = 0.75 + 0.25 * Math.sin(t * 0.7),
+        cx = x + w / 2,
+        cy = y + h / 2,
+        R = Math.hypot(w, h) / 2,
+        gr = fg.createRadialGradient(cx, cy, R * 0.25, cx, cy, R);
+      gr.addColorStop(0, 'rgba(235,242,248,0)');
+      gr.addColorStop(1, 'rgba(235,242,248,' + 0.45 * pulse * A + ')');
+      fg.fillStyle = gr;
+      fg.fillRect(x, y, w, h);
+      /* hófúvás-roham: kb. 7 másodpercenként egy széles fehér sáv söpör végig balról jobbra */
+      const cyc = t % 7;
+      if (cyc < 1.6) {
+        const bx = x - w * 0.3 + (cyc / 1.6) * w * 1.6,
+          g2 = fg.createLinearGradient(bx - w * 0.15, 0, bx + w * 0.15, 0);
+        g2.addColorStop(0, 'rgba(240,245,250,0)');
+        g2.addColorStop(0.5, 'rgba(240,245,250,' + 0.3 * A + ')');
+        g2.addColorStop(1, 'rgba(240,245,250,0)');
+        fg.fillStyle = g2;
+        fg.fillRect(x, y, w, h);
+      }
+    }
+    fg.restore();
+  }
+  /* auroraDraw (v1.14.892): sarki fény – lassan hullámzó zöld (felül lilás) fényfüggönyök a pálya fölött, „screen” keveréssel */
+  function auroraDraw(t, A, B) {
+    fg.save();
+    fg.beginPath();
+    fg.rect(O, O, B, B);
+    fg.clip();
+    fg.globalCompositeOperation = 'screen';
+    for (let k = 0; k < 3; k++) {
+      const y0 = O + B * (0.18 + k * 0.22),
+        amp = B * 0.06,
+        gr = fg.createLinearGradient(0, y0 - B * 0.12, 0, y0 + B * 0.08);
+      gr.addColorStop(0, 'rgba(160,80,200,0)');
+      gr.addColorStop(0.45, 'rgba(120,90,210,' + 0.08 * A + ')');
+      gr.addColorStop(0.8, 'rgba(60,230,140,' + 0.16 * A + ')');
+      gr.addColorStop(1, 'rgba(60,230,140,0)');
+      fg.fillStyle = gr;
+      fg.beginPath();
+      fg.moveTo(O, y0 + B * 0.08);
+      for (let i = 0; i <= 24; i++) {
+        const xx = O + (i / 24) * B,
+          yy = y0 - B * 0.12 + Math.sin(i * 0.5 + t * 0.25 + k * 2) * amp + Math.sin(i * 1.3 - t * 0.4 + k) * amp * 0.35;
+        fg.lineTo(xx, yy);
+      }
+      fg.lineTo(O + B, y0 + B * 0.08);
+      fg.closePath();
+      fg.fill();
+    }
+    fg.restore();
+  }
   function rainTopDraw(x, y, w, h, cx, cy, n, t, A) {
     const R = Math.max(Math.hypot(w, h) / 2, 40); // a terület „sugara”: a középhez közeli cseppek útja ehhez mérve rövidül
     fg.save();
@@ -30892,11 +31078,21 @@ const wxFx = (() => {
         });
     } /* v1.14.584: időjárásonként egy rajz (gyorsabb) */ else if (cl2 && w > 0) innerClouds(t, A, w, B);
     /* v1.14.833 (CFG.wxBolt): VILLÁM – W4-ben ritka, rövid fehér felvillanás a teljes pályán (az eső módjától függetlenül) */
-    if (+CFG.wxBolt && (RG_ ? RG_.some(q => q.wx >= 4) : w >= 4) && Math.floor(t) % 9 == 0 && t % 1 < 0.12) {
+    if (+CFG.wxBolt && !wxSnow() && (RG_ ? RG_.some(q => q.wx >= 4) : w >= 4) && Math.floor(t) % 9 == 0 && t % 1 < 0.12) {
       fg.save();
       fg.fillStyle = 'rgba(255,255,255,' + 0.16 * A + ')';
       fg.fillRect(O, O, B, B);
       fg.restore();
+    }
+    /* ===== v1.14.892: SARKI IDŐJÁRÁS (csak látvány; sakktáblán semmilyen szabályra nem hat) ===== */
+    const SNOW = wxSnow();
+    /* SARKI FÉNY (CFG.wxAurora): éjszaka, magas szélességen (≥ auroraLat), tiszta égnél (W0–W2) zöld–lila fényfátyol tükröződik a tengeren */
+    if (+CFG.wxAurora && todPhase() === 'night' && todLatNow() >= (+CFG.auroraLat || 60) && w <= 2) auroraDraw(t, A, B);
+    if (SNOW) {
+      /* HÓ eső helyett: W0–W4 egyre sűrűbb, W4 = hóvihar (vízszintes, sűrű hó, fehér pára a széleken, hófúvás-roham) */
+      if (RG_) RG_.forEach(q => snowDraw(q.x, q.y, q.w, q.h, q.wx, t, A));
+      else snowDraw(O, O, B, B, w, t, A);
+      return; // nincs eső
     }
     /* v1.14.833 (CFG.wxRain3): W3 – ritka, halványabb esőcsíkok (a W4 zuhogó esőjének kb. negyede) */
     const rain3 = (x0, y0, ww, hh, n_) => {
@@ -31194,6 +31390,9 @@ function draw() {
   } /* v1.14.321: szárazföld az OP térképről */
   try {
     todTint(g, O, O, N * S, N * S); // v1.14.851: napszak – éjjel sötétkék, szürkületben narancs fátyol a tengeren
+  } catch (e) {}
+  try {
+    floeDraw(g); // v1.14.892: jégtáblák (csak látvány) – a napszak-fátyol után, éjjel halványabban
   } catch (e) {}
   g.strokeStyle = storm ? 'rgba(255,255,255,.2)' : CFG.blue ? 'rgba(255,255,255,.3)' : 'rgba(60,90,110,.25)';
   g.lineWidth = 1;
@@ -32079,6 +32278,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.892 (2026-12-15) – SARKI IDŐJÁRÁS (csak látvány): hó / hóvihar eső helyett a hideg szélességeken és hónapokban (wxSnow), sarki fény (wxAurora), jégtáblák (wxFloe), jegesedés a hajókártyán (wxIce)
 //   v1.14.891 (2026-12-15) – W3 ESŐ a W4 mintájára: felülnézetből (rainTop), ritkábban és halványabban
 //   v1.14.890 (2026-12-15) – EGYÜTT BÉRBE (ECO.lendTog): „🔗 Együtt” jelölés a Flotta lapon – a jelölt bérbe adott hajók egy NPC-konvojba, elsőbbséggel (a kiszorult NPC-kísérő a kikötőben javításra megy); kevés helynél papír kérdez; a következő konvoj becsült indulása (OPG.npcNextEst)
 //   v1.14.889 (2026-12-15) – CERUZA – ÉJSZAKA (vörös fény): új téma (CFG.pencil = 3, a sötét témára épül), és a munkalap / vázlatfüzet éjszaka magától átvált rá a taktikai lapon (CFG.pcAuto)
@@ -32385,7 +32585,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.891';
+const VER = 'v1.14.892';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
