@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.885</title>
+<title>CEG – Konvoj kísérő kampány v1.14.886</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -2733,6 +2733,17 @@ html[data-theme="dark"] body.tblOP[data-view="MIS"] .misSheet {
 #qbSet .qg i {
   font-size: 11px;
   opacity: 0.8;
+}
+/* v1.14.886: az NPC AI-csata sáv gombjai a ceruza-témákban papír háttérrel (eddig átlátszók, sötét jel a sötét sávon → nem látszottak) */
+html[data-theme="white"][data-skin="pencil"] #npcWbar button,
+html[data-theme="white"][data-skin="sketch"] #npcWbar button,
+html[data-theme="white"][data-skin="pencil"] #npcWbar select,
+html[data-theme="white"][data-skin="sketch"] #npcWbar select {
+  background-color: var(--pn);
+  background-image: var(--paperimg, none);
+  color: var(--fg);
+  border: 1.5px solid var(--pn);
+  opacity: 1;
 }
 /* v1.14.884: Főoldal a ceruza-témákban – a gombok papír hátteret kapnak (a ceruzás gomb-szabály átlátszóvá tette őket a sötét képen) */
 html[data-theme="white"][data-skin="pencil"] #vHOME .hm-b,
@@ -6226,6 +6237,19 @@ function offAlBadge(s) {
     return '';
   }
 }
+/* airLoadBadge (v1.14.886, CFG.airLoad): a német repülő kártyáján, a grafika tetején – van-e még bombája / torpedója
+   (zöld = van, szürke = ledobva / kilőve) */
+function airLoadBadge(s) {
+  if (!+CFG.airLoad || !s || s.t != 'A') return '';
+  const nm = s.torp ? 'Torpedó' : 'Bomba',
+    ic = s.torp ? '➵' : '💣',
+    has = !s.bombed;
+  return (
+    '<div title="' + nm + ': ' + (has ? 'van – még támadhat' : s.torp ? 'kilőve' : 'ledobva') +
+    '" style="position:absolute;top:5px;left:6px;z-index:3;display:flex;align-items:center;gap:5px;padding:2px 8px;border-radius:12px;font:600 12px/16px sans-serif;color:#fff;background:' +
+    (has ? 'rgba(46,125,50,.88)' : 'rgba(90,90,90,.8)') + '">' + ic + ' ' + nm + ': ' + (has ? 'VAN' : s.torp ? 'kilőve' : 'ledobva') + '</div>'
+  );
+}
 function cardBadges(s, k, noStep) {
   if (!+CFG.cardBadge || !k || !(s.t == 'E' || s.t == 'U')) return '';
   const pill =
@@ -8491,6 +8515,7 @@ const CFG0 = {
   wxSun12: 1,
   npcSimEmpty: 3,
   npcWAuto: 0,
+  airLoad: 1 /* v1.14.886: a repülő kártyáján jelzés: van-e még bombája / torpedója */,
   npcWIcon: 1 /* v1.14.885: az NPC-csata sáv gombjai csak ikonok (a felirat a súgóban) */,
   rlTheme: 1 /* v1.14.885: a Rádiónapló a stílus-témát követi */,
   wxDram4: 1,
@@ -11004,6 +11029,7 @@ const SETUP = [
         'npcSimEmpty',
         'NPC AI-csata vége (v1.14.529): ennyi kör után ér véget, ha az ellenség (U-boat, repülő, hadihajó) már megjelent, de azóta nincs a pályán (kilépett / elsüllyedt)'
       ],
+      ['airLoad', 'Repülő kártyája (v1.14.886): 1 = a grafika tetején jelzés, van-e még bombája / torpedója (zöld VAN, szürke ledobva / kilőve); 0 = nincs'],
       ['npcWIcon', 'NPC AI-csata sáv (v1.14.885): 1 = csak ikon-gombok (▶ ⏸ ⏭ ⏩ 🎮 ↩, a felirat rávíve látszik) – kevesebb helyet foglal; 0 = ikon + felirat (régi)'],
       ['rlTheme', 'Rádiónapló (v1.14.885): 1 = a stílus-témát követi (a lap színei és betűje; ceruza-témában papír); 0 = mindig sötét ablak (régi)'],
       [
@@ -26567,7 +26593,7 @@ function card() {
     const pic2 = s.t == 'U' && stepBoxOn(s) ? '<div style="padding-top:46px">' + pic + '</div>' : pic; // v1.14.483: az U-boat képe lejjebb csúszik, hogy a lépés-négyzet ne takarja (a mélység-oszlop miatt van hely)
     const fo = fireOv(s),
       tl = ''; // v1.14.485: tűz / füst a képen (v1.14.486: a süllyedő hajó dőlés helyett félig víz alatt)
-    const bdg = cardBadges(s, k) + diceOv(s) + roseOv(s) + fo + rclLamp(s) /* v1.14.777 */,
+    const bdg = cardBadges(s, k) + airLoadBadge(s) /* v1.14.886 */ + diceOv(s) + roseOv(s) + fo + rclLamp(s) /* v1.14.777 */,
       show = bdg
         ? '<div' + tl + ' style="position:relative;display:inline-block;max-width:100%">' + pic2 + bdg + '</div>'
         : pic2; /* a medál-szám (bal felső) és az üzemanyag-jelző (jobb felső) a grafikán */
@@ -31885,6 +31911,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.886 (2026-12-15) – repülő kártyáján bomba / torpedó jelzés (CFG.airLoad); az NPC-csata sáv gombjai látszanak a ceruza-témákban
 //   v1.14.885 (2026-12-15) – NPC AI-csata sáv: csak ikon-gombok (CFG.npcWIcon); a Rádiónapló a stílus-témát követi (CFG.rlTheme)
 //   v1.14.884 (2026-12-15) – ceruza-témák: a hajókép háttere „tenger és ég” színes ceruzás változatban (artBg 3; a hajótest papírral kitöltve); Főoldal gombjai papír hátteret kapnak
 //   v1.14.883 (2026-12-15) – ceruza-témák: a sérülés-nézetben csak körvonal (grafit / ceruza-szín); keskeny betű (Arial Narrow / Roboto Condensed) mindkét ceruza-témában
@@ -32185,7 +32212,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.885';
+const VER = 'v1.14.886';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
