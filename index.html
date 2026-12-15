@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.882</title>
+<title>CEG – Konvoj kísérő kampány v1.14.883</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -2118,7 +2118,10 @@ html[data-theme="white"][data-skin="pencil"] body,
 html[data-theme="white"][data-skin="sketch"] body {
   /* v1.14.882: közismert, minden eszközön meglévő betű – a munkalap gépírós, a vázlatfüzet kézírásos, ha van (különben gépírós);
      a „cursive” tartalék kimaradt: telefonon üres gombokat adott */
-  font-family: "Courier New", Courier, "Liberation Mono", "Nimbus Mono PS", monospace;
+  /* v1.14.883: keskeny betű (a széles gépírós miatt minden tördelődött): Arial Narrow (Windows),
+     Roboto Condensed / sans-serif-condensed (Android), Helvetica Neue Condensed (iPhone), végül Arial + font-stretch */
+  font-family: "Arial Narrow", "Roboto Condensed", "sans-serif-condensed", "Helvetica Neue Condensed", "Liberation Sans Narrow", Arial, sans-serif;
+  font-stretch: condensed;
   font-size: 13px;
   color: var(--fg);
   background-color: var(--bg);
@@ -2126,7 +2129,7 @@ html[data-theme="white"][data-skin="sketch"] body {
   background-image: var(--paperimg, none);
 }
 html[data-theme="white"][data-skin="sketch"] body {
-  font-family: "Segoe Print", "Ink Free", "Bradley Hand", "Courier New", Courier, monospace;
+  font-family: "Arial Narrow", "Roboto Condensed", "sans-serif-condensed", "Helvetica Neue Condensed", "Liberation Sans Narrow", Arial, sans-serif;
 }
 html[data-theme="white"][data-skin="pencil"] #nav,
 html[data-theme="white"][data-skin="sketch"] #nav {
@@ -2150,6 +2153,7 @@ html[data-theme="white"][data-skin="sketch"] input[type="number"] {
   background: transparent;
   color: var(--fg);
   font-family: inherit;
+  font-stretch: inherit; /* v1.14.883: a keskeny betű a gombokon is */
   border: 1.5px solid var(--pcl);
   /* kézzel húzott keret: szabálytalan lekerekítés */
   border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
@@ -6715,16 +6719,15 @@ function dmgGrid(s, cmp) {
     ' ' +
     (H + (u ? 6 : 0)) +
     '" style="display:block;width:100%" xmlns="http://www.w3.org/2000/svg"><defs><filter id="dgOut" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
-    '<feMorphology in="SourceAlpha" operator="erode" radius="1" result="o1"/><feMorphology in="o1" operator="dilate" radius="1" result="open"/><feMorphology in="open" operator="erode" radius="1" result="e"/><feComposite in="open" in2="e" operator="out" result="edge"/><feFlood flood-color="#cfe8ff"/><feComposite in2="edge" operator="in"/></filter></defs>' +
+    '<feMorphology in="SourceAlpha" operator="erode" radius="1" result="o1"/><feMorphology in="o1" operator="dilate" radius="1" result="open"/><feMorphology in="open" operator="erode" radius="1" result="e"/><feComposite in="open" in2="e" operator="out" result="edge"/><feFlood flood-color="' +
+    /* v1.14.883: ceruza-témában is csak körvonal, grafit (vázlatfüzetben a hajó ceruza-színe) */
+    (PCd ? (pencilSkin() === 'sketch' ? { g: '#3f362e', b: '#28469a', r: '#aa2823' }[pencilCol(cls)] || '#3f362e' : '#34353b') : '#cfe8ff') +
+    '"/><feComposite in2="edge" operator="in"/></filter></defs>' +
     '<path d="' +
     gr +
     '" stroke="' + (PCd ? 'rgba(70,75,90,.18)' : 'rgba(207,232,255,.12)') + '" stroke-width=".6" fill="none"/>' +
-    /* ceruza-témában a ceruzás rajz (szűrő nélkül), egyébként a körvonal-szűrős eredeti */
-    (u
-      ? PCd
-        ? '<image href="' + pencilSrc(u, pencilCol(cls)) + '" width="' + W + '" height="' + H + '"/>'
-        : '<image href="' + u + '" width="' + W + '" height="' + H + '" filter="url(#dgOut)"/>'
-      : hullSvg(cls)) +
+    /* minden témában a körvonal-szűrős eredeti (v1.14.883: a ceruzás teljes rajz helyett – csak körvonal) */
+    (u ? '<image href="' + u + '" width="' + W + '" height="' + H + '" filter="url(#dgOut)"/>' : hullSvg(cls)) +
     g +
     '</svg>' +
     cardBadges(s, k, 1) +
@@ -31790,6 +31793,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.883 (2026-12-15) – ceruza-témák: a sérülés-nézetben csak körvonal (grafit / ceruza-szín); keskeny betű (Arial Narrow / Roboto Condensed) mindkét ceruza-témában
 //   v1.14.882 (2026-12-15) – ceruza-témák javítása: közismert (gépírós) betű – telefonon nem üres a gomb; gyorsítás (kész papír-csempe az élő SVG-zaj helyett, a pálya háttere gyorsítótárból, a felhő szűrő nélkül, az OP-térkép keverési mód nélkül); a Hajókártya papír hátteret kap; ceruzás sérülés-nézet
 //   v1.14.881 (2026-12-15) – CERUZA-TÉMÁK (3. lépés): a taktikai pálya papír alapon, időjárás szerinti ceruza-satírozás, remegős rács, grafit (kék / piros) nyomvonal, szürke felhő-maszat, halvány éjszaka
 //   v1.14.880 (2026-12-15) – CERUZA-TÉMÁK (1–2. lépés): „Ceruza – munkalap” és „Ceruza – vázlatfüzet” a téma-választóban (papír, grafit, kézírásos betű, kézzel húzott keretek), a hajóképek ceruza-szűrővel (pencilSrc)
@@ -32087,7 +32091,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.882';
+const VER = 'v1.14.883';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

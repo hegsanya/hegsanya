@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.883 (2026-12-15) – ceruza-témák: a sérülés-nézetben csak körvonal (grafit, vázlatfüzetben a hajó ceruza-színe); keskeny betű (Arial Narrow / Roboto Condensed / Helvetica Neue Condensed) mindkét ceruza-témában, a gombokon is
 - v1.14.882 (2026-12-15) – ceruza-témák javítása: közismert gépírós betű (telefonon is látszik a gomb szövege; vázlatfüzetben PC-n kézírás, ha van); gyorsítás (papír-csempe az élő SVG-zaj helyett, a pálya háttere gyorsítótárból, felhő szűrő nélkül, OP-térkép keverés nélkül); a Hajókártya és a panelek papír hátteret kapnak; ceruzás sérülés-sziluett
 - v1.14.881 (2026-12-15) – Ceruza-témák, 3. lépés: a taktikai pálya papír alapon, az időjárással sűrűsödő ceruza-satírozással, kézzel húzott (remegős) ráccsal; a nyomvonalak és útvonalak grafit (vázlatfüzetben a saját kék, az ellenség piros), a felhők szürke grafit-maszatok, éjjel csak halvány árnyék.
 - v1.14.880 (2026-12-15) – Két új téma: „✎ Ceruza – munkalap” (hideg szürke papír, grafit) és „✎ Ceruza – vázlatfüzet” (meleg papír; saját hajók kék, ellenség piros ceruzával). Papír-szemcse, kézírásos betű, kézzel húzott keretek és táblák, ceruzás OP-térkép; a hajóképek automatikus ceruza-szűrővel (körvonal + satírozás). A taktikai pálya még a régi – a következő lépés.
