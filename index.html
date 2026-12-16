@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.913</title>
+<title>CEG – Konvoj kísérő kampány v1.14.914</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9083,6 +9083,7 @@ const CFG0 = {
   todStart: 1 /* v1.14.899: egységes kezdés – minden taktikai csata todStartH-kor (06:00) indul, másnap ugyanekkor ér véget */,
   todStartH: 6,
   airTod: 1 /* v1.14.899: a repülők legkésőbb a szürkület végéig jönnek (csökkenő kocka), éjjel hazaindulnak */,
+  uTpRows: 1 /* v1.14.914: Hajókártya – az U-boat előre / hátra szóló torpedókészlete külön sorban */,
   airNightOut: 1 /* v1.14.912: sötétedéskor a repülők nem tűnnek el, hanem a pálya széle felé repülnek (már nem támadnak, lelőhetők); 0 = azonnal eltűnnek */,
   uDieTod: 1 /* v1.14.899: az U-boat belépő kockája szürkületben és éjjel kisebb */,
   uDieNightD: 15,
@@ -9850,6 +9851,7 @@ const SETUP = [
       ['todCloud', 'Napszak (0/1; v1.14.853): a felhők is sötétednek éjjel és szürkületben (a tenger színezésével együtt, todTint)'],
       ['todStart', 'Napszak (v1.14.899): 1 = EGYSÉGES kezdés – minden taktikai csata todStartH-kor (alap 06:00) indul és legfeljebb másnap ugyanekkor ér véget (a hossz véletlen, legfeljebb 24 óra): reggel és nappal közeledés, követés, repülők; este és éjjel a falka támadása; a hajnal menti meg a konvojt. 0 = a todNoon szerint (déltől délig vagy éjféltől éjfélig)'],
       ['todStartH', 'Napszak (v1.14.899): a taktikai csata kezdő órája (alap 6 = 06:00)'],
+      ['uTpRows', 'Hajókártya (v1.14.914): 1 = az U-boat torpedói táblázatban, az előre és a hátra szóló készlet külön sorban (készlet, cső, lövés); 0 = egy sorban (régi)'],
       ['airNightOut', 'Repülők éjjel (v1.14.912; airTod mellett): 1 = besötétedéskor nem tűnnek el, hanem a legközelebbi pályaszél felé repülnek és ott kilépnek – már nem támadnak, de közben még lelőhetők; 0 = azonnal eltűnnek (régi)'],
       ['airTod', 'Repülők és napszak (v1.14.900; minden kampányban, todOn mellett): 1 = csak NAPPAL jönnek (a nap a horizont fölött), d15-tel (airDie) – nem biztos, hogy megjönnek; szürkületben és éjjel nincs új repülő, a pályán lévők besötétedéskor hazaindulnak. 0 = a régi (végig d15)'],
       ['uDieTod', 'U-boat belépés és napszak (v1.14.900; minden kampányban, todOn mellett): 1 = nappal a rendes kocka (d25), este és éjjel (szürkület / éjszaka) legfeljebb uDieNightD (d15) – a kedvező napszakban nagyobb az esély, de nem biztos; a felszíni hadihajó mindig d25. 0 = a régi'],
@@ -13292,6 +13294,33 @@ function uTpTxt(u) {
   if (u.tpS == null) return '';
   if (u.tpG == null) return 'előre ' + Math.max(0, (u.tp | 0) - u.tpS) + ', hátul ' + u.tpS; // v1.14.913: járőr-készlet, csak a hátsó rész külön
   return 'G7e ' + (u.tpG + u.tpS) + ', FAT ' + u.tpF + ', hátul ' + u.tpS;
+}
+/* uTpRowsTB (v1.14.914, CFG.uTpRows): a Hajókártya torpedó-táblázata – az előre és a hátra szóló készlet külön sorban.
+   Oszlopok: irány · készlet (db) · cső ebben a körben · lövés gomb. A hátsó cső egyetlen: a 2 hátsó torpedó egyesével lőhető,
+   és a járőr-készletben (uSternTrk) csak a kikötőben töltődik újra. */
+function uTpRowsTB(s) {
+  const split = s.tpS != null,
+    aft = split ? s.tpS : null,
+    fwd = split ? Math.max(0, (s.tp | 0) - s.tpS) : s.tp | 0,
+    fwdKind = split && s.tpG != null ? ' <small>(G7e ' + s.tpG + ', FAT ' + s.tpF + ')</small>' : '',
+    aftNote = split && s.tpG == null && +ECO.uTrack && +ECO.uSternTrk ? ' <small>(csak kikötőben tölthető)</small>' : '';
+  return TB(
+    ['Torpedó', 'Készlet', 'Cső (e körben)', 'Lövés'],
+    [
+      [
+        '▲ Előre',
+        fwd + fwdKind,
+        s.tub.slice(0, 4).filter(x => x).length + ' / 4',
+        '<button ' + (torpOk(s, 0) ? '' : 'disabled ') + 'onclick="fire(0)">előre</button>'
+      ],
+      [
+        '▼ Hátra',
+        (split ? aft : '–') + aftNote,
+        (s.tub[4] ? 1 : 0) + ' / 1',
+        '<button ' + (torpOk(s, 1) ? '' : 'disabled ') + 'onclick="fire(1)">hátra</button>'
+      ]
+    ]
+  ) + (split ? '' : '<div style="font-size:11px;opacity:.75">Összesen ' + (s.tp | 0) + ' db (a hátsó rész nincs külön nyilvántartva).</div>');
 }
 /* tpHave: van-e az adott irányban (b=1 hátra) lőhető torpedó a készletben */
 function tpHave(s, b) {
@@ -27498,8 +27527,9 @@ function card() {
           .join(' ') +
         '</div>';
       h += '<!--tp--><!--s:Torpedók-->';
-      h +=
-        TB(
+      h += +CFG.uTpRows
+        ? uTpRowsTB(s) // v1.14.914: előre / hátra külön sorban
+        : TB(
           ['Torpedó', 'Db', 'Előre (e körben)', 'Hátra'],
           [
             [
@@ -32672,6 +32702,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.914 (2026-12-16) – Hajókártya: az U-boat előre / hátra torpedókészlete külön sorban (CFG.uTpRows)
 //   v1.14.913 (2026-12-16) – U-boat: a járőr-készletben (uTrack) is külön hátsó készlet (uSternTrk, uSternLoad 2) – eddig a hátsó cső korlátlanul lőtt
 //   v1.14.912 (2026-12-16) – Taktikai lap: az „automata kíséret” jelölő a kör-szalagon, a 📻 gomb mellett (CFG.rlAutoFo); éjjel a repülők a pálya széle felé hazarepülnek, nem tűnnek el (CFG.airNightOut)
 //   v1.14.911 (2026-12-16) – RANG javítás: a megnézett AI-csatában kézzel átvett, elsüllyedt NPC-hajó is befagyasztja az előléptetést (rkFreeze)
@@ -33000,7 +33031,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.913';
+const VER = 'v1.14.914';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
