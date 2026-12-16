@@ -25,4 +25,4 @@
 Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
 
 ## Ötletek a szabálykönyv utánra
-- **Élő célzás a légvédelmi célkeresztben (2026-12-16):** a lehetséges találatok (kiválasztó körök) véletlen helyen legyenek a célkeresztben – átlósan, szomszédok, egymás mellett, középen vagy a szélen, bárhol. A találat esélye marad, amit a szabály ad; csak a helyük változik, ettől élőbb a célzás.
+- ✅ **Kész (v1.14.907, aaLive) – Élő célzás a légvédelmi célkeresztben (2026-12-16):** a lehetséges találatok (kiválasztó körök) véletlen helyen legyenek a célkeresztben – átlósan, szomszédok, egymás mellett, középen vagy a szélen, bárhol. A találat esélye marad, amit a szabály ad; csak a helyük változik, ettől élőbb a célzás.

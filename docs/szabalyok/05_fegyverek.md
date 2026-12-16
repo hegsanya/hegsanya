@@ -10,7 +10,7 @@ Minden lövés kockával dől el. Ahol mini-játék van (célkereszt, a célhaj�
 
 ## Légvédelem
 - A kísérők AA modulja is lő a bombázóra, ha a modul működik [[aaMod]]. Lőtáv: {C:aaRng} cella; a dobás d(0 – táv) = a repülő távolsága → lelövi; modulonként körönként egyszer [[aaRng]].
-- **„Hol a repülő?”:** a kocka helyett célkereszt – a gép a kör egyik cellájába rejti a repülőt [[aaPick]].
+- **„Hol a repülő?”:** a kocka helyett célkereszt – a gép az egyik kiválasztó körbe rejti a repülőt [[aaPick]]. A körök helye lövésenként véletlen – átlósan, egymás mellett, középen vagy a szélen –, az esély ugyanaz [[aaLive]].
 
 ## Vízibomba
 - Egy lépéssorozatban legfeljebb {C:bombMax} bomba [[bombMax]]. A robbanási mélység {C:bdLo}–{C:bdHi} között; a sérülés-kocka 1–{C:bdDmg} [[bdDmg]].

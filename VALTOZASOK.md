@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.907 (2026-12-16) – ÉLŐ CÉLZÁS (aaLive): a „Hol a repülő?” célkeresztben a kiválasztó körök lövésenként véletlen helyen vannak (átlósan, egymás mellett, középen, a szélen), egymást nem fedve; az esély változatlan (1 : N); a szabálykönyvben is
 - v1.14.906 (2026-12-16) – Szabálykönyv: mind a kilenc fejezet kész (új: OP-térkép és napi menet, Sérülés / javítás / medál / TP, Kampányok és rang – rangpont-táblázattal, Időjárás – sarki időjárással); a Rang-kampány tervbe felírva: élő célzás a légvédelmi célkeresztben (véletlen helyű találati körök)
 - v1.14.905 (2026-12-16) – Szabálykönyv: Az ellenség (U-boat mélység, torpedó, csali, kilépés és elszakadás, a csata után; repülők; felszíni hadihajók, félelem, befejezés) és Fegyverek és találat (löveg, légvédelem, vízibomba, Hedgehog / Squid, torpedó, FAT / LUT, TP, mini-játékok, találat-lap) fejezetek
 - v1.14.904 (2026-12-16) – Szabálykönyv: Mozgásmódok fejezet – a három mód összehasonlítva, sebesség és modul-állapot, irány-kocka (irányok, medál, Joker, U-boat mélység), kanyar-kocka (alapkockák, lapok súlya, 90° szabály, színek), szabad mozgás (fordulási korlát, U-boat akku), ütközés, zónák; a könyv a docs/szabalyok fájlokból épül (tools/build_rules.py)
