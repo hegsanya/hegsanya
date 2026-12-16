@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.918 (2026-12-16) – Javítás: a még szolgálatba nem állt osztályú NPC-kísérő cseréjénél (clsFix) a kifogyott, 0 vízibomba-készlet tévedésből teli lett
 - v1.14.917 (2026-12-16) – NPC lap, Kísérőlista: új Üzemanyag oszlop (csík, most és teli, hány napra elég a tartalék felett) és Hatótáv oszlop a konvojjal úton lévőknek – elég, szűkös (legfeljebb 1 nap ráhagyás), nem ér célba – a konvoj hátralévő útjához mérve (ECO.epFuel)
 - v1.14.916 (2026-12-16) – Terv-dokumentum: a GNAT akusztikus torpedó ötlete (1943-tól; sebességfüggő találat, lassú támadás, Foxer, kúszó támadás – szabad mozgásnál különösen érdekes)
 - v1.14.915 (2026-12-16) – OP javítás: ha az üzenet görgetett lapon változott, a pult melletti helyfoglaló túl magas lett, és a Napi jelentést és a térképet a pult alatti keskeny oszlopba szorította; most a magasság csak a pult magasságából számol
