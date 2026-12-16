@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.910 (2026-12-16) – OP tömörítve: a WEATHER pult jobbra fent marad, a két üzenet-szalag (utasítás / „Front lépés hiányzik”, „Most a konvoj lép”) mellé, az üres sávba emelkedik; ha túl hosszú, magától a pult alá kerül. Telefonon keskenyebb pult (az „Irány” felirat rejtve). Kikapcsolt oldalsávnál a régi elrendezés
 - v1.14.909 (2026-12-16) – TELEFON: alul fix, egymás fölötti sávok – alulról a fülsor, a csatagombok egy sorban, az NPC AI-csata sáv teljes szélességben, fölötte a Rádiónapló; nem takarják egymást; a Rang-kampány tervébe: menetrend szerinti NPC-konvojok (történelmi ciklus)
 - v1.14.908 (2026-12-16) – Tervek: a Rang-kampány terve kiegészítve – az 1. szint tutorial, a 3. szint beolvad; új kampány bármelyik elért rangban (csak a rang jön át), a legmagasabb rang jegelve megmarad (pályafutás-lap)
 - v1.14.907 (2026-12-16) – ÉLŐ CÉLZÁS (aaLive): a „Hol a repülő?” célkeresztben a kiválasztó körök lövésenként véletlen helyen vannak (átlósan, egymás mellett, középen, a szélen), egymást nem fedve; az esély változatlan (1 : N); a szabálykönyvben is

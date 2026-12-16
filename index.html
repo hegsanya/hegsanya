@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.909</title>
+<title>CEG – Konvoj kísérő kampány v1.14.910</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3708,7 +3708,16 @@ body.uiRail #o_act, body.uiRail #t_act {
 /* v1.14.902: a kísérők gyorsválasztó sora (#lstbar) üresen nem látszik (az üres „gomb” a pultban) */
 #lstbar:empty { display: none !important; }
 /* a lebegő pult ne takarja a lap első sorát (üzenet) */
-body.uiRail #vOP, body.uiRail #vTAC { padding-top: 46px; }
+body.uiRail #vTAC { padding-top: 46px; }
+/* v1.14.910: OP – a két üzenet-szalag (#o_msg, #o_ui) a lebegő pult MELLÉ emelkedik, az üres sávba.
+   Egy láthatatlan, a pult méretére szabott „helyfoglaló” (#uiOpSp) úszik jobbra (méretét az uiOpFit() állítja);
+   a szalagok önálló dobozként (flow-root) mellette maradnak, és ha keskeny a hely, magától alá csúsznak. */
+body.uiRail #vOP { padding-top: 6px; }
+body.uiRail #uiOpSp { float: right; pointer-events: none; }
+body.uiRail #vOP > #o_msg, body.uiRail #vOP > #o_ui { display: flow-root; min-width: 170px; }
+body.uiRail #vOP > #o_msg { margin-top: 0 !important; }
+body.uiRail #vOP > #o_ui:empty { display: none; }
+body.uiRail #vOP > .uiOpClr { clear: right; }   /* ha a pult mellett túl magas lenne (hosszú szöveg), a pult alá kerül, teljes szélességben */
 /* a Rádiónapló a sáv mellett */
 body.uiRail #rlog { left: 66px !important; }
 /* v1.14.909: TELEFON – alul FIX, egymás fölötti sávok (alulról): oldalsáv (fülsor) · csatagombok egy sorban · NPC AI-csata sáv · Rádiónapló;
@@ -3749,6 +3758,13 @@ body.uiRail #rlog { left: 66px !important; }
   body.uiRail.npcW #rlog { bottom: 182px !important; }
   /* a tábla alja ne kerüljön a sávok alá */
   body.uiRail[data-view="TAC"] #vTAC { padding-bottom: 190px; }
+  /* v1.14.910: OP pult keskenyebb, hogy mellette elférjen az üzenet-szalag */
+  body.uiRail #o_act { gap: 4px; padding: 3px 5px !important; }
+  /* (!important: a térkép-asztal / írógép-betű témák betűméretei erősebbek) */
+  body.uiRail #o_act #o_bw { font-size: 11.5px !important; padding: 5px 6px !important; letter-spacing: 0 !important; }
+  body.uiRail #o_act label { font-size: 0 !important; padding: 2px 3px !important; }  /* az „Irány” / „Egység” felirat rejtve, a választó marad */
+  body.uiRail #o_act label select { font-size: 13px !important; }
+  body.uiRail #vOP > #o_msg, body.uiRail #vOP > #o_ui { min-width: 140px; font-size: 12.5px; }
 }
 /* a csata fő gombjai: jobbra lent */
 #uiTacBtn { display: none; }
@@ -32598,6 +32614,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.910 (2026-12-16) – OP tömörítve: a két üzenet-szalag a jobb felső pult mellé, az üres sávba emelkedik (telefonon keskenyebb pult)
 //   v1.14.909 (2026-12-16) – TELEFON: alul fix, egymás fölötti sávok (fülsor, csatagombok egy sorban, NPC AI-csata sáv, Rádiónapló) – nem takarják egymást
 //   v1.14.908 (2026-12-16) – Szabálykönyv / Tervek: a Rang-kampány terve kiegészítve (új kampány az elért rangban, pályafutás-lap)
 //   v1.14.907 (2026-12-16) – ÉLŐ CÉLZÁS (CFG.aaLive): a légvédelmi célkeresztben a kiválasztó körök lövésenként véletlen helyen, az esély változatlan
@@ -32922,7 +32939,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.909';
+const VER = 'v1.14.910';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -44502,6 +44519,64 @@ function uiRailSync() {
     }
   });
 }
+/* uiOpFit (v1.14.910): az OP helyfoglaló (#uiOpSp) méretét a lebegő pult (#o_act) aktuális méretéhez igazítja,
+   hogy a mellette lévő üres sávba kerüljenek az üzenet-szalagok. Kikapcsolt oldalsávnál a helyfoglaló nem kell. */
+function uiOpFit() {
+  const vop = document.getElementById('vOP'),
+    oa = document.getElementById('o_act');
+  if (!vop || !oa) return;
+  let sp = document.getElementById('uiOpSp');
+  if (!+CFG.uiRail) {
+    if (sp) sp.remove();
+    return;
+  }
+  if (!sp) {
+    sp = document.createElement('div');
+    sp.id = 'uiOpSp';
+  }
+  if (vop.firstChild !== sp) vop.insertBefore(sp, vop.firstChild);
+  const rv = vop.getBoundingClientRect(),
+    ra = oa.getBoundingClientRect(),
+    cs = getComputedStyle(vop);
+  if (!ra.width || !rv.width) return; // nem az OP lap látszik – majd a következő méretváltáskor
+  const inR = rv.right - parseFloat(cs.paddingRight || 0), // a tartalom jobb széle
+    inT = rv.top + parseFloat(cs.paddingTop || 0); //          a tartalom teteje
+  sp.style.width = Math.max(0, Math.round(inR - ra.left + 6)) + 'px';
+  sp.style.height = Math.max(0, Math.round(ra.bottom - inT + 4)) + 'px';
+  /* a szalagok sorban: amelyik a pult mellett a pultnál jóval magasabb lenne (keskeny hely, hosszú szöveg), az alá kerül */
+  const spB = sp.getBoundingClientRect().bottom;
+  ['o_msg', 'o_ui'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el || el.parentNode !== vop) return;
+    el.classList.remove('uiOpClr');
+    const r = el.getBoundingClientRect();
+    if (r.height && r.top < spB && r.bottom > spB + 26) el.classList.add('uiOpClr'); // legfeljebb ~egy sorral nyúlhat a pult alá
+  });
+}
+/* a szalagok szövege változik (say, lépés-jelzés) → újramérés, képkockánként legfeljebb egyszer */
+function uiOpWatch() {
+  if (uiOpWatch.done || !window.MutationObserver) return;
+  uiOpWatch.done = true;
+  let q = 0;
+  const mo = new MutationObserver(() => {
+    if (q) return;
+    q = requestAnimationFrame(() => {
+      q = 0;
+      try {
+        uiOpFit();
+      } catch (e) {}
+    });
+  });
+  ['o_msg', 'o_ui'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) mo.observe(el, { childList: true, characterData: true, subtree: true });
+  });
+}
+window.addEventListener('resize', () => {
+  try {
+    uiOpFit();
+  } catch (e) {}
+});
 function uiRailApply() {
   const on = !!+CFG.uiRail;
   uiRailBuild();
@@ -44517,6 +44592,16 @@ function uiRailApply() {
     if (pb) ['bs', 'bsum', 'bend'].forEach(id => uirMove(id, pb));
   }
   uiRailSync();
+  /* v1.14.910: az OP helyfoglaló kövesse a pult méretét (lapváltás, gomb megjelenése/eltűnése) */
+  try {
+    const oa = document.getElementById('o_act');
+    if (oa && window.ResizeObserver && !oa._uiOpRO) {
+      oa._uiOpRO = new ResizeObserver(() => uiOpFit());
+      oa._uiOpRO.observe(oa);
+    }
+    uiOpWatch();
+    uiOpFit();
+  } catch (e) {}
 }
 /* billentyűk (CFG.uiKeys): 1–8 a lapok, szóköz = Kör léptetése a Taktikai lapon (beviteli mezőben nem) */
 document.addEventListener('keydown', e => {
