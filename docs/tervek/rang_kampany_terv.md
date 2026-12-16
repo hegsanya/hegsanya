@@ -18,6 +18,7 @@
    - **Új kampány az elért rangban („azonos pálya, más szemszögből”, mint a Diablo 2 Hell fokozata):** új kampányt indíthatsz teljesen elölről, vagy bármelyik egyszer már elért rangban – akár tengernagyként 1939-ben. Csak a rang jön át, se hajó, se medál.
    - A legmagasabb elért rang nem vész el, csak jegelve van: egy későbbi kampány indulásakor újra választható. Ehhez kampányokon átívelő **pályafutás-lap** kell (legmagasabb elért rang, kampányok).
    - Ha a tengernagyi rendszer összeáll, ez lesz a legösszetettebb szint: konvojok x nap múlva indulnak, addigra a kísérőket szervizelni, fejleszteni, odaküldeni kell.
+   - Ehhez az NPC-konvojok **menetrend szerint** induljanak (a kvóta szerinti véletlen helyett) – ahol lehet, a történelemre támaszkodva (a HX, SC, ON konvojok fix ciklusban jártak).
 3. ~~Saját konvoj rangpontja célba ért teherhajónként~~ – kész (rkArrive, 1 pont / teherhajó).
 4. **A bérbe adott hajó személyesen csatlakozzon a konvojhoz** – nagyobb OP-térkép kellene.
 5. **Izlandi váltás** a rövid hatótávú rombolóknak.
