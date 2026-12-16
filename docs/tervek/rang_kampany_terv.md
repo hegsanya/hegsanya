@@ -33,6 +33,18 @@
    - Brit ellenszerek: **lassú támadás** (döntés: lassan közelítesz, de elszökhet az U-boat) · **Foxer** zajkeltő (kapcsolható a Hajókártyán: a GNAT-ot nagy eséllyel elvonja, de a saját szonárt rontja) · **kúszó támadás** (Walker-módszer: az egyik hajó távolról szonárral vezet, a másik csendben ráúszik).
    - Különösen **szabad mozgásnál** ad érdekes döntést (gyors rárontás vagy óvatos közelítés).
 
+10. **Tengernagyi áttekintő – az NPC lap kiegészítése (ötletgyűjtés, 2026-12-16; még tervezni kell):**
+   - Kiinduló alap: az NPC lap Kísérőlistája és az **OP lap alján lévő konvojlista**.
+   - ✅ Kész (v1.14.917): üzemanyag és hatótáv oszlop (elég / szűkös / nem ér célba).
+   - **Leválási kérés:** a szűkös üzemanyagú (vagy bomba nélküli, sérült) kísérő jelezze, hogy le szeretne válni – a tengernagy dönt: elengedi, vagy marad (kockázat). Most magától válik le.
+   - A leválás **oka** a listán (pl. „üzemanyag-tartalékon levált – HXN35”), és a hazatartónál a hatótáv: eléri-e a kikötőt.
+   - **Feltöltés jelzése** (a kikötőbe érve feltöltött hajó), **utolsó csata** (pl. −20 bomba).
+   - Csoportosítás **konvojonként** (összesítés: kísérők, szűkös üzemanyag, maradék bomba, sérült) · szűrők és rendezés · figyelmeztető jelek (⛽ 💣 🔧 ⚓) · **kikötői készenlét** (kész / mikor lesz kész) · parancsok a listából (leválasztás, hazaküldés, megerősítés).
+11. **Csata-jelentés bővítése (visszatérünk rá):**
+   - Írja bele, hogy a kísérő **közelít-e** az U-boat felé, vagy **elvesztette a jelet** és tovább keresi.
+   - A **Rádiónapló** jó sorai kerüljenek bele (a „nyugodt szakasz” sokszor valójában lopakodás / keresés).
+   - **Hevesség-idővonal** a jelentés tetején: körönként színes csík (csend / érintkezés / támadás).
+
 ## Szabad mozgás – a szabályok most maradnak
 Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
 
