@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.910</title>
+<title>CEG – Konvoj kísérő kampány v1.14.911</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -14558,7 +14558,10 @@ function kill(u, why, by) {
     });
     /* v1.14.723: Rang-kampány – az irányításod alatt (rangon belül) elsüllyedt NPC-hajó befagyasztja az előléptetést */
     try {
-      if (rkNpcSide(u) && npcTaken(u) && u.rkTk != null && rkElig(u) && !CAMP._sim) { // v1.14.834: AI-csatában nem; v1.14.835: csak a kézzel átvett hajó (rkTk)
+      /* v1.14.835: csak a kézzel átvett hajó (rkTk) számít.
+         v1.14.911: a megnézett AI-csatában is – ha ott kézzel átvetted, az a te irányításod (a v1.14.834-es „AI-csatában nem” kivétel
+         a v1.14.835 óta fölösleges volt, és elnyelte a jogos büntetést; háttér-AI-csatában átvétel nincs, így ott továbbra sem fagyaszt) */
+      if (rkNpcSide(u) && npcTaken(u) && u.rkTk != null && rkElig(u)) {
         CAMP.rkFreezeAdd(+ECO.rkFreeze || 0, u.id + ' elsüllyedt az irányításod alatt');
         /* v1.14.737: a rangpont felére csökken (lefokozás nincs) */
         if (+ECO.rkLossHalf && CAMP.rk) {
@@ -32614,6 +32617,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.911 (2026-12-16) – RANG javítás: a megnézett AI-csatában kézzel átvett, elsüllyedt NPC-hajó is befagyasztja az előléptetést (rkFreeze)
 //   v1.14.910 (2026-12-16) – OP tömörítve: a két üzenet-szalag a jobb felső pult mellé, az üres sávba emelkedik (telefonon keskenyebb pult)
 //   v1.14.909 (2026-12-16) – TELEFON: alul fix, egymás fölötti sávok (fülsor, csatagombok egy sorban, NPC AI-csata sáv, Rádiónapló) – nem takarják egymást
 //   v1.14.908 (2026-12-16) – Szabálykönyv / Tervek: a Rang-kampány terve kiegészítve (új kampány az elért rangban, pályafutás-lap)
@@ -32939,7 +32943,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.910';
+const VER = 'v1.14.911';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
