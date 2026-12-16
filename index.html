@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.902</title>
+<title>CEG – Konvoj kísérő kampány v1.14.903</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3618,6 +3618,27 @@ body.opN #vOP #o_notes > div:not(#zz):nth-child(2n)::before {
 }
 /* v1.14.877: a riadó-jelző villogása */
 @keyframes alBlink{0%,100%{opacity:1}50%{opacity:.55}}
+/* v1.14.903: Szabálykönyv */
+.rbWrap { display: flex; gap: 14px; align-items: flex-start; max-width: 1200px; margin: 0 auto; }
+.rbSide { position: sticky; top: 8px; width: 230px; flex: none; background: var(--pn); border: 1px solid var(--ln); border-radius: 8px; padding: 8px; max-height: calc(100vh - 20px); overflow: auto; }
+.rbSide input { width: 100%; box-sizing: border-box; margin: 6px 0; }
+.rbH { font-weight: 700; font-size: 15px; }
+.rbG { margin: 10px 0 2px; font-size: 11px; text-transform: uppercase; opacity: 0.7; }
+.rbC { display: block; padding: 4px 6px; border-radius: 5px; color: var(--fg); text-decoration: none; }
+.rbC.on { background: var(--ac); color: #fff !important; }
+.rbC.off { opacity: 0.35; }
+.rbBody { flex: 1; min-width: 0; background: var(--pn); border: 1px solid var(--ln); border-radius: 8px; padding: 10px 22px 22px; line-height: 1.55; }
+.rbBody h2 { margin-top: 6px; border-bottom: 2px solid var(--ln); padding-bottom: 4px; }
+.rbBody h3 { margin-top: 18px; }
+.rbBody table.rbT { border-collapse: collapse; margin: 8px 0; }
+.rbBody table.rbT td, .rbBody table.rbT th { border: 1px solid var(--ln); padding: 4px 8px; vertical-align: top; }
+.rbV { display: inline-block; padding: 0 5px; border-radius: 4px; background: rgba(120, 120, 120, 0.18); font-weight: 700; }
+.rbK { font-size: 11px; white-space: nowrap; opacity: 0.8; }
+@media (max-width: 700px) {
+  .rbWrap { flex-direction: column; }
+  .rbSide { position: static; width: auto; max-height: none; }
+  .rbBody { padding: 8px 12px; }
+}
 /* ===== v1.14.901: OLDALSÁV (CFG.uiRail) – a felső gombsor helyett bal oldali ikonsáv, a lap vezérlői lebegő pultokban =====
    body.uiRail: a bal sáv (#uiRail) látszik, a régi felső sor (#nav) csak a ☰ Menüből nyílik (body.uiMenu), a lap vezérlősávja (#o_act / #t_act)
    jobb felső lebegő pult, a csata fő gombjai (#uiTacBtn) jobbra lent; telefonon (keskeny kép) az oldalsáv alsó fülsor. */
@@ -3756,7 +3777,7 @@ html[data-theme="white"]:not([data-skin]) body.uiRail #uiRail .rl.on, html[data-
 </style></head><body>
 <!-- Felső sáv: verzió, nézetváltó, EGp, mentés/betöltés -->
 <div class="bar" id="nav"><b>⚓ CEG – Konvoj kísérő <span id="ver"></span></b>
-<select id="nDK" data-hm="1" onchange="setTheme(this.value)" title="Téma: normál / sötét / fehér (Excel)"><option value="light">◐ Normál</option><option value="orig">◐ Világoskék</option><option value="navy">◐ Eredeti (sötétkék)</option><option value="dark">◐ Sötét</option><option value="white">◐ Fehér</option><option value="blue">◐ Tervrajz</option><option value="pencil">✎ Ceruza – munkalap</option><option value="sketch">✎ Ceruza – vázlatfüzet</option><option value="pencilN">✎ Ceruza – éjszaka (vörös fény)</option></select><button id="nHOME" onclick="showView('HOME')" title="Főoldal: mentés, betöltés, beállítások, tutorial" style="display:none">⌂ Főoldal</button><button id="nOP" onclick="showView('OP')">OP térkép</button><button id="nTAC" onclick="showView('TAC')">Taktikai csata</button><button id="nFLT" onclick="CAMP.fleetView()">Flotta</button><button id="nNPC" onclick="npcView()" title="Az NPC-konvojok: teherhajók (tonna, rakomány, légvédelem, sérülés) és kísérők (épség, sérült modulok, vízibomba, üzemanyag)">NPC</button><button id="nAX" onclick="axisView()" title="A német egységek: U-boatok (flottillák, állapot, sérülés) és a német hajóosztályok; Axis oldalon: U-flottilla">Tengely</button><button id="nMIS" onclick="MIS.view()" title="Küldetések: járőr célcellákkal, jutalommal">Küldetések</button><button id="nTG" onclick="navToggle()" style="display:none" title="A felső gombsor elrejtése / megjelenítése (az OP és a taktikai lapon)">▲ Menü</button><span id="navx" style="display:contents"><button id="nHT" onclick="hintToggle()" title="Súgó-szövegek megjelenítése / elrejtése (OP, Taktikai, hajókártya)">ⓘ Súgó</button><button id="nXT" onclick="xtToggle()" title="Az OP és a Taktikai lap összes extra beállítása (rétegek, zónák, csata-beállítások, OP / taktikai beállítások) egyszerre kinyílik / becsukódik">⚙ Extrák</button><button id="nVW" data-hm="1" onclick="simpleToggle()" title="Egyszerű nézet (kezdőknek) / Teljes nézet (hangolás): elrejti vagy megmutatja a hangolási elemeket">Nézet: Egyszerű</button><button id="nTUT" data-hm="1" onclick="CAMP.tutView()">Tutorial</button><button id="nSET" data-hm="1" onclick="CAMP.setupView()">Beállítások</button><button id="nLEG" onclick="legView()" title="A térkép jelöléseinek magyarázata">Jelmagyarázat</button><button id="nSUM" onclick="CAMP.summary()">Összegzés</button>
+<select id="nDK" data-hm="1" onchange="setTheme(this.value)" title="Téma: normál / sötét / fehér (Excel)"><option value="light">◐ Normál</option><option value="orig">◐ Világoskék</option><option value="navy">◐ Eredeti (sötétkék)</option><option value="dark">◐ Sötét</option><option value="white">◐ Fehér</option><option value="blue">◐ Tervrajz</option><option value="pencil">✎ Ceruza – munkalap</option><option value="sketch">✎ Ceruza – vázlatfüzet</option><option value="pencilN">✎ Ceruza – éjszaka (vörös fény)</option></select><button id="nHOME" onclick="showView('HOME')" title="Főoldal: mentés, betöltés, beállítások, tutorial" style="display:none">⌂ Főoldal</button><button id="nOP" onclick="showView('OP')">OP térkép</button><button id="nTAC" onclick="showView('TAC')">Taktikai csata</button><button id="nFLT" onclick="CAMP.fleetView()">Flotta</button><button id="nNPC" onclick="npcView()" title="Az NPC-konvojok: teherhajók (tonna, rakomány, légvédelem, sérülés) és kísérők (épség, sérült modulok, vízibomba, üzemanyag)">NPC</button><button id="nAX" onclick="axisView()" title="A német egységek: U-boatok (flottillák, állapot, sérülés) és a német hajóosztályok; Axis oldalon: U-flottilla">Tengely</button><button id="nMIS" onclick="MIS.view()" title="Küldetések: járőr célcellákkal, jutalommal">Küldetések</button><button id="nTG" onclick="navToggle()" style="display:none" title="A felső gombsor elrejtése / megjelenítése (az OP és a taktikai lapon)">▲ Menü</button><span id="navx" style="display:contents"><button id="nHT" onclick="hintToggle()" title="Súgó-szövegek megjelenítése / elrejtése (OP, Taktikai, hajókártya)">ⓘ Súgó</button><button id="nXT" onclick="xtToggle()" title="Az OP és a Taktikai lap összes extra beállítása (rétegek, zónák, csata-beállítások, OP / taktikai beállítások) egyszerre kinyílik / becsukódik">⚙ Extrák</button><button id="nVW" data-hm="1" onclick="simpleToggle()" title="Egyszerű nézet (kezdőknek) / Teljes nézet (hangolás): elrejti vagy megmutatja a hangolási elemeket">Nézet: Egyszerű</button><button id="nTUT" data-hm="1" onclick="CAMP.tutView()">Tutorial</button><button id="nSET" data-hm="1" onclick="CAMP.setupView()">Beállítások</button><button id="nRULE" onclick="showView('RULE')" title="Szabálykönyv: a játék szabályai élő értékekkel, és a fejlesztési tervek (v1.14.903)">📖 Szabályok</button><button id="nLEG" onclick="legView()" title="A térkép jelöléseinek magyarázata">Jelmagyarázat</button><button id="nSUM" onclick="CAMP.summary()">Összegzés</button>
 <span>EGp: <input id="egp" type="number" step="1" style="width:84px;font-weight:700" title="Szerkeszthető: javítsd, ha a félbehagyott CL/CA támogatás árát újra levonta" onchange="CAMP.setEgp(this.value)"></span><button data-hm="1" onclick="CAMP.exportFile()">Mentés fájlba</button><button data-hm="1" onclick="document.getElementById('imp').click()">Betöltés</button>
 <input type="file" id="imp" accept=".json" style="display:none" onchange="CAMP.importFile(this.files[0])"><button data-hm="1" onclick="CAMP.newCamp()">Új kampány</button></span></div>
 <div class="bar" id="qb" title="Gyorsbeállítók: egy kattintás a csoport összes beállítását átállítja (a Beállítások lapon látszik)"></div>
@@ -4011,6 +4032,7 @@ tesztcsaták <input id="obs_n" type="number" min="1" max="500" value="20" style=
 <div id="vMIS" style="display:none"></div>
 <div id="vSET" style="display:none"></div>
 <div id="vSUM" style="display:none"></div><div id="vAX" style="display:none"></div><div id="vNPC" style="display:none"></div>
+<div id="vRULE" style="display:none"></div><!-- v1.14.903: Szabálykönyv (rulesRender) -->
 <div id="vLEG" style="display:none"></div><!-- Jelmagyarázat lap (legView) -->
 <script>
 /* ===================================================================================================
@@ -32519,6 +32541,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.903 (2026-12-16) – SZABÁLYKÖNYV (📖 Szabályok lap): fejezetek élő értékekkel ({C:x} / {E:x}) és beállítás-ugrással ([[x]]), kereső; első fejezetek: A játék röviden, Taktikai csata; Tervek és állapot (a projekt-dokumentumok)
 //   v1.14.902 (2026-12-16) – a kísérők gyorsválasztó sora üresen rejtve (az üres gomb a Taktikai pultban)
 //   v1.14.901 (2026-12-16) – OLDALSÁV (CFG.uiRail): bal oldali ikonsáv a felső gombsor helyett, ☰ Menü, lebegő vezérlőpultok; Taktikai: ritkán használtak a ⚙ alatt, fő gombok jobbra lent; telefonon alsó fülsor; billentyűk (uiKeys)
 //   v1.14.900 (2026-12-16) – BELÉPÉS a napszak szerint, semmi sem biztos: U-boat nappal d25, este / éjjel d15; repülő csak nappal d15; felszíni hadihajó mindig d25
@@ -32836,7 +32859,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.902';
+const VER = 'v1.14.903';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -44186,6 +44209,144 @@ function homeStore() {
         .catch(() => {});
   } catch (e) {}
 }
+/* ===== v1.14.903: SZABÁLYKÖNYV (📖 Szabályok lap) =====
+   RULEBOOK: a fejezetek – markdown szöveg (a docs/szabalyok és docs/tervek fájlokból, a fájlba ágyazva).
+   Élő értékek: {C:kulcs} = CFG.kulcs, {E:kulcs} = ECO.kulcs (a mostani beállítás); [[kulcs]] = a beállítás neve, kattintásra a Beállítások sorára ugrik.
+   rbMd(): egyszerű markdown → HTML (címek, listák, számozott lista, táblázat, félkövér, kód). */
+const RULEBOOK = [{"t": "A játék röviden", "md": "# A játék röviden\n\nA CEG (Convoy Escort Group) a második világháborús atlanti konvojcsata játéka. Kísérőhajókat vezetsz, amelyek kereskedelmi konvojokat védenek a német U-boatok, repülők és felszíni hadihajók ellen. A német oldalon a BdU tisztjeként az U-boat flottát irányítod.\n\nA játék két szinten zajlik:\n- **OP-térkép (hadműveleti térkép):** egy lépés egy nap. A konvojok, kötelékek és az U-boatok a cellák között mozognak; az időjárás, az események és a napi jelentés itt jön.\n- **Taktikai csata:** ha egy konvoj cellájában esemény van (U-boat, repülő, felszíni hadihajó), kockás táblán lejátszott csata következik. Egy csata egy OP-nap része.\n\n## Ebben a szabálykönyvben\n- A **szürke dobozos számok** élő értékek: a játék a mostani beállításodat írja be (pl. „d{C:uDie}”). Ha a Beállításokban átírsz valamit, itt is az új érték látszik.\n- A **⚙ kulcs** (pl. [[uDie]]) a beállítás neve – rákattintva a Beállítások lap megfelelő sorára ugrik.\n- A **Tervek és állapot** fejezet a fejlesztési jegyzeteket őrzi (mi kész, mi van még hátra).\n\n## Kampányok és szintek\n- **1. szint – Hajó parancsnok:** egyetlen hajó, szabad mozgás, tisztikar.\n- **2. szint – Kíséret parancsnok:** a kíséretcsoport vezetése – ez a fő játék.\n- **3. szint – Útvonal parancsnok:** NPC-konvojok, megfigyelés és irányítás.\n- **Rang-kampány:** egy hajóval indulsz, és rangot szerzel (lásd: Kampányok és rang).\n- **Német oldal:** a BdU U-boat flottája.\n", "grp": "Szabályok"}, {"t": "OP-térkép és napi menet", "md": "# OP-térkép és napi menet\n\nEz a fejezet készül. Tartalma: a WEATHER (új nap), a konvoj mozgása, az események, a napi jelentés, az üzemanyag és a kikötők, az NPC-konvojok, a díjak.", "wip": 1}, {"t": "Taktikai csata", "md": "# Taktikai csata\n\n## A nap és a körök\n- Egy taktikai csata egy OP-nap. Legfeljebb **{C:maxT} kör**; a pontos szám attól függ, mennyi idő alatt halad át a konvoj a táblán. Egy kör = 24 óra / a csata köreinek száma (35 körnél kb. 41 perc).\n- A csata **{C:todStartH} órakor indul**, és legkésőbb másnap ugyanekkor ér véget [[todStart]]. Reggel és délelőtt a közeledés, a követés és a repülők ideje; este és éjjel a falka támad; a hajnal menti meg a konvojt.\n- Az óra a tábla fölött látszik (☀ nappal, 🌅 szürkület, 🌙 éjszaka); éjfél után „(+1)” jelzi, hogy a csata már a következő napon jár.\n- **A csata vége:** a konvoj átért a táblán, vagy te zárod le („Csata vége → OP”), vagy egy csak repülős esemény után nincs több repülő a pályán.\n\n## Napszak\n- A nap állását a dátum és a csata **szélessége** adja: a csata OP-cellájának sora (pl. T12 → 53,5°) [[todLatCell]]. Murmanszknál télen sarki éjszaka, nyáron éjféli nap.\n- **Sakktáblán** a napszak a látványra (ég, éjszaka, hó, sarki fény) és a **belépő kockákra** hat. **Szabad mozgásban** a látótávot is csökkenti: éjjel −{C:todNightP}%, szürkületben −{C:todTwP}% [[todVis]].\n\n## Ki lép be és mikor\nAz esemény csak **lehetőség**: minden ellenség körönként dob, és akkor lép be, ha a legnagyobb számot dobja (d25-en a 25-öt). A kedvező napszakban nagyobb az esély, de semmi sem biztos.\n\n| Ki | Nappal | Este és éjjel | Megjegyzés |\n|---|---|---|---|\n| U-boat | d{C:uDie} | d{C:uDieNightD} | [[uDieTod]] |\n| A konvojt felderítő U-boat | d{C:uDieRecon} | d{C:uDieRecon} | aki maga találta meg a konvojt [[uDieRecon]] |\n| Visszalépő U-boat | + {C:uDieRePlus} | + {C:uDieRePlus} | a csatából kilépett U-boat nehezebben jön vissza [[uDieRePlus]] |\n| Repülő | d{C:airDie} | nem jön | {C:airLo}–{C:airHi} gép; besötétedéskor hazaindulnak [[airTod]] |\n| Felszíni hadihajó | d{C:zDie} | d{C:zDie} | a napszak nem számít [[zDie]] |\n\nA felszíni hadihajó minden körben kilépő dobást is tesz [[zLeave]]; a sérülés, egy brit cirkáló megjelenése és egy elsüllyedt társ növeli a kilépés esélyét (félelem).\n\n## Honnan jön az U-boat (az OP-térképen)\n- **Felderítés:** a konvoj cellájában járőröző U-boat {E:uConvDet}% eséllyel találja meg a konvojt, időjárás szerint módosítva; nagy konvojnál (30+ teherhajó) +{E:uBigConv} [[uConvDet]].\n- **Kapcsolat tartása:** ha előző nap is kapcsolatban volt ugyanazzal a konvojjal: {E:uKeep}%, mínusz 5 minden kísérő után 4 fölött [[uKeep]].\n- **Rádió és farkasfalka:** a felderítő rádiózhat; a környező, járőröző U-boatok odamennek. Egy csatában legfeljebb {E:uPackMax} U-boat [[uPackMax]]. 1942-től a rádiózást HF/DF bemérheti ({E:uHfdf}%) [[uHfdf]].\n- **Úton lévő U-boat:** a kifelé / hazafelé tartó is észreveheti a konvojt (a hazafelé tartó a rendes esély {E:uTransHome}%-ával), de **nem támad** – csak jelent, és a járőrözőket hívja oda [[uTransRep]].\n\n## Kapcsolattartás (követés másnap)\n- Az az U-boat, amelyik a csata **utolsó körében a felszínen van, és a pályán maradt**, másnap követi a konvojt [[uShadow]]. Aki a szélén kilépett, feladta; aki víz alatt van, elvesztette a kapcsolatot; aki hazaindul (6/6-os sérülés vagy legfeljebb 2 torpedó), nem követ.\n- Másnap **biztosan érintkezik** (nincs felderítési dobás), a felderítő kockájával lép be, és **a konvoj hátulja kivételével bárhol**.\n- A hivatalos őrhelyétől legfeljebb **{E:uShPost} OP-cellára** távolodhat [[uShPost]]; ha a konvoj messzebb megy, a követés véget ér.\n- A követő rádiózik: a környező U-boatok csatlakozhatnak (farkasfalka), ugyanezzel az őrhely-korláttal.\n- Az AI-U-boat **a felszín felé törekszik**, ha {C:uShSafe} cellán belül nem ismer kísérőt [[uShSurf]] – a kísérők dolga, hogy a csata végén is lenyomják a víz alá.\n- A német oldalon a követésről a BdU-papíron te döntesz.\n\n## Napszak és ellenség – összefoglalva\n- Reggel a repülők jönnek (d{C:airDie}), az U-boatok nehezebben (d{C:uDie}).\n- Sötétedéskor a repülők hazamennek, az U-boatok könnyebben lépnek be (d{C:uDieNightD}).\n- A felszíni hadihajók napszaktól függetlenül d{C:zDie}-vel érkeznek.\n"}, {"t": "Mozgásmódok", "md": "# Mozgásmódok\n\nEz a fejezet készül. Tartalma: irány-kocka, kanyar-kocka, szabad mozgás; sebesség, fordulás, ütközés; a kísérők zónái és a felelősség.", "wip": 1}, {"t": "Fegyverek és találat", "md": "# Fegyverek és találat\n\nEz a fejezet készül. Tartalma: löveg, vízibomba, Hedgehog, Squid, torpedó, légvédelem; esélyek, kockák, a mini-játékok.", "wip": 1}, {"t": "Az ellenség", "md": "# Az ellenség\n\nEz a fejezet készül. Tartalma: U-boatok (mélység, akkumulátor, torpedók, kilépés, elszakadás), repülők, felszíni hadihajók (Hipper, Z).", "wip": 1}, {"t": "Sérülés, javítás, medál, TP", "md": "# Sérülés, javítás, medál, TP\n\nEz a fejezet készül. Tartalma: modulok és sérülés, napi javítópontok, kikötő és felújítás, medálok és tapasztalat (TP), legénység-mentés.", "wip": 1}, {"t": "Kampányok és rang", "md": "# Kampányok és rang\n\nEz a fejezet készül. Tartalma: a szintek, a Rang-kampány (rangpontok, előléptetés, befagyasztás, tengernagyi rangok), a flotta és a kiutalás, a bérbeadás.", "wip": 1}, {"t": "Időjárás", "md": "# Időjárás\n\nEz a fejezet készül. Tartalma: W0–W4, felhők, eső, villám, köd; sarki időjárás (hó, hóvihar, jégtáblák, jegesedés, sarki fény).", "wip": 1}, {"t": "Rang-kampány – állapot", "md": "# Rang-kampány és kísérő-megújítás – állapot (frissítve 2026-12-16, v1.14.896)\n\n## Kész\n- Rang-kampány (v1.14.722–747): rangok, tengeri nap 1 pont, repülő 10, min. tengeri napok rangonként, NPC-veszteség: felezés + befagyasztás; NPC-átvétel (zöld/piros jelzés); WAC kiutalás; saját konvoj sorhajóhadnagytól (nem kötelező, nincs NPC-kiegészítés, csak d25 támogatás).\n- Új osztályok (v1.14.741–759): Grimsby, Hastings, Egret, Bittern, Castle (saját Squid-készlet 8), Loch (= River), V&W (romboló).\n- Szolgálati dátumok: 1939-től Flower, Black Swan, sloopok, H, T, V&W; Flower mod. 1940-06, River és B.S. mod. 1942-01, Castle 1943-09, Loch 1944-03. A még szolgálatba nem állt NPC-kísérők Flowerré alakulnak.\n- Fokozatok: 0 Flower / Flower mod. / Castle · 1 Grimsby / Hastings / River / Loch · 2 Black Swan / B.S. mod. / Egret / Bittern · 3 Admiral H (Hunt) / V&W · 4 Admiral T.\n- Kísérő-keret (v1.14.749–756): minden kísérőhajó listája valódi nevekkel; nincs pótlás; új NPC csak a havi terv (waPool) növekedésekor.\n- Rangpont (v1.14.887): elsüllyesztés fix 100 pont, hazaúton elveszett U-boat 50; ponthatár 100 + 100 / rang; „Utolsó előléptetés visszavonása” gomb.\n- Kapcsolódó: U-boat kapcsolattartás (v893), úton lévő U-boat jelentése (v894), együtt bérbe adott hajók (v890), lenyíló ranglista (v865).\n- Tengernagyi rangok (v1.14.895): Ellentengernagy (saját konvojok), Altengernagy (+ HX/ON/SC útvonal), Tengernagy (minden konvoj); elvesztett teherhajónként 1 nap befagyasztás (max. 30), alatta nincs rangpont; a medál a hajóé, a játékosé a rangpont + medálonként −1 nap a keret új hajóinak. A Kommodor még kapitányi rang.\n- Taktikai nap 06:00 → 06:00 (v1.14.899–900), belépés a napszak szerint.\n\n## Nincs még megvalósítva / félbemaradt\n1. **Tengernagyi jogkörök:** Ellentengernagy: több saját konvoj, saját támogató csoport · Altengernagy: kísérő-elosztás, megerősítés, kerülőút HF/DF alapján · Tengernagy: új hajók elosztása, kísérő repülőgép-hordozó, nagy hatótávú repülők, Ultra · nyitott: győzelmi mérőszám.\n2. **A 2. és 3. szint összevonása** a rangon keresztül.\n3. **Saját konvoj rangpontja célba ért teherhajónként** – ellenőrizni.\n4. **A bérbe adott hajó személyesen csatlakozzon a konvojhoz** – nagyobb OP-térkép kellene.\n5. **Izlandi váltás** a rövid hatótávú rombolóknak.\n6. **Methilben elakadás** – az ok nincs meg.\n7. **U-boatok nappali / éjszakai viselkedése** – részben kész (belépés a napszak szerint).\n8. **Élő játékban még nem próbált:** utolsó körös rangpont, legénység-mentés, keleti parti konvoj visszaútja, kapcsolattartás végig, tengernagyi befagyasztás, a keret fogyási üteme hosszú játékban.\n\n## Szabad mozgás – a szabályok most maradnak\nFeljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.\n", "grp": "Tervek és állapot"}, {"t": "Zónák és felelősség", "md": "# Zónák, felelősség, felzárkózás (állapot: v1.14.804, 2026-12-11)\n\n## Zónarács (v1.14.803, CFG.zGrid = 1)\nA felhasználó 12 × 7-es rajza, szimmetrikusan, a konvoj tényleges méretéhez igazítva:\n- oszlop: 1–2 bal sáv | 3–10 a konvoj (8 oszlop) | 11–12 jobb sáv (a sáv = a konvoj szélességének negyede, legalább zSideMin)\n- sor: 1–3 előtte | 4–5 a konvoj | 6–7 mögötte (egy sor = a konvoj hosszának fele, legalább zRowMin)\n- A B C (elöl): oszlop 1–4 / 5–8 / 9–12, sor 1–4 · F G H (hátul): ugyanígy, sor 5–7 · D E (oldalt): a sáv + a szélső konvoj-oszlop, végig (átfed A/F, C/H).\n- zGrid = 0: a régi 7 × 6-os rács (ahhoz zWidth 50 ajánlott). Szimulációban (12 csata, csak AI) az új rács gyengébb volt: 3 kísérő 7 → 12, 6 kísérő 15 → 19 elsüllyedt teherhajó; a két zónával (v804) 6 kísérőnél 16.\n\n## Létszám szerinti állások\n- zLayO (óceáni): 1: B · 2: B,G · 3: A,C,G · 4: A,C,F,H · 5: A,B,C,F,H · 6: A,B,C,F,G,H · 7: +D · 8: +E\n- zLayC (part menti, keskeny hosszú konvoj): 1: B · 2: B,G · 3: A,D,E · 4: A,C,D,E · 5: A,B,D,E,G · 6: A,B,D,E,F,H · 7: +G · 8: +C\n- zSpd: lassúak előre / oldalra (B A C D E), gyorsak hátra (F H), sok lassúnál G.\n- zShare (v800): az üres állásokat a gyűrűn (A B C E H G F D) legközelebbi kísérő kapja – kevés kísérőnél nagyobb harci zóna (1 kísérő: az egész).\n\n## Két zóna (v1.14.804, CFG.zPos)\n- POZÍCIÓ-zóna: 7 × 5 (elöl / hátul 7 széles, 5 mély; oldalt 5 × 7) a saját állás közepén – nyugalomban itt cirkál, ide tér vissza. A kijelölt kísérőnél zöld keret.\n- HARCI zóna: a létszám szerint szétosztott nagy zóna – a vadászterület és a póráz alapja.\n- Állomásból harc: a U-boat belép a harci zónájába, és ő az illetékes. Sakktábla módban a harci zónájában lévő U-boatot ismeri (észlelés = max(npcDetect, a zóna széle)); szabad mozgásnál csak a szenzorok.\n- Harcból vissza: a U-boat elsüllyedt / a kontakt elveszett / kilépett a harci zónájából és más vette át / a póráz visszahívta.\n\n## A szabályok sorrendje (a felsőbb nyer)\n1. Önvédelem: 3 cellán belül (npcClose) bárki támad.\n2. Saját harci zóna: a harci zónájában lévő U-boatért felel; ha többen: a legközelebbi.\n3. Egy U-boat – egy kísérő (a 20. körig): ha az üldöző a saját harci zónájában van vele, más nem megy; ha kilépett a zónájából (de még harcol), annak a kísérőnek, akinek a harci zónájában a U-boat most van, szabad csatlakozni. A harci zónán kívülit nem üldözi („látom, de nem az enyém”). Kevés kísérőnél is ugyanez – ott a zónák nagyobbak.\n4. Póráz: a harci zóna szélétől rclTab „szabad-biztos” = 2-8 (2 celláig szabad, 8-nál biztos, köztük arányosan; legfeljebb 15). +rclMore 15% / további kint járó kísérő; −rclHeavy 20%, ha a U-boat egy modulja teljesen sérült.\n5. Visszatérés a pozíció-zónába.\n- Késői szakasz (zLate = 20. kör a 35-ből): nincs visszahívás, nincs üldözési korlát (npcChase), egy U-boatra aiResp (2) kísérő mehet.\n- Támogató romboló (sup): szabad vadász – nincs zónája, a konvoj teljes környékén járőrözik, minden ismert U-boat az övé, nem vonatkozik rá a póráz.\n- Kivezetett / alárendelt: rclHunt (v796) alap 0 – a két zóna váltja fel; aiFew nem használt a két zónával; npcLeash csak rclOn = 0-nál.\n\n## Felzárkózási parancs megjelenítése\n- Villogó ⚑ FELZÁRKÓZÁS lámpa a Hajókártya grafikáján (rclLamp), kattintásra a parancs-sávhoz ugrik.\n- A játékos hajóján NPC-konvojban: távolodó lépésért 50% eséllyel −1 rangpont (rclPen).\n\n## Elhagyott zóna (v780; v804: zEmpD 2)\n- Ha egy U-boat egy kísérő harci zónájából lő torpedót, miközben az a kísérő 2 cellánál messzebb jár a harci zónájától: jelentés, a játékos hajójánál −2 rangpont (zEmpPen). Csak 4+ kísérőnél.\n\n## Támadási parancs jelölése (v781, atkMark)\n- A játékos kézi hajójának kiosztott U-boat piros célkereszt „⚔ támadás”; felzárkózási parancs alatt szürke „⚑ előbb felzárkózás”. A felelősségi szabályt követi.\n"}, {"t": "1. szint – Tisztikar", "md": "# Szint1 – Tisztikar (állapot: v1.14.789, 2026-12-10)\n\nCél: az 1. szinten a hajó legénységének képzése, beosztása és fáradása legyen a játék – kevés, de súlyos döntéssel. Csak a játékos KÉZZEL irányított saját hajóján hat; az AI (NPC kísérők, ellenfél, automata kíséret) mindig ×1,00. WAC (Szint3): nincs tisztikar.\n\n## Tisztek (9)\nKapitány, Elsőtiszt, Jelzőtiszt, Tüzér, Navigátor, Gépész, Torpedós, Orvos, Kormányos (a Coxswain valójában rangidős altiszt).\n- Induló képesség: az első képzés ECO.offStart (50%). Képzés nyugodt napon (kikötő vagy ≤ W2), naponta +2%, bármikor megszakítható; 30%-tól beosztható; a következő képzés az előző 50%-ától nyílik; szolgálatban +1%/nap; felső határ 90%.\n- Képzési sorrend: Kapitány Őrség → Radar → Szonár → Löveg · Elsőtiszt Őrség → Legénység → Szonár → Radar · Jelzőtiszt Szonár → Radar → Őrség · Tüzér Löveg → Radar → Őrség → Torpedó · Navigátor Radar → Szonár → Őrség → Gépház · Gépész Gépház → Legénység → Őrség · Torpedós Torpedó → Őrség → Löveg → Szonár · Orvos Legénység → Szonár → Őrség · Kormányos Őrség → Legénység.\n\n## Szorzó (készenlét)\n- Szorzó = (tudás + frissesség) / 150. A kezdő, kipihent tiszt (50 + 100) = ×1,00 = AI-szint; legjobb (90 + 100) ×1,27; fáradt kezdő (50 + 50) ×0,67.\n- Riadóban +10% (offAlarmP), de offAlarmX (2)-szeres fáradás.\n\n## Híd (v1.14.785)\n- Csak a hídon kell mindig tiszt: őrségenként 3 poszt – Kormány (Őrség képesség), Radar, Szonár (+HF/DF). Táblázatban őrség × poszt.\n- 2 vagy 3 őrség hajónként (a játékos választja; ha a C őrség nem tölthető fel, 2-vel indul). A C őrség kiképzése a játékos feladata.\n- Új hajó alap-beosztása: A: Kormányos / Navigátor / Jelzőtiszt; B: Elsőtiszt / (Tüzér – Radar képzés után) / (Orvos – Szonár képzés után).\n- Ha a poszton álló tiszt riadó / készültség miatt a moduljához megy, a posztja megüresedik.\n\n## Szint (ECO.offLevel, v1.14.786)\n- NORMÁL (alap): tiszt nélkül a modul gyengébben működik (körönként véletlen ×0,6–1,0).\n- HALADÓ: tiszt nélkül a modul nem működik – üres kormány: egyenesen megy; üres szenzor-poszt: nincs szenzor-kocka és nem érzékel; fegyver legénységgel: nem lő / nem élesedik (készültség / riadó kell).\n\n## Kockák (A változat)\n- Minden kanyar-kocka külön ellenőrzés: (1 − szorzó) eséllyel áthúzott; ha mind elveszett és van sebesség: kormányhiba, egyenesen.\n- Szorzó > 1: (szorzó − 1) esély egy plusz türkiz tiszt-kockára; a helye mindig látszik (áthúzva, ha most nem jött).\n- Szenzor-kocka: a poszt szorzója < 1 → (1 − szorzó) eséllyel elvész.\n- A medál (biztos kocka), a vihar / sebesség (kockaszám) és a TP (javítás) a régi szabály szerint, külön látszik.\n\n## Modulok és fegyverek (v1.14.784–789)\n- Mód modulonként: legénység / ⏱ készültség (a felelős tiszt a helyén) / 🔔 riadó (+10%, 2× fáradás). A riadó gomb mindet riadóba állítja, utána egyenként mérsékelhető (pl. repülő ellen a szonár és a vízibomba nem kell).\n- Eltolás esélye = |szorzó − 1|, legfeljebb 30% (offWpnMax), fel és le egyformán:\n  - Löveg: +1 → eggyel kevesebb mellé-lehetőség (1:4 az 1:5 helyett), −1 → eggyel több (1:6); a játékos tippel továbbra is.\n  - Célzó lövés (gunMark): +1 → a szomszéd cellában lévő cél is találat; −1 → a találat elcsúszik.\n  - Légvédelem és repülőre lövés: 1:2 → 1:1 (+1, biztos lelövés) / 1:3 (−1).\n  - Vízibomba: csak a teljes mélység-tartományban (1–8) dobott bombánál – a mellé ment bomba ±1-gyel a cél felé csúszik; fáradtnál a találat elcsúszik. Szűkített sávnál nincs hatás.\n  - Torpedó (TDC hadihajóra 1:N): 1:(N − 1) / 1:(N + 1).\n  - Radar és aktív szonár: hatótáv ±1 cella (körönként sorsolva).\n\n## Gépész és Orvos\n- Gépész: nem áll őrséget – a gépnél van (fárad) vagy pihen. A motor-javítás siker-sávja az ő szorzójával; pihenőn × offEngRest (0,5).\n- Orvos: a Legénység javításának siker-sávja az ő szorzójával (mindig a fedélzeten).\n\n## Fáradás\n- Taktikai kör: szolgálatban −2%, pihenőn +1%, mindkettő 50% eséllyel (offRndP) – nem mindenki egyformán. W3 ×1,5, W4 ×2 (pihenés ×0,5). A Legénység modul sérülése gyorsítja (×(1 + sérülés aránya)).\n- OP-nap: a híd-szolgálat 3 / nW arányban fáraszt (2 őrségnél másfélszer annyi), a Gépész a gépnél is; a pihenő +15%, kikötőben ×3.\n\n## Megjelenítés\n- Hajókártya „🎓 Tisztikar” lap: fejléc (riadó, őrség-rendszer, most szolgálatban lévő őrség, Gépész), Híd-táblázat szorzókkal, Modulok (felelős, mód, szorzó), Tisztek (beosztás, frissesség, képzési terv).\n- Irányítás lapon tisztikar-sáv: őrség, riadó, Kormány / Radar / Szonár / löveg / vízibomba / gép szorzója (⚠ üres, 🔔 riadó, ⏱ készültség, 💤 pihen).\n- A Flotta lapon a hajó-részletben is.\n\n## Nyitott\n- Elvek (doktrínák) a többi saját hajónak (4. lépés).\n- A passzív hallgatózás (propeller zaj) és a HF/DF még nem függ a tisztikartól.\n- Hosszabb valódi játékteszt: a fáradás tempója, a 2 / 3 őrség terhelése, a fegyver-eltolás erőssége.\n"}, {"t": "Német oldal", "md": "# CEG – Német oldal (terv, 2026-11-27)\n\nÁllapot: **elmélet / irány** (azóta a 2. szint kipróbálható). Cél: a fejlesztések (kísérők, parancsok, jelentések) úgy készüljenek, hogy a német oldal is használhassa őket.\n\n## 0. Döntések (2026-11-27)\n- **Szint 1:** mindkét oldalon hasonló – egyelőre nem fejlesztjük.\n- **Szint 3:** egyelőre nem fejlesztjük.\n- **Szint 2 (német):** a játékos a bázison lévő **teljes flottát** vezeti – először Wilhelmshaven, később Lorient.\n- A játékos mondja meg, melyik U-boat **merre és mikor** menjen. Parancs nélkül a kikötőben **Kész** állapotban várnak (a feltöltést az AI intézi).\n- Parancsra elindulnak és **„eltűnnek”** – a helyük ismeretlen, amíg nem jelentenek.\n- **Veszteség-információ:** úton 50% eséllyel jelenti az elsüllyedését (SOS); a járőrterületen 100%.\n- A német oldalon a **repülőket és a hadihajókat az AI irányítja**; a játékos csak az U-boatokat.\n- Ha egy repülő felderít / megtámad egy U-boatot, **az U-boat is jelenti**.\n\n## Elkészült alapok\n- v1.14.602: oldal-segédfüggvények (ECO.side, sideOf / own / foe), közös jelentés-napló (CAMP.rep, ki mit tud: biztos / feltételezett).\n- v1.14.603: közös parancs-szerkezet (CAMP.ord: egység + fajta + cella + AI / játékos).\n\n## 1. Szintek\n\n| Szint | Brit oldal | Német oldal | Mit irányít a játékos |\n|---|---|---|---|\n| 1 | Hajóparancsnok (korvett) | U-boat parancsnok | egy hajó |\n| 2 | Kíséretparancsnok (WAC) | Farkasfalka / BdU-tiszt | célterületek, rádió-döntések, a csaták vezénylése |\n| 3 | Western Approaches | BdU (Dönitz) | mint a 2-es, de a csata csak megfigyelés |\n\n## 2. Szint 2 – a játékos döntései (U-boat)\n1. **Járőrterület kiadása.** Az odautat az AI viszi.\n2. **Úton nincs információ.** Amíg nem ért oda vagy nem rádiózott, nem látszik a térképen.\n3. **Megérkezés:** jelent, és felbukkan a térképen.\n4. **Célpontot talál** → „Jelentse rádión?” – Igen: a helye felfedődik (HF/DF), de a többi U-boat odaküldhető (farkasfalka). Nem: semmi nem derül ki.\n5. **„Támadhatok?”** – Nem / Igen (taktikai csata) / **Követés** (kapcsolattartás; a falka a következő napra odaérhet).\n6. **Átirányítás / hazahívás.**\n\n## 3. Közös szerkezet\n- **Parancs:** egység + fajta (járőr / odamenés / haza / kíséret / követés) + cella.\n- **Jelentés:** egység + esemény + a jelentés módja.\n- **Rádió-szimmetria:** brit: rádiócsend → −1 TP; német: jelentés → HF/DF bemérés kockázata.\n- **Köd az OP-n:** a brit oldalon az U-boatok, a német oldalon a konvojok csak felderítve látszanak.\n\n## 6. Nyitott kérdések\n- Rádió nélkül lehet-e más U-boatot átirányítani?\n- A HF/DF kockázat évenkénti értéke.\n- Pontozás: tonna (Lovagkereszt 100 000 t), veszteségek, új U-boatok a történelmi gyártás szerint.\n"}, {"t": "Rendrakás", "md": "# CEG – Rendrakás (2026-11-27 – lezárva v1.14.619)\n\nElv: **új funkció nélkül**, a játékmenet nem változik; minden lépés után a tesztek + azonos véletlenszámmal lejátszott csaták összevetése.\n\n## Döntések\n- **A sok beállítás a játék erőssége – NEM véglegesítjük őket.** A ritkán használt / régi kapcsolók a Beállítások végén: **🔧 Fejlesztői kapcsolók**.\n- **Törlés csak akkor:** ha egy beállítást vagy kódrészt már semmi nem hív meg (halott kód / halott kulcs).\n- Amíg a rendrakás tart, semmilyen szabályon vagy megjelenésen nem változtatunk.\n\n## Elkészült\n- 22 regressziós teszt; `tests/compare.js`: két verzió ugyanazzal a véletlenszám-maggal.\n- v1.14.613: halott kód törölve. v1.14.614: Fejlesztői kapcsolók szakasz. v1.14.615: csoportnevek, rögzített véletlenszámú tesztek.\n- v1.14.616: a teljes kód kibontva és tagolva (10 494 → 45 801 sor).\n- v1.14.617: a verziótörténet kiszervezve (VALTOZASOK.md); tartalomjegyzék a fájl elején.\n- v1.14.618: a „Tengely-oldali-e” feltételek a sideOf() segédre cserélve.\n\n## Későbbre felírt tervek\n- **Lemaradt teherhajó célpontként a hadműveleti térképen („straggler”):** a csata végén megállt teherhajó néhány napig a térképen marad; U-boat elsüllyesztheti, a britek vontatót vagy kísérőt küldhetnek érte.\n- **Konvoj-kísérők felderítése (cvSweep):** a hazatérő / kifutó / veszteglő U-boat felderítése a konvoj cellájában – egyelőre marad a mai szabály („a konvoj elől egy U-boat ki tud térni, de a rá vadászó TF elől nem”). Azóta: az úton lévő U-boat jelentheti a konvojt (v1.14.894).\n- A régi üzenetcsatornák (UT.msg, WAC-üzenetek) átvezetése a közös jelentés-naplóba.\n"}];
+function rbEsc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+/* rbInline: a soron belüli jelölések */
+function rbInline(t) {
+  let h = rbEsc(t);
+  /* élő értékek */
+  h = h.replace(/\{([CE]):([A-Za-z0-9_]+)\}/g, (m, w, k) => {
+    const o = w === 'C' ? CFG : ECO,
+      v = o && o[k] != null ? o[k] : '?';
+    return '<span class="rbV" title="' + (w === 'C' ? 'CFG.' : 'ECO.') + k + ' – a mostani beállítás">' + rbEsc(v) + '</span>';
+  });
+  /* beállítás-hivatkozás */
+  h = h.replace(/\[\[([A-Za-z0-9_]+)\]\]/g, (m, k) => '<a class="rbK" href="javascript:void 0" onclick="rbGoSet(\'' + k + '\')" title="Ugrás a Beállítások lapra: ' + k + '">⚙ ' + k + '</a>');
+  h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  return h;
+}
+function rbMd(md) {
+  const L = String(md).split('\n'),
+    out = [];
+  let i = 0;
+  while (i < L.length) {
+    const l = L[i];
+    if (/^\s*$/.test(l)) {
+      i++;
+      continue;
+    }
+    let m;
+    if ((m = /^(#{1,4})\s+(.*)$/.exec(l))) {
+      const n = Math.min(4, m[1].length + 1);
+      out.push('<h' + n + '>' + rbInline(m[2]) + '</h' + n + '>');
+      i++;
+      continue;
+    }
+    /* táblázat */
+    if (/^\s*\|/.test(l)) {
+      const rows = [];
+      while (i < L.length && /^\s*\|/.test(L[i])) rows.push(L[i++]);
+      const cells = r =>
+        r
+          .trim()
+          .replace(/^\||\|$/g, '')
+          .split('|')
+          .map(c => c.trim());
+      let h = '<table class="rbT">';
+      rows.forEach((r, k) => {
+        if (/^\s*\|[\s:|-]+\|\s*$/.test(r)) return; // elválasztó sor
+        const tg = k === 0 ? 'th' : 'td';
+        h += '<tr>' + cells(r).map(c => '<' + tg + '>' + rbInline(c) + '</' + tg + '>').join('') + '</tr>';
+      });
+      out.push(h + '</table>');
+      continue;
+    }
+    /* lista (felsorolás / számozott, behúzással egymásba) */
+    if (/^\s*(-|\d+\.)\s+/.test(l)) {
+      let h = '',
+        stack = [];
+      while (i < L.length && /^\s*(-|\d+\.)\s+/.test(L[i])) {
+        const mm = /^(\s*)(-|\d+\.)\s+(.*)$/.exec(L[i]),
+          lv = Math.floor(mm[1].length / 2),
+          tg = mm[2] === '-' ? 'ul' : 'ol';
+        while (stack.length > lv + 1) h += '</li></' + stack.pop() + '>';
+        if (stack.length < lv + 1) {
+          h += '<' + tg + '>';
+          stack.push(tg);
+        } else h += '</li>';
+        h += '<li>' + rbInline(mm[3]);
+        i++;
+      }
+      while (stack.length) h += '</li></' + stack.pop() + '>';
+      out.push(h);
+      continue;
+    }
+    /* bekezdés */
+    const p = [];
+    while (i < L.length && !/^\s*$/.test(L[i]) && !/^(#{1,4}\s|\s*\||\s*(-|\d+\.)\s)/.test(L[i])) p.push(L[i++]);
+    out.push('<p>' + rbInline(p.join(' ')) + '</p>');
+  }
+  return out.join('\n');
+}
+/* rbGoSet: a Beállítások lap megnyitása és a kulcs sorának kiemelése */
+function rbGoSet(k) {
+  try {
+    CAMP.setupView();
+  } catch (e) {
+    showView('SET');
+  }
+  setTimeout(() => {
+    const V = document.getElementById('vSET');
+    if (!V) return;
+    const el =
+      V.querySelector('[data-k="' + k + '"]') ||
+      [...V.querySelectorAll('tr,label,div')].reverse().find(x => x.children.length < 12 && new RegExp('(^|\\W)' + k + '(\\W|$)').test(x.textContent));
+    if (el) {
+      const r = el.closest('tr') || el;
+      r.scrollIntoView({ block: 'center' });
+      r.style.outline = '2px solid #c0392b';
+      setTimeout(() => (r.style.outline = ''), 4000);
+    }
+  }, 350);
+}
+/* rulesView: a lap – tartalomjegyzék, kereső, fejezetek */
+let RB_CUR = 0;
+function rulesView() {
+  showView('RULE');
+}
+function rulesRender() {
+  const V = document.getElementById('vRULE');
+  if (!V) return;
+  const q = ((document.getElementById('rbQ') || {}).value || '').trim().toLowerCase();
+  const hit = RULEBOOK.map((c, i) => [c, i]).filter(([c]) => !q || (c.t + ' ' + c.md).toLowerCase().includes(q));
+  if (!hit.some(([, i]) => i === RB_CUR) && hit.length) RB_CUR = hit[0][1];
+  const toc = RULEBOOK.map((c, i) => {
+    const on = hit.some(([, j]) => j === i);
+    return (
+      (c.grp ? '<div class="rbG">' + rbEsc(c.grp) + '</div>' : '') +
+      '<a href="javascript:void 0" class="rbC' + (i === RB_CUR ? ' on' : '') + (on ? '' : ' off') + '" onclick="RB_CUR=' + i + ';rulesRender()">' +
+      rbEsc(c.t) +
+      (c.wip ? ' <small>(készül)</small>' : '') +
+      '</a>'
+    );
+  }).join('');
+  const c = RULEBOOK[RB_CUR] || RULEBOOK[0];
+  let body = rbMd(c.md);
+  if (q) body = body.replace(new RegExp('(>[^<]*?)(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '$1<mark>$2</mark>');
+  V.innerHTML =
+    '<div class="rbWrap"><div class="rbSide"><div class="rbH">📖 Szabálykönyv</div>' +
+    '<input id="rbQ" placeholder="Keresés…" value="' + rbEsc(q) + '" oninput="rulesRender();this.focus();this.setSelectionRange(this.value.length,this.value.length)">' +
+    toc +
+    '</div><div class="rbBody">' + body + '</div></div>';
+  const qi = document.getElementById('rbQ');
+  if (q && qi && document.activeElement !== qi) qi.focus();
+}
 /* ===== v1.14.901: OLDALSÁV (CFG.uiRail) =====
    UIR_TABS: a lapok – [azonosító, ikon, felirat, a régi gomb (#nav) azonosítója]; a kattintás a régi gombot nyomja meg (minden a régi úton fut).
    uiRailApply(): bekapcsolja / kikapcsolja; a Taktikai sáv ritkán használt elemei (Irány, Elrendezés, automata kíséret, Ellenség) a ⚙ alá,
@@ -44198,6 +44359,7 @@ const UIR_TABS = [
   ['NPC', '👥', 'NPC', 'nNPC'],
   ['AX', '✠', 'Tengely', 'nAX'],
   ['MIS', '🎯', 'Küld.', 'nMIS'],
+  ['RULE', '📖', 'Szabály', 'nRULE'] /* v1.14.903 */,
   ['SUM', '📋', 'Össz.', 'nSUM']
 ];
 const UIR_MOVE = {}; // az áthelyezett elemek eredeti helye: id → [szülő, következő testvér]
@@ -44325,7 +44487,13 @@ function showView(v) {
   try {
     MIS.navBlink();
   } catch (e) {}
-  ['HOME', 'OP', 'TAC', 'TUT', 'FLT', 'MIS', 'SET', 'SUM', 'LEG', 'AX', 'NPC'].forEach(k => {
+  if (v === 'RULE')
+    try {
+      rulesRender(); // v1.14.903
+    } catch (e) {
+      console.error('[rules]', e);
+    }
+  ['HOME', 'OP', 'TAC', 'TUT', 'FLT', 'MIS', 'SET', 'SUM', 'LEG', 'AX', 'NPC', 'RULE'].forEach(k => {
     const e = document.getElementById('v' + k);
     if (e) e.style.display = k === v ? '' : 'none';
     const b = document.getElementById('n' + k);

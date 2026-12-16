@@ -1,0 +1,25 @@
+# Rang-kampány és kísérő-megújítás – állapot (frissítve 2026-12-16, v1.14.896)
+
+## Kész
+- Rang-kampány (v1.14.722–747): rangok, tengeri nap 1 pont, repülő 10, min. tengeri napok rangonként, NPC-veszteség: felezés + befagyasztás; NPC-átvétel (zöld/piros jelzés); WAC kiutalás; saját konvoj sorhajóhadnagytól (nem kötelező, nincs NPC-kiegészítés, csak d25 támogatás).
+- Új osztályok (v1.14.741–759): Grimsby, Hastings, Egret, Bittern, Castle (saját Squid-készlet 8), Loch (= River), V&W (romboló).
+- Szolgálati dátumok: 1939-től Flower, Black Swan, sloopok, H, T, V&W; Flower mod. 1940-06, River és B.S. mod. 1942-01, Castle 1943-09, Loch 1944-03. A még szolgálatba nem állt NPC-kísérők Flowerré alakulnak.
+- Fokozatok: 0 Flower / Flower mod. / Castle · 1 Grimsby / Hastings / River / Loch · 2 Black Swan / B.S. mod. / Egret / Bittern · 3 Admiral H (Hunt) / V&W · 4 Admiral T.
+- Kísérő-keret (v1.14.749–756): minden kísérőhajó listája valódi nevekkel; nincs pótlás; új NPC csak a havi terv (waPool) növekedésekor.
+- Rangpont (v1.14.887): elsüllyesztés fix 100 pont, hazaúton elveszett U-boat 50; ponthatár 100 + 100 / rang; „Utolsó előléptetés visszavonása” gomb.
+- Kapcsolódó: U-boat kapcsolattartás (v893), úton lévő U-boat jelentése (v894), együtt bérbe adott hajók (v890), lenyíló ranglista (v865).
+- Tengernagyi rangok (v1.14.895): Ellentengernagy (saját konvojok), Altengernagy (+ HX/ON/SC útvonal), Tengernagy (minden konvoj); elvesztett teherhajónként 1 nap befagyasztás (max. 30), alatta nincs rangpont; a medál a hajóé, a játékosé a rangpont + medálonként −1 nap a keret új hajóinak. A Kommodor még kapitányi rang.
+- Taktikai nap 06:00 → 06:00 (v1.14.899–900), belépés a napszak szerint.
+
+## Nincs még megvalósítva / félbemaradt
+1. **Tengernagyi jogkörök:** Ellentengernagy: több saját konvoj, saját támogató csoport · Altengernagy: kísérő-elosztás, megerősítés, kerülőút HF/DF alapján · Tengernagy: új hajók elosztása, kísérő repülőgép-hordozó, nagy hatótávú repülők, Ultra · nyitott: győzelmi mérőszám.
+2. **A 2. és 3. szint összevonása** a rangon keresztül.
+3. **Saját konvoj rangpontja célba ért teherhajónként** – ellenőrizni.
+4. **A bérbe adott hajó személyesen csatlakozzon a konvojhoz** – nagyobb OP-térkép kellene.
+5. **Izlandi váltás** a rövid hatótávú rombolóknak.
+6. **Methilben elakadás** – az ok nincs meg.
+7. **U-boatok nappali / éjszakai viselkedése** – részben kész (belépés a napszak szerint).
+8. **Élő játékban még nem próbált:** utolsó körös rangpont, legénység-mentés, keleti parti konvoj visszaútja, kapcsolattartás végig, tengernagyi befagyasztás, a keret fogyási üteme hosszú játékban.
+
+## Szabad mozgás – a szabályok most maradnak
+Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
