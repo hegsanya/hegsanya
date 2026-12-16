@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.898</title>
+<title>CEG – Konvoj kísérő kampány v1.14.899</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8863,7 +8863,12 @@ const CFG0 = {
   fuelAuto: 0,
   tacClock: 1,
   todOn: 1 /* v1.14.851: napszak (évszakos napkelte) */,
-  todStart: 1 /* v1.14.898: a csata kezdése az esemény szerint (új kapcsolat / repülő 06:00, követő U-boat / hadihajó 12:00) */,
+  todStart: 1 /* v1.14.899: egységes kezdés – minden taktikai csata todStartH-kor (06:00) indul, másnap ugyanekkor ér véget */,
+  todStartH: 6,
+  airTod: 1 /* v1.14.899: a repülők legkésőbb a szürkület végéig jönnek (csökkenő kocka), éjjel hazaindulnak */,
+  uDieTod: 1 /* v1.14.899: az U-boat belépő kockája szürkületben és éjjel kisebb */,
+  uDieTwP: 75,
+  uDieNightP: 50,
   todNoon: 1 /* v1.14.896: a taktikai nap déltől délig (középen az éjszaka); az OP-nap nem változik */,
   todTint: 1 /* v1.14.851: a tenger színezése a napszak szerint */,
   todVis: 1 /* v1.14.851: éjszakai látótáv-csökkenés (csak szabad mozgás) */,
@@ -9619,7 +9624,12 @@ const SETUP = [
       ['todNightP', 'Napszak (v1.14.851): éjszakai látótáv-csökkenés, %'],
       ['todTwP', 'Napszak (v1.14.851): szürkületi látótáv-csökkenés, %'],
       ['todCloud', 'Napszak (0/1; v1.14.853): a felhők is sötétednek éjjel és szürkületben (a tenger színezésével együtt, todTint)'],
-      ['todStart', 'Napszak (v1.14.898): 1 = a kampány-csata kezdő órája az esemény szerint – új kapcsolat (az U-boat most talált rá) és repülőtámadás: 06:00 → másnap 06:00; követő U-boat (kapcsolattartás) vagy felszíni hadihajó (Hipper, Z): 12:00 → 12:00 (középen az éjszaka); a csata hossza véletlen, legfeljebb 24 óra (egy nap); 0 = mindig a todNoon szerint'],
+      ['todStart', 'Napszak (v1.14.899): 1 = EGYSÉGES kezdés – minden taktikai csata todStartH-kor (alap 06:00) indul és legfeljebb másnap ugyanekkor ér véget (a hossz véletlen, legfeljebb 24 óra): reggel és nappal közeledés, követés, repülők; este és éjjel a falka támadása; a hajnal menti meg a konvojt. 0 = a todNoon szerint (déltől délig vagy éjféltől éjfélig)'],
+      ['todStartH', 'Napszak (v1.14.899): a taktikai csata kezdő órája (alap 6 = 06:00)'],
+      ['airTod', 'Repülők és napszak (v1.14.899; minden kampányban, todOn mellett): 1 = az első 5 körben d15 (airDie), utána körönként eggyel kisebb kocka, és sosem nagyobb, mint a sötétedésig hátralévő körök – így legkésőbb a szürkület végéig biztosan megjönnek; éjjel nincs új repülő, a pályán lévők besötétedéskor hazaindulnak; éjféli napnál végig d15. 0 = a régi (végig d15)'],
+      ['uDieTod', 'U-boat belépés és napszak (v1.14.899; minden kampányban, todOn mellett): 1 = szürkületben uDieTwP %, éjjel uDieNightP % a belépő kocka (pl. d25 → d19 / d13) – az U-boatok sötétedéskor támadnak; 0 = a régi'],
+      ['uDieTwP', 'U-boat belépés (v1.14.899): a kocka szürkületben ennyi %-a (alap 75)'],
+      ['uDieNightP', 'U-boat belépés (v1.14.899): a kocka éjjel ennyi %-a (alap 50)'],
       ['todNoon', 'Napszak (v1.14.896): 1 = a taktikai csata DÉLTŐL DÉLIG tart (12:00 → másnap 12:00): délután, alkonyat, középen az egész éjszaka, hajnal, délelőtt – az U-boatok éjszakai támadása nem szakad ketté; az óra éjfél után „(+1)” jelet kap (a napkelte a következő nap dátumával számol); az OP-nap nem változik (az OP-dátum a csata kezdőnapja). 0 = a régi: 00:00 → 24:00'],
       ['todLat', 'Napszak (v1.14.851): földrajzi szélesség (fok) a napkelte számításához – az Atlanti-óceán északi része ~55; a csata-cella szerinti számításnál (todLatCell) csak tartalék (gyakorló csata, ismeretlen cella)'],
       ['wxSnow', 'SARKI IDŐJÁRÁS (v1.14.892; csak látvány): 1 = hó esik eső helyett, ha a csata szélessége (todLatCell: a csata-cella sora) és a hónap szerint hideg van (snowLat / snowM, snowLat2 / snowM2); W1–W2 kevés, imbolygó pehely, W3 ferdén sodródó havazás, W4 HÓVIHAR: sűrű, vízszintes hó, fehér pára a széleken, időnként hófúvás-roham (villám helyett); 0 = mindig eső'],
@@ -13934,6 +13944,14 @@ function uEnterDie(id) {
   try {
     const p = CAMP.ub && CAMP.ub[id];
     if (+ECO.uTrack && +CFG.uDieRecon && p && p.op && p.op.recon) d = Math.min(d, +CFG.uDieRecon);
+  } catch (e) {}
+  /* v1.14.899 (CFG.uDieTod): éjjel (és szürkületben) kisebb a belépő kocka – az U-boatok sötétedéskor támadnak */
+  try {
+    if (+CFG.uDieTod && +CFG.todOn) {
+      const ph = todPhase(),
+        f = ph === 'night' ? +CFG.uDieNightP || 50 : ph === 'tw' ? +CFG.uDieTwP || 75 : 100;
+      d = Math.max(1, Math.round((d * f) / 100));
+    }
   } catch (e) {}
   const s = store[id];
   if (s && s.exT != null) d += Math.max(0, +CFG.uDieRePlus || 0); // v1.14.464: a csatából kilépett U-boat nehezebben jön vissza (d25 + 35 = d60)
@@ -24927,10 +24945,35 @@ function todNoonOn() {
 /* todT0 (v1.14.898): a csata kezdő órája – CFG.todStart = 1 és kampány-csata: az esemény szerint (CAMP.ev.t0: 6 vagy 12);
    különben déltől délig (todNoon) 12, vagy 0 */
 function todT0() {
-  try {
-    if (+CFG.todStart && typeof CAMP !== 'undefined' && CAMP.battle && CAMP.ev && CAMP.ev.t0 != null) return +CAMP.ev.t0;
-  } catch (e) {}
+  /* v1.14.899: EGYSÉGES kezdés (CFG.todStart): minden taktikai csata todStartH-kor (alap 06:00) indul és másnap ugyanekkor ér véget –
+     reggel közeledés / követés / repülők, este és éjjel a falka támadása, a hajnal menti meg a konvojt */
+  if (+CFG.todStart) return CFG.todStartH == null ? 6 : +CFG.todStartH;
   return todNoonOn() ? 12 : 0;
+}
+/* todPhaseAt (v1.14.899): a napszak a csata t. körében (a mai nap napállásával) */
+function todPhaseAt(t) {
+  if (!+CFG.todOn) return 'day';
+  const h = (((t * 24) / dayT() + todT0()) % 24 + 24) % 24,
+    a = todAlt(h);
+  return a >= 0 ? 'day' : a >= -6 ? 'tw' : 'night';
+}
+/* airDieNow (v1.14.899, CFG.airTod): a repülők belépő kockája a napszak szerint – az első 5 körben d15 (airDie), utána körönként eggyel kisebb,
+   és sosem nagyobb, mint a sötétedésig (az éjszaka kezdetéig) hátralévő körök száma: így legkésőbb a szürkület végéig biztosan megjönnek.
+   Éjjel nincs új repülő (0). Ha nincs éjszaka (éjféli nap): végig d15. */
+function airDieNow() {
+  const d0 = +CFG.airDie || 15;
+  if (!+CFG.airTod || !+CFG.todOn) return d0;
+  const tn = typeof turn !== 'undefined' ? turn : 0;
+  if (todPhaseAt(tn) === 'night') return 0;
+  let left = null;
+  for (let t = tn + 1; t <= dayT(); t++)
+    if (todPhaseAt(t) === 'night') {
+      left = t - tn;
+      break;
+    }
+  let d = d0 - Math.max(0, tn - 5);
+  if (left != null) d = Math.min(d, left);
+  return Math.max(1, Math.min(d0, d));
 }
 function todRaw() {
   return ((typeof turn !== 'undefined' ? turn : 0) * 24) / dayT() + todT0();
@@ -25582,12 +25625,20 @@ function step() {
       (evT == 'K' ||
         evT.indexOf(k) >=
           0); /* v1.14.516: vegyes csata – a típus több betű is lehet (UH, UR, HR, UHR); mindenki belép, akit a kockája beenged */
+  /* v1.14.899 (CFG.airTod): éjszaka a pályán lévő repülők hazaindulnak (a sötétben érnek haza) */
+  if (+CFG.airTod && +CFG.todOn && todPhase() === 'night' && ships.some(q => q.t == 'A')) {
+    const gone = ships.filter(q => q.t == 'A');
+    ships = ships.filter(q => q.t != 'A');
+    gone.forEach(a => evAdd({ t: 'exit', id: a.id }));
+    tm += ' Besötétedett: a repülők hazaindultak (' + gone.map(a => a.id).join(', ') + ').';
+  }
+  const aD = airDieNow(); // v1.14.899: d15 → csökkenő kocka sötétedésig; éjjel 0 = nincs belépés
   if (
     (evHas('H') || CFG.allEnemies) &&
     !airDone &&
+    aD > 0 &&
     !(+(($('wx') || {}).value || 0) >= 4 && +CFG.airW4 === 0) &&
-    R(1, CFG.airDie, null, 'belép, ha = ' + CFG.airDie, null, null, 'légi támadás belépő kocka (d' + CFG.airDie + ')') ==
-      CFG.airDie
+    R(1, aD, null, 'belép, ha = ' + aD, null, null, 'légi támadás belépő kocka (d' + aD + ')') == aD
   ) {
     airDone = true;
     const ids = spawnAir();
@@ -32345,6 +32396,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.899 (2026-12-16) – NAPSZAK: egységes 06:00 → 06:00 taktikai nap (todStart); repülők legkésőbb szürkületig (csökkenő kocka), éjjel hazaindulnak (airTod); U-boat belépő kocka szürkületben 75%, éjjel 50% (uDieTod)
 //   v1.14.898 (2026-12-16) – NAPSZAK: a csata kezdése az esemény szerint (CFG.todStart): új kapcsolat / repülő 06:00 → 06:00, követő U-boat / felszíni hadihajó 12:00 → 12:00
 //   v1.14.897 (2026-12-16) – kapcsolattartás: német oldalon nem fut az automatikus követés (ott a BdU-papíron a játékos dönt)
 //   v1.14.896 (2026-12-16) – NAPSZAK: a taktikai nap déltől délig (CFG.todNoon) – középen az éjszaka; az OP-nap nem változik
@@ -32658,7 +32710,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.898';
+const VER = 'v1.14.899';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
