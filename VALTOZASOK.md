@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.915 (2026-12-16) – OP javítás: ha az üzenet görgetett lapon változott, a pult melletti helyfoglaló túl magas lett, és a Napi jelentést és a térképet a pult alatti keskeny oszlopba szorította; most a magasság csak a pult magasságából számol
 - v1.14.914 (2026-12-16) – Hajókártya: az U-boat torpedói táblázatban, az előre és a hátra szóló készlet külön sorban (készlet, cső e körben, lövés gomb); a járőr-készletben a hátsónál „csak kikötőben tölthető” (CFG.uTpRows)
 - v1.14.913 (2026-12-16) – U-boat javítás: a járőr-nyilvántartásos (uTrack) kampányban a hátsó cső korlátlanul lőtt (a sorsolt hátsó készlet a csata elején törlődött). Most teli készletnél elöl 12, hátul 2 (uSternLoad), a maradék csatáról csatára megmarad (uSternTrk); a kártyán és a naplóban „előre N, hátul M”
 - v1.14.912 (2026-12-16) – Taktikai lap: az „automata kíséret” jelölő a kör-szalagon, a 📻 Rádiónapló gomb mellett („🤖 auto”; CFG.rlAutoFo). Repülők éjjel: besötétedéskor nem tűnnek el, hanem a legközelebbi pályaszél felé repülnek és ott kilépnek – már nem támadnak, de közben lelőhetők; kártyán „🌙 hazafelé” (CFG.airNightOut). Szabálykönyv frissítve

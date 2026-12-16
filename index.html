@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.914</title>
+<title>CEG – Konvoj kísérő kampány v1.14.915</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -32702,6 +32702,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.915 (2026-12-16) – OP javítás: görgetés után a pult melletti helyfoglaló túl magas lett, és a jelentést / térképet keskeny oszlopba szorította
 //   v1.14.914 (2026-12-16) – Hajókártya: az U-boat előre / hátra torpedókészlete külön sorban (CFG.uTpRows)
 //   v1.14.913 (2026-12-16) – U-boat: a járőr-készletben (uTrack) is külön hátsó készlet (uSternTrk, uSternLoad 2) – eddig a hátsó cső korlátlanul lőtt
 //   v1.14.912 (2026-12-16) – Taktikai lap: az „automata kíséret” jelölő a kör-szalagon, a 📻 gomb mellett (CFG.rlAutoFo); éjjel a repülők a pálya széle felé hazarepülnek, nem tűnnek el (CFG.airNightOut)
@@ -33031,7 +33032,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.914';
+const VER = 'v1.14.915';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -44648,10 +44649,11 @@ function uiOpFit() {
     ra = oa.getBoundingClientRect(),
     cs = getComputedStyle(vop);
   if (!ra.width || !rv.width) return; // nem az OP lap látszik – majd a következő méretváltáskor
-  const inR = rv.right - parseFloat(cs.paddingRight || 0), // a tartalom jobb széle
-    inT = rv.top + parseFloat(cs.paddingTop || 0); //          a tartalom teteje
+  const inR = rv.right - parseFloat(cs.paddingRight || 0); // a tartalom jobb széle
   sp.style.width = Math.max(0, Math.round(inR - ra.left + 6)) + 'px';
-  sp.style.height = Math.max(0, Math.round(ra.bottom - inT + 4)) + 'px';
+  /* v1.14.915: a magasság CSAK a pult magasságából – a fix pult és a görgetett lap teteje közti különbség (régen ra.bottom − tartalom teteje)
+     görgetés közben óriási helyfoglalót adott, és a jelentés / térkép a pult alatti keskeny oszlopba szorult */
+  sp.style.height = Math.round(ra.height + 4) + 'px';
   /* a szalagok sorban: amelyik a pult mellett a pultnál jóval magasabb lenne (keskeny hely, hosszú szöveg), az alá kerül */
   const spB = sp.getBoundingClientRect().bottom;
   ['o_msg', 'o_ui'].forEach(id => {
