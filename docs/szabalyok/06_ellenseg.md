@@ -9,6 +9,12 @@
 - Az AI-U-boat felszínre csak 1/8-ról jön (előbb körülnéz a periszkóppal) [[aiPeri]]; ismert kísérő közelében nem jön fel [[aiNoSurfK]]. Ha {C:aiSafe} cellán belül nincs kísérő, felszínre emelkedhet és ágyúzhat [[aiSafe]].
 - A kapcsolattartás miatt a felszín felé is törekszik, ha a közelben nincs kísérő [[uShSurf]] – lásd a Taktikai csata fejezetet.
 
+### Sérülés és javítás
+- Az U-boat csak két módon pusztul el a csatában: **Legénység 6/6**, vagy **Emelkedés 6/6 a víz alatt**. A többi modul mind lehet 6/6 – a U-boatok legendásan szívósak voltak.
+- **Kényszerű emelkedés:** ha az Emelkedés 5/6, körönként {E:uForceUp}% eséllyel egy szinttel feljebb kerül, akármit akar a kapitány (abban a körben nem választhat mélységet) [[uForceUp]].
+- **Javítókészlet (a legénység fáradása):** a víz alatt csatánként {E:uFixBase} + medálonként {E:uFixMed} **sikeres** javítás (a sikertelen kísérlet nem fogy). Ha elfogy, csak a felszínen javíthat, ahol körönként 1 visszajön a csata eleji keretig. Másnap újra teljes. Az ágyút (G1) víz alatt nem lehet javítani [[uFixPool]].
+- Az AI javítási sorrendje: Legénység → Emelkedés → Merülés → Akkumulátor → Kormány → Diesel → Torp (az ágyú csak a felszínen).
+
 ### Torpedók és támadás
 - Induló torpedókészlet: {C:uTpLo}–{C:uTpHi} (sorsolt) [[uTpLo]]. Legfeljebb 2 torpedóval hazaindul.
 - A torpedó találati esélye a TDC-n múlik; a sérülés-kártyán a „TDC esély X%” látszik.
