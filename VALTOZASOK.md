@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.898 (2026-12-16) – NAPSZAK: a kampány-csata kezdése az esemény szerint (todStart): új kapcsolat és repülő 06:00 → 06:00, követő U-boat (kapcsolattartás) és felszíni hadihajó 12:00 → 12:00; a csata hossza véletlen, legfeljebb 24 óra
 - v1.14.897 (2026-12-16) – kapcsolattartás: a német oldalon nem fut az automatikus követés (ott a BdU-papíron a játékos dönt); a brit oldalon minden kampányban és szinten működik
 - v1.14.896 (2026-12-16) – NAPSZAK: a taktikai csata déltől délig tart (todNoon) – délután, alkonyat, középen az egész éjszaka, hajnal, délelőtt; éjfél után az óra „(+1)” jelet kap; az OP-nap nem változik
 - v1.14.895 (2026-12-16) – TENGERNAGYI RANGOK a Kommodor fölött: Ellentengernagy (felelősség: saját konvojok), Altengernagy (+ a HX/ON/SC útvonal NPC-konvojai – rkAdmRoute), Tengernagy (minden konvoj); a felelősségi körben elvesztett teherhajónként 1 nap befagyasztás (legfeljebb 30 nap, az újabb veszteségek ezen tartják), alatta nem gyűlik rangpont; a csatát vezényelheted: a medál a hajóé, a tiéd a rangpont és medálonként −1 nap a keretből érkező új hajóknak; a kapitányi rangok szabálya változatlan
