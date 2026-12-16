@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.895</title>
+<title>CEG – Konvoj kísérő kampány v1.14.896</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8863,6 +8863,7 @@ const CFG0 = {
   fuelAuto: 0,
   tacClock: 1,
   todOn: 1 /* v1.14.851: napszak (évszakos napkelte) */,
+  todNoon: 1 /* v1.14.896: a taktikai nap déltől délig (középen az éjszaka); az OP-nap nem változik */,
   todTint: 1 /* v1.14.851: a tenger színezése a napszak szerint */,
   todVis: 1 /* v1.14.851: éjszakai látótáv-csökkenés (csak szabad mozgás) */,
   todNightP: 50 /* v1.14.851: éjjel −% */,
@@ -9617,6 +9618,7 @@ const SETUP = [
       ['todNightP', 'Napszak (v1.14.851): éjszakai látótáv-csökkenés, %'],
       ['todTwP', 'Napszak (v1.14.851): szürkületi látótáv-csökkenés, %'],
       ['todCloud', 'Napszak (0/1; v1.14.853): a felhők is sötétednek éjjel és szürkületben (a tenger színezésével együtt, todTint)'],
+      ['todNoon', 'Napszak (v1.14.896): 1 = a taktikai csata DÉLTŐL DÉLIG tart (12:00 → másnap 12:00): délután, alkonyat, középen az egész éjszaka, hajnal, délelőtt – az U-boatok éjszakai támadása nem szakad ketté; az óra éjfél után „(+1)” jelet kap (a napkelte a következő nap dátumával számol); az OP-nap nem változik (az OP-dátum a csata kezdőnapja). 0 = a régi: 00:00 → 24:00'],
       ['todLat', 'Napszak (v1.14.851): földrajzi szélesség (fok) a napkelte számításához – az Atlanti-óceán északi része ~55; a csata-cella szerinti számításnál (todLatCell) csak tartalék (gyakorló csata, ismeretlen cella)'],
       ['wxSnow', 'SARKI IDŐJÁRÁS (v1.14.892; csak látvány): 1 = hó esik eső helyett, ha a csata szélessége (todLatCell: a csata-cella sora) és a hónap szerint hideg van (snowLat / snowM, snowLat2 / snowM2); W1–W2 kevés, imbolygó pehely, W3 ferdén sodródó havazás, W4 HÓVIHAR: sűrű, vízszintes hó, fehér pára a széleken, időnként hófúvás-roham (villám helyett); 0 = mindig eső'],
       ['snowLat', 'Hó (v1.14.892): ettől a szélességtől (fok) hó esik a snowM hónapokban (alap 63 = Reykjavík sora és északabbra)'],
@@ -24914,12 +24916,25 @@ const dayT = () => Math.max(1, typeof maxT !== 'undefined' && maxT > 0 && maxT <
      – todTint: a tenger színezése (éjjel sötétkék fátyol, szürkületben narancs derengés);
      – todVis:  CSAK SZABAD MOZGÁSBAN a vizuális látótáv éjjel −todNightP %, szürkületben −todTwP % (a radar, a hallás, a szonár nem változik;
                 a megállt, égő teherhajó éjjel is messziről látszik). */
+/* todNoonOn (v1.14.896, CFG.todNoon): a taktikai nap DÉLTŐL DÉLIG tart (12:00 → másnap 12:00), középen az éjszakával;
+   az OP-nap nem változik (az OP-dátum a csata kezdőnapja), csak a taktikai óra tolódik el fél nappal */
+function todNoonOn() {
+  return !!+CFG.todNoon;
+}
+/* todRaw: a csata ideje órában a csata kezdete (00:00 vagy 12:00) óta – 24 fölött már a következő nap */
+function todRaw() {
+  return ((typeof turn !== 'undefined' ? turn : 0) * 24) / dayT() + (todNoonOn() ? 12 : 0);
+}
 function todDate() {
+  let d = null;
   try {
-    return window.opDateObj ? window.opDateObj() : null;
+    d = window.opDateObj ? window.opDateObj() : null;
   } catch (e) {
-    return null;
+    d = null;
   }
+  /* v1.14.896: déltől délig – éjfél után a csata már a következő napon jár */
+  if (d && todNoonOn() && todRaw() >= 24) d = new Date(d.getTime() + 864e5);
+  return d;
 }
 /* todDecl: a nap deklinációja (fok) a dátum szerint – kampány nélkül október 1. (napéjegyenlőség körül) */
 function todDecl() {
@@ -24929,7 +24944,8 @@ function todDecl() {
 }
 /* todHour: a csata órája (0–24, tört) – ugyanaz, mint a körszámláló melletti óra */
 function todHour() {
-  return ((typeof turn !== 'undefined' ? turn : 0) * 24) / dayT();
+  /* v1.14.896: déltől délig (todNoon) – az óra 12:00-ról indul, éjfélkor 0-ra fordul */
+  return todNoonOn() ? todRaw() % 24 : todRaw();
 }
 /* todLatNow (v1.14.888): a napszak-számítás földrajzi szélessége (fok)
    – CFG.todLatCell = 1 és van csata-cella (CAMP.ev.cell, pl. 'T12'): a cella SORA (a szám) → a todLatRow táblázat
@@ -25118,11 +25134,14 @@ function tacClk() {
     e.textContent = '';
     return;
   }
-  const m = Math.round((turn * 1440) / dayT()),
+  const nn = todNoonOn(), // v1.14.896: déltől délig
+    m0 = Math.round((turn * 1440) / dayT()),
+    m = m0 + (nn ? 720 : 0),
     hh = Math.floor(m / 60) % 24,
     mm = m % 60;
-  e.textContent = '· ' + (m >= 1440 ? '24:00' : (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm);
-  e.title = 'A csata ideje: a nap = ' + dayT() + ' kör (' + Math.round(1440 / dayT()) + ' perc / kör), indulás 00:00';
+  e.textContent = '· ' + (!nn && m >= 1440 ? '24:00' : (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm) + (nn && m >= 1440 ? ' (+1)' : '');
+  e.title =
+    'A csata ideje: a nap = ' + dayT() + ' kör (' + Math.round(1440 / dayT()) + ' perc / kör), indulás ' + (nn ? '12:00 – déltől délig, középen az éjszaka (+1 = már a következő nap)' : '00:00');
   /* v1.14.851 (CFG.todOn): a napszak jele és a napkelte / napnyugta a dátum szerint */
   if (+CFG.todOn) {
     const p = todPhase(),
@@ -32313,6 +32332,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.896 (2026-12-16) – NAPSZAK: a taktikai nap déltől délig (CFG.todNoon) – középen az éjszaka; az OP-nap nem változik
 //   v1.14.895 (2026-12-16) – TENGERNAGYI RANGOK: Ellentengernagy, Altengernagy, Tengernagy (felelősség: saját konvoj → útvonal → minden konvoj; elvesztett teherhajónként 1 nap befagyasztás, legfeljebb 30, alatta nincs rangpont; a medál a hajóé, a tiéd medálonként −1 nap a keret új hajóinak)
 //   v1.14.894 (2026-12-15) – ÚTON LÉVŐ U-BOAT JELENTÉSE (ECO.uTransRep): a kifelé / hazafelé tartó U-boat észlelheti és rádión jelentheti a konvojt (nem támad); a környező járőrözők odamennek
 //   v1.14.893 (2026-12-15) – KAPCSOLATTARTÁS (ECO.uShadow): a csata végén a felszínen, a pályán maradt U-boat másnap követi a konvojt (biztos érintkezés, őrhelytől legfeljebb uShPost cella, belépés a konvoj hátulja kivételével bárhol, rádió → farkasfalka); az AI-U-boat a felszín felé törekszik (CFG.uShSurf)
@@ -32623,7 +32643,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.895';
+const VER = 'v1.14.896';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
