@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.901</title>
+<title>CEG – Konvoj kísérő kampány v1.14.902</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3684,6 +3684,8 @@ body.uiRail #o_act, body.uiRail #t_act {
   border-radius: 10px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
+/* v1.14.902: a kísérők gyorsválasztó sora (#lstbar) üresen nem látszik (az üres „gomb” a pultban) */
+#lstbar:empty { display: none !important; }
 /* a lebegő pult ne takarja a lap első sorát (üzenet) */
 body.uiRail #vOP, body.uiRail #vTAC { padding-top: 46px; }
 /* a Rádiónapló a sáv mellett */
@@ -32517,6 +32519,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.902 (2026-12-16) – a kísérők gyorsválasztó sora üresen rejtve (az üres gomb a Taktikai pultban)
 //   v1.14.901 (2026-12-16) – OLDALSÁV (CFG.uiRail): bal oldali ikonsáv a felső gombsor helyett, ☰ Menü, lebegő vezérlőpultok; Taktikai: ritkán használtak a ⚙ alatt, fő gombok jobbra lent; telefonon alsó fülsor; billentyűk (uiKeys)
 //   v1.14.900 (2026-12-16) – BELÉPÉS a napszak szerint, semmi sem biztos: U-boat nappal d25, este / éjjel d15; repülő csak nappal d15; felszíni hadihajó mindig d25
 //   v1.14.899 (2026-12-16) – NAPSZAK: egységes 06:00 → 06:00 taktikai nap (todStart); repülők legkésőbb szürkületig (csökkenő kocka), éjjel hazaindulnak (airTod); U-boat belépő kocka szürkületben 75%, éjjel 50% (uDieTod)
@@ -32833,7 +32836,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.901';
+const VER = 'v1.14.902';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

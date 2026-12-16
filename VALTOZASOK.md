@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.902 (2026-12-16) – a Taktikai pult üres kis gombja eltűnt: a kísérők gyorsválasztó sora (lstBar) csak akkor látszik, ha van benne hajó
 - v1.14.901 (2026-12-16) – OLDALSÁV (uiRail): a felső gombsor helyett bal oldali ikonsáv (Főoldal, OP, Csata, Flotta, NPC, Tengely, Küldetések, Összegzés; alul ☰ Menü a régi sor többi elemével és ⓘ Súgó); a lap vezérlői jobb felső lebegő pultban; Taktikai: Irány, Elrendezés, automata kíséret, Ellenség a ⚙ alatt, Kör léptetése / Összesítés / Csata vége jobbra lent; telefonon alsó fülsor; billentyűk 1–8 és szóköz (uiKeys)
 - v1.14.900 (2026-12-16) – BELÉPÉS a napszak szerint, semmi sem biztos: az U-boat nappal d25, este és éjjel d15 (uDieNightD); a repülő csak nappal jön, d15-tel (szürkületben / éjjel nem, besötétedéskor hazaindul); a felszíni hadihajó mindig d25; a v899 csökkenő repülő-kockája kikerült
 - v1.14.899 (2026-12-16) – NAPSZAK: egységes 06:00 → 06:00 taktikai nap (todStart, todStartH); a repülők az első 5 körben d15, utána körönként kisebb kockával, legkésőbb a szürkület végéig megjönnek, éjjel nincs új, a pályán lévők besötétedéskor hazaindulnak (airTod); az U-boat belépő kocka szürkületben 75 %, éjjel 50 % (d25 → d19 / d13; uDieTod) – minden kampányban
