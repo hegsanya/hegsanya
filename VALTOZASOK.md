@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.920 (2026-12-16) – Kísérőlista: az Állapot cellában a leválás oka (pl. „levált: üzemanyag-tartalékon (HXN35)”, amíg a kikötőbe nem ér), ⛽ jel a kikötőben feltöltött hajónál (a következő kifutásig), és a kikötő felé tartóknál a hatótáv (hány nap a kikötőig; elég / tartalékon hajózik). Csak megjelenítés (ECO.epWhy)
 - v1.14.919 (2026-12-16) – Terv-dokumentum: tengernagyi áttekintő az NPC lapon (leválási kérés, leválás oka, feltöltés, konvojonkénti csoportosítás, kikötői készenlét, parancsok; alap: OP lap alján a konvojlista) és a csata-jelentés bővítése (közelít / elvesztette a jelet, Rádiónapló-sorok, hevesség-idővonal)
 - v1.14.918 (2026-12-16) – Javítás: a még szolgálatba nem állt osztályú NPC-kísérő cseréjénél (clsFix) a kifogyott, 0 vízibomba-készlet tévedésből teli lett
 - v1.14.917 (2026-12-16) – NPC lap, Kísérőlista: új Üzemanyag oszlop (csík, most és teli, hány napra elég a tartalék felett) és Hatótáv oszlop a konvojjal úton lévőknek – elég, szűkös (legfeljebb 1 nap ráhagyás), nem ér célba – a konvoj hátralévő útjához mérve (ECO.epFuel)

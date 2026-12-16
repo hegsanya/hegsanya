@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.919</title>
+<title>CEG – Konvoj kísérő kampány v1.14.920</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -32702,6 +32702,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.920 (2026-12-16) – Kísérőlista: a leválás oka, ⛽ feltöltve jel, hatótáv a kikötő felé tartóknál (ECO.epWhy)
 //   v1.14.919 (2026-12-16) – Terv: tengernagyi áttekintő (NPC lap, leválási kérés) és a csata-jelentés bővítése
 //   v1.14.918 (2026-12-16) – Javítás: az osztálycserénél (clsFix) a kifogyott (0) vízibomba-készlet nem töltődik fel tévedésből
 //   v1.14.917 (2026-12-16) – NPC lap, Kísérőlista: üzemanyag és hatótáv oszlop (ECO.epFuel)
@@ -33036,7 +33037,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.919';
+const VER = 'v1.14.920';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -33498,6 +33499,7 @@ const ECO0 = {
   rosEarly: 12 /* v1.14.760: a játékos ennyi hónappal a szolgálati dátum előtt is kaphat hajót (kísérleti példány) */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
+  epWhy: 1 /* v1.14.920: a kísérőlistán a leválás oka, a kikötői feltöltés jele (⛽) */,
   epFuel: 1 /* v1.14.917: a kísérőlistán üzemanyag és hatótáv (elég-e a konvoj hátralévő útjára) */,
   epClsList: 1 /* v1.14.748: kísérő-osztályok rajzzal és szolgálati állapottal az NPC lapon */,
   ufFull: 1 /* v1.14.640: teljes nyilvántartás az U-flottilla lapon */,
@@ -34044,6 +34046,8 @@ const ECO_L = {
     'U-flottilla lap (német oldal): alul a teljes nyilvántartás, mint a brit oldalon a Tengely lap – flottillák, havi összesítő, U-boatok (sérülés, bevetés, tengeren töltött napok), elsüllyedt U-boatok, német felszíni hajók (állapot, hely, sérülés), névsor, hajóosztályok (0/1; v1.14.640)',
   epList:
     'Kísérőlista az NPC lapon (0/1; v1.14.626, ePool mellett): minden WA-kísérő egyenként – hely, állapot, épség, sérült modulok, vízibomba, medál, kopás, átvezényelt-e; az állomány-terv (waPool) és a mai létszám; külön lenyitható az elveszett / kivont hajóké',
+  epWhy:
+    'Kísérőlista – leválás és feltöltés (0/1; v1.14.920): az Állapot cellában a leválás oka (pl. „levált: üzemanyag-tartalékon (HXN35)”, amíg a kikötőbe nem ér) és ⛽ jel a kikötőben feltöltött hajónál; a hatótáv a kikötő felé tartóknál is (hány nap a kikötőig, elég-e). Csak megjelenítés – a leválásról az AI dönt',
   epFuel:
     'Kísérőlista – üzemanyag (0/1; v1.14.917): az NPC lap kísérőlistáján az üzemanyag (csík, hány OP-napra / cellára elég a tartalék felett) és a konvojjal úton lévőknél a hatótáv a konvoj hátralévő útjához: ✓ elég · ⚠ szűkös (1 napnál kevesebb ráhagyás – egy csata elviheti) · ✖ nem ér célba',
   epClsList:
@@ -45084,6 +45088,13 @@ function epClsHTML(EP) {
 /* epFuelCols (v1.14.917, ECO.epFuel): a kísérőlista üzemanyag- és hatótáv-oszlopa.
    Üzemanyag: a CAMP.fuelHTML csíkja (most / teli). Hatótáv: hány OP-napra (cellára) elég a tartalék felett;
    a konvojjal úton lévőnél összevetve a konvoj hátralévő útjával: ✓ elég · ⚠ szűkös (≤ 1 nap ráhagyás – egy csata elviheti) · ✖ nem ér célba */
+/* epStTail (v1.14.920, ECO.epWhy): az Állapot cella kiegészítése – a leválás oka (amíg a kikötőbe nem ér) és a kikötői feltöltés jele */
+function epStTail(x) {
+  let t = '';
+  if (x.lv) t += '<br><small style="color:#b3261e">levált: ' + x.lv.why + (x.lv.code ? ' (' + x.lv.code + ')' : '') + '</small>';
+  if (x.refill != null && x.st === 'ready') t += ' <span title="A kikötőben feltöltve: üzemanyag és vízibomba">⛽</span>';
+  return t;
+}
 function epFuelCols(x) {
   const mx = x.fu0 || (D[x.c] || {}).fuel || 0,
     fu = x.fu != null ? x.fu | 0 : mx;
@@ -45103,6 +45114,17 @@ function epFuelCols(x) {
           : cells >= left
             ? '<b style="color:#e08a00">⚠ szűkös</b>' + tail
             : '<b style="color:#b3261e">✖ nem ér célba</b>' + tail;
+    }
+  } else if (x.st === 'transit' && x.until != null) {
+    /* v1.14.920: a kikötő felé tartó (levált / átvezényelt) kísérő – hány nap a kikötőig, és elég-e az üzemanyag a tartalék felett */
+    let now = null;
+    try {
+      now = OPG.uDay();
+    } catch (e) {}
+    if (now != null) {
+      const left = Math.max(0, x.until - now),
+        tail = ' <small>(a kikötőig ' + left + ' nap)</small>';
+      rng = cells >= left ? '<span style="color:#2e7d32">✓ elég</span>' + tail : '<b style="color:#e08a00">⚠ tartalékon hajózik</b>' + tail;
     }
   }
   return [CAMP.fuelHTML(fu, mx), rng];
@@ -45142,7 +45164,7 @@ function epListHTML(EP, N) {
     x.pid + (x.nm ? '<br><small>' + x.nm + (x.rid ? ' (' + x.rid + ')' : '') + '</small>' : '') /* v1.14.749: a keretbeli név */,
     nm(x.c),
     where(x),
-    ST[x.st] || x.st,
+    (ST[x.st] || x.st) + (+ECO.epWhy ? epStTail(x) : ''),
     (x.hp | 0) + '%',
     dmgTx(x),
     (x.b | 0) + ' / ' + (x.b0 | 0),
@@ -48928,14 +48950,20 @@ const OPG = (() => {
     return R0.map(x => {
       x.st = 'sea';
       x.conv = conv;
+      delete x.lv; // v1.14.920: kifutáskor a leválás oka és a feltöltés jele törlődik
+      delete x.refill;
       return { pid: x.pid, nm: x.nm, med: x.med | 0, tp: x.tp | 0, mx: x.mx, c: x.c, hp: x.hp, dmg: x.dmg.slice(), ko: [], b: x.b, b0: x.b0, fu: x.fu, fu0: x.fu0 }; /* v1.14.655: + TP; v1.14.680: + kopás (rozsda) */
     });
   }
   /* epBack: a konvoj kísérője kikötőbe ér / visszafordul / hazamegy – a rekord frissül a konvojbeli állapotból */
-  function epBack(e, port, days) {
+  function epBack(e, port, days, why, code) {
     if (!EPOOL || !e || !e.pid) return;
     const x = EPOOL.L.find(y => y.pid === e.pid);
     if (!x || x.dead) return;
+    /* v1.14.920 (ECO.epWhy): a leválás oka a kísérőlistára (amíg a kikötőbe nem ér) – pl. üzemanyag-tartalékon levált a HXN35-ből */
+    if (why) x.lv = { why, code: code || '', d: UDAY() };
+    else delete x.lv;
+    delete x.refill;
     x.hp = e.hp;
     if (e.dmg) x.dmg = e.dmg.slice();
     x.b = e.b;
@@ -48957,6 +48985,8 @@ const OPG = (() => {
   function epDock(x) {
     x.fu = x.fu0;
     x.b = x.b0;
+    x.refill = UDAY(); // v1.14.920: a kikötőben feltöltött (üzemanyag + vízibomba) – a kísérőlistán ⛽ jel a következő kifutásig
+    delete x.lv; // a leválás a kikötőbe éréssel lezárult
     /* v1.14.561: az NPC-kísérő is öregszik – minden út után a felső határa csökken (epWear, pl. 2-5 pont); epRetire (40%) alatt kivonják, a helyére az állomány szerint új jön */
     if (+ECO.ageCap) {
       const [a, b] = String(ECO.epWear || '2-5')
@@ -49838,7 +49868,7 @@ const OPG = (() => {
           u.esc = u.esc.filter(e => !low.includes(e));
           low.forEach(e => {
             const p = epNearPort(u.r, u.c);
-            epBack(e, p, epDays(u.r, u.c, p));
+            epBack(e, p, epDays(u.r, u.c, p), 'üzemanyag-tartalékon', u.code);
           });
           u.escHome = (u.escHome || []).concat(low.map(e => ({ nid: e.nid, pid: e.pid, c: e.c, d: day, y: year, cell: addr(u.r, u.c) })));
           const t = low.map(e => npcEscName(e) + ' (' + ((D[e.c] || {}).n || e.c) + ', ' + (e.fu | 0) + ' t)').join(', ') + ' üzemanyag-tartalékon – levált, hazaindult.';
@@ -50609,7 +50639,7 @@ const OPG = (() => {
     u.esc = u.esc.filter(e => !out.includes(e));
     out.forEach(e => {
       const p = epNearPort(u.r, u.c);
-      epBack(e, p, epDays(u.r, u.c, p));
+      epBack(e, p, epDays(u.r, u.c, p), 'helyet adott (létszám felett)', u.code);
     }); /* v1.14.554: úton a legközelebbi kikötőbe */
     u.escHome = (u.escHome || []).concat(out.map(e => ({ nid: e.nid, pid: e.pid, c: e.c, d: day, y: year, cell: addr(u.r, u.c) })));
     const m =
