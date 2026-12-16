@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.900</title>
+<title>CEG – Konvoj kísérő kampány v1.14.901</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3618,6 +3618,139 @@ body.opN #vOP #o_notes > div:not(#zz):nth-child(2n)::before {
 }
 /* v1.14.877: a riadó-jelző villogása */
 @keyframes alBlink{0%,100%{opacity:1}50%{opacity:.55}}
+/* ===== v1.14.901: OLDALSÁV (CFG.uiRail) – a felső gombsor helyett bal oldali ikonsáv, a lap vezérlői lebegő pultokban =====
+   body.uiRail: a bal sáv (#uiRail) látszik, a régi felső sor (#nav) csak a ☰ Menüből nyílik (body.uiMenu), a lap vezérlősávja (#o_act / #t_act)
+   jobb felső lebegő pult, a csata fő gombjai (#uiTacBtn) jobbra lent; telefonon (keskeny kép) az oldalsáv alsó fülsor. */
+#uiRail { display: none; }
+body.uiRail #uiRail {
+  display: flex;
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 58px;
+  z-index: 900;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-top: 8px;
+  background: linear-gradient(90deg, #2b1d12, #3a2818);
+  border-right: 2px solid #6b4a2a;
+  font: 600 10px/1.1 sans-serif;
+  color: #f3e6cc;
+}
+body.uiRail #uiRail .rl {
+  width: 50px;
+  min-height: 44px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  user-select: none;
+  text-align: center;
+}
+body.uiRail #uiRail .rl:hover { background: rgba(255, 255, 255, 0.14); }
+body.uiRail #uiRail .rl b { font-size: 18px; line-height: 1.2; font-weight: 400; }
+body.uiRail #uiRail .rl.on { background: #8e2a22; box-shadow: 0 0 0 2px #e0b070 inset; }
+body.uiRail #uiRail .rlLogo { font-size: 20px; margin-bottom: 4px; }
+body.uiRail #uiRail .rlSp { flex: 1; }
+body.uiRail { padding-left: 62px; }
+/* a régi felső sor: a ☰ Menüből nyíló lebegő panel */
+body.uiRail #nav, body.uiRail #qb { display: none; }
+body.uiRail.uiMenu #nav {
+  display: flex;
+  flex-wrap: wrap;
+  position: fixed;
+  left: 64px;
+  bottom: 8px;
+  max-width: min(560px, calc(100vw - 80px));
+  z-index: 950;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+/* a lap vezérlősávja: jobb felső lebegő pult */
+body.uiRail #o_act, body.uiRail #t_act {
+  position: fixed !important;
+  top: 6px;
+  right: 8px;
+  left: auto;
+  z-index: 800;
+  max-width: calc(100vw - 90px);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  padding: 4px 8px !important;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+/* a lebegő pult ne takarja a lap első sorát (üzenet) */
+body.uiRail #vOP, body.uiRail #vTAC { padding-top: 46px; }
+/* a Rádiónapló a sáv mellett */
+body.uiRail #rlog { left: 66px !important; }
+@media (max-width: 700px) {
+  body.uiRail #rlog { left: 6px !important; bottom: 64px !important; }
+}
+/* a csata fő gombjai: jobbra lent */
+#uiTacBtn { display: none; }
+body.uiRail[data-view="TAC"] #uiTacBtn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  z-index: 800;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--pn);
+  border: 1px solid var(--ln);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+#uiTacBtn button { width: 100%; text-align: left; }
+/* a régi szélső gyorsgombok (Weather, Flotta, OP, Kör) a sáv mellett feleslegesek */
+body.uiRail #wtab, body.uiRail #ftab, body.uiRail #otab, body.uiRail #ktab { display: none !important; }
+/* ceruza-témák: papír sáv */
+html[data-skin="pencil"] body.uiRail #uiRail, html[data-skin="sketch"] body.uiRail #uiRail, html[data-skin="night"] body.uiRail #uiRail {
+  background-color: var(--pn);
+  background-image: var(--paperimg, none);
+  color: var(--fg);
+  border-right: 1.5px solid var(--pcl2);
+}
+html[data-skin="pencil"] body.uiRail #uiRail .rl.on, html[data-skin="sketch"] body.uiRail #uiRail .rl.on {
+  background: rgba(170, 40, 35, 0.18);
+  box-shadow: 0 0 0 1.5px #aa2823 inset;
+}
+html[data-theme="white"]:not([data-skin]) body.uiRail #uiRail, html[data-theme="white"][data-skin=""] body.uiRail #uiRail {
+  background: #f3f3f3;
+  color: #222;
+  border-right: 1px solid #c8c8c8;
+}
+html[data-theme="white"]:not([data-skin]) body.uiRail #uiRail .rl.on, html[data-theme="white"][data-skin=""] body.uiRail #uiRail .rl.on {
+  background: #217346;
+  color: #fff;
+  box-shadow: none;
+}
+/* telefon: alsó fülsor */
+@media (max-width: 700px) {
+  body.uiRail { padding-left: 0; padding-bottom: 58px; }
+  body.uiRail #uiRail {
+    top: auto;
+    right: 0;
+    width: auto;
+    height: 54px;
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 2px 2px;
+    border-right: 0;
+    border-top: 2px solid #6b4a2a;
+  }
+  body.uiRail #uiRail .rlLogo, body.uiRail #uiRail .rlSp { display: none; }
+  body.uiRail #uiRail .rl { width: auto; flex: 1; min-height: 48px; font-size: 9px; }
+  body.uiRail.uiMenu #nav { left: 4px; bottom: 60px; max-width: calc(100vw - 8px); }
+  body.uiRail[data-view="TAC"] #uiTacBtn { bottom: 62px; flex-direction: row; }
+  body.uiRail #o_act, body.uiRail #t_act { max-width: calc(100vw - 16px); }
+}
 </style></head><body>
 <!-- Felső sáv: verzió, nézetváltó, EGp, mentés/betöltés -->
 <div class="bar" id="nav"><b>⚓ CEG – Konvoj kísérő <span id="ver"></span></b>
@@ -8978,6 +9111,8 @@ const CFG0 = {
   aiBomb: 1,
   opLog: 1,
   floatTabs: 1,
+  uiRail: 1 /* v1.14.901: oldalsáv a felső gombsor helyett */,
+  uiKeys: 1 /* v1.14.901: billentyűk: 1–8 a lapok, szóköz = Kör léptetése */,
   entryMin: 1,
   entryMinZ: 12,
   entryMinA: 12,
@@ -9628,6 +9763,8 @@ const SETUP = [
       ['airTod', 'Repülők és napszak (v1.14.900; minden kampányban, todOn mellett): 1 = csak NAPPAL jönnek (a nap a horizont fölött), d15-tel (airDie) – nem biztos, hogy megjönnek; szürkületben és éjjel nincs új repülő, a pályán lévők besötétedéskor hazaindulnak. 0 = a régi (végig d15)'],
       ['uDieTod', 'U-boat belépés és napszak (v1.14.900; minden kampányban, todOn mellett): 1 = nappal a rendes kocka (d25), este és éjjel (szürkület / éjszaka) legfeljebb uDieNightD (d15) – a kedvező napszakban nagyobb az esély, de nem biztos; a felszíni hadihajó mindig d25. 0 = a régi'],
       ['uDieNightD', 'U-boat belépés (v1.14.900): a kocka este és éjjel (alap 15)'],
+      ['uiRail', 'OLDALSÁV (v1.14.901): 1 = a felső gombsor helyett bal oldali ikonsáv (Főoldal, OP, Csata, Flotta, NPC, Tengely, Küldetések, Összegzés; alul ☰ Menü: mentés, betöltés, új kampány, beállítások, extrák, jelmagyarázat, tutorial, téma, EGp – és ⓘ Súgó); a lap vezérlői jobb felső lebegő pultban; a Taktikai lapon az Irány, Elrendezés, automata kíséret, Ellenség a ⚙ alatt, a Kör léptetése / Összesítés / Csata vége jobbra lent; telefonon alsó fülsor. 0 = a régi felső gombsor'],
+      ['uiKeys', 'Oldalsáv (v1.14.901): billentyűk – 1–8 a lapok (a sáv sorrendjében), szóköz = Kör léptetése a Taktikai lapon (beviteli mezőben nem); 0 = ki'],
       ['todNoon', 'Napszak (v1.14.896): 1 = a taktikai csata DÉLTŐL DÉLIG tart (12:00 → másnap 12:00): délután, alkonyat, középen az egész éjszaka, hajnal, délelőtt – az U-boatok éjszakai támadása nem szakad ketté; az óra éjfél után „(+1)” jelet kap (a napkelte a következő nap dátumával számol); az OP-nap nem változik (az OP-dátum a csata kezdőnapja). 0 = a régi: 00:00 → 24:00'],
       ['todLat', 'Napszak (v1.14.851): földrajzi szélesség (fok) a napkelte számításához – az Atlanti-óceán északi része ~55; a csata-cella szerinti számításnál (todLatCell) csak tartalék (gyakorló csata, ismeretlen cella)'],
       ['wxSnow', 'SARKI IDŐJÁRÁS (v1.14.892; csak látvány): 1 = hó esik eső helyett, ha a csata szélessége (todLatCell: a csata-cella sora) és a hónap szerint hideg van (snowLat / snowM, snowLat2 / snowM2); W1–W2 kevés, imbolygó pehely, W3 ferdén sodródó havazás, W4 HÓVIHAR: sűrű, vízszintes hó, fehér pára a széleken, időnként hófúvás-roham (villám helyett); 0 = mindig eső'],
@@ -32380,6 +32517,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.901 (2026-12-16) – OLDALSÁV (CFG.uiRail): bal oldali ikonsáv a felső gombsor helyett, ☰ Menü, lebegő vezérlőpultok; Taktikai: ritkán használtak a ⚙ alatt, fő gombok jobbra lent; telefonon alsó fülsor; billentyűk (uiKeys)
 //   v1.14.900 (2026-12-16) – BELÉPÉS a napszak szerint, semmi sem biztos: U-boat nappal d25, este / éjjel d15; repülő csak nappal d15; felszíni hadihajó mindig d25
 //   v1.14.899 (2026-12-16) – NAPSZAK: egységes 06:00 → 06:00 taktikai nap (todStart); repülők legkésőbb szürkületig (csökkenő kocka), éjjel hazaindulnak (airTod); U-boat belépő kocka szürkületben 75%, éjjel 50% (uDieTod)
 //   v1.14.898 (2026-12-16) – NAPSZAK: a csata kezdése az esemény szerint (CFG.todStart): új kapcsolat / repülő 06:00 → 06:00, követő U-boat / felszíni hadihajó 12:00 → 12:00
@@ -32695,7 +32833,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.900';
+const VER = 'v1.14.901';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -43630,6 +43768,11 @@ function navApply(v) {
   } catch (e) {}
   document.body.classList.toggle('noFT', !CFG.floatTabs);
   try {
+    uiRailApply(); // v1.14.901: oldalsáv
+  } catch (e) {
+    console.error('[uiRail]', e);
+  }
+  try {
     opLogApply();
   } catch (e) {}
   if (nv) nv.style.display = v === 'HOME' ? 'none' : '';
@@ -44040,6 +44183,134 @@ function homeStore() {
         .catch(() => {});
   } catch (e) {}
 }
+/* ===== v1.14.901: OLDALSÁV (CFG.uiRail) =====
+   UIR_TABS: a lapok – [azonosító, ikon, felirat, a régi gomb (#nav) azonosítója]; a kattintás a régi gombot nyomja meg (minden a régi úton fut).
+   uiRailApply(): bekapcsolja / kikapcsolja; a Taktikai sáv ritkán használt elemei (Irány, Elrendezés, automata kíséret, Ellenség) a ⚙ alá,
+   a csata fő gombjai (Kör léptetése, Összesítés, Csata vége) a jobb alsó pultba kerülnek – kikapcsoláskor vissza az eredeti helyükre. */
+const UIR_TABS = [
+  ['HOME', '⌂', 'Főoldal', 'nHOME'],
+  ['OP', '🗺', 'OP', 'nOP'],
+  ['TAC', '⚔', 'Csata', 'nTAC'],
+  ['FLT', '⛴', 'Flotta', 'nFLT'],
+  ['NPC', '👥', 'NPC', 'nNPC'],
+  ['AX', '✠', 'Tengely', 'nAX'],
+  ['MIS', '🎯', 'Küld.', 'nMIS'],
+  ['SUM', '📋', 'Össz.', 'nSUM']
+];
+const UIR_MOVE = {}; // az áthelyezett elemek eredeti helye: id → [szülő, következő testvér]
+function uirMove(id, to) {
+  const el = document.getElementById(id);
+  if (!el || !to) return;
+  const node = el.closest('label') && el.closest('label').parentElement !== to ? el.closest('label') : el;
+  const key = node.id || id;
+  if (!UIR_MOVE[key]) UIR_MOVE[key] = [node.parentNode, node.nextSibling, node];
+  to.appendChild(node);
+}
+function uirBack() {
+  Object.keys(UIR_MOVE).forEach(k => {
+    const [par, nx, node] = UIR_MOVE[k];
+    try {
+      par.insertBefore(node, nx && nx.parentNode === par ? nx : null);
+    } catch (e) {}
+    delete UIR_MOVE[k];
+  });
+}
+/* uiRailBuild: a sáv (egyszer készül) */
+function uiRailBuild() {
+  if (document.getElementById('uiRail')) return;
+  const r = document.createElement('div');
+  r.id = 'uiRail';
+  const it = (id, ic, t, title) => '<div class="rl" data-v="' + id + '" title="' + (title || t) + '"><b>' + ic + '</b>' + t + '</div>';
+  r.innerHTML =
+    '<div class="rlLogo" title="CEG – Konvoj kísérő">⚓</div>' +
+    UIR_TABS.map(x => it(x[0], x[1], x[2], x[2] + ' (' + (UIR_TABS.indexOf(x) + 1) + ')')).join('') +
+    '<div class="rlSp"></div>' +
+    it('MENU', '☰', 'Menü', 'Menü: mentés, betöltés, új kampány, beállítások, extrák, jelmagyarázat, tutorial, téma, EGp') +
+    it('HELP', 'ⓘ', 'Súgó', 'Súgó be / ki');
+  r.addEventListener('click', e => {
+    const d = e.target.closest('.rl');
+    if (!d) return;
+    const v = d.dataset.v;
+    if (v === 'MENU') {
+      document.body.classList.toggle('uiMenu');
+      return;
+    }
+    document.body.classList.remove('uiMenu');
+    if (v === 'HELP') {
+      const b = document.getElementById('nHT');
+      if (b) b.click();
+      return;
+    }
+    const t = UIR_TABS.find(x => x[0] === v),
+      b = t && document.getElementById(t[3]);
+    if (b) b.click();
+    else showView(v);
+  });
+  document.body.appendChild(r);
+  /* a csata fő gombjainak pultja */
+  const p = document.createElement('div');
+  p.id = 'uiTacBtn';
+  document.body.appendChild(p);
+  /* a menü bezárul, ha máshová kattintasz */
+  document.addEventListener('click', e => {
+    if (!document.body.classList.contains('uiMenu')) return;
+    if (e.target.closest('#nav') || e.target.closest('#uiRail')) return;
+    document.body.classList.remove('uiMenu');
+  });
+}
+/* uiRailSync: az aktív lap jelölése, a rejtett lapok (pl. Tengely, Küldetések) gombjai a régi gombok láthatósága szerint */
+function uiRailSync() {
+  const r = document.getElementById('uiRail');
+  if (!r) return;
+  const v = document.body.dataset.view || '';
+  r.querySelectorAll('.rl[data-v]').forEach(d => {
+    const t = UIR_TABS.find(x => x[0] === d.dataset.v);
+    d.classList.toggle('on', d.dataset.v === v);
+    if (t) {
+      const b = document.getElementById(t[3]);
+      d.style.display = b && getComputedStyle(b).display === 'none' ? 'none' : '';
+    }
+  });
+}
+function uiRailApply() {
+  const on = !!+CFG.uiRail;
+  uiRailBuild();
+  document.body.classList.toggle('uiRail', on);
+  if (!on) document.body.classList.remove('uiMenu');
+  uirBack();
+  if (on) {
+    /* a ritkán használt taktikai beállítások a ⚙ alá */
+    const adv = document.getElementById('t_adv');
+    if (adv) ['dr', 'cvl', 'fo', 'aiAllW'].forEach(id => uirMove(id, adv));
+    /* a csata fő gombjai jobbra le */
+    const pb = document.getElementById('uiTacBtn');
+    if (pb) ['bs', 'bsum', 'bend'].forEach(id => uirMove(id, pb));
+  }
+  uiRailSync();
+}
+/* billentyűk (CFG.uiKeys): 1–8 a lapok, szóköz = Kör léptetése a Taktikai lapon (beviteli mezőben nem) */
+document.addEventListener('keydown', e => {
+  if (!+CFG.uiRail || !+CFG.uiKeys || e.ctrlKey || e.altKey || e.metaKey) return;
+  const tg = e.target && e.target.tagName;
+  if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= UIR_TABS.length) {
+    const t = UIR_TABS[n - 1],
+      b = document.getElementById(t[3]);
+    if (b && getComputedStyle(b).display !== 'none') {
+      b.click();
+      e.preventDefault();
+    }
+    return;
+  }
+  if (e.key === ' ' && document.body.dataset.view === 'TAC') {
+    const b = document.getElementById('bs');
+    if (b && !b.disabled) {
+      b.click();
+      e.preventDefault();
+    }
+  }
+});
 function showView(v) {
   if (v === 'HOME' && !CFG.homePage) v = 'OP'; // kikapcsolt Főoldal: a régi menü, az OP lap
   tblApply(v);
@@ -44059,6 +44330,9 @@ function showView(v) {
   });
   try {
     rlRender(); // v1.14.702: a Rádiónapló csak a taktikai lapon
+  } catch (e) {}
+  try {
+    uiRailSync(); // v1.14.901: az oldalsáv aktív lapja
   } catch (e) {}
 }
 
