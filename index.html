@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.912</title>
+<title>CEG – Konvoj kísérő kampány v1.14.913</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -13289,11 +13289,15 @@ function uTpInit(u) {
 }
 /* uTpTxt: a készlet szöveges összefoglalója (kártya, napló) */
 function uTpTxt(u) {
-  return u.tpS == null ? '' : 'G7e ' + (u.tpG + u.tpS) + ', FAT ' + u.tpF + ', hátul ' + u.tpS;
+  if (u.tpS == null) return '';
+  if (u.tpG == null) return 'előre ' + Math.max(0, (u.tp | 0) - u.tpS) + ', hátul ' + u.tpS; // v1.14.913: járőr-készlet, csak a hátsó rész külön
+  return 'G7e ' + (u.tpG + u.tpS) + ', FAT ' + u.tpF + ', hátul ' + u.tpS;
 }
 /* tpHave: van-e az adott irányban (b=1 hátra) lőhető torpedó a készletben */
 function tpHave(s, b) {
-  return s.tpS == null ? true : b ? s.tpS > 0 : s.tpG + s.tpF > 0;
+  if (s.tpS == null) return true;
+  if (b) return s.tpS > 0;
+  return s.tpG == null ? (s.tp | 0) - s.tpS > 0 : s.tpG + s.tpF > 0; // v1.14.913: tpG == null → az előre szóló rész = teljes − hátsó
 }
 /* tpTake: egy torpedó levétele a készletből; want = FAT / LUT lövést kért (kártya / AI). Vissza: 'F' (FAT-jellegű) vagy 'G' (hagyományos). Hátra csak G7e; előre a kért fajta, ha nincs belőle, a másik */
 function tpTake(s, b, want) {
@@ -13302,6 +13306,7 @@ function tpTake(s, b, want) {
     s.tpS--;
     return 'G';
   }
+  if (s.tpG == null) return want ? 'F' : 'G'; // v1.14.913: előre fajta szerinti bontás nélkül (a régi járőr-készlet módja)
   const useF = want ? s.tpF > 0 : s.tpG < 1 && s.tpF > 0;
   if (useF) s.tpF--;
   else s.tpG--;
@@ -32667,6 +32672,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.913 (2026-12-16) – U-boat: a járőr-készletben (uTrack) is külön hátsó készlet (uSternTrk, uSternLoad 2) – eddig a hátsó cső korlátlanul lőtt
 //   v1.14.912 (2026-12-16) – Taktikai lap: az „automata kíséret” jelölő a kör-szalagon, a 📻 gomb mellett (CFG.rlAutoFo); éjjel a repülők a pálya széle felé hazarepülnek, nem tűnnek el (CFG.airNightOut)
 //   v1.14.911 (2026-12-16) – RANG javítás: a megnézett AI-csatában kézzel átvett, elsüllyedt NPC-hajó is befagyasztja az előléptetést (rkFreeze)
 //   v1.14.910 (2026-12-16) – OP tömörítve: a két üzenet-szalag a jobb felső pult mellé, az üres sávba emelkedik (telefonon keskenyebb pult)
@@ -32994,7 +33000,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.912';
+const VER = 'v1.14.913';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -33511,6 +33517,8 @@ const ECO0 = {
   npcQuota: 'HX:3,ON:2,HG:3,OG:2,PQ:3,QP:2,LR+RL:1',
   npcEast: 'LM+ML:1,LS+SL:1', // v1.14.731: kelet-parti NPC-konvojok (Methil, Southend) – útvonal-páronként egyszerre 1, mindkét rendszerben
   uTrack: 0,
+  uSternTrk: 1 /* v1.14.913: a járőr egészére szóló készletben (uTrack) is külön hátsó készlet – a hátsó csőből legfeljebb uSternLoad lövés */,
+  uSternLoad: 2 /* v1.14.913: teli járőr-készletnél a hátsó torpedók száma (VIIC: 1 a csőben + 1 tartalék) */,
   uShadow: 1 /* v1.14.893: kapcsolattartás – a csata végén a felszínen maradt U-boat másnap követi a konvojt */,
   uTransRep: 1 /* v1.14.894: az úton lévő (kifelé / hazafelé tartó) U-boat jelentheti a konvojt, de nem támad */,
   uTransHome: 50 /* v1.14.894: a hazafelé tartó felderítési esélye (% a rendeshez képest) */,
@@ -34079,6 +34087,10 @@ const ECO_L = {
     'NPC-konvojok útvonalanként (v1.14.511; csak az új U-boat rendszerrel, uTrack = 1): „útvonal:db”, vesszővel; a „+” egy közös kvótát jelent (pl. LM+ML:1 = a Methil-útvonalon összesen 1); az év szerint nem járó útvonal kimarad. Ilyenkor az npcMax helyett ez számít',
   uTrack:
     'U-boat nyilvántartás az OP-térképen (v1.14.510, 0/1; alap 0 – az új U-boat rendszerrel együtt kapcsoljuk be; most még csak megjelenítés), és vele az útvonalankénti NPC-konvoj kvóta (npcQuota): minden U-boat a bázisáról kifut 4 szomszédos forró-zóna járőrcellára, azokat körbejárja, majd hazamegy és pihen; a csatákba még a mostani sorsolás hozza a U-boatokat',
+  uSternTrk:
+    'Hátsó torpedókészlet a járőrön (v1.14.913; uTrack mellett): 1 = az U-boat hátsó csövéből a járőr alatt legfeljebb uSternLoad torpedó lőhető (csatáról csatára megmarad; teli készlettel újra uSternLoad); 0 = a hátsó lövés nincs korlátozva (régi)',
+  uSternLoad:
+    'Hátsó torpedók teli készletnél (v1.14.913): alap 2 (VIIC: 1 a csőben + 1 tartalék; elöl 4 + 4 + 4)',
   uTrackShow:
     'U-boat jelek az OP-térképen (v1.14.510): 0 = nincs; 1 = csak a ma felderítettek (a szabály: egy napig látszik); 2 = mind (próba-nézet: a nem felderítettek halványan)',
   uPatLoops: 'Járőr körök száma (v1.14.510): ennyiszer járja körbe a 4 járőrcellát, utána hazamegy (alap 2)',
@@ -39284,6 +39296,15 @@ const CAMP = {
       if (!CFG.uTpNew || +ECO.uTrack) {
         u.tp = p.tp == null ? 14 : p.tp;
         u.tpS = u.tpG = u.tpF = null;
+        /* v1.14.913 (ECO.uSternTrk): a járőr-készletben is külön hátsó készlet – eddig a hátsó cső korlátlanul lőhetett.
+           Teli készletnél (14) vagy ha még nincs nyilvántartva: uSternLoad (2); egyébként a nyilvántartott maradék.
+           Az előre szóló rész fajta szerint nincs bontva (tpG = null: a FAT / G7e választás a régi módon) */
+        if (+ECO.uTrack && +ECO.uSternTrk) {
+          const load = Math.max(0, Math.round(ECO.uSternLoad == null ? 2 : +ECO.uSternLoad));
+          const S = p.tpS == null || u.tp >= 14 ? load : p.tpS | 0;
+          u.tpS = Math.max(0, Math.min(S, u.tp));
+          p.tpS = u.tpS;
+        }
       } /* v1.14.513: az uTrack-kel a torpedókészlet a járőr egészére szól */ /* v1.14.306: uTpNew esetén a mkU már sorsolta a készletet (eddig kétszer sorsolt, a kockanaplóban a bevezető sor félrevezető volt) */ /* v1.14.304: a fajták új csatában sorsolódnak; átvitt maradéknál fajta nélküli */
       store[id] =
         u; /* v1.14.276 (uTpNew): minden csatában új torpedó-készlet (a készlet a taktikai csatára szól); 0 = a kampány vitte át az előző csata maradékát */
@@ -40022,7 +40043,9 @@ const CAMP = {
             'csata'
           );
         }
-        p.tp = o.tp; // az U-boat nem 6/6 sérülései is másnapra kijavulnak (uTrack: minden sérülés megmarad, a tengeren javul)
+        p.tp = o.tp;
+        if (o.tpS != null && o.tpG == null) p.tpS = o.tpS; // v1.14.913: a hátsó készlet maradéka a járőr-nyilvántartásba
+        // az U-boat nem 6/6 sérülései is másnapra kijavulnak (uTrack: minden sérülés megmarad, a tengeren javul)
         /* v1.14.513 (uTrack): 6/6 vagy legfeljebb 2 torpedó → hazaút a térképen; aki a csata végén mélyen a víz alatt van (> 5/8), elveszti a kapcsolatot */
         /* v1.14.595: ki sérítette meg (a csata) – a későbbi elsüllyedés okához */
         const bLbl =
