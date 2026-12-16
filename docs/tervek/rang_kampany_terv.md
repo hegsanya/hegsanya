@@ -14,7 +14,7 @@
 ## Nincs még megvalósítva / félbemaradt
 1. **Tengernagyi jogkörök:** Ellentengernagy: több saját konvoj, saját támogató csoport · Altengernagy: kísérő-elosztás, megerősítés, kerülőút HF/DF alapján · Tengernagy: új hajók elosztása, kísérő repülőgép-hordozó, nagy hatótávú repülők, Ultra · nyitott: győzelmi mérőszám.
 2. **A 2. és 3. szint összevonása** a rangon keresztül.
-3. **Saját konvoj rangpontja célba ért teherhajónként** – ellenőrizni.
+3. ~~Saját konvoj rangpontja célba ért teherhajónként~~ – kész (rkArrive, 1 pont / teherhajó).
 4. **A bérbe adott hajó személyesen csatlakozzon a konvojhoz** – nagyobb OP-térkép kellene.
 5. **Izlandi váltás** a rövid hatótávú rombolóknak.
 6. **Methilben elakadás** – az ok nincs meg.
@@ -23,3 +23,6 @@
 
 ## Szabad mozgás – a szabályok most maradnak
 Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
+
+## Ötletek a szabálykönyv utánra
+- **Élő célzás a légvédelmi célkeresztben (2026-12-16):** a lehetséges találatok (kiválasztó körök) véletlen helyen legyenek a célkeresztben – átlósan, szomszédok, egymás mellett, középen vagy a szélen, bárhol. A találat esélye marad, amit a szabály ad; csak a helyük változik, ettől élőbb a célzás.
