@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.896</title>
+<title>CEG – Konvoj kísérő kampány v1.14.897</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -32332,6 +32332,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.897 (2026-12-16) – kapcsolattartás: német oldalon nem fut az automatikus követés (ott a BdU-papíron a játékos dönt)
 //   v1.14.896 (2026-12-16) – NAPSZAK: a taktikai nap déltől délig (CFG.todNoon) – középen az éjszaka; az OP-nap nem változik
 //   v1.14.895 (2026-12-16) – TENGERNAGYI RANGOK: Ellentengernagy, Altengernagy, Tengernagy (felelősség: saját konvoj → útvonal → minden konvoj; elvesztett teherhajónként 1 nap befagyasztás, legfeljebb 30, alatta nincs rangpont; a medál a hajóé, a tiéd medálonként −1 nap a keret új hajóinak)
 //   v1.14.894 (2026-12-15) – ÚTON LÉVŐ U-BOAT JELENTÉSE (ECO.uTransRep): a kifelé / hazafelé tartó U-boat észlelheti és rádión jelentheti a konvojt (nem támad); a környező járőrözők odamennek
@@ -32643,7 +32644,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.896';
+const VER = 'v1.14.897';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -39695,7 +39696,8 @@ const CAMP = {
              (nem lépett ki a szélén), nem megy haza, és nem kötelék-csata volt: másnap követi a konvojt (új esély a támadásra) */
           try {
             const onB = !!ships.find(q => q.id === id && !q.sunk);
-            if (+ECO.uShadow && onB && (o.dep | 0) === 0 && !tf && (p.op.st === 'out' || p.op.st === 'pat')) {
+            /* német oldalon a követésről a játékos dönt (BdU-papír, axShadow) – ott ez nem fut */
+            if (+ECO.uShadow && ECO.side !== 'X' && onB && (o.dep | 0) === 0 && !tf && (p.op.st === 'out' || p.op.st === 'pat')) {
               let key = 'saját';
               if (this.ev && this.ev.npc) {
                 const nu = OPG.npc().find(x => x.id === this.ev.npc);
@@ -52053,7 +52055,7 @@ const OPG = (() => {
     );
   }
   function utShadowJoin(key, r, c) {
-    if (!+ECO.uShadow || !+ECO.uTrack) return [];
+    if (!+ECO.uShadow || !+ECO.uTrack || ECO.side === 'X') return []; // német oldalon: axShadow (a játékos dönt)
     const lim = ECO.uShPost == null ? 2 : +ECO.uShPost,
       live = utLiveSea(),
       sh = [];
