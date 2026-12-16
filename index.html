@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.894</title>
+<title>CEG – Konvoj kísérő kampány v1.14.895</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -32313,6 +32313,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.895 (2026-12-16) – TENGERNAGYI RANGOK: Ellentengernagy, Altengernagy, Tengernagy (felelősség: saját konvoj → útvonal → minden konvoj; elvesztett teherhajónként 1 nap befagyasztás, legfeljebb 30, alatta nincs rangpont; a medál a hajóé, a tiéd medálonként −1 nap a keret új hajóinak)
 //   v1.14.894 (2026-12-15) – ÚTON LÉVŐ U-BOAT JELENTÉSE (ECO.uTransRep): a kifelé / hazafelé tartó U-boat észlelheti és rádión jelentheti a konvojt (nem támad); a környező járőrözők odamennek
 //   v1.14.893 (2026-12-15) – KAPCSOLATTARTÁS (ECO.uShadow): a csata végén a felszínen, a pályán maradt U-boat másnap követi a konvojt (biztos érintkezés, őrhelytől legfeljebb uShPost cella, belépés a konvoj hátulja kivételével bárhol, rádió → farkasfalka); az AI-U-boat a felszín felé törekszik (CFG.uShSurf)
 //   v1.14.892 (2026-12-15) – SARKI IDŐJÁRÁS (csak látvány): hó / hóvihar eső helyett a hideg szélességeken és hónapokban (wxSnow), sarki fény (wxAurora), jégtáblák (wxFloe), jegesedés a hajókártyán (wxIce)
@@ -32622,7 +32623,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.894';
+const VER = 'v1.14.895';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -33247,6 +33248,9 @@ const ECO0 = {
   rkStartEgp: 0, // a Rang-kampány kezdő EGp-je (a kezdő Flower mellé)
   rkNeed: 100, // v1.14.726: az első előléptetéshez szükséges rangpont
   rkStep: 50, // v1.14.726: rangonként ennyivel több kell (100, 150, 200, 250 …)
+  rkAdmFrzMax: 30, // v1.14.895: tengernagyként a befagyasztás felső határa (nap a mai naptól)
+  rkAdmFrz: 1, // v1.14.895: tengernagyként elvesztett teherhajónként ennyi nap befagyasztás
+  rkAdmRoute: 'HX,ON,SC', // v1.14.895: az altengernagy útvonala (az NPC-konvojkódok eleje)
   rkSinkFix: 100, // v1.14.887: elsüllyesztés = fix rangpont (0 = a régi: a ponthatár rkSink %-a)
   rkLostP: 50, // v1.14.887: a hazaúton elveszett U-boat az elsüllyesztés ennyi %-a
   rkSink: 50, // v1.14.737: elsüllyesztett U-boat / felszíni hadihajó = a mostani ponthatár ennyi %-a (50 = fél rang)
@@ -33843,6 +33847,9 @@ const ECO_L = {
   rkStartEgp: 'Rang-kampány: kezdő EGp a kezdő Flower mellé (alap 0)',
   rkNeed: 'Rang-kampány: az első előléptetéshez szükséges rangpont (alap 100)',
   rkStep: 'Rang-kampány: minden további rang ennyivel több pontba kerül (alap 50 → 100, 150, 200, 250, 300, 350)',
+  rkAdmFrz: 'Rang-kampány – TENGERNAGYI RANGOK (v1.14.895): a felelősségi körödben (ellentengernagy: saját konvojok; altengernagy: + az rkAdmRoute útvonal NPC-konvojai; tengernagy: minden konvoj) minden elvesztett teherhajó ennyi nap befagyasztás (alap 1; legfeljebb rkFreezeMax nap a mai naptól, az újabb veszteségek ezen tartják); a befagyasztás alatt rangpont sem gyűlik. Tengernagyként a medál a hajóé, a tiéd a rangpont és medálonként −1 nap: a keretből érkező új hajók korábban állnak szolgálatba',
+  rkAdmFrzMax: 'Rang-kampány (v1.14.895): tengernagyként a befagyasztás legfeljebb ennyi nap a mai naptól (alap 30) – az újabb veszteségek ezen az értéken tarthatják',
+  rkAdmRoute: 'Rang-kampány (v1.14.895): az altengernagy útvonala – NPC-konvojkódok eleje, vesszővel (alap HX,ON,SC = Liverpool–Halifax)',
   rkSinkFix: 'Rang-kampány (v1.14.887): egy elsüllyesztett U-boat / felszíni hadihajó FIX rangpontja (alap 100) – magasabb rangon relatíve kevesebbet ér; 0 = a régi szabály (rkSink % a ponthatárból)',
   rkLostP: 'Rang-kampány (v1.14.887): a hazaúton elveszett U-boat (a te kormány / dízel 6/6 találatod után) az elsüllyesztés pontjának ennyi %-a (alap 50)',
   rkSink: 'Rang-kampány: egy elsüllyesztett U-boat vagy felszíni hadihajó (bármelyik általad irányított hajóval) a mostani ponthatár ennyi %-át adja (v1.14.737; alap 50 = fél rang; 100 = soron kívüli előléptetés, 0 = nincs pont érte)',
@@ -34068,7 +34075,13 @@ const RANKS = [
   { n: 'Korvettkapitány', en: 'Lieutenant-Commander', k: 2, top: 2 },
   { n: 'Fregattkapitány', en: 'Commander', k: 3, top: 3 },
   { n: 'Sorhajókapitány', en: 'Captain', k: 4, top: 4 },
-  { n: 'Kommodor', en: 'Commodore', k: 6, top: 4 }
+  { n: 'Kommodor', en: 'Commodore', k: 6, top: 4 },
+  /* v1.14.895: TENGERNAGYI RANGOK (adm) – a csatát továbbra is vezényelheted; a medál a hajóé, a tiéd a rangpont és a keret előrehozása
+     (−1 nap a később szolgálatba álló új hajóknak); a felelősségi körödben minden elvesztett teherhajó 1 nap befagyasztás (rkAdmFrz):
+     adm 1 = a saját konvojaid, adm 2 = + a rád bízott útvonal (ECO.rkAdmRoute) NPC-konvojai, adm 3 = minden konvoj */
+  { n: 'Ellentengernagy', en: 'Rear-Admiral', k: 8, top: 4, adm: 1 },
+  { n: 'Altengernagy', en: 'Vice-Admiral', k: 10, top: 4, adm: 2 },
+  { n: 'Tengernagy', en: 'Admiral', k: 12, top: 4, adm: 3 }
 ];
 /* rkTierOf: egy osztály fokozata (ismeretlen osztály – pl. cirkáló – a legerősebb fölött: 5, tehát csak gyakorlás) */
 const rkTierOf = c => (RANK_TIER[c] != null ? RANK_TIER[c] : 5);
@@ -35688,14 +35701,14 @@ const CAMP = {
     /* v1.14.735: Rang-kampány – ha közben megvan a rang szerinti hajószám (vásárlás vagy előléptetés), nincs új hajó; a kapitány medáljai a zászlóshajóra */
     if (rk && this.rkFleet().length >= this.rkNow().k) {
       const fl = this.rkFleet()[0];
-      if (fl && (q.med | 0) > (fl.med | 0)) fl.med = q.med | 0;
+      if (fl && !this.rkAdm() && (q.med | 0) > (fl.med | 0)) fl.med = q.med | 0; // v1.14.895: tengernagyként a medál a hajóé
       this.log.push('[Rang-kampány] Az elveszett ' + (q.id || '') + ' helyére nem jön új hajó: a rangod szerinti ' + this.rkNow().k + ' hajó már megvan.');
       return;
     }
     /* v1.14.825: ha függ egy előléptetési hajó-választás (rk.pick), a pótlást az adja – nincs mellé automatikus hajó (különben a választott „nem fér el”) */
     if (rk && this.rk && (this.rk.pick || []).length) {
       const fl = this.rkFleet()[0];
-      if (fl && (q.med | 0) > (fl.med | 0)) fl.med = q.med | 0;
+      if (fl && !this.rkAdm() && (q.med | 0) > (fl.med | 0)) fl.med = q.med | 0;
       this.log.push('[Rang-kampány] Az elveszett ' + (q.id || '') + ' helyére a függő előléptetési választásod jön (Flotta lap, Rang doboz).');
       setTimeout(() => this.rkPickShow(), 50);
       return;
@@ -35706,7 +35719,7 @@ const CAMP = {
     const f = this.addShip(rk ? this.rkRollCls() : q.cls, port, 'buy');
     if (!f) return;
     if (rk) {
-      f.med = q.med | 0;
+      f.med = this.rkAdm() ? 0 : q.med | 0; // v1.14.895: tengernagyként a medál a hajóé (elveszett vele)
       this.log.push(
         '[Rang-kampány] Az elveszett ' + (q.id || '') + ' helyére a WAC kiutalta: ' + f.id + ' (' + D[f.cls].n + '), ' + port + '.' + (f.med ? ' A kapitány medáljai (' + f.med + ') átkerültek.' : '')
       );
@@ -39204,6 +39217,7 @@ const CAMP = {
        így a sors a részletes jelentés teherhajó-táblázatába kerül (saját és NPC-konvoj egyformán); STRGF: {azonosító: {sunk, txt, by}} */
     STRGF = {};
     // 1) teherhajók: elsüllyedt (nincs a pályán), megállt (lemarad), vagy sérült (a sérülés megmarad)
+    const g0_ = tf ? [] : v.m.filter(m => !m.gone).map(m => m.id); // v1.14.895: a csata előtt még úton lévők
     (tf ? [] : v.m).forEach(m => {
       if (m.gone) return;
       const s = ships.find(q => q.id === m.id);
@@ -39362,6 +39376,13 @@ const CAMP = {
       sumHtml = '';
     }
     STRGF = null;
+    /* v1.14.895: tengernagyi felelősség – a saját konvoj elsüllyedt teherhajói (az NPC-konvojét az npcAfter számolja) */
+    try {
+      if (!tf && !(this.ev && this.ev.npc)) {
+        const nL = v.m.filter(m => g0_.includes(m.id) && m.gone && m.why === 'elsüllyedt').length;
+        this.rkAdmLoss('own', this.voy ? this.voy.code : '', nL);
+      }
+    } catch (e) {}
     // 2) kísérők: elveszett, vagy az állapot (sérülés, bomba, üzemanyag, Medal, szenzor) visszaíródik a flottába; a bérelt hajók nem maradnak meg
     this.battleGroup().forEach(f => {
       const s = ships.find(q => q.id === f.id && !q.rent);
@@ -39384,6 +39405,10 @@ const CAMP = {
       if (D[s.c].mod.some(m => /^Squid/.test(m[0]))) f.qs = s.qs;
       f.dmg = s.dmg.slice();
       if (s.age != null) f.age = s.age;
+      /* v1.14.895: tengernagyként a hajó medálja mellé a tiéd: −1 nap a keretből érkező új hajóknak (medálonként) */
+      try {
+        if ((s.med | 0) > (f.med | 0)) this.rkAdmAdv((s.med | 0) - (f.med | 0), f.id + ' medált kapott');
+      } catch (e) {}
       f.med = s.med;
       f.fu = s.fu;
       f.rq = s.rq;
@@ -40342,13 +40367,56 @@ const CAMP = {
   rkNeedOf(lv) {
     return Math.max(1, (+ECO.rkNeed || 100) + (+ECO.rkStep || 0) * (lv | 0));
   },
+  /* rkAdm (v1.14.895): a tengernagyi fokozat (0 = nem tengernagy; 1 ellen-, 2 al-, 3 tengernagy) */
+  rkAdm() {
+    return this.rkOn() ? RANKS[Math.min(RANKS.length - 1, this.rk.lv | 0)].adm | 0 : 0;
+  },
+  /* rkAdmResp (v1.14.895): a felelősségi kör – kind 'own' (saját konvoj) / 'npc' (code = az NPC-konvoj kódja, pl. 'HXN31') */
+  rkAdmResp(kind, code) {
+    const a = this.rkAdm();
+    if (!a) return false;
+    if (kind === 'own') return true;
+    if (a >= 3) return true;
+    if (a >= 2) {
+      const R = String(ECO.rkAdmRoute || '')
+        .split(',')
+        .map(x => x.trim())
+        .filter(x => x);
+      const base = String(code || '').replace(/[^A-Z]/g, '').replace(/N$/, ''); // 'HXN31' → 'HX'
+      return R.some(r => base === r || String(code || '').startsWith(r));
+    }
+    return false;
+  },
+  /* rkAdmLoss (v1.14.895): tengernagyként a felelősségi köröd elvesztett teherhajói – darabonként rkAdmFrz (1) nap befagyasztás,
+     legfeljebb rkFreezeMax (30) napra a mai naptól (az újabb veszteségek ezen tarthatják) */
+  rkAdmLoss(kind, code, n) {
+    if (!(n > 0) || !this.rkAdmResp(kind, code)) return;
+    const d = n * (ECO.rkAdmFrz == null ? 1 : +ECO.rkAdmFrz);
+    if (d > 0) this.rkFreezeAdd(d, n + ' elvesztett teherhajó – ' + (kind === 'own' ? 'saját konvoj' : code) + ' (tengernagyi felelősség)');
+  },
+  /* rkAdmAdv (v1.14.895): tengernagyi jutalom – a keretből érkező új hajók n nappal korábban állnak szolgálatba */
+  rkAdmAdv(n, why) {
+    if (!(n > 0) || !this.rkAdm()) return;
+    this.rk.adv = (this.rk.adv | 0) + n;
+    this.log.push('[Rang] Keret előrehozva −' + n + ' nap (' + why + ') – összesen ' + this.rk.adv + ' nap.');
+  },
+  /* rkFrzMax (v1.14.895): a befagyasztás felső határa (nap) – tengernagyként rkAdmFrzMax (alap 30), egyébként rkFreezeMax */
+  rkFrzMax() {
+    return this.rkAdm() ? +ECO.rkAdmFrzMax || 30 : +ECO.rkFreezeMax || 0;
+  },
   rkFrozen() {
     /* v1.14.834: a régi, túl hosszú befagyasztás is legfeljebb rkFreezeMax nap */
-    if (this.rkOn() && +ECO.rkFreezeMax > 0 && (this.rk.frz | 0) > this.rkDayNow() + +ECO.rkFreezeMax) this.rk.frz = this.rkDayNow() + +ECO.rkFreezeMax;
+    const mx = this.rkFrzMax();
+    if (this.rkOn() && mx > 0 && (this.rk.frz | 0) > this.rkDayNow() + mx) this.rk.frz = this.rkDayNow() + mx;
     return this.rkOn() && (this.rk.frz | 0) > this.rkDayNow();
   },
   rkAdd(n, why) {
     if (!this.rkOn() || !(n > 0)) return;
+    /* v1.14.895: tengernagyként a befagyasztás alatt rangpont sem gyűlik */
+    if (this.rkAdm() && this.rkFrozen()) {
+      this.log.push('[Rang] nincs rangpont (' + why + ') – befagyasztva a ' + this.rk.frz + '. napig.');
+      return;
+    }
     this.rk.p = (this.rk.p || 0) + n;
     this.log.push('[Rang] +' + n + ' rangpont (' + why + ') – ' + this.rk.p + '/' + this.rkNeedOf(this.rk.lv) + '.');
     this.rkCheck();
@@ -40358,7 +40426,7 @@ const CAMP = {
     const d0 = Math.max(this.rk.frz | 0, this.rkDayNow());
     this.rk.frz = d0 + days;
     /* v1.14.834: legfeljebb rkFreezeMax (alap 30) nap a mai naptól */
-    if (+ECO.rkFreezeMax > 0) this.rk.frz = Math.min(this.rk.frz, this.rkDayNow() + +ECO.rkFreezeMax);
+    if (this.rkFrzMax() > 0) this.rk.frz = Math.min(this.rk.frz, this.rkDayNow() + this.rkFrzMax()); // v1.14.895: tengernagyként rkAdmFrzMax
     this.log.push('[Rang] Előléptetés befagyasztva ' + days + ' napra (' + why + ') – a ' + this.rk.frz + '. napig.');
   },
   /* rkSeaLv (v1.14.737): a mostani rangban töltött tengeri napok (a te napjaid, nem hajónként); rkMinOk: megvan-e a minimális szolgálati idő */
@@ -40408,7 +40476,15 @@ const CAMP = {
             R.k +
             '</b>; a legerősebb típus, amellyel rangpontot gyűjt: <b>' +
             RANK_TIER_N[R.top] +
-            '</b>.</p><p>Az új hajót a WAC ' +
+            '</b>.</p>' +
+            /* v1.14.895: tengernagyi rang – a felelősség és a jutalom */
+            (R.adm
+              ? '<p><b>Tengernagyi felelősség:</b> ' +
+                (R.adm >= 3 ? 'minden konvoj' : R.adm >= 2 ? 'a saját konvojaid és a(z) ' + (ECO.rkAdmRoute || '') + ' útvonal NPC-konvojai' : 'a saját konvojaid') +
+                '. Minden elvesztett teherhajó ' + (ECO.rkAdmFrz == null ? 1 : +ECO.rkAdmFrz) + ' nap befagyasztás (legfeljebb ' + (+ECO.rkAdmFrzMax || 30) +
+                '); alatta nem gyűlik rangpont. A csatát vezényelheted: a medál a hajóé, a tiéd a rangpont és medálonként −1 nap – a keret új hajói korábban állnak szolgálatba.</p>'
+              : '') +
+            '<p>Az új hajót a WAC ' +
             (this.rk.leftMsg > 0 ? 'a mostani hajón hátralévő <b>' + this.rk.leftMsg + ' tengeri nap</b> szolgálat után, ' : '') +
             'a következő kikötőben utalja ki' + (R.k <= 1 ? ' (a régi helyett; a medáljai veled jönnek)' : ' (a flottád mellé)') + '.</p>'
         });
@@ -41960,7 +42036,7 @@ const CAMP = {
       ECO0[k]
     ];
     const ECO_GROUPS = [
-      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSinkFix', 'rkLostP', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'rkKeep', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offRndP', 'offHireEgp', 'offHireExp', 'offAutoR', 'offAutoQ', 'offWpnMax', 'offLevel', 'offEngRest', 'offNoneP', 'offAlarmP', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
+      ['Kampány és kezdőállapot', ['sideAsk', 'startAsk', 'startBuy', 'startBuyEgp', 'rankOn', 'rkStartEgp', 'rkNeed', 'rkStep', 'rkSinkFix', 'rkLostP', 'rkAdmFrz', 'rkAdmFrzMax', 'rkAdmRoute', 'rkSink', 'rkLossHalf', 'rkMinSea', 'rkAir', 'rkDay', 'rkFreeze', 'rkKeep', 'offOn', 'offStart', 'offFatD', 'offRestD', 'offFatT', 'offRestT', 'offRndP', 'offHireEgp', 'offHireExp', 'offAutoR', 'offAutoQ', 'offWpnMax', 'offLevel', 'offEngRest', 'offNoneP', 'offAlarmP', 'offAlarmX', 'offTrainUp', 'offDutyUp', 'rkChoice', 'rkReplNpc', 'rkTakeP', 'rkCvRank', 'rkCvMin', 'startD1', 'startEgp', 'tutEgp', 'tutAll', 'startFleet', 'startU', 'startRaid']],
       [
         'Konvoj és indulás',
         [
@@ -48474,7 +48550,12 @@ const OPG = (() => {
   /* waPoolNow (v1.14.739): a terv (waPool) a mostani napra. Az év:darab az év VÉGÉRE elért létszám; az év közben havonta, lineárisan nő
      az előző év végi létszámtól (1939: a háború elején 40, 1940 végére 70 …) – nincs ugrás január 1-jén */
   function waPoolNow() {
-    const d = new Date(dateMs()),
+    /* v1.14.895: tengernagyi jutalom – a keret (új hajók szolgálatba állása) rk.adv nappal előrehozva */
+    let adv = 0;
+    try {
+      if (CAMP.rkOn() && CAMP.rk) adv = CAMP.rk.adv | 0;
+    } catch (e) {}
+    const d = new Date(dateMs() + adv * 864e5),
       y = d.getUTCFullYear(),
       P = String(ECO.waPool || '')
         .split(',')
@@ -48721,6 +48802,9 @@ const OPG = (() => {
     const lost = Math.min(u.m, Math.max(0, Math.round(T - S * 0.8 + (Math.random() * 2 - 1))));
     const lostT = npcMerLose(u, lost);
     u.m -= lost; /* v1.14.524: a nyilvántartott teherhajók közül */
+    try {
+      CAMP.rkAdmLoss('npc', u.code, lost); // v1.14.895: tengernagyi felelősség
+    } catch (e) {}
     /* v1.14.597: a portyázók (Hipper, Z) a támadásban való részük arányában kapják a tonnát (U 3 / repülő 2 / felszíni 4 hajónként) */
     if (lostT && has('R') && u.sfIds && u.sfIds.length && CAMP.sf) {
       const rP = 4 * u.sfIds.length,
@@ -49602,6 +49686,9 @@ const OPG = (() => {
     if (!u) return '';
     const lost = Math.max(0, n0 - alive);
     u.m = Math.max(0, u.m - lost);
+    try {
+      CAMP.rkAdmLoss('npc', u.code, lost); // v1.14.895: tengernagyi felelősség
+    } catch (e) {}
     /* v1.14.524: a teherhajók egyenként: a csata után elsüllyedt / lemaradt (mst: {id: {gone, cd}}) */
     if (mst && u.mer)
       u.mer.forEach(m => {
@@ -49624,6 +49711,11 @@ const OPG = (() => {
       if (o.med) {
         e.med = (e.med | 0) + o.med;
         for (let k = 0; k < o.med; k++) epMed(e);
+        /* v1.14.895: tengernagyként a te vezényelt csatádban szerzett medál: −1 nap a keretnek */
+        if (!sim)
+          try {
+            CAMP.rkAdmAdv(o.med, (e.pid || e.c) + ' medált kapott');
+          } catch (x) {}
       }
       if (o.tp && !o.gone) epTp(e, o.tp); /* v1.14.655: TP az NPC-kísérőnek és a nyilvántartásba */
       if (o.gone) {
