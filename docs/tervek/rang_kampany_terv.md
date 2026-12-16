@@ -13,7 +13,11 @@
 
 ## Nincs még megvalósítva / félbemaradt
 1. **Tengernagyi jogkörök:** Ellentengernagy: több saját konvoj, saját támogató csoport · Altengernagy: kísérő-elosztás, megerősítés, kerülőút HF/DF alapján · Tengernagy: új hajók elosztása, kísérő repülőgép-hordozó, nagy hatótávú repülők, Ultra · nyitott: győzelmi mérőszám.
-2. **A 2. és 3. szint összevonása** a rangon keresztül.
+2. **A 2. és 3. szint összevonása** a rangon keresztül – **döntés (2026-12-16):**
+   - Az 1. szint legfeljebb tutorial marad (a lényege már benne van a 2. szintben); a 3. szint beolvad a Rang-kampányba.
+   - **Új kampány az elért rangban („azonos pálya, más szemszögből”, mint a Diablo 2 Hell fokozata):** új kampányt indíthatsz teljesen elölről, vagy bármelyik egyszer már elért rangban – akár tengernagyként 1939-ben. Csak a rang jön át, se hajó, se medál.
+   - A legmagasabb elért rang nem vész el, csak jegelve van: egy későbbi kampány indulásakor újra választható. Ehhez kampányokon átívelő **pályafutás-lap** kell (legmagasabb elért rang, kampányok).
+   - Ha a tengernagyi rendszer összeáll, ez lesz a legösszetettebb szint: konvojok x nap múlva indulnak, addigra a kísérőket szervizelni, fejleszteni, odaküldeni kell.
 3. ~~Saját konvoj rangpontja célba ért teherhajónként~~ – kész (rkArrive, 1 pont / teherhajó).
 4. **A bérbe adott hajó személyesen csatlakozzon a konvojhoz** – nagyobb OP-térkép kellene.
 5. **Izlandi váltás** a rövid hatótávú rombolóknak.
