@@ -21,7 +21,7 @@
 - Az U-boat medálja a süllyesztett tonnából: {C:medalT} tonnánként egy.
 
 ## Tapasztalat (TP)
-- A TP hajónként gyűlik a tengeren és a csatában [[tpOn]]; legfeljebb {E:tpMax}. Minden TP +1% esély (felújítás, támogatás belépése, pótlás), és a csatában második esély az elhibázott lövésre.
+- A TP hajónként gyűlik a tengeren és a csatában [[tpOn]]; legfeljebb {E:tpMax}. Minden TP +1% esély (felújítás, támogatás belépése, pótlás). A csatában a „második esély” az elhibázott lövésre alapból **ki** van kapcsolva – túl erős volt [[tpHit]].
 - A megmentett legénység viszi a TP-t; mentésenként +{E:tpResc} a mentő hajónak [[tpResc]].
 - Egységes szabály [[xpUni]]: a legénység sérülése {E:xpCrewP}%-onként csökkenti a medál + TP hatását.
 
