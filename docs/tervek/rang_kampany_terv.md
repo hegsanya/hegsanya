@@ -26,6 +26,13 @@
 7. **U-boatok nappali / éjszakai viselkedése** – részben kész (belépés a napszak szerint).
 8. **Élő játékban még nem próbált:** utolsó körös rangpont, legénység-mentés, keleti parti konvoj visszaútja, kapcsolattartás végig, tengernagyi befagyasztás, a keret fogyási üteme hosszú játékban.
 
+9. **GNAT – akusztikus torpedó (Zaunkönig, T5), 1943-tól (ötlet, 2026-12-16; átbeszélni 1943 előtt):**
+   - Dátumhoz kötve (1943-09-től, mint a FAT), az U-boat készletében csak 2–4 db.
+   - Csak kísérőre megy, teherhajóra nem; nem egyenesen halad, hanem cellánként a lőtt kísérő felé fordul.
+   - A találat a kísérő sebességén múlik: gyors hajó (az adott körben 3+ cella) – nagy esély; lassú (1–2 cella) – a torpedó elveszti a nyomot.
+   - Brit ellenszerek: **lassú támadás** (döntés: lassan közelítesz, de elszökhet az U-boat) · **Foxer** zajkeltő (kapcsolható a Hajókártyán: a GNAT-ot nagy eséllyel elvonja, de a saját szonárt rontja) · **kúszó támadás** (Walker-módszer: az egyik hajó távolról szonárral vezet, a másik csendben ráúszik).
+   - Különösen **szabad mozgásnál** ad érdekes döntést (gyors rárontás vagy óvatos közelítés).
+
 ## Szabad mozgás – a szabályok most maradnak
 Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
 
