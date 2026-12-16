@@ -31,7 +31,7 @@
 - **Torpedós repülők:** a kötelékek {C:airTorp}%-a [[airTorp]]; lassabbak ({C:airTpLo}–{C:airTpHi} cella), 1 cellára közelítik a célt, gépenként 1 torpedó.
 - **Célpont:** {C:airMerchP}% eséllyel teherhajó, különben kísérő hadihajó [[airMerchP]].
 - **Bomba:** teherhajón 1–{C:bmbHi} sérülés; hadihajón d(1–{C:bmbHiE}) sebzéspont, modulonként elosztva [[bmbBudget]].
-- A teherhajók légvédelme körönként újratölt; besötétedéskor a repülők hazaindulnak.
+- A teherhajók légvédelme körönként újratölt; besötétedéskor a repülők hazafelé fordulnak: a legközelebbi pályaszél felé repülnek és ott kilépnek – már nem támadnak, de közben még lelőhetők [[airNightOut]].
 
 ## Felszíni hadihajók (Hipper, Z-rombolók)
 - **Belépés:** d{C:zDie}, a napszaktól függetlenül [[zDie]].

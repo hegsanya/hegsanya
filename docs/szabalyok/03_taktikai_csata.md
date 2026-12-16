@@ -18,7 +18,7 @@ Az esemény csak **lehetőség**: minden ellenség körönként dob, és akkor l
 | U-boat | d{C:uDie} | d{C:uDieNightD} | [[uDieTod]] |
 | A konvojt felderítő U-boat | d{C:uDieRecon} | d{C:uDieRecon} | aki maga találta meg a konvojt [[uDieRecon]] |
 | Visszalépő U-boat | + {C:uDieRePlus} | + {C:uDieRePlus} | a csatából kilépett U-boat nehezebben jön vissza [[uDieRePlus]] |
-| Repülő | d{C:airDie} | nem jön | {C:airLo}–{C:airHi} gép; besötétedéskor hazaindulnak [[airTod]] |
+| Repülő | d{C:airDie} | nem jön | {C:airLo}–{C:airHi} gép; besötétedéskor hazafelé fordulnak: a pálya széle felé repülnek, már nem támadnak, de még lelőhetők [[airNightOut]] |
 | Felszíni hadihajó | d{C:zDie} | d{C:zDie} | a napszak nem számít [[zDie]] |
 
 A felszíni hadihajó minden körben kilépő dobást is tesz [[zLeave]]; a sérülés, egy brit cirkáló megjelenése és egy elsüllyedt társ növeli a kilépés esélyét (félelem).

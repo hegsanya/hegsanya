@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.912 (2026-12-16) – Taktikai lap: az „automata kíséret” jelölő a kör-szalagon, a 📻 Rádiónapló gomb mellett („🤖 auto”; CFG.rlAutoFo). Repülők éjjel: besötétedéskor nem tűnnek el, hanem a legközelebbi pályaszél felé repülnek és ott kilépnek – már nem támadnak, de közben lelőhetők; kártyán „🌙 hazafelé” (CFG.airNightOut). Szabálykönyv frissítve
 - v1.14.911 (2026-12-16) – RANG javítás: a megnézett AI-csatában kézzel átvett és ott elsüllyedt NPC-hajó is befagyasztja az előléptetést (rkFreeze, és a pontfelezés is); a v1.14.834-es „AI-csatában nem” kivétel elnyelte. Az AI által vezetett hajó elvesztése továbbra sem büntet
 - v1.14.910 (2026-12-16) – OP tömörítve: a WEATHER pult jobbra fent marad, a két üzenet-szalag (utasítás / „Front lépés hiányzik”, „Most a konvoj lép”) mellé, az üres sávba emelkedik; ha túl hosszú, magától a pult alá kerül. Telefonon keskenyebb pult (az „Irány” felirat rejtve). Kikapcsolt oldalsávnál a régi elrendezés
 - v1.14.909 (2026-12-16) – TELEFON: alul fix, egymás fölötti sávok – alulról a fülsor, a csatagombok egy sorban, az NPC AI-csata sáv teljes szélességben, fölötte a Rádiónapló; nem takarják egymást; a Rang-kampány tervébe: menetrend szerinti NPC-konvojok (történelmi ciklus)
