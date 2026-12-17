@@ -1,4 +1,4 @@
-# Rang-kampány és kísérő-megújítás – állapot (frissítve 2026-12-16, v1.14.896)
+# Rang-kampány és kísérő-megújítás – állapot (frissítve 2026-12-17, v1.14.933)
 
 ## Kész
 - Rang-kampány (v1.14.722–747): rangok, tengeri nap 1 pont, repülő 10, min. tengeri napok rangonként, NPC-veszteség: felezés + befagyasztás; NPC-átvétel (zöld/piros jelzés); WAC kiutalás; saját konvoj sorhajóhadnagytól (nem kötelező, nincs NPC-kiegészítés, csak d25 támogatás).
@@ -48,6 +48,17 @@
 12. **Évszakos időjárás-effektek (ötlet, 2026-12-17):** lassan külön lesz a téli és a nyári időjárás.
    - **Köd** (új időjárás, a felhasználó hajnali fotója alapján): a távoli cellák elmosódnak; a szemmel figyelés és a légvédelem rövidebb, a radar nem; repülő nem jön; ütközésveszély (pl. Newfoundlandi-padka).
    - **Hajnali / alkonyati égbolt** a fotó színeiből: fent szürkéskék → lila → a horizonton halvány rózsaszín / barack; apró, fodros bárányfelhők (altocumulus) – minta a W1 és a szürkület felhőihez.
+
+13. **Tengernagyi feladatkör és állomány (döntés, 2026-12-17; az 1. pont pontosítása – kódolni majd a tengernagyi rang közelében):**
+   - **Feladatok rangonként** (a mostani adm 1–3 felelősségi kör ehhez igazodik majd):
+     - **Ellentengernagy:** egy teljes útvonal (Liverpool–Halifax: HX/ON/SC · Gibraltár: OG/HG · Sarkvidék: LR/RL + PQ/QP) a kiutalt állománnyal + a saját hajóid. (Saját konvoj már kapitányi rangtól van.)
+     - **Altengernagy:** a WAC – a Western Approaches egésze.
+     - **Tengernagy:** minden konvoj és minden hajó; ide tartozik a távoli fedezet is (cirkálók, TF a portyázók ellen, támogató csoport a résben).
+   - **Állomány:** a WAC kiutalja a létszámot az útvonalra; a saját hajóid ezen felüli bónusz. A kiutalt egységek **véletlenszerűek** (bizonytalan típus és állapot). A felesleget a WAC **nem veszi el** – ebből lehet vadász-csoport.
+   - **Saját keret:** nem sok hajó kell, hanem a legjobbak – utána sok. Az EGp erre gyűlik a kampány elejétől (vásárlás, átépítés), de nem feltétele a tengernagyi szintnek.
+   - **Konvoj-összetétel:** az útvonalat kapod, a kíséretet te állítod össze – akár 6–8 kísérő egy PQ-hoz, kettőt Murmanszkban (vagy Izlandon) hagyva, hogy onnan is segíthessék a konvojt.
+   - **Bérbeadás:** marad, ahogy most – a WAC oda osztja be a hajót, ahová akarja; választani csak a saját konvojnál lehet.
+   - Nyitott: a kiutalt létszám nagysága útvonalanként (a waPool történelmi részesedéséből?); a taktikai pálya bírja-e a 10–12 kísérőt.
 
 ## Szabad mozgás – a szabályok most maradnak
 Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
