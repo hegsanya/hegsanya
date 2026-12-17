@@ -46,6 +46,8 @@ Az OP-találkozás nem veheti el a taktikai pálya bizonytalanságát. Ezért:
 - **Cellaméret:** az üzemanyag miatt lehet **7 × 24 = 168 tmf / cella** (7 csomós konvoj = 1 cella / nap) – csak megállapodás kérdése, csak a fogyasztásra hat. (Szóba került a 24 × 8 = 192 tmf is – szint1-hez: 1 taktikai cella = 8 tmf, 1 kör = 1 óra.)
 - **Kifogyott üzemanyag:** az üres tankú hajó ingyen haladhat 4–5 tmf/óra (csomó) sebességgel (ötlet).
 - ✅ **A térkép nagyítása** (csak grafika) elkészült: v1.14.928 (CFG.opZoom).
+- **Taktikai pálya fél órás körökkel:** 48 kör = 1 nap, 1 taktikai cella = 3,5 tmf, 48 cella = 168 tmf = 1 OP cella. Pálya kb. 74 × 74 (boardN / playN), maxT 48 – most is kipróbálható.
+- ✅ **A fogyasztás a csata hosszához igazítva:** v1.14.929 (CFG.fuelTScale: × 35 / maxT – 48 körnél ×0,73, a napi fogyasztás nem nő).
 
 ## Időjárás: marad cellaszinten – a pixel csak a rajz kérdése
 - Az időjárás amúgy is **tartományokat** fed le: egy front, egy viharzóna több száz tmf – a 160 tmf-es cella ehhez a léptékhez illik. **Pixelekre bontani a szabályt nem kell.**
