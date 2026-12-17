@@ -45,6 +45,10 @@
    - A **Rádiónapló** jó sorai kerüljenek bele (a „nyugodt szakasz” sokszor valójában lopakodás / keresés).
    - **Hevesség-idővonal** a jelentés tetején: körönként színes csík (csend / érintkezés / támadás).
 
+12. **Évszakos időjárás-effektek (ötlet, 2026-12-17):** lassan külön lesz a téli és a nyári időjárás.
+   - **Köd** (új időjárás, a felhasználó hajnali fotója alapján): a távoli cellák elmosódnak; a szemmel figyelés és a légvédelem rövidebb, a radar nem; repülő nem jön; ütközésveszély (pl. Newfoundlandi-padka).
+   - **Hajnali / alkonyati égbolt** a fotó színeiből: fent szürkéskék → lila → a horizonton halvány rózsaszín / barack; apró, fodros bárányfelhők (altocumulus) – minta a W1 és a szürkület felhőihez.
+
 ## Szabad mozgás – a szabályok most maradnak
 Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
 

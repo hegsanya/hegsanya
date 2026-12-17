@@ -22,7 +22,7 @@
 
 ## Tapasztalat (TP)
 - A TP hajónként gyűlik a tengeren és a csatában [[tpOn]]; legfeljebb {E:tpMax}. Minden TP +1% esély (felújítás, támogatás belépése, pótlás). A csatában a „második esély” (medál + TP) alapból **ki** van kapcsolva – túl erős volt [[tpHit]].
-- **TP-újradobás** [[tpReroll]]: a fegyver (vízibomba, löveg, légvédelem, torpedó – az U-boaté is) elhibázott találata TP-nként 1% eséllyel **újradobható**, ugyanazzal a tiszta kockával (módosító nélkül, pl. 1/8). Automatikus, amíg van TP; minden második újradobás – sikertől függetlenül – 1 TP-be kerül. Ha a TP elfogy, marad az egyszeri eredeti esély. A medál a mozgásnál és a javításnál ad előnyt.
+- **TP-újradobás** [[tpReroll]]: a fegyver (vízibomba, löveg, légvédelem, torpedó – az U-boaté is) elhibázott találata TP-nként {E:tpRrPct}% eséllyel **újradobható** (20 TP = 10%), ugyanazzal a tiszta kockával (módosító nélkül, pl. 1/8). Automatikus, amíg van TP; minden újradobás – sikertől függetlenül – 1 TP-be kerül [[tpRrEvery]]. Ha a TP elfogy, marad az egyszeri eredeti esély. A medál a mozgásnál és a javításnál ad előnyt.
 - A megmentett legénység viszi a TP-t; mentésenként +{E:tpResc} a mentő hajónak [[tpResc]].
 - Egységes szabály [[xpUni]]: a legénység sérülése {E:xpCrewP}%-onként csökkenti a medál + TP hatását.
 
