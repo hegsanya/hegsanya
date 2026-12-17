@@ -16,7 +16,7 @@ CH = [
     ('09_idojaras', 'Időjárás', 'W0–W4, felhők, eső, villám, köd; sarki időjárás (hó, hóvihar, jégtáblák, jegesedés, sarki fény)'),
 ]
 DOCS = [('rang_kampany_terv', 'Rang-kampány – állapot'), ('zonak_felelosseg_terv', 'Zónák és felelősség'),
-        ('szint1_tisztek_terv', '1. szint – Tisztikar'), ('nemet_oldal_terv', 'Német oldal'), ('rendrakas_terv', 'Rendrakás'), ('op_pixel_mozgas_terv', 'Pixeles OP mozgás'), ('menetrend_terv', 'Konvoj-menetrend')]
+        ('szint1_tisztek_terv', '1. szint – Tisztikar'), ('nemet_oldal_terv', 'Német oldal'), ('rendrakas_terv', 'Rendrakás'), ('op_pixel_mozgas_terv', 'Pixeles OP mozgás'), ('menetrend_terv', 'Konvoj-menetrend'), ('novella_terv', 'Elbeszélő jelentés')]
 book = []
 for i, (f, t, wip) in enumerate(CH):
     fn = os.path.join(R, 'docs/szabalyok', f + '.md')
