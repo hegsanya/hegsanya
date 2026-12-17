@@ -41,3 +41,8 @@ A felszíni hadihajó minden körben kilépő dobást is tesz [[zLeave]]; a sér
 - Reggel a repülők jönnek (d{C:airDie}), az U-boatok nehezebben (d{C:uDie}).
 - Sötétedéskor a repülők hazamennek, az U-boatok könnyebben lépnek be (d{C:uDieNightD}).
 - A felszíni hadihajók napszaktól függetlenül d{C:zDie}-vel érkeznek.
+
+## Csata-jelentés
+- A csata végén a jelentés **elbeszélő** formában készül [[repStory]]: a csata menete bekezdésekre bontva, napszakkal és órával („Este 19:40-kor …”). Minden eseményhez több mondatváltozat tartozik, így két csata leírása ritkán egyezik. A végén rövid mérleg: veszteség, elsüllyesztett U-boat, bombák, medálok.
+- Új bekezdés {C:repStoryGap} kör csend után, vagy ha a bekezdés már {C:repStoryMax} eseményt tartalmaz [[repStoryGap]].
+- A jelentés a Flotta lapon újra megnyitható és másolható. Kikapcsolva a régi, tárgyilagos jelentés jön.

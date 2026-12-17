@@ -40,7 +40,7 @@
    - A leválás **oka** a listán (pl. „üzemanyag-tartalékon levált – HXN35”), és a hazatartónál a hatótáv: eléri-e a kikötőt.
    - **Feltöltés jelzése** (a kikötőbe érve feltöltött hajó), **utolsó csata** (pl. −20 bomba).
    - Csoportosítás **konvojonként** (összesítés: kísérők, szűkös üzemanyag, maradék bomba, sérült) · szűrők és rendezés · figyelmeztető jelek (⛽ 💣 🔧 ⚓) · **kikötői készenlét** (kész / mikor lesz kész) · parancsok a listából (leválasztás, hazaküldés, megerősítés).
-11. **Csata-jelentés bővítése (visszatérünk rá):**
+11. **Csata-jelentés bővítése** – ✅ v1.14.941: elbeszélő jelentés (repStory) a parancs-papíros helyett; a lenti pontokból még nincs kész a hevesség-idővonal és a Rádiónapló „keres / elvesztette” sorai:
    - Írja bele, hogy a kísérő **közelít-e** az U-boat felé, vagy **elvesztette a jelet** és tovább keresi.
    - A **Rádiónapló** jó sorai kerüljenek bele (a „nyugodt szakasz” sokszor valójában lopakodás / keresés).
    - **Hevesség-idővonal** a jelentés tetején: körönként színes csík (csend / érintkezés / támadás).
