@@ -16,6 +16,7 @@
 - v1.14.948: narrátor – belépés helyzete a konvojhoz képest (ideális helyzet / előtte, hosszú megközelítés / mögötte, felzárkózás / oldalt), torpedó és mélység, parancsnok neve, BdU-jelentés és falka; U-boat javítás odalent; kifordulás a bombák alól; „Elvesztettem a kontaktot, tovább keresem”; rádió kontakt iránnyal és távolsággal; a sérülés súlyossága szavakban (6/6 kiégett, 5/6 „már csak a szerencse tartja egyben”).
 
 - v1.14.949: a felderítő jelentése és hívása, a csatlakozó U-boat szavai, a közös támadás összesítője az U-boat modulonkénti állapotával, az U-boat mérlege és jelentése a BdU-nak.
+- v1.14.950: a konvoj közepén belépő nem jelent (nincs idő), gyors jelentés a BdU-nak, a felderítő előtt belépő is jelenthet, riadómerülés / brit riadó és tűzparancs, ágyútalálatok összevonva.
 
 ## Még hátra
 - **Felszíni csata – „darálógép”:** hosszú megközelítés egy mondatban, a tűzváltás körönként és hajópáronként összevonva („a Hipper és a Sheffield 7 találatot váltott”), utána az állapot: mozdulatlan (gép 6/6) / vánszorog / irányíthatatlan (kormány 6/6) / füstölve küzd a túlélésért.
