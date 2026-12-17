@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.929</title>
+<title>CEG – Konvoj kísérő kampány v1.14.930</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -32968,6 +32968,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.930 (2026-12-17) – OP: a konvojra kattintva megjelenik az útvonala (megtett + tervezett; ECO.npcRoute)
 //   v1.14.929 (2026-12-17) – Fogyasztás a csata hosszához igazítva (CFG.fuelTScale: × fuelRefT 35 / maxT; tört rész hajónként gyűlik)
 //   v1.14.928 (2026-12-17) – OP térkép nagyítható (CFG.opZoom; − / + gomb, Ctrl + görgő) – csak grafika
 //   v1.14.927 (2026-12-17) – Terv: pixeles OP mozgás – méretarány (160 tmf / cella) és az időjárás cellaszinten marad
@@ -33312,7 +33313,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.929';
+const VER = 'v1.14.930';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -33777,6 +33778,7 @@ const ECO0 = {
   rosEarly: 12 /* v1.14.760: a játékos ennyi hónappal a szolgálati dátum előtt is kaphat hajót (kísérleti példány) */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
+  npcRoute: 1 /* v1.14.930: az OP térképen a konvojra kattintva megjelenik az útvonala */,
   epWhy: 1 /* v1.14.920: a kísérőlistán a leválás oka, a kikötői feltöltés jele (⛽) */,
   epFuel: 1 /* v1.14.917: a kísérőlistán üzemanyag és hatótáv (elég-e a konvoj hátralévő útjára) */,
   epClsList: 1 /* v1.14.748: kísérő-osztályok rajzzal és szolgálati állapottal az NPC lapon */,
@@ -34332,6 +34334,8 @@ const ECO_L = {
     'U-flottilla lap (német oldal): alul a teljes nyilvántartás, mint a brit oldalon a Tengely lap – flottillák, havi összesítő, U-boatok (sérülés, bevetés, tengeren töltött napok), elsüllyedt U-boatok, német felszíni hajók (állapot, hely, sérülés), névsor, hajóosztályok (0/1; v1.14.640)',
   epList:
     'Kísérőlista az NPC lapon (0/1; v1.14.626, ePool mellett): minden WA-kísérő egyenként – hely, állapot, épség, sérült modulok, vízibomba, medál, kopás, átvezényelt-e; az állomány-terv (waPool) és a mai létszám; külön lenyitható az elveszett / kivont hajóké',
+  npcRoute:
+    'NPC-konvoj útvonala (0/1; v1.14.930; csak megjelenítés): az OP térképen a konvojra kattintva a megtett út (barna vonal) és a tervezett út a célkikötőig (piros szaggatott, ötnaponként nagyobb pont, a végén a becsült napok száma); újra kattintva eltűnik. A menet közbeni kitérés miatt a valódi út eltérhet',
   epWhy:
     'Kísérőlista – leválás és feltöltés (0/1; v1.14.920): az Állapot cellában a leválás oka (pl. „levált: üzemanyag-tartalékon (HXN35)”, amíg a kikötőbe nem ér) és ⛽ jel a kikötőben feltöltött hajónál; a hatótáv a kikötő felé tartóknál is (hány nap a kikötőig, elég-e). Csak megjelenítés – a leválásról az AI dönt',
   epFuel:
@@ -48392,6 +48396,7 @@ const OPG = (() => {
       xs +
       all.map((u, i) => (u.k === 'C' && $('o_cl') && !$('o_cl').checked ? '' : pl(u.route, cols[i % cols.length]))).join('') +
       lab +
+      npcRouteSvg() /* v1.14.930: a kiválasztott NPC-konvoj útvonala */ +
       npcMarks() +
       etfMarks() +
       axPortMarks() +
@@ -50224,10 +50229,14 @@ const OPG = (() => {
       }
       const [fr, fc] = parse(PORTS[u.from]),
         nx = npcStep(u, tr, tc, fr, fc);
+      /* v1.14.930 (ECO.npcRoute): a megtett út cellái (legfeljebb 90) – az útvonal kijelzéséhez */
+      if (!u.trail) u.trail = [[u.r, u.c]];
       if (nx) {
         u.r = nx[0];
         u.c = nx[1];
       }
+      u.trail.push([u.r, u.c]);
+      if (u.trail.length > 90) u.trail.splice(0, u.trail.length - 90);
       try {
         epMidway(u);
       } catch (e) {
@@ -55349,6 +55358,88 @@ const OPG = (() => {
     return s;
   }
 
+  /* ===== NPC-KONVOJ ÚTVONALA (v1.14.930, ECO.npcRoute) – csak megjelenítés =====
+     A térképen a konvojra kattintva: a megtett út (folytonos vonal, ha van már rögzítve) és a tervezett út a célkikötőig (szaggatott).
+     A tervezett út a kötelező átmenő cellákat (npcVia), a rögzített útvonalat (npcPath) és a tengeri legrövidebb utat követi –
+     a menet közbeni kitérés (npcAvoid: a látott fenyegetés kikerülése) véletlen, ezért a valódi út eltérhet tőle. */
+  let NPCRT = null;
+  function npcPlan(u) {
+    const [tr, tc] = parse(PORTS[u.to]),
+      [fr, fc] = parse(PORTS[u.from]),
+      out = [[u.r, u.c]];
+    let r = u.r,
+      c = u.c,
+      viaOk = !!u.viaOk;
+    const V = npcViaOf(u),
+      PT = npcPathOf(u),
+      P = PT && PT.length > 1 ? PT.map(x => parse(x)) : null;
+    for (let k = 0; k < 90 && !(r === tr && c === tc); k++) {
+      let nx = null;
+      if (V && !viaOk) {
+        if (V.some(p => p[0] === r && p[1] === c)) viaOk = true;
+        else {
+          let best = null,
+            bd = 1e9;
+          V.forEach(p => {
+            const d = Math.max(Math.abs(p[0] - r), Math.abs(p[1] - c));
+            if (d < bd) {
+              bd = d;
+              best = p;
+            }
+          });
+          if (best) nx = seaNext(r, c, best[0], best[1], fr, fc);
+        }
+      }
+      if (!nx && P) {
+        const i = P.findIndex(p => p[0] === r && p[1] === c);
+        if (i >= 0) nx = i < P.length - 1 ? P[i + 1] : [tr, tc];
+        else {
+          let j = 0,
+            bd = 1e9;
+          P.forEach((p, q) => {
+            const d = Math.max(Math.abs(p[0] - r), Math.abs(p[1] - c));
+            if (d < bd) {
+              bd = d;
+              j = q;
+            }
+          });
+          nx = seaNext(r, c, P[j][0], P[j][1], fr, fc);
+        }
+      }
+      if (!nx) nx = seaNext(r, c, tr, tc, fr, fc);
+      if (!nx || (nx[0] === r && nx[1] === c)) break;
+      r = nx[0];
+      c = nx[1];
+      out.push([r, c]);
+    }
+    return out;
+  }
+  function npcRouteSvg() {
+    if (!+ECO.npcRoute || !NPCRT) return '';
+    const u = NPC.find(x => x.id === NPCRT);
+    if (!u) {
+      NPCRT = null;
+      return '';
+    }
+    const pt = a => (a[1] + 0.5) * 32 + ',' + (a[0] + 0.5) * rh(),
+      fut = npcPlan(u),
+      past = u.trail || [];
+    let h = '<g style="pointer-events:none">';
+    if (past.length > 1)
+      h += '<polyline points="' + past.map(pt).join(' ') + '" fill="none" stroke="#5d4037" stroke-width="3" stroke-opacity=".75" stroke-linejoin="round"/>';
+    if (fut.length > 1)
+      h +=
+        '<polyline points="' + fut.map(pt).join(' ') + '" fill="none" stroke="#c62828" stroke-width="3" stroke-dasharray="7 5" stroke-linejoin="round"/>' +
+        fut
+          .slice(1)
+          .map((a, i) => '<circle cx="' + (a[1] + 0.5) * 32 + '" cy="' + (a[0] + 0.5) * rh() + '" r="' + ((i + 1) % 5 === 0 ? 4 : 2) + '" fill="#c62828"/>')
+          .join('');
+    const end = fut[fut.length - 1];
+    h +=
+      '<text x="' + ((end[1] + 0.5) * 32 + 8) + '" y="' + ((end[0] + 0.5) * rh() - 8) + '" font-size="12" font-weight="800" fill="#c62828" stroke="#fff" stroke-width="3" paint-order="stroke">' +
+      u.code + ' → ' + u.to + ' · ~' + (fut.length - 1) + ' nap</text></g>';
+    return h;
+  }
   function npcMarks() {
     if (!+ECO.npcOn || tut) return '';
     if (ECO.side === 'X' && !CAMP.mission) {
@@ -55650,6 +55741,13 @@ const OPG = (() => {
   }
   /* npcShow (v1.14.466): az NPC-panel kinyitása, görgetés a konvoj sorához és rövid kiemelés */
   function npcShow(id) {
+    /* v1.14.930 (ECO.npcRoute): a konvoj útvonala a térképen – ugyanarra kattintva eltűnik */
+    if (+ECO.npcRoute) {
+      NPCRT = NPCRT === id ? null : id;
+      try {
+        draw();
+      } catch (e) {}
+    }
     npcPanel();
     const box = $('o_npcbox');
     if (!box) return;

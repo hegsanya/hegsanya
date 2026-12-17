@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.930 (2026-12-17) – OP térkép: az NPC-konvojra kattintva megjelenik az útvonala – a megtett út (barna vonal, mostantól rögzítve) és a tervezett út a célkikötőig (piros szaggatott, ötnaponként nagyobb pont, a végén „~N nap”); újra kattintva eltűnik. A menet közbeni kitérés miatt a valódi út eltérhet (ECO.npcRoute)
 - v1.14.929 (2026-12-17) – Fogyasztás a csata hosszához igazítva (CFG.fuelTScale, fuelRefT 35): a cellánkénti fogyasztás × 35 / maxT – pl. 48 körös (fél órás) csatában ×0,73, így a nagyobb pályán a napi fogyasztás nem nő; a tört rész hajónként gyűlik. Alapbeállításnál (maxT 35) változatlan
 - v1.14.928 (2026-12-17) – OP TÉRKÉP NAGYÍTHATÓ (csak grafika, CFG.opZoom 50–300%): − / + gomb az OP pulton (opZoomBtn), Ctrl + egérgörgő a kurzor körül; a cellák kattintása, a jelölők és az időjárás-réteg együtt méreteződik. Terv: 168 tmf / cella megállapodás, kifogyott üzemanyaggal 4–5 csomó ingyen
 - v1.14.927 (2026-12-17) – Terv (pixeles OP mozgás): méretarány – 1 cella = 160 tmf, 1 cella / nap ≈ 6,7 csomó, napi út-táblázat egységenként, észlelési sugár cellában; az időjárás cellaszinten marad (a pixel csak a rajz / nagyítás kérdése, lágy átmenettel)
