@@ -42,6 +42,11 @@ Az OP-találkozás nem veheti el a taktikai pálya bizonytalanságát. Ezért:
 - **Észlelési sugár cellában:** konvoj 60 tmf ≈ 0,38 cella; TF 30 tmf ≈ 0,19 cella – tehát a találkozás jóval a cellán belül dől el.
 - **Pixel ↔ tmf:** ha egy cella S képpont, akkor 1 tmf = S / 160 képpont (nagyításkor S nő, a tmf-ben számolt szabályok nem változnak).
 
+## Megállapodások (2026-12-17)
+- **Cellaméret:** az üzemanyag miatt lehet **7 × 24 = 168 tmf / cella** (7 csomós konvoj = 1 cella / nap) – csak megállapodás kérdése, csak a fogyasztásra hat. (Szóba került a 24 × 8 = 192 tmf is – szint1-hez: 1 taktikai cella = 8 tmf, 1 kör = 1 óra.)
+- **Kifogyott üzemanyag:** az üres tankú hajó ingyen haladhat 4–5 tmf/óra (csomó) sebességgel (ötlet).
+- ✅ **A térkép nagyítása** (csak grafika) elkészült: v1.14.928 (CFG.opZoom).
+
 ## Időjárás: marad cellaszinten – a pixel csak a rajz kérdése
 - Az időjárás amúgy is **tartományokat** fed le: egy front, egy viharzóna több száz tmf – a 160 tmf-es cella ehhez a léptékhez illik. **Pixelekre bontani a szabályt nem kell.**
 - **Szabály:** az egység az időjárást abból a cellából kapja, amelyikben a pontos helye éppen van (a csatát az a cella adja, ahol a találkozás történik). Ha egy nap alatt átlép a cellahatáron, a csata pillanatában érvényes cella számít.
