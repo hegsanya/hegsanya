@@ -38,7 +38,10 @@ A taktikai csatában háromféleképpen irányíthatod a hajókat. Az első kett
 - Szabad mozgásban a **látótáv és az érzékelők** döntik el, mit látsz (köd, napszak) – lásd a Taktikai csata fejezetet.
 
 ## Ütközés
-- Ha két hajó ugyanarra a mezőre lép, ütközés-kockát dobnak: d{C:colDie}, ütközést jelent: {C:colHit} [[colDie]].
+- **Ellenséggel:** ha két hajó ugyanarra a mezőre lép, ütközés-kockát dobnak: d{C:colDie}, ütközést jelent: {C:colHit} [[colDie]] – mindkét hajó sérül.
+- **Saját hajóval nincs ütközés, csak foglalt cella** [[colOwnBlk]]: a cellán álló minden saját oldali hajóra (kísérő, teherhajó; a német oldalon U-boat, felszíni hajó) külön „foglalt-e?” dobás jön (d{C:colDie}, foglalt: {C:colHit}). Sérülés nincs.
+  - **Szabad:** a hajó beléphet – egy cellán több saját hajó is állhat (kattintással váltasz köztük).
+  - **Foglalt:** kézi irányításnál a lépés nem vész el, másik irányt választhatsz (a kanyar-kocka visszajár), vagy befejezed a lépést (Kész). Ebben a körben ez a cella foglalt marad. Az AI-hajó helyben marad, csak fordul.
 - Az U-boat csak {C:colDepth} mélységig ütközik (0 = csak a felszínen; mélyebben alatta halad el) [[colDepth]].
 - Automata kíséretnél a kísérők nem ütköznek egymással [[autoNoCol]], és kerülik a foglalt mezőket.
 
