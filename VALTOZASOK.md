@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.937 (2026-12-17) – JAVÍTÁS (Rang-kampány): az átépített hajók (osztálykód ~ változat-jellel, pl. a WAIR / LRE V&W rombolók, a Hedgehoggal átépített hajók) fokozata az alaposztályé; eddig „a rangod feletti” típusnak (piros, csak gyakorlás) számítottak.
 - v1.14.936 (2026-12-17) – U-BOAT FULL SPEED (CFG.uFull, alap 1): a felszínen kérésre dobás nélkül megkapja (mindig max. sebesség), büntetésből csak 1 merülés-kocka; lemerülve vagy kikapcsolva megszűnik; a kapcsoló az U-boat kártyáján; az AI a konvoj elé kerüléskor (uEndRun) kéri.
 - v1.14.935 (2026-12-17) – U-BOAT: a csatából kilépett U-boat feladta, nem jön vissza (CFG.uNoReturn); elérhetetlen konvojnál nem lép ki, hanem a felszínen, az oldalszélen túl a konvoj elé próbál kerülni (CFG.uEndRun, uEndRunW); NAPLÓ: a 2 cellánál távolabbi U-boatra szóló vízibomba-kiértékelés nem kerül a naplóba (CFG.bdLogFar).
 - v1.14.934 (2026-12-17) – FOGLALT CELLA (CFG.colOwnBlk, alap 1): saját hajóval ütközés helyett „foglalt-e a cella?” dobás (colDie / colHit) minden ott álló saját hajóra, sérülés nélkül; foglalt: kézzel másik irány (a kanyar-kocka visszajár) vagy Kész, AI-nál helyben marad; szabad: egy cellán több saját hajó állhat; ellenséggel marad az ütközés.

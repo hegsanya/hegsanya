@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.936</title>
+<title>CEG – Konvoj kísérő kampány v1.14.937</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -33108,6 +33108,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.937 (2026-12-17) – JAVÍTÁS (Rang-kampány): az átépített hajó (osztálykód ~ változat-jellel, pl. a WAIR / LRE V&W) fokozata az alaposztályé – eddig piros (csak gyakorlás) volt, nem lehetett rangpontra átvenni
 //   v1.14.936 (2026-12-17) – U-BOAT FULL SPEED (CFG.uFull): a felszínen kérésre megkapja (mindig max. sebesség), büntetés: csak 1 merülés-kocka; lemerülve / kikapcsolva megszűnik; az AI a konvoj elé kerüléskor kéri
 //   v1.14.935 (2026-12-17) – U-BOAT: a kilépett feladta, nem jön vissza (CFG.uNoReturn); elérhetetlen konvojnál nem lép ki, hanem felszínen a konvoj elé kerül (CFG.uEndRun); NAPLÓ: a távoli vízibomba-kiértékelés kimarad (CFG.bdLogFar)
 //   v1.14.934 (2026-12-17) – FOGLALT CELLA (CFG.colOwnBlk): saját hajóval ütközés helyett „foglalt-e a cella?” dobás minden ott álló hajóra; foglalt: kézzel másik irány (a kocka visszajár), AI-nál helyben marad; szabad: egy cellán több saját hajó; ellenséggel marad az ütközés
@@ -33459,7 +33460,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.936';
+const VER = 'v1.14.937';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -34971,7 +34972,12 @@ const RANKS = [
   { n: 'Tengernagy', en: 'Admiral', k: 12, top: 4, adm: 3 }
 ];
 /* rkTierOf: egy osztály fokozata (ismeretlen osztály – pl. cirkáló – a legerősebb fölött: 5, tehát csak gyakorlás) */
-const rkTierOf = c => (RANK_TIER[c] != null ? RANK_TIER[c] : 5);
+/* v1.14.937 JAVÍTÁS: az átépített hajó osztálykódja változat-jelet kap („VW~G1tw.Torp1tbomb…”, vcls) – a fokozat az alaposztályé
+   (a ~ előtti rész). Eddig minden átépített hajó (pl. a WAIR / LRE V&W) „a rangod feletti” lett: piros, csak gyakorlás. */
+const rkTierOf = c => {
+  const b = String(c || '').split('~')[0];
+  return RANK_TIER[b] != null ? RANK_TIER[b] : 5;
+};
 const OTHER_SHIPS = [
   ['VIIC', 'német tengeralattjáró (ellenség)'],
   ['Z', 'német romboló (ellenség)'],
