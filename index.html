@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.937</title>
+<title>CEG – Konvoj kísérő kampány v1.14.938</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -18468,7 +18468,8 @@ function b2Lag(u) {
   if (!CFG.aiBound2 || trOn(u) || u.practice) return false;
   if (CFG.aiB2Give && u.gvUp) {
     /* v1.14.935 (uEndRun): nem lép ki – a konvoj elé próbál kerülni (felszínen, az oldalszélen túl) */
-    if (+CFG.uEndRun) {
+    if (+CFG.uEndRun && !u.brk) {
+      /* v1.14.938: az elszakadt (brk) U-boat már nem kerül – a szél felé tart és kilép */
       u.endRun = 1;
       return false;
     }
@@ -18934,7 +18935,7 @@ function aiScore(u, f, d) {
       };
     b2b = emerg
       ? { lo: 7, hi: 8, w: imm ? 'mozdulatlan (akku kiesett), bombázzák: 7–8' : 'vészhelyzet (7–8)' }
-      : u.endRun && !inCvB && !rangeB && !hunted
+      : u.endRun && !u.brk && !inCvB && !rangeB && !hunted
         ? { lo: 0, hi: 0, w: 'elérhetetlen konvoj: felszínen a konvoj elé kerül' } /* v1.14.935 (uEndRun) */
         : inCvB
         ? canF
@@ -18947,7 +18948,9 @@ function aiScore(u, f, d) {
             : nearE > safeD
               ? { lo: 0, hi: 0, w: 'közelít (nincs kísérő közel)' }
               : { lo: 1, hi: 3, w: 'közelít (kísérő közel)' };
-    AIW = b2lag
+    AIW = u.brk
+      ? 'elszakad: a pálya széle felé (nem támad)' /* v1.14.938: a felirat is az elszakadást mutassa */
+      : b2lag
       ? u.gvUp
         ? 'elérhetetlen konvoj: kilép a szélen'
         : 'lemaradt: kilép a szélen'
@@ -19589,7 +19592,7 @@ function aiTurnU(u) {
   }
   /* v1.14.936 (uFull): a konvoj elé kerülő AI U-boat a felszínen FULL speedet kér; ha már nem kerül, vagy lemerült, kikapcsolja */
   if (+CFG.uFull) {
-    const want = !!(u.endRun && u.dep == 0);
+    const want = !!(u.endRun && !u.brk && u.dep == 0); // v1.14.938: elszakadva nem kerül, nem kér FULL speedet
     if (want && !u.full) say(u.id + ' (AI): FULL speed – a konvoj elé kerül (csak 1 merülés-kocka).');
     u.full = want;
   }
@@ -33108,6 +33111,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.938 (2026-12-17) – JAVÍTÁS: az elszakadt U-boat nem kezd kerülésbe (uEndRun) és nem kér FULL speedet; az AI-felirat elszakadáskor „elszakad: a pálya széle felé”
 //   v1.14.937 (2026-12-17) – JAVÍTÁS (Rang-kampány): az átépített hajó (osztálykód ~ változat-jellel, pl. a WAIR / LRE V&W) fokozata az alaposztályé – eddig piros (csak gyakorlás) volt, nem lehetett rangpontra átvenni
 //   v1.14.936 (2026-12-17) – U-BOAT FULL SPEED (CFG.uFull): a felszínen kérésre megkapja (mindig max. sebesség), büntetés: csak 1 merülés-kocka; lemerülve / kikapcsolva megszűnik; az AI a konvoj elé kerüléskor kéri
 //   v1.14.935 (2026-12-17) – U-BOAT: a kilépett feladta, nem jön vissza (CFG.uNoReturn); elérhetetlen konvojnál nem lép ki, hanem felszínen a konvoj elé kerül (CFG.uEndRun); NAPLÓ: a távoli vízibomba-kiértékelés kimarad (CFG.bdLogFar)
@@ -33460,7 +33464,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.937';
+const VER = 'v1.14.938';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
