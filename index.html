@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.942</title>
+<title>CEG – Konvoj kísérő kampány v1.14.943</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -22997,7 +22997,7 @@ function stName(id, seen) {
   if (!nm || /^[MUZ]/.test(id)) return id;
   if (seen[id]) return nm.replace(/^HMS\s+/, '');
   seen[id] = 1;
-  return id + ' (' + nm + ')';
+  return nm + ' (' + id + ')'; // első említés: „HMS Eskimo (W5)”
 }
 /* stClock: a kör órája (a csata kezdő órájával, mint a Taktikai lap órája); stWhen: napszak + óra („Este 19:40-kor”) */
 function stHour(k) {
@@ -23035,8 +23035,13 @@ function rptStory(E) {
   E = E || rptParse();
   ST_RECENT = [];
   const gapK = Math.max(2, +CFG.repStoryGap || 4); // (a rádió kontakt-jelentéseinek ritkítása is)
+  /* v1.14.943: a nevek JELÖLŐKKÉNT kerülnek a mondatokba (⟦id⟧ = név, ⟦a:id⟧ = névelő + név, ⟦A:id⟧ = nagybetűs névelő + név),
+     és csak a kész szövegben, OLVASÁSI sorrendben oldódnak fel – így az első említés valóban az első („HMS Eskimo (W5)”), utána rövid („Eskimo”),
+     és a névelő a kiírt névhez igazodik („az Eskimo”, „a W22”). */
   const seen = {},
-    N = id => stName(id, seen),
+    N = id => '⟦' + id + '⟧',
+    AN = id => '⟦a:' + id + '⟧',
+    ANc = id => '⟦A:' + id + '⟧',
     ev = []; // idővonal: {k, o (sorrend a körön belül), t (szöveg)}
   const add = (k, o, t) => t && ev.push({ k: k, o: o, t: t });
 
@@ -23072,7 +23077,7 @@ function rptStory(E) {
       tons = Math.max(...L.map(x => x.tons || 0)),
       who = h.u ? h.u + ' ' : '',
       merch = /^M/.test(h.ship),
-      sh = merch ? stArt(h.ship) + ' ' + h.ship : stArt(N(h.ship)) + ' ' + N(h.ship),
+      sh = merch ? stArt(h.ship) + ' ' + h.ship : AN(h.ship),
       two = L.length > 1;
     const hit = stPick(
       merch
@@ -23081,7 +23086,7 @@ function rptStory(E) {
             (who ? who + 'torpedója' : 'Egy torpedó') + ' ' + sh + ' oldalába csapódott' + (two ? ', majd egy második is' : '') + '.',
             'Vízoszlop csapott fel ' + sh + ' mellett – ' + (two ? 'két találat' : 'találat') + (h.u ? ', ' + h.u + ' lőtte ki' : '') + '.'
           ]
-        : ['Torpedó csapódott ' + sh + ' oldalába' + (h.u ? ' (' + h.u + ')' : '') + '.', sh.charAt(0).toUpperCase() + sh.slice(1) + ' torpedótalálatot kapott.']
+        : ['Torpedó csapódott ' + sh + ' oldalába' + (h.u ? ' (' + h.u + ')' : '') + '.', ANc(h.ship) + ' torpedótalálatot kapott.']
     );
     const fate = sunk
       ? stPick(['A hajó percek alatt elsüllyedt' + (tons ? ' – ' + tons + ' tonna rakomány veszett oda' : '') + '.', 'Nem volt menekvés: süllyedni kezdett' + (tons ? ' (' + tons + ' t)' : '') + '.', 'Kettétörve tűnt el a hullámok között' + (tons ? ' (' + tons + ' t)' : '') + '.'])
@@ -23095,7 +23100,7 @@ function rptStory(E) {
   E.evade.forEach(x => {
     if (evK[x.k + x.id]) return;
     evK[x.k + x.id] = 1;
-    add(x.k, 2, stPick(['Egy torpedó nyoma elsuhant ' + stArt(N(x.id)) + ' ' + N(x.id) + ' mellett.', N(x.id) + ' az utolsó pillanatban kitért egy torpedó elől.']));
+    add(x.k, 2, stPick(['Egy torpedó nyoma elsuhant ' + AN(x.id) + ' mellett.', N(x.id) + ' az utolsó pillanatban kitért egy torpedó elől.']));
   });
   /* 4. ágyúzás (U-boat / felszíni hajó a konvojra) – támadónként egyszer említve, a süllyesztő találat külön */
   const gunBy = {};
@@ -23106,7 +23111,8 @@ function rptStory(E) {
     }
     if (g.hit && /elsüllyed/.test(g.res)) add(g.k, 3, g.tg + ' az ágyútűzben elsüllyedt' + (g.tons ? ' (' + g.tons + ' t)' : '') + '.');
   });
-  /* 5. vízibomba-támadások: kísérőnként az egymást követő körök egy rohammá vonva */
+  /* 5. vízibomba-támadások: kísérőnként az egymást követő körök egy rohammá vonva; v1.14.943: az ugyanabban a körben induló rohamok egy mondatban */
+  const BR = {};
   Object.keys(E.bombs).forEach(id => {
     const ks = Object.keys(E.bombs[id]).map(Number).sort((a, b) => a - b);
     let a = null,
@@ -23114,11 +23120,7 @@ function rptStory(E) {
       n = 0;
     const flush = () => {
       if (a == null) return;
-      add(a, 4, stPick([
-        N(id) + ' rárontott, és ' + n + ' vízibombát dobott' + (p > a ? ' (' + (p - a + 1) + ' körön át)' : '') + '.',
-        'Vízibombák robbantak: ' + N(id) + ' ' + n + ' töltetet szórt a mélybe.',
-        N(id) + ' bombaszőnyeget terített (' + n + ' bomba).'
-      ]));
+      (BR[a] = BR[a] || []).push({ id: id, n: n, len: p - a + 1 }); // v1.14.943: körönként gyűjtve, alább egy mondatba
     };
     ks.forEach(k => {
       if (p != null && (k - p > 2 || k - a >= 4)) {
@@ -23133,14 +23135,50 @@ function rptStory(E) {
     });
     flush();
   });
-  /* 6. találatok az U-boaton */
-  E.uHits.forEach(h =>
-    add(h.k, 5, stPick([
-      stArt(N(h.by)).replace(/^a/, 'A') + ' ' + N(h.by) + ' ' + (h.w == 'hh' ? 'hedgehog-sortüze' : 'bombája') + ' talált: ' + h.u + ' – ' + stMod(h.mod, h.cur, h.max) + '.',
-      'Egy robbanás megrázta ' + stArt(h.u) + ' ' + h.u + ' testét – ' + stMod(h.mod, h.cur, h.max) + '.',
-      h.u + ': ' + stMod(h.mod, h.cur, h.max) + ' (' + N(h.by) + ' találata).'
-    ]))
-  );
+  Object.keys(BR).forEach(k => {
+    const L = BR[k];
+    if (L.length == 1) {
+      const x = L[0];
+      add(+k, 4, stPick([
+        N(x.id) + ' rárontott, és ' + x.n + ' vízibombát dobott' + (x.len > 1 ? ' (' + x.len + ' körön át)' : '') + '.',
+        'Vízibombák robbantak: ' + N(x.id) + ' ' + x.n + ' töltetet szórt a mélybe.',
+        N(x.id) + ' bombaszőnyeget terített (' + x.n + ' bomba).'
+      ]));
+    } else {
+      const tot = L.reduce((a, x) => a + x.n, 0),
+        lst = L.map(x => N(x.id) + ' (' + x.n + ')').join(', ');
+      add(+k, 4, stPick([
+        'Összehangolt támadás: ' + lst + ' – összesen ' + tot + ' vízibomba.',
+        'A kísérők együtt rontottak rá: ' + lst + '.',
+        tot + ' vízibomba rázta meg a tengert – ' + lst + '.'
+      ]));
+    }
+  });
+  /* 6. találatok az U-boaton – v1.14.943: körönként és U-boatonként EGY mondat (a több találat felsorolva) */
+  {
+    const G = {};
+    E.uHits.forEach(h => (G[h.k + '|' + h.u] = G[h.k + '|' + h.u] || []).push(h));
+    Object.keys(G).forEach(key => {
+      const L = G[key],
+        h = L[0],
+        mods = [...new Set(L.map(x => stMod(x.mod, x.cur, x.max)))],
+        bys = [...new Set(L.map(x => x.by))],
+        byT = bys.map(N).join(' és '),
+        hh = L.some(x => x.w == 'hh');
+      if (L.length == 1)
+        add(h.k, 5, stPick([
+          ANc(h.by) + ' ' + (hh ? 'hedgehog-sortüze' : 'bombája') + ' talált: ' + h.u + ' – ' + mods[0] + '.',
+          'Egy robbanás megrázta ' + stArt(h.u) + ' ' + h.u + ' testét – ' + mods[0] + '.',
+          h.u + ' közelében robbant ' + AN(h.by) + ' töltete: ' + mods[0] + '.'
+        ]));
+      else
+        add(h.k, 5, stPick([
+          'Egymás után csapódtak be a robbanások ' + stArt(h.u) + ' ' + h.u + ' körül: ' + mods.join(', ') + ' (' + byT + ').',
+          h.u + ' ' + L.length + ' találatot kapott – ' + mods.join(', ') + ' (' + byT + ').',
+          byT + ' töltetei telibe találták ' + stArt(h.u) + ' ' + h.u + ' hajót: ' + mods.join(', ') + '.'
+        ]));
+    });
+  }
   /* 7. az U-boatok sorsa */
   Object.keys(E.uDead).forEach(u => {
     const d = E.uDead[u];
@@ -23232,7 +23270,7 @@ function rptStory(E) {
         return;
       }
       if ((r = /^([A-Z]+\d+[A-Z]*): sérülés – (.*)$/.exec(t)) && !/^[UMZR]/.test(r[1])) {
-        add(k, 3.5, stPick([N(r[1]) + ' találatot kapott: ' + r[2] + '.', 'Kár ' + stArt(N(r[1])) + ' ' + N(r[1]) + ' fedélzetén: ' + r[2] + '.']));
+        add(k, 3.5, stPick([N(r[1]) + ' találatot kapott: ' + r[2] + '.', 'Kár ' + AN(r[1]) + ' fedélzetén: ' + r[2] + '.']));
         return;
       }
     });
@@ -23260,7 +23298,7 @@ function rptStory(E) {
       par = [];
     };
     /* low: kisbetűs mondatkezdet az időhatározó után – de a hajóazonosító (U58, W2, M31) nagybetűs marad */
-    const low = t => (/^[A-Z]{1,4}\d/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+    const low = t => (/^([A-Z]{1,4}\d|⟦)/.test(t) ? t.replace(/^⟦A:/, '⟦a:') : t.charAt(0).toLowerCase() + t.slice(1));
     ev.forEach(e => {
       let lead;
       if (lastK == null || e.k - lastK >= gap || (par.length >= Math.max(3, +CFG.repStoryMax || 7) && e.k !== lastK)) {
@@ -23273,6 +23311,25 @@ function rptStory(E) {
       lastK = e.k;
     });
     flush();
+  }
+  /* v1.14.943: záró mondat – a megtépázott, de a csatát túlélő U-boatok, illetve a veszteség nélküli nap */
+  {
+    const hurt = [...new Set(E.uHits.map(h => h.u))].filter(u => !E.uDead[u] && E.uExit[u] == null),
+      lost = E.tHits.some(h => /elsüllyed/.test(h.res)) || E.sunk.some(x => /^M/.test(x.id) && x.kind == 'elsüllyedt');
+    const z = [];
+    /* súlyos: valamelyik modulja legalább 4-es sérülést kapott; különben „kisebb sérülésekkel” */
+    const bad = hurt.filter(u => E.uHits.some(h => h.u == u && h.cur >= 4)),
+      light = hurt.filter(u => !bad.includes(u)),
+      pl = L => (L.length > 1 ? 'ak' : '');
+    if (bad.length)
+      z.push(stPick([
+        'A nap végére ' + bad.join(' és ') + ' súlyosan megtépázva lapult a mélyben – de életben maradt' + pl(bad) + '.',
+        bad.join(' és ') + ' túlélte a hajszát, bár a sérülései' + (bad.length > 1 ? 'k' : '') + ' komolyak.'
+      ]));
+    if (light.length) z.push(light.join(' és ') + ' kisebb sérülésekkel úszta meg.');
+    if (!lost && ev.some(e => /torped|bomb/.test(e.t)))
+      z.push(stPick(['A konvoj teherhajó-veszteség nélkül vészelte át a napot.', 'Egyetlen teherhajó sem süllyedt el – a kíséret helytállt.']));
+    if (z.length) B.push({ p: z.join(' ') });
   }
   /* ===== mérleg ===== */
   const sunkM = rptFates(E.tHits.filter(h => /^M/.test(h.ship)), 'ship').filter(x => x.f == 'elsüllyed').map(x => x.id),
@@ -23295,6 +23352,17 @@ function rptStory(E) {
   if (med.length) L.push('Medál: ' + [...new Set(med)].map(id => N(id)).join(', '));
   B.push({ h: 'Mérleg' });
   B.push({ li: L });
+  /* a névjelölők feloldása olvasási sorrendben (bekezdések, majd a mérleg) */
+  const res = str =>
+    String(str).replace(/⟦(a:|A:)?([^⟧]+)⟧/g, (m, art, id) => {
+      const nm = stName(id, seen),
+        a = art ? stArt(nm) : '';
+      return art ? (art == 'A:' ? a.charAt(0).toUpperCase() + a.slice(1) : a) + ' ' + nm : nm;
+    });
+  B.forEach(b => {
+    if (b.p) b.p = res(b.p);
+    if (b.li) b.li = b.li.map(res);
+  });
   return B;
 }
 function rptBlocks(detail) {
@@ -33515,6 +33583,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.943 (2026-12-17) – ELBESZÉLŐ JELENTÉS: a nevek olvasási sorrendben (első említés teljes név, „az Eskimo” névelő), az egy körben ért U-boat-találatok és a közös bombatámadások egy mondatban, záró mondat a túlélő U-boatokról / a veszteség nélküli napról
 //   v1.14.942 (2026-12-17) – ELBESZÉLŐ JELENTÉS + RÁDIÓNAPLÓ (CFG.repRadio): kontaktok, üldözés, Commodore-parancsok, kísérő-sérülések a szövegben; RÁDIÓNAPLÓ: 📋 másoló gomb (a csata teljes naplója, RLGF)
 //   v1.14.941 (2026-12-17) – ELBESZÉLŐ CSATA-JELENTÉS (CFG.repStory): a csata végi jelentés regényes szövegben – szakaszok napszakkal és órával, eseményenként több mondatváltozat, a végén mérleg (rptStory)
 //   v1.14.940 (2026-12-17) – U-BOAT BÁZISOK: az új U-boatok évenként súlyozva oszlanak el a működő bázisok között (ECO.uBaseW, 1941-től kb. 70% Lorient); a BdU-AI a wilhelmshaveni U-boatokat kifutás előtt Lorient-be telepíti (ECO.uReOn, uReP 50%, havonta uReMax 4)
@@ -33872,7 +33941,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.942';
+const VER = 'v1.14.943';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
