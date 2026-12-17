@@ -29,6 +29,11 @@
 - **FULL speed (U-boat)** [[uFull]]: a felszínen kérésre (dobás nélkül) megkapja – a következő körtől mindig a legnagyobb sebességgel halad, de büntetésből csak **1 merülés-kockát** kap. Ha lemerül vagy kikapcsolja, megszűnik, és visszakapja az összes merülés-kockát. A kapcsoló az U-boat kártyáján van.
 - A te irányításod alatt álló U-boat nem dob kilépő kockát – te döntesz.
 
+### Bázisok és áttelepítés
+- Bázisok [[uBases]]: Wilhelmshaven (1939-től), Narvik (1940-06-10), Lorient (1940-08-01). A még nem működő bázis halványan látszik a térképen.
+- **Az új U-boatok** (gyártás, pótlás) a működő bázisok között évenként súlyozva oszlanak el [[uBaseW]]: 1941-től kb. 70% Lorient, 1942-től több Narvik (sarkvidéki konvojok).
+- **Áttelepítés** [[uReOn]]: a brit oldalon a BdU a wilhelmshaveni U-boatokat kifutás előtt {E:uReP}% eséllyel Lorient-be vezényli, havonta legfeljebb {E:uReMax} darabot; az U-boat átkel a bázisok között (közben nem járőrözik). A német oldalon te vezényelsz (a „haza” parancs másik bázissal).
+
 ### A csata után
 - A 6/6-os sérüléssel vagy legfeljebb 2 torpedóval az U-boat hazaindul. Kormány / dízel 6/6 esetén a hazaúton el is veszhet (elsüllyesztésnek számít, a találatot adó hajó medált kap).
 - Aki a csata végén mélyen a víz alatt van (5/8 alatt), elveszti a konvojt; aki a felszínen, a pályán maradt, másnap követheti (kapcsolattartás).

@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.940 (2026-12-17) – U-BOAT BÁZISOK: az új U-boatok évenként súlyozva oszlanak el a működő bázisok között (ECO.uBaseW; 1941-től kb. 70% Lorient); a brit oldalon a BdU-AI a wilhelmshaveni U-boatokat kifutás előtt Lorient-be telepíti (ECO.uReOn, uReP 50%, havonta legfeljebb uReMax 4). Próba: 1940 végére W 56 / L 34 / N 6.
 - v1.14.939 (2026-12-17) – U-BOAT: nincs véletlen kilépő kocka a pályán (CFG.uExitDie, alap 0) – egy napja van a támadásra; a csatában súlyosan sérült (Kormány / Diesel / Merülés 6/6, Legénység ≥ 4) is a szél felé tart és kilép (CFG.uHurtOut, alap 1), mint a torpedó nélküli.
 - v1.14.938 (2026-12-17) – JAVÍTÁS: az elszakadt U-boat nem kezd kerülésbe (uEndRun) és nem kér FULL speedet – egyenesen a szél felé tart és kilép; az AI-napló felirata elszakadáskor „elszakad: a pálya széle felé (nem támad)” (eddig „közelít” vagy „a konvoj elé kerül” állt ott).
 - v1.14.937 (2026-12-17) – JAVÍTÁS (Rang-kampány): az átépített hajók (osztálykód ~ változat-jellel, pl. a WAIR / LRE V&W rombolók, a Hedgehoggal átépített hajók) fokozata az alaposztályé; eddig „a rangod feletti” típusnak (piros, csak gyakorlás) számítottak.
