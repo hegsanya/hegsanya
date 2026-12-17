@@ -25,7 +25,8 @@
 - **Elszakadás:** nem tűnik el, hanem abbahagyja a támadást, a legközelebbi pályaszél felé tart, és ott lép ki – közben látható és vadászható [[uBreak]].
 - A sérült U-boat (torpedó nélkül, kormány vagy dízel 6/6, legénység ≥ 4) kifelé tart; a {C:uChaseMax} cellánál jobban lemaradt feladja [[uChaseMax]].
 - **A kilépett U-boat feladta:** ebben a csatában nem jön vissza [[uNoReturn]]. (Kikapcsolva a régi szabály: d{C:uDie} + {C:uDieRePlus}, a kilépés helyének közelében.)
-- **Elérhetetlen konvoj** (ha {C:aiB2GiveN} körön át sem kerül közelebb): nem lép ki, hanem a felszínen, a konvoj oldalszélén túl, a pálya széle mentén próbál a konvoj elé kerülni [[uEndRun]]. Ha közelebb ér, újra rendesen támad; ha a csata végén a felszínen és a pályán van, másnap követheti a konvojt. A VIIC felszíni sebessége 1–2 cella körönként, a konvojé 1 – lassan halad előre.
+- **Elérhetetlen konvoj** (ha {C:aiB2GiveN} körön át sem kerül közelebb): nem lép ki, hanem a felszínen, a konvoj oldalszélén túl, a pálya széle mentén próbál a konvoj elé kerülni [[uEndRun]]. Ha közelebb ér, újra rendesen támad; ha a csata végén a felszínen és a pályán van, másnap követheti a konvojt. A VIIC felszíni sebessége 1–2 cella körönként, a konvojé 1 – ezért ilyenkor **FULL speedet** kér.
+- **FULL speed (U-boat)** [[uFull]]: a felszínen kérésre (dobás nélkül) megkapja – a következő körtől mindig a legnagyobb sebességgel halad, de büntetésből csak **1 merülés-kockát** kap. Ha lemerül vagy kikapcsolja, megszűnik, és visszakapja az összes merülés-kockát. A kapcsoló az U-boat kártyáján van.
 - A te irányításod alatt álló U-boat nem dob kilépő kockát – te döntesz.
 
 ### A csata után
