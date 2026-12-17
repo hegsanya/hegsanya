@@ -58,7 +58,10 @@
    - **Saját keret:** nem sok hajó kell, hanem a legjobbak – utána sok. Az EGp erre gyűlik a kampány elejétől (vásárlás, átépítés), de nem feltétele a tengernagyi szintnek.
    - **Konvoj-összetétel:** az útvonalat kapod, a kíséretet te állítod össze – akár 6–8 kísérő egy PQ-hoz, kettőt Murmanszkban (vagy Izlandon) hagyva, hogy onnan is segíthessék a konvojt.
    - **Bérbeadás:** marad, ahogy most – a WAC oda osztja be a hajót, ahová akarja; választani csak a saját konvojnál lehet.
-   - Nyitott: a kiutalt létszám nagysága útvonalanként (a waPool történelmi részesedéséből?); a taktikai pálya bírja-e a 10–12 kísérőt.
+   - **Lépték (2026-12-17):** maradunk a mostani léptéknél, nem lesz „1000 hajós” változat. Ha a taktikai pályának sok a 10–12 kísérő, a 6 feletti rész TF-be kerül, és külön közlekedik, mint a távoli fedezet.
+   - A rangonkénti felosztás még csak elképzelés: a WAC = az Atlanti-óceán, „minden hajó” = minden konvoj. Finomítandó.
+   - **Konvojok összevonása (tengernagyi jog, ötlet):** kevés teherhajó esetén a konvoj megvárja a következőt, és egyben indulnak. (Ma a teherhajók száma kockán dől el: saját 20–50, kelet-part 20–30, NPC 15–40.)
+   - Nyitott: a kiutalt létszám nagysága útvonalanként (a waPool történelmi részesedéséből?).
 
 ## Szabad mozgás – a szabályok most maradnak
 Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
