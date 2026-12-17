@@ -21,7 +21,7 @@
 - **Csali:** {C:decoyFrom}-tól az U-boat csalit dobhat (csatánként {C:decoyN}, {C:decoyTurns} körig él); az AI {C:decoyAiP}% eséllyel dob, ha kísérő van a közelében [[decoyN]].
 
 ### Kilépés és elszakadás
-- A pályán lévő U-boat minden körben **kilépő kockát** dob: d{C:uDie}, a maximumnál elszakad [[uDieOutPlus]].
+- **Nincs véletlen kilépés** [[uExitDie]]: az U-boatnak egy napja van a támadásra. Csak akkor megy ki, ha harcképtelen (nincs torpedó), súlyosan sérült (Kormány, Diesel vagy Merülés 6/6, Legénység ≥ 4) [[uHurtOut]], lemaradt, vagy a konvoj elérhetetlen. (Bekapcsolva a régi szabály: körönként d{C:uDie} kilépő kocka, a maximumnál elszakad [[uDieOutPlus]].)
 - **Elszakadás:** nem tűnik el, hanem abbahagyja a támadást, a legközelebbi pályaszél felé tart, és ott lép ki – közben látható és vadászható [[uBreak]].
 - A sérült U-boat (torpedó nélkül, kormány vagy dízel 6/6, legénység ≥ 4) kifelé tart; a {C:uChaseMax} cellánál jobban lemaradt feladja [[uChaseMax]].
 - **A kilépett U-boat feladta:** ebben a csatában nem jön vissza [[uNoReturn]]. (Kikapcsolva a régi szabály: d{C:uDie} + {C:uDieRePlus}, a kilépés helyének közelében.)
