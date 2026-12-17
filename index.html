@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.924</title>
+<title>CEG – Konvoj kísérő kampány v1.14.925</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8867,6 +8867,9 @@ const CFG0 = {
   wxCirrus: 1 /* v1.14.879: pehelyfelhő W2-ben */,
   wxCirrusF: 1 /* v1.14.879: pehelyfelhő előjelként a romló idő előtt */,
   wxBandMix: 5 /* v1.14.832: W3-ban a sávok közé gomolyfelhő-csoportok */,
+  wxAcu3: 3 /* v1.14.925: W3-ban fodros bárányfelhő-mezők (altocumulus, a fotó szerint) – ennyi mező; 0 = ki */,
+  wxDuskP: 1 /* v1.14.925: alkonyat / hajnal felhőszíne: 1 = lila–rózsaszín–barack (a fotó szerint), 0 = narancs (régi) */,
+  wxMist: 1 /* v1.14.925: hajnali pára / köd W0–W1-ben (csak látvány) */,
   wxBandN: 11,
   wxBandLo: 18,
   wxBandHi: 32,
@@ -10334,6 +10337,9 @@ const SETUP = [
       ['wxBandN', 'W3 sávos felhő: csoportok száma (csoportonként 3 sáv)'],
       ['wxCirrus', 'Pehelyfelhő (0/1; v1.14.879): W2-ben magas, szálas fátyolfelhő (cirrus) – hosszú, átlós, halvány fehér csíkok, lassan úsznak'],
       ['wxCirrusF', 'Pehelyfelhő előjelként (0/1; v1.14.879): W1-ben a nap második felében is megjelenik, ha a szomszédos OP-cellákban rosszabb az idő (front közeleg – mint a valóságban, 12–24 órával előtte)'],
+      ['wxAcu3', 'W3 fodros bárányfelhő (v1.14.925; csak látvány): a sávok és gomolyok közé ennyi „bárányfelhő-mező” – sok apró, szürkéslila felhőcske laza sorokban (altocumulus), lassan úszik; 0 = ki'],
+      ['wxDuskP', 'Alkonyat / hajnal felhőszíne (v1.14.925; csak látvány): 1 = a felhők alja halvány rózsaszín–barack, a teteje lila (téli szürkület, a fotó szerint); 0 = narancs-vörös izzás (régi)'],
+      ['wxMist', 'Hajnali pára / köd (v1.14.925; csak látvány): W0–W1-ben napkelte körül (a nap −6° … +8° között) fehéres, lassan úszó párafoltok a pályán; a szabályokra nem hat'],
       ['wxBandMix', 'W3 sávos felhő (v1.14.832): a sávok közé ennyi gomolyfelhő-csoport (szürke foltok, lassabban úsznak – alacsonyabb réteg); 0 = csak sávok'],
       ['wxBandLo', 'W3 sávos felhő: a sáv legkisebb hossza (cella)'],
       ['wxBandHi', 'W3 sávos felhő: a sáv legnagyobb hossza (cella)'],
@@ -30998,7 +31004,8 @@ const wxFx = (() => {
   }
   /* duskSpr (v1.14.835): a felhő-sprite narancs-vörös színezett másolata (gyorsítótárazva) – az alja erősebben izzik */
   function duskSpr(src) {
-    if (src._dusk) return src._dusk;
+    const dk = +CFG.wxDuskP ? '_duskP' : '_dusk'; // v1.14.925: palettánként külön gyorsítótár
+    if (src[dk]) return src[dk];
     const c = document.createElement('canvas');
     c.width = src.width;
     c.height = src.height;
@@ -31006,11 +31013,18 @@ const wxFx = (() => {
     x.drawImage(src, 0, 0);
     x.globalCompositeOperation = 'source-atop';
     const gr = x.createLinearGradient(0, 0, 0, c.height);
-    gr.addColorStop(0, 'rgba(255,170,80,0.45)');
-    gr.addColorStop(1, 'rgba(240,95,40,0.75)');
+    if (+CFG.wxDuskP) {
+      /* v1.14.925: téli szürkület a fotó szerint – a teteje hűvös lila, az alja halvány rózsaszín / barack */
+      gr.addColorStop(0, 'rgba(150,140,190,0.40)');
+      gr.addColorStop(0.6, 'rgba(205,160,190,0.50)');
+      gr.addColorStop(1, 'rgba(245,180,150,0.62)');
+    } else {
+      gr.addColorStop(0, 'rgba(255,170,80,0.45)');
+      gr.addColorStop(1, 'rgba(240,95,40,0.75)');
+    }
     x.fillStyle = gr;
     x.fillRect(0, 0, c.width, c.height);
-    src._dusk = c;
+    src[dk] = c;
     return c;
   }
   function cloudSprites(w, band, dram, sun) {
@@ -31285,6 +31299,40 @@ const wxFx = (() => {
               oy = m ? ((hash(k * 11 + 5) - 0.5) * 2 * c2[4] * 0.6 * S) / hf : 0;
             lg.drawImage(spr2[k % spr2.length], cx + ox - sw / 2, cy + oy - sh / 2, sw, sh);
           }
+        }
+      }
+    }
+    /* ===== v1.14.925 (CFG.wxAcu3): FODROS BÁRÁNYFELHŐ-MEZŐK W3-ban (altocumulus – a felhasználó fotója alapján) =====
+       Mezőnként sok apró, szürkéslila felhőcske laza, kissé ferde sorokban; középmagas réteg: a sávoknál lassabban úszik.
+       Alkonyatkor / hajnalban (duskOn) a felhőcskék fele a szürkület színét kapja. Csak látvány. */
+    if (w0 == 3 && +CFG.wxAcu3 > 0) {
+      const sprA = cloudSprites(3, false, false, false);
+      if (sprA.length) {
+        const nF = Math.min(12, Math.round(+CFG.wxAcu3)),
+          spdA = ((4 * S) / 18 / hf) * 0.55,
+          dusk = duskOn();
+        for (let f = 0; f < nF; f++) {
+          const fw = (10 + hash(f * 71 + 1) * 8) * S, // a mező szélessége (cella)
+            fh = (4 + hash(f * 71 + 2) * 4) * S,
+            period = B2 + (2 * fw) / hf,
+            fx = ((hash(f * 71 + 3) * period + t * spdA) % period) - fw / hf + O2,
+            fy = O2 + (0.06 + hash(f * 71 + 4) * 0.82) * B2,
+            rows = 3 + Math.floor(hash(f * 71 + 5) * 3),
+            cols = 5 + Math.floor(hash(f * 71 + 6) * 4);
+          for (let r = 0; r < rows; r++)
+            for (let q = 0; q < cols; q++) {
+              const k = f * 97 + r * 13 + q;
+              if (hash(k * 7 + 11) < 0.22) continue; // lyukak a mezőben (laza, fodros)
+              const cw = ((1.6 + hash(k * 7 + 12) * 1.2) * S) / hf, // felhőcske: kb. 1,5–3 cella
+                ch = cw * 0.55,
+                px = fx + ((q + (r % 2) * 0.5) / cols) * (fw / hf) + ((hash(k * 7 + 13) - 0.5) * S) / hf,
+                py = fy + (r / rows) * (fh / hf) + ((q / cols) * fh) / hf / 4 + ((hash(k * 7 + 14) - 0.5) * S * 0.6) / hf,
+                im = sprA[k % sprA.length];
+              lg.save();
+              lg.globalAlpha = 0.85 + hash(k * 7 + 15) * 0.15;
+              lg.drawImage(dusk && hash(k * 7 + 16) < 0.5 ? duskSpr(im) : im, px - cw / 2, py - ch / 2, cw, ch);
+              lg.restore();
+            }
         }
       }
     }
@@ -31620,6 +31668,29 @@ const wxFx = (() => {
           fg.restore();
         });
     } /* v1.14.584: időjárásonként egy rajz (gyorsabb) */ else if (cl2 && w > 0) innerClouds(t, A, w, B);
+    /* ===== v1.14.925 (CFG.wxMist): HAJNALI PÁRA / KÖD – csak látvány =====
+       W0–W1-ben napkelte körül (a nap −6° … +8° között; a csúcs a napkeltekor): fehéres fátyol és nagy, lassan úszó párafoltok. */
+    if (+CFG.wxMist && +CFG.todOn && !wxSnow() && (RG_ ? RG_.some(q => q.wx <= 1) : w <= 1))
+      try {
+        const al = todAlt(),
+          k = al < -6 || al > 8 ? 0 : al < 0 ? (al + 6) / 6 : 1 - al / 8; // 0 … 1 … 0
+        if (k > 0.02) {
+          fg.save();
+          fg.beginPath();
+          fg.rect(O, O, B, B);
+          fg.clip();
+          fg.fillStyle = 'rgba(226,230,236,' + (0.2 * k * A).toFixed(3) + ')';
+          fg.fillRect(O, O, B, B);
+          for (let m = 0; m < 9; m++) {
+            const per = B + 8 * S,
+              mx = ((hash(m * 41 + 1) * per + t * S * 0.05) % per) - 4 * S + O,
+              my = O + hash(m * 41 + 2) * B,
+              rr = (5 + hash(m * 41 + 3) * 6) * S;
+            cloud(mx, my, rr, rr * 0.45, '232,236,240', (0.32 * k * A).toFixed(3));
+          }
+          fg.restore();
+        }
+      } catch (e) {}
     /* v1.14.833 (CFG.wxBolt): VILLÁM – W4-ben ritka, rövid fehér felvillanás a teljes pályán (az eső módjától függetlenül) */
     if (+CFG.wxBolt && !wxSnow() && (RG_ ? RG_.some(q => q.wx >= 4) : w >= 4) && Math.floor(t) % 9 == 0 && t % 1 < 0.12) {
       fg.save();
@@ -32821,6 +32892,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.925 (2026-12-17) – Látvány: W3 fodros bárányfelhő-mezők (wxAcu3), szürkület lila–rózsaszín felhőszíne (wxDuskP), hajnali pára W0–W1 (wxMist)
 //   v1.14.924 (2026-12-17) – TP-újradobás hangolva: TP-nként 0,5% (tpRrPct), minden újradobás −1 TP (tpRrEvery 1)
 //   v1.14.923 (2026-12-16) – TP-ÚJRADOBÁS (ECO.tpReroll): elhibázott fegyvertalálat TP % eséllyel tiszta kockával újradobva; minden 2. újradobás −1 TP
 //   v1.14.922 (2026-12-16) – A második esély a találatra (ECO.tpHit) alapból KI, a mentett kampányokban is (egyszer)
@@ -33160,7 +33232,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.924';
+const VER = 'v1.14.925';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

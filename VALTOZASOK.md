@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.925 (2026-12-17) – Látvány (a felhasználó fotói alapján): W3-ban fodros bárányfelhő-mezők – sok apró, szürkéslila felhőcske laza sorokban (CFG.wxAcu3); szürkületkor a felhők lila–rózsaszín–barack színt kapnak a narancs helyett (CFG.wxDuskP); hajnali pára W0–W1-ben napkelte körül (CFG.wxMist). A szabályokra nem hatnak
 - v1.14.924 (2026-12-17) – TP-újradobás hangolva: TP-nként 0,5% esély (ECO.tpRrPct; 20 TP = 10%), és minden újradobás 1 TP-be kerül (ECO.tpRrEvery 1). Terv: évszakos időjárás-effektek (köd, hajnali / alkonyati égbolt a fotó színeiből)
 - v1.14.923 (2026-12-16) – TP-ÚJRADOBÁS (ECO.tpReroll): a fegyver (vízibomba, löveg, légvédelem, torpedó – az U-boaté is) elhibázott találata TP-nként 1% eséllyel újradobható, ugyanazzal a tiszta kockával; automatikus, amíg van TP; minden második újradobás −1 TP (a csata végén a hajó / NPC-kísérő / U-boat TP-jéből). Naplóban: „nem talált → újradobás (TP N%): …”. Szabálykönyv frissítve
 - v1.14.922 (2026-12-16) – A második esély a találatra (ECO.tpHit: medálonként 10% + TP-nként 1% – pl. 4 medál + 20 TP = 60%) alapból KI, a mentett kampányokban is egyszer kikapcsol; a kód megmaradt, a kapcsolóval visszakapcsolható. Szabálykönyv frissítve
