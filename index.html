@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.951</title>
+<title>CEG – Konvoj kísérő kampány v1.14.952</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -34235,6 +34235,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.952 (2026-12-18) – RANG: az előléptetési hajó-választó megmondja, hogy az új hajó cseréli a régit vagy a flottádhoz jön; a lemondás gombja ehhez igazodik („Maradok a régi hajómon” / „Nem kérek új hajót”)
 //   v1.14.951 (2026-12-17) – RÁDIÓNAPLÓ: a novella üzenetei élőben is (CFG.rLogNovel) – U-boat jelentés a BdU-nak belépéskor és kilépéskor, riadó a konvoj közepén, riadómerülés, a kísérő riadója és tűzparancsa
 //   v1.14.950 (2026-12-17) – NOVELLA: a konvoj közepén belépő nem jelent („Most nincs idő a jelentésre!”); gyors jelentés a BdU-nak (négyzet, irány fokban, sebesség, parancsnok); a felderítő előtt belépő is jelenthet („Megtaláltam a konvojt… A konvoj nem is tudta”); kísérő előtte: riadómerülés / brit riadó és tűzparancs; a kísérők ágyútalálatai összevonva
 //   v1.14.949 (2026-12-17) – NOVELLA: a felderítő jelentése (négyzet, irány, sebesség, hívás), a csatlakozó U-boat szavai; közös támadás összesítője a végén az U-boat modulonkénti állapotával; az U-boat mérlege és jelentése a BdU-nak (torpedók, süllyesztések, hazaindulás oka)
@@ -34601,7 +34602,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.951';
+const VER = 'v1.14.952';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -35935,7 +35936,7 @@ const ECO_L = {
   offAlarmX: 'Tisztikar – fáradás (v1.14.782): harci riadóban a fáradás szorzója (a riadó a teljes hajóra vonatkozik, mindenki a helyén)',
   offTrainUp: 'Tisztikar (v1.14.772): képzés közben naponta ennyi %-ot halad (30%-tól beosztható; az előző képzés 50%-ától nyílik a következő)',
   offDutyUp: 'Tisztikar (v1.14.772; v1.14.792 órás): 8 óra híd-szolgálat ennyi %-ot fejleszt a poszt képességében (2 őrségnél 12 óra → 1,5-szer annyi; felső határ 90%)',
-  rkKeep: 'Rang-kampány (0/1; v1.14.807): az előléptetéssel járó új hajó választó ablakában „⚓ Maradok a régi hajómon” – lemondhatsz róla, a rang megmarad. Ha az új hajó a régi helyére jön, egy ajánlatnál is kérdez. Átszálláskor a TELJES legénység (Medál, TP, pályafutás, tisztikar) veled jön',
+  rkKeep: 'Rang-kampány (0/1; v1.14.807): az előléptetéssel járó új hajó választó ablakában lemondhatsz róla, a rang megmarad – hadnagyi rangon „⚓ Maradok a régi hajómon”, kapitányi rangtól „⚓ Nem kérek új hajót” (a meglévő hajóid maradnak; v1.14.952: az ablak teteje kiírja, hogy az új hajó cseréli a régit vagy a flottádhoz jön). Ha az új hajó a régi helyére jön, egy ajánlatnál is kérdez. Átszálláskor a TELJES legénység (Medál, TP, pályafutás, tisztikar) veled jön',
   rkChoice:
     'Rang-kampány (v1.14.766): előléptetéskor ennyi különböző, a WAC által kisorsolt osztály közül választhatsz (a rangod szerinti legjobb fokozatig, az erősebb nagyobb eséllyel; 1 = nincs választás, a sorsolt hajó jön)',
   rkReplNpc:
@@ -42984,6 +42985,33 @@ const CAMP = {
       ')</small>' +
       this.rkSpec(c, null) + // v1.14.846: a jellemzők
       '</button>';
+    /* v1.14.952: mit jelent a választás a flottádra – az új hajó a régit CSERÉLI (hadnagyi rang, 1 hajó) vagy a flottádhoz JÖN
+       (kapitányi rangtól, a keretig); ehhez igazodik a lemondás gombjának felirata is */
+    const kpTx = (() => {
+      const Rq = RANKS[Math.min(RANKS.length - 1, q.lv | 0)] || this.rkNow(),
+        fl = this.rkFleet(),
+        nm = f => f.id + ' (' + D[vcls(f)].n + ')',
+        box = t => '<div style="margin:6px 0;padding:5px 7px;border-left:3px solid #7ab;background:rgba(120,170,190,.12)"><small>' + t + '</small></div>';
+      if (Rq.k <= 1 && fl.length) {
+        const old = fl.find(f => f.loc === q.port) || fl.find(f => this.inPort(f)) || fl[0];
+        return {
+          head: box('🔁 Az új hajó a mostani hajódat <b>cseréli</b>: ' + nm(old) + ' → a WAC-hoz kerül, a teljes legénység veled jön.'),
+          btn: 'Maradok a régi hajómon',
+          sub: 'nem kérek új hajót – ' + nm(old) + ' marad, a rang megmarad'
+        };
+      }
+      if (fl.length < Rq.k)
+        return {
+          head: box('➕ Az új hajó a flottádhoz <b>jön</b> (' + (fl.length + 1) + '. hajó a ' + Rq.k + ' közül) – a meglévő hajóid maradnak.'),
+          btn: 'Nem kérek új hajót',
+          sub: 'a meglévő hajóim maradnak (' + fl.length + ' hajó), a rang megmarad'
+        };
+      return {
+        head: box('⚠ A flottád tele van (' + fl.length + ' / ' + Rq.k + ' hajó) – az új hajó nem fér el.'),
+        btn: 'Nem kérek új hajót',
+        sub: 'a meglévő hajóim maradnak, a rang megmarad'
+      };
+    })();
     const d = document.createElement('div');
     d.id = 'ddAsk';
     d.style.cssText =
@@ -42994,10 +43022,11 @@ const CAMP = {
       '</b><br><small>A WAC ezeket a hajókat ajánlja; válassz egyet (' +
       q.port +
       '). Később is választhatsz: Flotta lap, Rang doboz.</small>' +
+      kpTx.head +
       q.opts.map(btn).join('') +
       /* v1.14.807: lemondás az új hajóról – az előléptetés (rang, irányítható hajók) megmarad */
       (+ECO.rkKeep
-        ? '<button onclick="CAMP.rkPickKeep()" style="display:block;width:100%;margin:6px 0;padding:6px;text-align:left"><b>⚓ Maradok a régi hajómon</b><br><small>nem kérek új hajót – a rang megmarad</small></button>'
+        ? '<button onclick="CAMP.rkPickKeep()" style="display:block;width:100%;margin:6px 0;padding:6px;text-align:left"><b>⚓ ' + kpTx.btn + '</b><br><small>' + kpTx.sub + '</small></button>'
         : '') +
       '<button onclick="document.getElementById(\'ddAsk\').remove()" style="margin-top:4px">Később</button>';
     document.body.appendChild(d);
