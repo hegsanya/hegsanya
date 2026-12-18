@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.953</title>
+<title>CEG – Konvoj kísérő kampány v1.14.954</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9004,7 +9004,7 @@ const CFG0 = {
   repFarD: 10 /* v1.14.944: ennyi cellánál messzebb a konvojtól = „lemaradt” */,
   repFarN: 4 /* v1.14.945: legalább ennyi körig messze = lemaradási szakasz a jelentésben */,
   repNovel: 1 /* v1.14.948: narrátor – belépés helyzete, parancsnok, BdU-jelentés, falka, U-boat javítás */,
-  repNmCell: 3.5 /* v1.14.948: egy taktikai cella tengeri mérföldben */,
+  repNmCell: 0.875 /* v1.14.948: egy taktikai cella tengeri mérföldben; v1.14.954: 3,5 → 0,875 (a negyede, kb. 1750 yard) */,
   cvGap: 5 /* v1.14.953: a konvoj eleje / vége és a játékterület széle közti szabad hely (cella) egyenes irányú csatánál */,
   repFarJoin: 4 /* v1.14.953: egy kísérő lemaradásai ennyi kör szünetig egy szakasznak számítanak */,
   rLogNovel: 1 /* v1.14.951: a novella üzenetei (U-boat jelentések, riadók) a Rádiónaplóba is */,
@@ -9900,7 +9900,7 @@ const SETUP = [
       ['repIntro', 'Elbeszélő jelentés (0/1; v1.14.944): a kíséret bemutatása az elején (szám – név – osztály), utána a szöveg csak a számukkal hivatkozik rájuk'],
       ['repFarD', 'Elbeszélő jelentés (v1.14.944): ennyi cellánál messzebb a Commodore-tól = a kísérő „messze került a konvojtól” (alap 10)'],
       ['repNovel', 'Elbeszélő jelentés – narrátor (0/1; v1.14.948): amit a brit oldal nem láthat, azt a narrátor mondja el – hol lépett be az U-boat a konvojhoz képest (előtte / mögötte / mellette, tmf-ben, a legközelebbi kísérő távolsága, torpedó, mélység), a parancsnoka (kitalált név), a BdU-jelentés és a falka („U30 jelentése nyomán érkezett”), az U-boat javításai odalent; a kontakt elvesztése és a bombák alóli kifordulás'],
-      ['repNmCell', 'Egy taktikai cella tengeri mérföldben (v1.14.948; alap 3,5 – a 48 körös pályán) – a jelentés és a rádió távolságai „tmf”-ben'],
+      ['repNmCell', 'Egy taktikai cella tengeri mérföldben (v1.14.948; v1.14.954 óta alap 0,875 – a régi 3,5 negyede, kb. 1750 yard; 0,5 = fél mérföld) – a jelentés és a rádió távolságai: 2 tmf alatt yardban (100-ra kerekítve), 10 tmf alatt fél mérföldre, felette egészre kerekítve'],
       ['rLogNovel', 'Rádiónapló – a novella üzenetei (0/1; v1.14.951): az U-boat belépéskor jelent a BdU-nak (négyzet, irány fokban, sebesség, parancsnok, „Mindenkinek: csatlakozzatok!”), a többi „Megtaláltam a konvojt”; a konvoj közepén belépő „Riadó! … most nincs idő a jelentésre”; kísérő előtte: „Riadómerülés!”, a kísérő oldalán „Riadó, U-boat előttünk! … Minden löveg: tűzparancs!”; kilépéskor jelentés a BdU-nak (hazaindulás oka). A német üzenetek a német nézőpont naplójában, a 📋 másolásban is'],
       ['rLogBear', 'Rádiónapló: a kontakt-jelentés iránnyal és távolsággal (0/1; v1.14.948) – „W5: szonár kontakt észlelve – jobbra elöl, 14 tmf” (a jelentő hajó haladási irányához képest)'],
       ['repAlarm', 'Elbeszélő jelentés – harci riadó (0/1; v1.14.947): a saját hajóid riadó-állapota körönként naplózva; a jelentés leírja, mikor rendelték el és mikor fújták le, és ki: a kapitány (te), az ügyeletes tiszt vagy az első tiszt (automata elv). Tisztikar kell hozzá'],
@@ -12303,6 +12303,13 @@ function saveCfg() {
 }
 try {
   Object.assign(CFG, JSON.parse(localStorage.getItem('ceg_cfg') || '{}'));
+} catch (e) {}
+/* v1.14.954: egyszeri átállás – a jelentés cella-mérföldje a régi 3,5 helyett a negyede (0,875); a kézzel más értékre állított marad */
+try {
+  if (localStorage.getItem('ceg_mig954') !== '1') {
+    if (+CFG.repNmCell === 3.5) CFG.repNmCell = 0.875;
+    localStorage.setItem('ceg_mig954', '1');
+  }
 } catch (e) {}
 /* v1.14.870: egyszeri átállás – a hajókép háttere „tenger és ég” (artBg 3); utána a kézi beállítás marad */
 if (!CFG.bg870) {
@@ -22533,8 +22540,11 @@ function alogDice(a, b, v, lab, res) {
    relDir(dx, dy, h): a (dx, dy) eltolás iránya a h haladási irányhoz képest, nyolc szóval („elöl”, „jobbra elöl” … „balra elöl”);
    uCmdr(id): az U-boat (kitalált) parancsnoka – az azonosítóból mindig ugyanaz („Kapitänleutnant Hans Becker”). */
 function nmOf(c) {
-  const v = Math.round((+c || 0) * (+CFG.repNmCell || 3.5));
-  return v + ' tmf';
+  /* v1.14.954: közelről yardban (1 tmf ≈ 2025 yard), 10 tmf alatt fél mérföldre, felette egészre */
+  const v = (+c || 0) * (+CFG.repNmCell || 0.875);
+  if (v < 2) return Math.max(100, Math.round((v * 2025) / 100) * 100) + ' yard';
+  if (v < 10) return (Math.round(v * 2) / 2).toString().replace('.', ',') + ' tmf'; // fél mérföldre kerekítve (4,5 tmf)
+  return Math.round(v) + ' tmf';
 }
 function relDir(dx, dy, h) {
   const f = DV[+h] || [0, -1],
@@ -22598,6 +22608,7 @@ function novEntryRadio(u, b, eN) {
   else if (front) rlAdd(u.id + ': Kísérő pontosan előttem! Riadómerülés!', 'ra', 'U');
   else if (first) {
     b.rep = 1;
+    if (b.dep) rlAdd(u.id + ': Hidrofon – konvoj zaja! Fel periszkópmélységre, rádiójelentés!', 'rc', 'U'); // v1.14.954: a mélyből jelent
     rlAdd(u.id + ' → BdU: Konvoj ' + (cell ? 'a ' + cell + ' négyzetben' : 'előttem') + ', irány ' + hdg + ', sebesség 7 csomó. ' + u.id + ' ' + nm.split(' ')[1] + '. Mindenkinek: csatlakozzatok!', 'rc', 'U');
   } else {
     const r0 = Object.keys(NOVB).find(id => NOVB[id].rep);
@@ -23248,7 +23259,15 @@ function rptStory(E) {
         who + ' a konvojtól ' + b.dir + ', ' + dt + '-re bukkant fel' + (dE ? '; a legközelebbi kísérő ' + dE + '-re volt' : '') + '.',
         who + ' oldalról közelített: ' + b.dir + ', ' + dt + '-re a konvojtól.'
       ]);
-    tx += ' ' + stPick(['Fedélzetén ' + b.tp + ' torpedó; ', 'A csövekben és a tartalékban ' + b.tp + ' torpedó; ']) + (b.dep ? b.dep + '/8 mélységben haladt.' : 'a felszínen haladt.');
+    /* v1.14.954: a mélyben belépő U-boat hallgatózva találta meg a konvojt – ha ő jelent, a rádióhoz a felszín közelébe emelkedik */
+    const deepRep = b.dep && u === rep0 && !inMid(u);
+    tx +=
+      ' ' + stPick(['Fedélzetén ' + b.tp + ' torpedó; ', 'A csövekben és a tartalékban ' + b.tp + ' torpedó; ']) +
+      (deepRep
+        ? 'lemerült (' + b.dep + '/8) hallgatózni, és a hidrofon rátalált a konvojra. A rádiózáshoz a felszín közelébe kellett emelkednie.'
+        : b.dep
+          ? stPick([b.dep + '/8 mélységben haladt.', b.dep + '/8 mélységben hallgatózva közelített – a hidrofon vezette a hajócsavarok zajához.'])
+          : 'a felszínen haladt.');
     if (u === rep0 && !inMid(u)) {
       /* v1.14.949: a felderítő első szavai – jelentés a BdU-nak a konvoj helyzetéről, és hívás a többieknek */
       const HD = ['', 'észak', 'északkelet', 'kelet', 'délkelet', 'dél', 'délnyugat', 'nyugat', 'északnyugat'],
@@ -23460,7 +23479,20 @@ function rptStory(E) {
         tx += u + ' ' + shots + ' torpedót lőtt ki' + (mine.length ? ', és ' + mine.length + ' hajót süllyesztett el.' : ' – egyik sem süllyesztett el hajót.');
       if (mine.length && hurt.length <= 1) tx += ' ' + stPick(['„Ez könnyen ment, szerencsénk volt. Remélem, kitart a szerencsénk.”', '„Jó vadászat volt.”']);
       else if (mine.length && bad) tx += ' „Drágán fizettünk érte.”';
-      const why = (NB[u] && shots >= NB[u].tp) || /harcképtelen/.test(String(E.state[u] && E.state[u].slice(-1)[0] && E.state[u].slice(-1)[0].s)) ? 'Elfogyott a torpedóm, hazaindulok.' : bad ? 'Súlyosan megsérültem, hazaindulok.' : E.uExit[u] != null ? 'Elvesztettem a konvojt.' : 'Tartom a kapcsolatot.';
+      /* v1.14.954: a sérült, de a csatában maradt U-boat ezt is jelenti („Megsérültem, de tartom a kapcsolatot.”) */
+      const bad2 = bad || hurt.some(h => h.cur >= 4) || hurt.length >= 3,
+        out = E.uExit[u] != null,
+        why = (NB[u] && shots >= NB[u].tp) || /harcképtelen/.test(String(E.state[u] && E.state[u].slice(-1)[0] && E.state[u].slice(-1)[0].s))
+          ? 'Elfogyott a torpedóm, hazaindulok.'
+          : bad2 && out
+            ? 'Súlyosan megsérültem, hazaindulok.'
+            : out
+              ? 'Elvesztettem a konvojt.'
+              : bad2
+                ? 'Súlyosan megsérültem, de még tartom a kapcsolatot.'
+                : hurt.length
+                  ? 'Megsérültem, de tartom a kapcsolatot.'
+                  : 'Tartom a kapcsolatot.';
       tx +=
         ' Jelentés a BdU-nak: „' + (cellOP ? cellOP + ' négyzetben konvoj' : 'Konvoj') + (nMerch ? ', ' + nMerch + ' teherhajó' : '') + (nEsc ? ', ' + nEsc + ' kísérő' : '') + '. ' +
         (mine.length ? mine.length + ' teherhajó elsüllyesztve' + (tons ? ' (' + tons + ' t)' : '') + '. ' : '') + why + '”';
@@ -23506,7 +23538,7 @@ function rptStory(E) {
       const t = q.t,
         k = q.k;
       let r;
-      if ((r = /^([A-Z]+\d+[A-Z]*): (radar |szonár |látható |propeller zaj |HF\/DF )?kontakt észlelve(?: – ([^,]+), (\d+ tmf))?/.exec(t))) {
+      if ((r = /^([A-Z]+\d+[A-Z]*): (radar |szonár |látható |propeller zaj |HF\/DF )?kontakt észlelve(?: – ([^,]+), ([\d,]+ (?:tmf|yard)))?/.exec(t))) {
         if (lastC[r[1]] != null && k - lastC[r[1]] < gapK) return;
         lastC[r[1]] = k;
         const ph = stPick(sens[r[2] || ''] || sens['']),
@@ -34270,6 +34302,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.954 (2026-12-18) – NOVELLA: a sérült, de maradó U-boat jelentése („Megsérültem, de tartom a kapcsolatot”); a mélyben belépő felderítő hallgatózva találja meg a konvojt, a rádióhoz a felszín közelébe emelkedik (a Rádiónaplóban is); TÁVOLSÁG: repNmCell 3,5 → 0,875 tmf / cella (a negyede), 2 tmf alatt yardban, 10 alatt fél mérföldre kerekítve
 //   v1.14.953 (2026-12-18) – CFG.cvGap (a konvoj szabad helye egyenes iránynál, eddig fix 5); NOVELLA: a lemaradások összevonása (repFarJoin), távolság tmf-ben, a közös támadás egy időponttal, „X állapota:” mondat, Mérleg: a csata eleji bomba-készlet és a ledobott
 //   v1.14.952 (2026-12-18) – RANG: az előléptetési hajó-választó megmondja, hogy az új hajó cseréli a régit vagy a flottádhoz jön; a lemondás gombja ehhez igazodik („Maradok a régi hajómon” / „Nem kérek új hajót”)
 //   v1.14.951 (2026-12-17) – RÁDIÓNAPLÓ: a novella üzenetei élőben is (CFG.rLogNovel) – U-boat jelentés a BdU-nak belépéskor és kilépéskor, riadó a konvoj közepén, riadómerülés, a kísérő riadója és tűzparancsa
@@ -34638,7 +34671,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.953';
+const VER = 'v1.14.954';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
