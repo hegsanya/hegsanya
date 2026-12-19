@@ -53,3 +53,6 @@
 - **Elszakadás:** az elszakadó hajó visszalő a kísérőkre [[zBrkFire]]; a kilépett nem jön vissza [[zNoRe]]; lemaradva {C:zLagT} kör után kilép.
 - **Befejezés:** a megkezdett teherhajót lövi, amíg el nem süllyed vagy el nem éri a {C:zFocusP}% sérülést [[zFocus]].
 - A német oldalon a felszíni hajók is átvehetők a csatában.
+
+### Belépési mélység (v1.14.955)
+A belépő U-boat mélysége kockával dől el: 0…`uEntDep` (alap 4) és további `uEntSurf` (alap 2) oldal, amely ismét felszínt jelent – alapból d7, 0–4 mélység, 5–6 felszín, így kb. 43% érkezik a felszínen.
