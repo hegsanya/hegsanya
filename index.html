@@ -23906,7 +23906,7 @@ function rptStory(E) {
         const prev = EP.some(y => y !== x && y.e === x.e && y.u === x.u && y.b < x.a), // korábban már támadta → „újra”
           srch = !again && x.s != null && x.a - x.s >= 2
             ? prev
-              ? ' – ' + hTx(x.a - x.s).replace(/ órán$/, ' óra') + ' keresés után újra rátalált ' + stArt(x.u) + ' ' + x.u + '-ra –'
+              ? ' – ' + hTx(x.a - x.s).replace(/ órán$/, ' óra') + ' keresés után ismét ' + stArt(x.u) + ' ' + x.u + ' nyomára akadt –'
               : ' – miután ' + hTx(x.a - x.s) + ' át kereste ' + stArt(x.u) + ' ' + x.u + ' nyomát –'
             : '',
           dur = b - a + 1;
