@@ -19,6 +19,7 @@
 - v1.14.950: a konvoj közepén belépő nem jelent (nincs idő), gyors jelentés a BdU-nak, a felderítő előtt belépő is jelenthet, riadómerülés / brit riadó és tűzparancs, ágyútalálatok összevonva.
 - v1.14.951: a belépés és a kilépés üzenetei élőben is a Rádiónaplóba (rLogNovel).
 - v1.14.953: lemaradások összevonása (repFarJoin), tmf mindenhol, közös támadás egy időponttal, Mérleg kezdő bomba-készlettel.
+- v1.14.958: MONDATTÁR (repPhr) – saját mondatok 23 helyzetre, a beépítettek mellé; szerkesztő ablak.
 
 ## Még hátra
 - **Felszíni csata – „darálógép”:** hosszú megközelítés egy mondatban, a tűzváltás körönként és hajópáronként összevonva („a Hipper és a Sheffield 7 találatot váltott”), utána az állapot: mozdulatlan (gép 6/6) / vánszorog / irányíthatatlan (kormány 6/6) / füstölve küzd a túlélésért.
