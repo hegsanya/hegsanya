@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.960</title>
+<title>CEG – Konvoj kísérő kampány v1.14.961</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -23506,10 +23506,17 @@ function rptStory(E) {
     Object.keys(E.shots).forEach(u => {
       const per = {};
       E.shots[u].forEach(k => (per[k] = (per[k] | 0) + 1));
-      const cm = uCmdr(u).split(' ')[1];
-      Object.keys(per).map(Number).forEach(k => {
+      const cm = uCmdr(u).split(' ')[1],
+        Ks = Object.keys(per).map(Number).sort((a, b) => a - b),
+        hitK = new Set();
+      /* v1.14.961: minden találat a legutóbbi (legfeljebb 1 körrel korábbi) sortűzé – két egymás utáni sortűz nem „talál” ugyanazzal */
+      E.tHits.filter(h => h.u === u).forEach(h => {
+        const sk = Ks.filter(k => k <= h.k && h.k - k <= 1).pop();
+        if (sk != null) hitK.add(sk);
+      });
+      Ks.forEach(k => {
         const n = per[k],
-          hit = E.tHits.some(h => h.u === u && h.k >= k && h.k <= k + 1),
+          hit = hitK.has(k),
           tubes = Array.from({ length: Math.min(n, 4) }, (x, i) => RN[i]).join(', ');
         add(k, 2.8,
           stPick([
@@ -23675,7 +23682,10 @@ function rptStory(E) {
     Object.keys(E.entry).forEach(u => {
       if (E.uDead[u]) return;
       const shots = (E.shots[u] || []).length,
-        mine = rptFates(E.tHits.filter(h => h.u === u), 'ship').filter(x => x.f == 'elsüllyed').map(x => x.id),
+        /* v1.14.961: a torpedójától megállt, később elsüllyedt hajó is az ő eredménye */
+        mine = rptFates(E.tHits.filter(h => h.u === u), 'ship')
+          .filter(x => x.f == 'elsüllyed' || E.sunk.some(y => y.id === x.id && y.kind == 'elsüllyedt'))
+          .map(x => x.id),
         tons = E.tHits.filter(h => h.u === u && /elsüllyed/.test(h.res)).reduce((a, h) => a + (h.tons || 0), 0),
         hurt = E.uHits.filter(h => h.u === u),
         bad = hurt.some(h => h.cur >= 5),
@@ -23683,7 +23693,7 @@ function rptStory(E) {
       if (!shots && !hurt.length) return;
       let tx = '';
       /* v1.14.957: a megállított (megáll, de nem süllyed el a torpedótól) hajók is; sok torpedó kevés hajóért más hangulat */
-      const stopd = rptFates(E.tHits.filter(h => h.u === u), 'ship').filter(x => x.f == 'megáll').map(x => x.id),
+      const stopd = rptFates(E.tHits.filter(h => h.u === u), 'ship').filter(x => x.f == 'megáll' && !mine.includes(x.id)).map(x => x.id),
         stTx2 = stopd.length ? (mine.length ? ', egy' + (stopd.length > 1 ? ' további ' + stopd.length : ' másikat') : ', és ' + stopd.length + ' hajót') + ' megállított' : '';
       if (shots)
         tx += u + ' ' + shots + ' torpedót lőtt ki' + (mine.length ? ', és ' + mine.length + ' hajót süllyesztett el' + stTx2 + '.' : stopd.length ? stTx2 + '.' : ' – egyik sem süllyesztett el hajót.');
@@ -23718,7 +23728,7 @@ function rptStory(E) {
   /* 8. süllyedések, amelyek nem torpedótól jöttek (pl. a lemaradt hajó), illetve a „tovább süllyed” vége */
   E.sunk.forEach(x => {
     if (/^M/.test(x.id) && x.kind == 'elsüllyedt' && !E.tHits.some(h => h.ship == x.id && h.k == x.k - 1) && !E.tHits.some(h => h.ship == x.id && h.k == x.k))
-      add(x.k, 7, stPick([stArt(x.id).replace(/^a/, 'A') + ' ' + x.id + ' végül elsüllyedt.', 'Hosszú haldoklás után ' + stArt(x.id) + ' ' + x.id + ' is a hullámok alá merült.']));
+      add(x.k, 7, stPick([stArt(x.id).replace(/^a/, 'A') + ' ' + x.id + ' végül elsüllyedt.', 'Hosszú haldoklás után ' + stArt(x.id) + ' ' + x.id + (E.tHits.some(h => /elsüllyed/.test(h.res) && h.k < x.k) || E.sunk.some(y => y !== x && y.kind == 'elsüllyedt' && y.k < x.k) ? ' is' : '') + ' a hullámok alá merült.'])); // v1.14.961: „is” csak, ha már más is elsüllyedt
   });
   /* 9. repülők */
   E.airIn.forEach(a =>
@@ -23855,6 +23865,13 @@ function rptStory(E) {
           what = key ? acc[key] : r[2];
         if (repT[u] != null && k - repT[u] < gapK) return;
         repT[u] = k;
+        /* v1.14.961: a legénységnél nem „javítás”, hanem a sebesültek ellátása */
+        if (key === 'Legénység') {
+          add(k, 5.5, ok
+            ? stPick(['Odalent ' + stArt(u) + ' ' + u + ' egészségügyi altisztje bekötözte a sebesülteket; a legénység visszatért a helyére.', 'A mélyben ellátták a sebesülteket – ' + uCmdr(u).split(' ')[1] + ' emberei újra a posztjukon voltak.'], 'javitas_ok', { uboat: u, parancsnok: uCmdr(u).split(' ')[1], modul: 'a sebesültek ellátását' })
+            : stPick(['Odalent ' + stArt(u) + ' ' + u + ' sebesültjei nyöszörögtek; nem volt kéz, aki ellássa őket.', 'A szűk hajótestben a sebesültek ellátására nem maradt erő.'], 'javitas_rossz', { uboat: u, parancsnok: uCmdr(u).split(' ')[1], modul: 'a sebesültek ellátását' }));
+          return;
+        }
         add(k, 5.5, ok
           ? stPick(['Odalent ' + stArt(u) + ' ' + u + ' legénysége lázasan dolgozott – sikerült helyrehozniuk ' + what + '.', 'A mélyben ' + uCmdr(u).split(' ')[1] + ' emberei rendbe hozták ' + what + '.'], 'javitas_ok', { uboat: u, parancsnok: uCmdr(u).split(' ')[1], modul: what })
           : stPick(['Odalent ' + stArt(u) + ' ' + u + ' legénysége hiába küzdött ' + what.replace(/t$/, '') + ' javításával.', 'A mélyben a szerelők kimerülten feladták: ' + what + ' nem sikerült rendbe hozni.'], 'javitas_rossz', { uboat: u, parancsnok: uCmdr(u).split(' ')[1], modul: what }));
@@ -23938,8 +23955,11 @@ function rptStory(E) {
     SP.forEach(([a, b, nJ], i) => {
       let mx = 0;
       for (let k = a; k <= b; k++) mx = Math.max(mx, D0[k] || 0);
-      const till = stWhen(b, false).replace(/-kor$/, ''),
-        far_ = '(legtávolabb ' + nmOf(mx) + ')';
+      /* v1.14.961: ha a vége a következő napra esik: „másnap”; ha a csata elejétől messze volt: nem „a hajsza hevében” */
+      const nextDay = typeof stHour === 'function' && stHour(b) < stHour(a),
+        till = (nextDay ? 'másnap ' : '') + stWhen(b, false).replace(/-kor$/, ''),
+        far_ = '(legtávolabb ' + nmOf(mx) + ')',
+        early = a <= 2 && !ev.some(v => v.k <= a + 1 && /kontakt|észlel/.test(v.t));
       add(a, 6.95,
         nJ > 1
           ? stPick([
@@ -23948,7 +23968,9 @@ function rptStory(E) {
             ])
           : i
             ? N(e) + ' megint elkalandozott – ' + till + '-ig ' + far_ + '.'
-            : stPick([
+            : early
+              ? stPick([N(e) + ' már a csata elején messze járt a konvojtól – ' + till + '-ig nem ért a helyére ' + far_ + '.', N(e) + ' a kiinduló helyéről csak ' + till + '-ra zárkózott fel ' + far_ + '.'])
+              : stPick([
                 N(e) + ' a hajsza hevében messze került a konvojtól – ' + till + '-ig nem tért vissza ' + far_ + '.',
                 N(e) + ' eltávolodott a konvojtól; ' + hrsOf(b - a + 1) + ' órán át volt távol ' + far_ + '.'
               ], 'elkalandozott', { 'kísérő': N(e), 'idő': till, 'távolság': nmOf(mx) })
@@ -24156,7 +24178,10 @@ function rptStory(E) {
         if (!nxt && !dead)
           add(x.b + 1, 5.25, stPick([
             stArt(x.u).replace(/^a/, 'A') + ' ' + x.u + ' fedélzetén lassan elhalt a hajócsavarok zaja. „Megúsztuk – egyelőre” – mondta ' + cm + '.',
-            'A hidrofonban már csak a tenger zúgott. ' + cm + ' megtörölte a homlokát: „Jól csináltátok, fiúk.”'
+            'A hidrofonban már csak a tenger zúgott. ' + cm + ' megtörölte a homlokát: „Jól csináltátok, fiúk.”',
+            stArt(x.u).replace(/^a/, 'A') + ' ' + x.u + ' fedélzetén valaki halkan felnevetett, aztán elhallgatott – a kísérő elment, de bármikor visszatérhet.',
+            cm + ' az órájára nézett: „Még egy óra csend, aztán fel periszkópmélységre.”',
+            'A robbanások elültek. ' + stArt(x.u).replace(/^a/, 'A') + ' ' + x.u + ' legénysége a padlóról szedte össze a lehullott holmikat.'
           ], 'ger_megmenekult', V));
       });
     /* v1.14.948: KIFORDULÁS és ELVESZETT KONTAKT – az epizód után a kísérő még bombázott, de nem az U-boat közelében (kifordult),
@@ -34573,6 +34598,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.961 (2026-12-19) – NOVELLA (HG61/2): „másnap”, a csata elejétől messze járó kísérő, sortűz–találat párosítás, a később elsüllyedt hajó a BdU-összegzésben, sebesültek ellátása, „is” csak ha más is süllyedt, több megmenekülés-mondat
 //   v1.14.960 (2026-12-19) – NOVELLA (HG61): ágyútalálat az U-boaton modulokkal (uHits, Mérleg), harcképtelen U-boat jelentése, bérelt hajó csatlakozik / kivál (nem lemaradás), „harci riadóban érkezett”, német oldal: gránátok, kiégett dízel
 //   v1.14.959 (2026-12-19) – NOVELLA: A NÉMET OLDAL (CFG.repGer) – sortűz, találat / mellé, bombázás a mélyből, megmenekülés, időrendbe fésülve; 6 új mondattár-kulcs
 //   v1.14.958 (2026-12-19) – MONDATTÁR (CFG.repPhr): saját mondatok helyzetenként a beépítettek mellé (localStorage ceg_phr), szerkesztő ablak (✎ Mondattár a jelentésben és a Beállításokban), 23 helyzet, helyőrzők
@@ -34948,7 +34974,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.960';
+const VER = 'v1.14.961';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
