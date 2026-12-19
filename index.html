@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.955</title>
+<title>CEG – Konvoj kísérő kampány v1.14.956</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9005,6 +9005,7 @@ const CFG0 = {
   repFarN: 4 /* v1.14.945: legalább ennyi körig messze = lemaradási szakasz a jelentésben */,
   repNovel: 1 /* v1.14.948: narrátor – belépés helyzete, parancsnok, BdU-jelentés, falka, U-boat javítás */,
   repNmCell: 0.875 /* v1.14.948: egy taktikai cella tengeri mérföldben; v1.14.954: 3,5 → 0,875 (a negyede, kb. 1750 yard) */,
+  cvGapF: 5 /* v1.14.956: a konvoj ELŐTT a pálya széléig hagyott hely (cella; 0 = a szélig mehet) – ez szabja meg, hány kör fér a csatába */,
   cvGap: 5 /* v1.14.953: a konvoj eleje / vége és a játékterület széle közti szabad hely (cella) egyenes irányú csatánál */,
   repFarJoin: 4 /* v1.14.953: egy kísérő lemaradásai ennyi kör szünetig egy szakasznak számítanak */,
   rLogNovel: 1 /* v1.14.951: a novella üzenetei (U-boat jelentések, riadók) a Rádiónaplóba is */,
@@ -9977,7 +9978,8 @@ const SETUP = [
         'diagWide',
         'Nagy pályán (boardN ≥ opDirMin) átlós irányú konvojnál a csata az EGÉSZ táblát használja: az 50 cellás belső játékterület nem korlátoz, az U-boat bárhol beléphet és a tábla szélén kiléphet (0/1)'
       ],
-      ['cvGap', 'Konvoj elhelyezése (v1.14.953; alap 5 cella): a konvoj eleje / vége és a belső játékterület (playN) széle közti szabad hely a menetirányban – egyenes irányú csatánál (az átlósnál, teljes táblán a wideGap). Oldalra a konvoj mindig középre áll. Nagyobb érték = több hely a konvoj mögött, de kevesebb kör, amíg a konvoj kifut'],
+      ['cvGapF', 'Konvoj ELŐTT a szabad hely (v1.14.956; alap 5 cella, 0 = nincs korlát): a konvoj eleje ennyi cellára közelítheti meg a pálya szélét, ott ér véget a csata (a körök száma ebből adódik). Mindkét iránynál (egyenes és átlós) érvényes; a konvoj MÖGÖTTI helyet a cvGap / wideGap adja'],
+      ['cvGap', 'Konvoj elhelyezése (v1.14.953; alap 5 cella; v1.14.956 óta csak a konvoj MÖGÖTT – előtte a cvGapF): a konvoj vége és a belső játékterület (playN) széle közti szabad hely a menetirányban – egyenes irányú csatánál (az átlósnál, teljes táblán a wideGap). Oldalra a konvoj mindig középre áll. Nagyobb érték = több hely a konvoj mögött, de kevesebb kör, amíg a konvoj kifut'],
       [
         'wideGap',
         'Átlós, teljes táblás csatánál a szabad hely a tábla szélétől a konvoj elején/végén (cella; alap 5, 0 = nincs határ)'
@@ -26954,12 +26956,15 @@ function placeConvoy() {
     s.x += sh.x;
     s.y += sh.y;
   });
+  /* v1.14.956 (CFG.cvGapF): a konvoj ELŐTT külön szabad hely – ennyi cellával a pálya széle előtt ér véget a csata (0 = a szélig mehet);
+     üresen (null) a régi: ugyanannyi, mint mögötte (GP) */
+  const GF = CFG.cvGapF == null || CFG.cvGapF === '' ? GP : Math.max(0, +CFG.cvGapF);
   let c = 99;
   ms.forEach(s => {
-    if (v[0] > 0) c = Math.min(c, H0 - GP - s.x);
-    if (v[0] < 0) c = Math.min(c, s.x - L0 - GP);
-    if (v[1] > 0) c = Math.min(c, H0 - GP - s.y);
-    if (v[1] < 0) c = Math.min(c, s.y - L0 - GP);
+    if (v[0] > 0) c = Math.min(c, H0 - GF - s.x);
+    if (v[0] < 0) c = Math.min(c, s.x - L0 - GF);
+    if (v[1] > 0) c = Math.min(c, H0 - GF - s.y);
+    if (v[1] < 0) c = Math.min(c, s.y - L0 - GF);
   });
   capT = Math.max(0, c);
   maxT = Math.min(mxT(), capT);
@@ -34315,6 +34320,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.956 (2026-12-19) – CFG.cvGapF: a konvoj ELŐTTI szabad hely külön kulcs (alap 5, 0 = a pálya széléig mehet); a cvGap / wideGap csak a konvoj mögött
 //   v1.14.955 (2026-12-19) – U-BOAT BELÉPÉS: CFG.uEntSurf (alap 2) – a mélység-kocka további felszín-oldalai: d7, 0–4 mélység, 5–6 felszín → kb. 43% a felszínen (eddig 20%)
 //   v1.14.954 (2026-12-18) – NOVELLA: a sérült, de maradó U-boat jelentése („Megsérültem, de tartom a kapcsolatot”); a mélyben belépő felderítő hallgatózva találja meg a konvojt, a rádióhoz a felszín közelébe emelkedik (a Rádiónaplóban is); TÁVOLSÁG: repNmCell 3,5 → 0,875 tmf / cella (a negyede), 2 tmf alatt yardban, 10 alatt fél mérföldre kerekítve
 //   v1.14.953 (2026-12-18) – CFG.cvGap (a konvoj szabad helye egyenes iránynál, eddig fix 5); NOVELLA: a lemaradások összevonása (repFarJoin), távolság tmf-ben, a közös támadás egy időponttal, „X állapota:” mondat, Mérleg: a csata eleji bomba-készlet és a ledobott
@@ -34685,7 +34691,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.955';
+const VER = 'v1.14.956';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
