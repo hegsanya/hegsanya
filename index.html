@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.966</title>
+<title>CEG – Konvoj kísérő kampány v1.14.967</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9916,7 +9916,7 @@ const SETUP = [
         'repEng',
         'Elbeszélő jelentés – összecsapások (0/1; v1.14.946): kísérőnként és U-boatonként egy-egy összefoglaló a körönkénti bomba-mondatok helyett: mennyi ideig kereste (az AI célsora vagy a rádió kontaktja alapján), mennyi ideig támadta, hány vízibombát dobott, hány talált, és hogy állt utána az U-boat (ép / sérült / súlyosan sérült, de küzd); az ugyanazt az U-boatot egy időben támadó kísérők közös mondatban („B1 mellé 20:30-kor S2 is csatlakozott…”); a célváltás a bombákból is (kézzel irányított kísérőnél is). 0 = a körönkénti bomba-mondatok'
       ],
-      ['repKtb', 'Elbeszélő jelentés – 📄 KAMPFBERICHT (0/1; v1.14.966): a német oldalon a jelentés ablakában egy gomb – a flottilla jelentése a BdU-nak, GEHEIM pecsétes papíron: tárgy és résztvevők (parancsnokkal), 1. helyzet (konvoj, irány, kíséret erőssége, időjárás), 2. felderítés és érintkezés U-boatonként (hol, milyen mélyen, torpedó, ki jelentett), ki lett észlelve, 3. támadások (kilőtt torpedó, találat, elsüllyesztett / megállított / sérült hajók, BRT), 4. az elhárítás (vízibombák, sérülések modulonként, javítási kísérletek), 5. eredmény (tonna, saját veszteség, torpedókészlet), 6. értékelés és javaslat U-boatonként (hazatérés javításra / torpedó nélkül / új járőrhely / az érintkezés fenntartása), összegzés'],
+      ['repKtb', 'Elbeszélő jelentés – 📄 KAMPFBERICHT (0/1; v1.14.966): a német oldalon a jelentés ablakában egy gomb – a flottilla jelentése a BdU-nak, GEHEIM pecsétes papíron: tárgy és résztvevők (parancsnokkal), 1. helyzet (konvoj, irány, kíséret erőssége, időjárás), 2. felderítés és érintkezés U-boatonként (hol, milyen mélyen, torpedó, ki jelentett), ki lett észlelve, 3. támadások (kilőtt torpedó, találat, elsüllyesztett / megállított / sérült hajók, BRT), 4. az elhárítás (vízibombák, sérülések modulonként, javítási kísérletek), 5. eredmény (tonna, saját veszteség, torpedókészlet), 6. értékelés és javaslat U-boatonként (hazatérés javításra / torpedó nélkül / új járőrhely / az érintkezés fenntartása), összegzés. v1.14.967: a csata végi BdU-papíron is – a papír tetején ugyanez a kapcsoló, bekapcsolva a szöveg a papír alján'],
       ['repOff', 'Elbeszélő jelentés – 📄 HIVATALOS JELENTÉS (0/1; v1.14.965): a jelentés ablakában egy gomb – a kísérőcsoport parancsnokának jelentése a Western Approaches Commandnak, pecsétes papíron: tárgy, jelentést tevő hajó, 1. a helyzet összefoglalása, 2. az ellenséges tevékenység (U-boatonként kit süllyesztett el / talált el), 3. saját erők (ki, mennyi ideig, a U-boatokon okozott sérülések modulonként, a javítási kísérletek, bomba-táblázat), 4. veszteségek és eredmények (tonna), 5. értékelés, 6. javaslat (bomba-feltöltés 50% alatt, műszaki ellenőrzés hosszú hajsza után, „ne távolodjanak el egyszerre”, megerősítés kevés kísérőnél), összegzés, aláírás. Csak a brit oldalon (a német KTB később)'],
       ['repTale', 'Elbeszélő jelentés – 📖 NOVELLA-NÉZET (0/1; v1.14.963): a jelentés ablakában egy gomb, amely irodalmibb változatot mutat: cím a csata kimenetele szerint, felvezetés (útvonal, időjárás), a kíséret bemutatása jellemzéssel, rövid drámai bekezdések (csak napszak, a rádió és a parancsok külön sorban gondolatjellel, „Tizennégy töltet zuhant a vízbe. Kettő talált.”), a végén Hadműveleti utójelentés (ki vívta a harcot, az ára – kifogyó bombakészlet –, a kockázat) és egy záró sor. A pontos jelentés megmarad; „🎲 Másik változat” újrasorsolja a címet és a mondatokat'],
       ['repGer', 'Elbeszélő jelentés – A NÉMET OLDAL (0/1; v1.14.959): az U-boat fedélzetéről nézett mondatok a brit eseményekkel IDŐRENDBE FÉSÜLVE – torpedó-sortűz a parancsnok szemével („Cső egy, kettő – los!”), a találat („Treffer!”) vagy a célt tévesztett lövés („Fehlschuss”), a bombázás a mélyből (a robbanások ereje a bombák számától), a megmenekülés, ha a kísérő elvesztette. A mondattárban: ger_loves, ger_talalat, ger_melle, ger_bomba_eros, ger_bomba_gyenge, ger_megmenekult'],
@@ -25021,6 +25021,25 @@ function rptKtb(E) {
   });
   return { B: B };
 }
+/* v1.14.967: a Kampfbericht a csata végi BdU-papíron is – a papír tetején kapcsoló (repKtb), bekapcsolva a jelentés szövege a papír alján.
+   A kapcsoló azonnal elmenti a beállítást, és elrejti / megmutatja a szöveget. */
+function ktbToggleHtml() {
+  return (
+    '<p style="margin:0 0 6px" onclick="event.stopPropagation()"><label style="cursor:pointer"><input type="checkbox" id="ktbTgl"' + (+CFG.repKtb ? ' checked' : '') +
+    ' onchange="CFG.repKtb=this.checked?1:0;try{saveCfg()}catch(e){};var k=document.getElementById(\'ktbBody\');if(k)k.style.display=this.checked?\'\':\'none\'"> 📄 Kampfbericht a papíron</label></p>'
+  );
+}
+function ktbPaperHtml() {
+  let h = '';
+  try {
+    const E = rptParse();
+    RPT_LAST = RPT_LAST && RPT_LAST.E === E ? RPT_LAST : { E: E, B: null };
+    h = rptHtml(rptKtb(E).B);
+  } catch (e) {
+    h = '<p>(A Kampfbericht nem állítható össze.)</p>';
+  }
+  return '<div id="ktbBody" style="' + (+CFG.repKtb ? '' : 'display:none;') + 'margin-top:10px;padding-top:8px;border-top:2px solid #6b5a3e"><p><b>KAMPFBERICHT</b></p>' + h + '</div>';
+}
 /* ktbShow: a Kampfbericht a GEHEIM pecsétes papíron (📄 a jelentés ablakából, német oldalon) */
 function ktbShow() {
   if (!RPT_LAST) return;
@@ -35269,6 +35288,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.967 (2026-12-19) – KAMPFBERICHT a csata végi BdU-papíron: kapcsoló a papír tetején (repKtb), bekapcsolva a szöveg a papír alján
 //   v1.14.966 (2026-12-19) – 📄 KAMPFBERICHT (CFG.repKtb): a német oldal hivatalos jelentése a BdU-nak – helyzet, érintkezés, támadások, elhárítás, eredmény, javaslat U-boatonként
 //   v1.14.965 (2026-12-19) – 📄 HIVATALOS JELENTÉS (CFG.repOff): a kísérőcsoport parancsnokának jelentése a WAC-nak – számozott fejezetek, bomba-táblázat, értékelés, javaslat, pecsétes papír
 //   v1.14.964 (2026-12-19) – KOMMODOR = ComEsc: az előléptetés a keretet feltölti (rkFill – Kommodor két hajó), a saját konvoj vesztesége befagyaszt (rkComEsc); a konvoj parancsnoka „ComCon” (CFG.cmdName)
@@ -35650,7 +35670,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.966';
+const VER = 'v1.14.967';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -42990,7 +43010,7 @@ const CAMP = {
         ring: 'BEFEHLSHABER DER U-BOOTE',
         issued: 'A jelentést összeállította a flottilla.',
         sticky: !!RPTPEND,
-        body: bduPaper(evCell, turn) + rptMergeHtml() /* v1.14.718: összevont jelentés */
+        body: ktbToggleHtml() + bduPaper(evCell, turn) + rptMergeHtml() /* v1.14.718: összevont jelentés */ + ktbPaperHtml() /* v1.14.967: Kampfbericht */
       });
     /* v1.14.707: a megnézett AI-csata (NPC-konvoj) végén is jön a pecsétes jelentés – a csata alatt a msgEnd ki van kapcsolva (simBegin), az eredeti beállítás dönt */
     else if ((CFG.msgEnd || (this._sim && this._sim.watch && +this._sim.cfg.msgEnd)) && CFG.msgOld && !this.mission)
