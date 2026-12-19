@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.961</title>
+<title>CEG – Konvoj kísérő kampány v1.14.962</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -23912,13 +23912,23 @@ function rptStory(E) {
     farN = Math.max(2, +CFG.repFarN || 4),
     EK = typeof ESCD !== 'undefined' ? Object.keys(ESCD).filter(e => !/^B\d/.test(e)) : []; // v1.14.960: a bérelt (B) hajó jön-megy, nem „lemarad”
   /* v1.14.960: a bérelt hajó csatlakozása és kiválása (az elemzési naplóból) */
+  /* v1.14.962: a sok ki-be járás helyett: az első csatlakozás, utána EGY mondat a jövés-menésről, és a végleges kiválás */
   if (typeof ALOG !== 'undefined') {
-    const seenB = {};
+    const BB = {};
     ALOG.forEach(l => {
       let r;
-      if ((r = /^K(\d+) .*?(B\d+) ([^()]+?) \([^)]*\) \(bérelt ([^)]+)\) belépett/.exec(l)))
-        add(+r[1], 0.2, seenB[r[2]]++ ? stPick([N(r[2]) + ' ismét feltűnt a konvoj mellett.', N(r[2]) + ' visszatért a kísérethez.']) : (seenB[r[2]] = 1, N(r[2]) + ' – ' + r[3].trim() + ', bérelt ' + r[4] + ' – csatlakozott a kísérethez.'));
-      else if ((r = /^K(\d+) .*?(B\d+) \(bérelt\) kilépett/.exec(l))) add(+r[1], 6.9, stPick([N(r[2]) + ' kivált a kíséretből – más feladat várt rá.', N(r[2]) + ' elfordult, és eltűnt a láthatáron.']));
+      if ((r = /^K(\d+) .*?(B\d+) ([^()]+?) \([^)]*\) \(bérelt ([^)]+)\) belépett/.exec(l))) (BB[r[2]] = BB[r[2]] || { ev: [], nm: r[3].trim(), cl: r[4] }).ev.push({ k: +r[1], in: 1 });
+      else if ((r = /^K(\d+) .*?(B\d+) \(bérelt\) kilépett/.exec(l))) (BB[r[2]] = BB[r[2]] || { ev: [], nm: '', cl: '' }).ev.push({ k: +r[1], in: 0 });
+    });
+    Object.keys(BB).forEach(b => {
+      const L = BB[b].ev,
+        f = L.find(x => x.in),
+        lastE = L[L.length - 1];
+      if (f) add(f.k, 0.2, N(b) + (BB[b].nm ? ' – ' + BB[b].nm + ', bérelt ' + BB[b].cl + ' –' : '') + ' csatlakozott a kísérethez.');
+      const moves = L.filter(x => f && x.k > f.k).length;
+      if (moves >= 2)
+        add(L.find(x => f && x.k > f.k).k, 6.9, stPick([N(b) + ' időnként feltűnt a közelben, majd ismét eltűnt a láthatáron – más feladatokat is el kellett látnia.', N(b) + ' jött-ment a konvoj körül; a bérelt hajóra máshol is szükség volt.']));
+      if (!lastE.in && moves < 2) add(lastE.k, 6.9, stPick([N(b) + ' kivált a kíséretből – más feladat várt rá.', N(b) + ' elfordult, és eltűnt a láthatáron.']));
     });
   }
   const spans = ks => {
@@ -24192,7 +24202,7 @@ function rptStory(E) {
       if (nxt) return;
       const after = E.bombs[x.e] ? Object.keys(E.bombs[x.e]).map(Number).filter(k => k > x.b && k <= x.b + 2) : [];
       if (after.length)
-        add(after[0], 5.2, stPick([x.u + ' ügyes manőverrel kifordult ' + AN(x.e) + ' bombái alól.', 'A ' + N(x.e) + ' bombái már üres vizet szántottak – ' + x.u + ' kicsúszott alóluk.'], 'kifordult', { 'kísérő': N(x.e), uboat: x.u }));
+        add(after[0], 5.2, stPick([x.u + ' ügyes manőverrel kifordult ' + AN(x.e) + ' bombái alól.', ANc(x.e) + ' bombái már üres vizet szántottak – ' + x.u + ' kicsúszott alóluk.'], 'kifordult', { 'kísérő': N(x.e), uboat: x.u }));
       else if (!ev.some(v => /elvesztette a kontaktot|jel nélkül maradt/.test(v.t) && v.t.includes('⟦' + x.e + '⟧') && Math.abs(v.k - x.b) <= 3))
         add(x.b + 1, 5.2, stPick([N(x.e) + ': „Elvesztettem a kontaktot, tovább keresem.”'], 'kontakt_elveszett', { 'kísérő': N(x.e), uboat: x.u }));
     });
@@ -34598,6 +34608,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.962 (2026-12-19) – NOVELLA: a bérelt hajó jövés-menése egy mondat; „Az S2 bombái” névelő
 //   v1.14.961 (2026-12-19) – NOVELLA (HG61/2): „másnap”, a csata elejétől messze járó kísérő, sortűz–találat párosítás, a később elsüllyedt hajó a BdU-összegzésben, sebesültek ellátása, „is” csak ha más is süllyedt, több megmenekülés-mondat
 //   v1.14.960 (2026-12-19) – NOVELLA (HG61): ágyútalálat az U-boaton modulokkal (uHits, Mérleg), harcképtelen U-boat jelentése, bérelt hajó csatlakozik / kivál (nem lemaradás), „harci riadóban érkezett”, német oldal: gránátok, kiégett dízel
 //   v1.14.959 (2026-12-19) – NOVELLA: A NÉMET OLDAL (CFG.repGer) – sortűz, találat / mellé, bombázás a mélyből, megmenekülés, időrendbe fésülve; 6 új mondattár-kulcs
@@ -34974,7 +34985,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.961';
+const VER = 'v1.14.962';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
