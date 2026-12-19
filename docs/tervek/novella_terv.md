@@ -20,6 +20,7 @@
 - v1.14.951: a belépés és a kilépés üzenetei élőben is a Rádiónaplóba (rLogNovel).
 - v1.14.953: lemaradások összevonása (repFarJoin), tmf mindenhol, közös támadás egy időponttal, Mérleg kezdő bomba-készlettel.
 - v1.14.958: MONDATTÁR (repPhr) – saját mondatok 23 helyzetre, a beépítettek mellé; szerkesztő ablak.
+- v1.14.959: A NÉMET OLDAL (repGer) – sortűz, találat / mellé, bombázás a mélyből, megmenekülés, időrendbe fésülve.
 
 ## Még hátra
 - **Felszíni csata – „darálógép”:** hosszú megközelítés egy mondatban, a tűzváltás körönként és hajópáronként összevonva („a Hipper és a Sheffield 7 találatot váltott”), utána az állapot: mozdulatlan (gép 6/6) / vánszorog / irányíthatatlan (kormány 6/6) / füstölve küzd a túlélésért.
