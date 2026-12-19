@@ -8,7 +8,7 @@
 - Kísérő-keret (v1.14.749–756): minden kísérőhajó listája valódi nevekkel; nincs pótlás; új NPC csak a havi terv (waPool) növekedésekor.
 - Rangpont (v1.14.887): elsüllyesztés fix 100 pont, hazaúton elveszett U-boat 50; ponthatár 100 + 100 / rang; „Utolsó előléptetés visszavonása” gomb.
 - Kapcsolódó: U-boat kapcsolattartás (v893), úton lévő U-boat jelentése (v894), együtt bérbe adott hajók (v890), lenyíló ranglista (v865).
-- Tengernagyi rangok (v1.14.895): Ellentengernagy (saját konvojok), Altengernagy (+ HX/ON/SC útvonal), Tengernagy (minden konvoj); elvesztett teherhajónként 1 nap befagyasztás (max. 30), alatta nincs rangpont; a medál a hajóé, a játékosé a rangpont + medálonként −1 nap a keret új hajóinak. A Kommodor még kapitányi rang.
+- Tengernagyi rangok (v1.14.895): Ellentengernagy (saját konvojok), Altengernagy (+ HX/ON/SC útvonal), Tengernagy (minden konvoj); elvesztett teherhajónként 1 nap befagyasztás (max. 30), alatta nincs rangpont; a medál a hajóé, a játékosé a rangpont + medálonként −1 nap a keret új hajóinak. A Kommodor még kapitányi rang (2026-12-19 döntés: 6 hajós ComEsc – lásd 14. pont).
 - Taktikai nap 06:00 → 06:00 (v1.14.899–900), belépés a napszak szerint.
 
 ## Nincs még megvalósítva / félbemaradt
@@ -62,6 +62,13 @@
    - A rangonkénti felosztás még csak elképzelés: a WAC = az Atlanti-óceán, „minden hajó” = minden konvoj. Finomítandó.
    - **Konvojok összevonása (tengernagyi jog, ötlet):** kevés teherhajó esetén a konvoj megvárja a következőt, és egyben indulnak. (Ma a teherhajók száma kockán dől el: saját 20–50, kelet-part 20–30, NPC 15–40.)
    - Nyitott: a kiutalt létszám nagysága útvonalanként (a waPool történelmi részesedéséből?).
+
+14. **Kommodor = ComEsc (döntés, 2026-12-19):** a regények szóhasználata szerint ComCon = a konvoj parancsnoka (a teherhajók „Commodore”-ja a csatában), ComEsc = a kísérőhajók parancsnoka. A Kommodor rang egy **6 hajós kísérőcsoport parancsnoka** – „felplusszolt sorhajókapitány”; utána jönnek a tengernagyok és az útvonalak. Új szabályokat igényel – javaslat (még nincs kódolva, egyeztetendő):
+   - Az előléptetés a keretet **feltölti** (Kommodornál 4 → 6: két hajó), ne maradjon vásárlásra a hatodik.
+   - **Saját csoport:** a hat hajó egy csoportként indul (saját konvoj vagy együttes bérbeadás), egy NPC-konvojhoz is csoportként adható bérbe – ott te vagy a ComEsc.
+   - **Parancsok:** a csoportodnál a felzárkózási parancsot nem a ComCon adja, hanem te: zónák, póráz hossza, „üldözheti” engedély.
+   - **Felelősség:** a csoportod által kísért konvoj elvesztett teherhajói számítanak (ahogy ma az ellentengernagynál – ez lejjebb kerül a Kommodorhoz).
+   - A jelentésben és a naplóban a csata „Commodore”-ja → **ComCon** (a félreértés ellen).
 
 ## Szabad mozgás – a szabályok most maradnak
 Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
