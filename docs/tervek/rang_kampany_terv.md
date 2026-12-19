@@ -63,7 +63,7 @@
    - **Konvojok összevonása (tengernagyi jog, ötlet):** kevés teherhajó esetén a konvoj megvárja a következőt, és egyben indulnak. (Ma a teherhajók száma kockán dől el: saját 20–50, kelet-part 20–30, NPC 15–40.)
    - Nyitott: a kiutalt létszám nagysága útvonalanként (a waPool történelmi részesedéséből?).
 
-14. **Kommodor = ComEsc (döntés, 2026-12-19):** a regények szóhasználata szerint ComCon = a konvoj parancsnoka (a teherhajók „Commodore”-ja a csatában), ComEsc = a kísérőhajók parancsnoka. A Kommodor rang egy **6 hajós kísérőcsoport parancsnoka** – „felplusszolt sorhajókapitány”; utána jönnek a tengernagyok és az útvonalak. Új szabályokat igényel – javaslat (még nincs kódolva, egyeztetendő):
+14. **Kommodor = ComEsc (döntés, 2026-12-19):** a regények szóhasználata szerint ComCon = a konvoj parancsnoka (a teherhajók „Commodore”-ja a csatában), ComEsc = a kísérőhajók parancsnoka. A Kommodor rang egy **6 hajós kísérőcsoport parancsnoka** – „felplusszolt sorhajókapitány”; utána jönnek a tengernagyok és az útvonalak. Új szabályokat igényel. **1. lépcső kész (v1.14.964):** rkFill (Kommodornál két hajó), rkComEsc (saját konvoj vesztesége befagyaszt), ComCon név (CFG.cmdName). A 2. (kijelölt hajók egy konvojba) és a 3. (saját konvojban nincs felzárkózási parancs) már így működött. Az eredeti javaslat:
    - Az előléptetés a keretet **feltölti** (Kommodornál 4 → 6: két hajó), ne maradjon vásárlásra a hatodik.
    - **Saját csoport:** a hat hajó egy csoportként indul (saját konvoj vagy együttes bérbeadás), egy NPC-konvojhoz is csoportként adható bérbe – ott te vagy a ComEsc.
    - **Parancsok:** a csoportodnál a felzárkózási parancsot nem a ComCon adja, hanem te: zónák, póráz hossza, „üldözheti” engedély.
