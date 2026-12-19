@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.959</title>
+<title>CEG – Konvoj kísérő kampány v1.14.960</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -22511,6 +22511,11 @@ function evGun(s, t, hit, fn) {
     res: hit && isM ? evMRes(t) : '',
     tons: hit && isM && t.sink ? +t.tons || 0 : 0
   });
+  /* v1.14.960: ágyútalálat az U-boaton – a sérült modul is esemény (a jelentés és a Mérleg „sérült” sora) */
+  if (hit && t.t == 'U') {
+    const z = /(?:^|: )([^:|()]+?) \+(\d+) \((\d+)\/(\d+)\)/.exec(txt || '');
+    if (z) evAdd({ t: 'uHit', by: s.id, w: 'gun', u: t.id, mod: z[1].trim(), dmg: +z[2], cur: +z[3], max: +z[4] });
+  }
   return txt;
 }
 // evAirDownBy: ki lőtte le a repülőt (a KL listának a megadott hossz utáni új bejegyzéseiből)
@@ -22895,6 +22900,14 @@ function rptParse() {
         const tn = /\((\d+) t\)/.exec(z[2]);
         o.tons = tn ? +tn[1] : 0;
       }
+      /* v1.14.960: ágyútalálat az U-boaton – a modul és a sérülés is (a jelentés és a Mérleg „sérült” sora) */
+      const um = o.hit && /^U\d/.test(o.tg) ? /: (.+?) \+(\d+) \((\d+)\/(\d+)\)/.exec(g[5] || '') : null;
+      if (um) {
+        o.mod = um[1];
+        o.cur = +um[3];
+        o.max = +um[4];
+        E.uHits.push({ k: k, by: o.by, w: 'gun', u: o.tg, mod: um[1], dmg: +um[2], cur: +um[3], max: +um[4] });
+      }
       E.gun.push(o);
     });
     /* süllyedések, megállások, megsemmisült U-boatok, medálok */
@@ -23077,7 +23090,7 @@ function rptFromEv(E) {
       E.uHits.push({
         k: e.k,
         by: e.by,
-        w: e.w == 'bomb' ? 'bomb' : 'hh',
+        w: e.w == 'bomb' ? 'bomb' : e.w == 'gun' ? 'gun' : 'hh', // v1.14.960: ágyú
         u: e.u,
         mod: e.mod,
         dmg: e.dmg,
@@ -23188,6 +23201,9 @@ const PHR_KEYS = [
   ['kontakt_elveszett', 'Kísérő elveszti a kontaktot', 'kísérő, uboat'],
   ['uboat_kilep', 'U-boat feladja, elvonul', 'uboat, parancsnok'],
   ['jo_vadaszat', 'U-boat parancsnok sikeres támadás után', 'uboat, parancsnok'],
+  ['agyu_talalat', 'Kísérő lövegei eltalálják az U-boatot', 'kísérő, uboat'],
+  ['ger_agyu', 'NÉMET: gránátok a fedélzeten', 'uboat, parancsnok'],
+  ['ger_agyu_dizel', 'NÉMET: a dízelmotor kiégett', 'uboat, parancsnok'],
   ['ger_loves', 'NÉMET: torpedó-sortűz a parancsnok szemével', 'uboat, parancsnok'],
   ['ger_talalat', 'NÉMET: a torpedó talált (reakció)', 'uboat, parancsnok'],
   ['ger_melle', 'NÉMET: a torpedó mellé ment', 'uboat, parancsnok'],
@@ -23524,14 +23540,36 @@ function rptStory(E) {
       const key = g.k + '|' + g.by + '|' + g.tg;
       (G[key] = G[key] || []).push(g);
     });
+    /* v1.14.960: U-boat célnál a sérült modulok is („a dízelmotor kiégett, az akkumulátor és a merülőkormány megsérült”) */
+    const MN = { Legénység: 'a legénység', Akkumulátor: 'az akkumulátor', Emelkedés: 'a merülőtartályok', Diesel: 'a dízelmotor', Merülés: 'a merülőkormány', Kormány: 'a kormány', Torp: 'a torpedócsövek' };
     Object.keys(G).forEach(key => {
       const L = G[key],
         g = L[0],
         n = L.length;
+      let md = '';
+      if (/^U\d/.test(g.tg)) {
+        const last = {};
+        E.uHits.filter(x => x.w === 'gun' && x.k === g.k && x.by === g.by && x.u === g.tg).forEach(x => (last[x.mod] = x)); // modulonként a legutolsó állapot
+        const M = Object.values(last),
+          dead = M.filter(x => x.cur >= x.max).map(x => MN[x.mod] || x.mod.toLowerCase()),
+          hurt = M.filter(x => x.cur < x.max).map(x => MN[x.mod] || x.mod.toLowerCase()),
+          j = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' és ' + a[a.length - 1] : a[0]);
+        md =
+          (dead.length ? ' ' + j(dead).replace(/^a/, 'A') + ' ' + (dead.length > 1 ? 'teljesen tönkrement' : 'kiégett') + (hurt.length ? ', ' + j(hurt) + ' megsérült' : '') + '.' : '') +
+          (!dead.length && hurt.length ? ' Megsérült ' + j(hurt) + '.' : '');
+      }
       add(g.k, 3.3, stPick([
         N(g.by) + ' tüzérei ' + (n > 1 ? n + ' találatot vittek be' : 'betaláltak') + ' – ' + g.tg + '.',
-        (n > 1 ? n + ' gránát' : 'Egy gránát') + ' csapódott be ' + stArt(g.tg) + ' ' + g.tg + ' körül (' + N(g.by) + ').'
-      ]));
+        (n > 1 ? n + ' gránát' : 'Egy gránát') + ' csapódott ' + stArt(g.tg) + ' ' + g.tg + ' testébe (' + N(g.by) + ').'
+      ], 'agyu_talalat', { 'kísérő': N(g.by), uboat: g.tg }) + md);
+      /* a német oldal: a gránátok a hajótestben */
+      if (+CFG.repGer && /^U\d/.test(g.tg)) {
+        const cm = uCmdr(g.tg).split(' ')[1],
+          dz = E.uHits.some(x => x.w === 'gun' && x.k === g.k && x.u === g.tg && x.mod === 'Diesel' && x.cur >= x.max);
+        add(g.k, 3.35, dz
+          ? stPick(['Odalent ' + stArt(g.tg) + ' ' + g.tg + ' gépházából a gépész kiabált: „A dízel kész, Herr Kaleun!” ' + cm + ' elsápadt.', stArt(g.tg).replace(/^a/, 'A') + ' ' + g.tg + ' gépházában tűz ütött ki; a dízelmotor elhallgatott. „Csak a villanymotorok maradtak” – jelentette a gépész ' + cm + 'nak.'], 'ger_agyu_dizel', { uboat: g.tg, parancsnok: cm })
+          : stPick(['A gránátok ' + stArt(g.tg) + ' ' + g.tg + ' tornyát és fedélzetét szaggatták. „Alarm! Le a mélybe!” – üvöltötte ' + cm + '.', stArt(g.tg).replace(/^a/, 'A') + ' ' + g.tg + ' fedélzetén repeszek süvítettek; ' + cm + ' a torony aljába ugrott.'], 'ger_agyu', { uboat: g.tg, parancsnok: cm }));
+      }
     });
   }
   /* 4. ágyúzás (U-boat / felszíni hajó a konvojra) – támadónként egyszer említve, a süllyesztő találat külön */
@@ -23590,7 +23628,7 @@ function rptStory(E) {
   /* 6. találatok az U-boaton – v1.14.943: körönként és U-boatonként EGY mondat (a több találat felsorolva) */
   {
     const G = {};
-    E.uHits.forEach(h => (G[h.k + '|' + h.u] = G[h.k + '|' + h.u] || []).push(h));
+    E.uHits.filter(h => h.w !== 'gun').forEach(h => (G[h.k + '|' + h.u] = G[h.k + '|' + h.u] || []).push(h)); // v1.14.960: az ágyútalálat a 4a. részben
     Object.keys(G).forEach(key => {
       const L = G[key],
         h = L[0],
@@ -23656,8 +23694,12 @@ function rptStory(E) {
       /* v1.14.954: a sérült, de a csatában maradt U-boat ezt is jelenti („Megsérültem, de tartom a kapcsolatot.”) */
       const bad2 = bad || hurt.some(h => h.cur >= 4) || hurt.length >= 3,
         out = E.uExit[u] != null,
-        why = (NB[u] && shots >= NB[u].tp) || /harcképtelen/.test(String(E.state[u] && E.state[u].slice(-1)[0] && E.state[u].slice(-1)[0].s))
+        /* v1.14.960: harcképtelen a csata BÁRMELY pontján, vagy egy modulja teljesen kiégett (pl. Diesel 6/6) */
+        wreck = (E.state[u] || []).some(x => /harcképtelen/.test(x.s)) || hurt.some(h => h.cur >= h.max),
+        why = NB[u] && shots >= NB[u].tp
           ? 'Elfogyott a torpedóm, hazaindulok.'
+          : wreck
+            ? 'Harcképtelen vagyok, ' + (hurt.some(h => h.mod === 'Diesel' && h.cur >= h.max) ? 'a dízelmotor kiégett. Megpróbálok hazavánszorogni.' : 'hazaindulok.')
           : bad2 && out
             ? 'Súlyosan megsérültem, hazaindulok.'
             : out
@@ -23851,7 +23893,17 @@ function rptStory(E) {
      Védtelen konvoj: ha egyszerre a kíséret fele vagy több messze van legalább repFarN körön át – ha közben teherhajó kapott találatot, az is. */
   const farD = Math.max(4, +CFG.repFarD || 10),
     farN = Math.max(2, +CFG.repFarN || 4),
-    EK = typeof ESCD !== 'undefined' ? Object.keys(ESCD) : [];
+    EK = typeof ESCD !== 'undefined' ? Object.keys(ESCD).filter(e => !/^B\d/.test(e)) : []; // v1.14.960: a bérelt (B) hajó jön-megy, nem „lemarad”
+  /* v1.14.960: a bérelt hajó csatlakozása és kiválása (az elemzési naplóból) */
+  if (typeof ALOG !== 'undefined') {
+    const seenB = {};
+    ALOG.forEach(l => {
+      let r;
+      if ((r = /^K(\d+) .*?(B\d+) ([^()]+?) \([^)]*\) \(bérelt ([^)]+)\) belépett/.exec(l)))
+        add(+r[1], 0.2, seenB[r[2]]++ ? stPick([N(r[2]) + ' ismét feltűnt a konvoj mellett.', N(r[2]) + ' visszatért a kísérethez.']) : (seenB[r[2]] = 1, N(r[2]) + ' – ' + r[3].trim() + ', bérelt ' + r[4] + ' – csatlakozott a kísérethez.'));
+      else if ((r = /^K(\d+) .*?(B\d+) \(bérelt\) kilépett/.exec(l))) add(+r[1], 6.9, stPick([N(r[2]) + ' kivált a kíséretből – más feladat várt rá.', N(r[2]) + ' elfordult, és eltűnt a láthatáron.']));
+    });
+  }
   const spans = ks => {
     const out = [];
     let a = null,
@@ -24149,7 +24201,7 @@ function rptStory(E) {
                 N(e) + ' fedélzetén ' + by + ' lefújta a riadót – a szabad őrségek pihenni mentek.',
                 'Riadó vége ' + AN(e) + ' fedélzetén; a fáradt legénység egy része lepihenhetett.'
               ]));
-        } else if (!prev && cur.a) add(k, 0.3, ANc(e) + ' fedélzetén már a csata elején harci riadó volt.');
+        } else if (!prev && cur.a) add(k, 0.3, k <= 2 ? ANc(e) + ' fedélzetén már a csata elején harci riadó volt.' : N(e) + ' harci riadóban érkezett.'); // v1.14.960
         prev = cur;
       });
     });
@@ -34521,6 +34573,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.960 (2026-12-19) – NOVELLA (HG61): ágyútalálat az U-boaton modulokkal (uHits, Mérleg), harcképtelen U-boat jelentése, bérelt hajó csatlakozik / kivál (nem lemaradás), „harci riadóban érkezett”, német oldal: gránátok, kiégett dízel
 //   v1.14.959 (2026-12-19) – NOVELLA: A NÉMET OLDAL (CFG.repGer) – sortűz, találat / mellé, bombázás a mélyből, megmenekülés, időrendbe fésülve; 6 új mondattár-kulcs
 //   v1.14.958 (2026-12-19) – MONDATTÁR (CFG.repPhr): saját mondatok helyzetenként a beépítettek mellé (localStorage ceg_phr), szerkesztő ablak (✎ Mondattár a jelentésben és a Beállításokban), 23 helyzet, helyőrzők
 //   v1.14.957 (2026-12-19) – NOVELLA (ON75): vezetéknév a jelentésben, a keresés+támadás mondata a támadás idején, megállított hajók és „túl sok torpedó” a BdU-összegzésben, nincs dupla kontakt-mondat
@@ -34895,7 +34948,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.959';
+const VER = 'v1.14.960';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
