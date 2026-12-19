@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.956</title>
+<title>CEG – Konvoj kísérő kampány v1.14.957</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -23291,10 +23291,10 @@ function rptStory(E) {
       const first = NB[u] === NB[nbU[0]] && !NB[u].recon; // v1.14.950: a felderítő előtt belépő is jelenthet
       tx +=
         (first
-          ? ' „Megtaláltam a konvojt. ' + (cellOP ? 'Helyzetem ' + cellOP + ', i' : 'I') + 'rány ' + hdg() + ', sebesség 7. ' + u + ' ' + uCmdr(u).split(' ')[0] + '.”' +
+          ? ' „Megtaláltam a konvojt. ' + (cellOP ? 'Helyzetem ' + cellOP + ', i' : 'I') + 'rány ' + hdg() + ', sebesség 7. ' + u + ' ' + uCmdr(u).split(' ')[1] + '.”' + // v1.14.957: vezetéknév
             (!E.detect[u] || E.detect[u].k > b.k + 1 ? ' A konvoj nem is tudta, hogy megtalálták.' : '')
           : ' ' + quick(u) + ' Majd mindenkinek: „Csatlakozzatok!”') +
-        (others.length ? ' ' + others.map(x => x + ' (' + uCmdr(x).split(' ')[0] + ')').join(' és ') + ' hajója a közelben járt. „Remélem, csatlakoznak.”' : '');
+        (others.length ? ' ' + others.map(x => x + ' (' + uCmdr(x).split(' ')[1] + ')').join(' és ') + ' hajója a közelben járt. „Remélem, csatlakoznak.”' : '');
     } else if (rep0 && NB[rep0].k <= b.k)
       tx += ' ' + stPick([
         u + ' végre megtalálta a konvojt. „' + stArt(rep0).replace(/^a/, 'A') + ' ' + rep0 + ' – ' + uCmdr(rep0).split(' ')[1] + ' hajója – jól adta meg a helyzetet. Lássuk, mi van itt.”',
@@ -23306,8 +23306,11 @@ function rptStory(E) {
       add(b.k, 0.95, N(b.eId) + ': „Riadó, U-boat előttünk! Távolság ' + nmOf(b.dE) + ', ' + (b.dep ? 'periszkópmélységben' : 'a felszínen van') + '. ' + (b.dep ? 'Vízibombákat készre!' : 'Minden löveg: tűzparancs!') + '”');
   });
   /* 1. az U-boatok megjelenése és észlelése */
+  /* v1.14.957: ha a kísérő 2 körön belül már rádiózta a kontaktot, a „jelentette: kontakt” mondat elmarad (ne ismételjen) */
+  const radC = (e, k) => typeof RLGF !== 'undefined' && RLGF.some(q => Math.abs((q.k | 0) - k) <= 2 && new RegExp('^' + e + ':.*kontakt észlelve').test(q.t || ''));
   Object.keys(E.entry).forEach(u => {
-    const d = E.detect[u];
+    const d0 = E.detect[u],
+      d = d0 && !(d0.k > E.entry[u].k + 1 && radC(d0.by, d0.k)) ? d0 : null;
     if (d && d.k <= E.entry[u].k + 1)
       add(d.k, 1, stPick([
         N(d.by) + ' jelentette: kontakt! Hamarosan kiderült, hogy ' + u + ' közeledik.',
@@ -23490,10 +23493,15 @@ function rptStory(E) {
         k = E.uExit[u] != null ? E.uExit[u] : lastK;
       if (!shots && !hurt.length) return;
       let tx = '';
+      /* v1.14.957: a megállított (megáll, de nem süllyed el a torpedótól) hajók is; sok torpedó kevés hajóért más hangulat */
+      const stopd = rptFates(E.tHits.filter(h => h.u === u), 'ship').filter(x => x.f == 'megáll').map(x => x.id),
+        stTx2 = stopd.length ? (mine.length ? ', egy' + (stopd.length > 1 ? ' további ' + stopd.length : ' másikat') : ', és ' + stopd.length + ' hajót') + ' megállított' : '';
       if (shots)
-        tx += u + ' ' + shots + ' torpedót lőtt ki' + (mine.length ? ', és ' + mine.length + ' hajót süllyesztett el.' : ' – egyik sem süllyesztett el hajót.');
-      if (mine.length && hurt.length <= 1) tx += ' ' + stPick(['„Ez könnyen ment, szerencsénk volt. Remélem, kitart a szerencsénk.”', '„Jó vadászat volt.”']);
-      else if (mine.length && bad) tx += ' „Drágán fizettünk érte.”';
+        tx += u + ' ' + shots + ' torpedót lőtt ki' + (mine.length ? ', és ' + mine.length + ' hajót süllyesztett el' + stTx2 + '.' : stopd.length ? stTx2 + '.' : ' – egyik sem süllyesztett el hajót.');
+      const pricey = mine.length && shots / mine.length >= 4;
+      if (pricey) tx += ' ' + stPick(['„Túl sok torpedó egyetlen hajóért.”', '„Rossz lövések – a tisztek majd hallanak rólam.”']);
+      else if (mine.length && hurt.length <= 1) tx += ' ' + stPick(['„Ez könnyen ment, szerencsénk volt. Remélem, kitart a szerencsénk.”', '„Jó vadászat volt.”']);
+      else if (mine.length && bad && !pricey) tx += ' „Drágán fizettünk érte.”';
       /* v1.14.954: a sérült, de a csatában maradt U-boat ezt is jelenti („Megsérültem, de tartom a kapcsolatot.”) */
       const bad2 = bad || hurt.some(h => h.cur >= 4) || hurt.length >= 3,
         out = E.uExit[u] != null,
@@ -23892,12 +23900,20 @@ function rptStory(E) {
         ctx = st === 'dead' ? '' : condTx(x.u, b), // v1.14.949: modulonkénti állapot, ha van mit mondani
         tail = st === 'dead' ? '' : ctx || ' ' + stTx(st).charAt(0).toUpperCase() + stTx(st).slice(1) + '.';
       if (grp.length == 1) {
-        const srch = x.s != null && x.a - x.s >= 2 ? N(x.e) + ' ' + hTx(x.a - x.s) + ' át kereste ' + stArt(x.u) + ' ' + x.u + ' nyomát, ' : '',
+        /* v1.14.957: a mondat a támadás kezdetén hangzik el („miután … át kereste”) – korábban a keresés kezdetén, ami előreugrott az időben */
+        /* ha ugyanez a kísérő ugyanezt az U-boatot a keresés kezdete óta már bombázta, a keresést nem mondjuk újra */
+        const again = EP.some(y => y !== x && y.e === x.e && y.u === x.u && y.b < x.a && x.s != null && y.b >= x.s);
+        const prev = EP.some(y => y !== x && y.e === x.e && y.u === x.u && y.b < x.a), // korábban már támadta → „újra”
+          srch = !again && x.s != null && x.a - x.s >= 2
+            ? prev
+              ? ' – ' + hTx(x.a - x.s).replace(/ órán$/, ' óra') + ' keresés után újra rátalált ' + stArt(x.u) + ' ' + x.u + '-ra –'
+              : ' – miután ' + hTx(x.a - x.s) + ' át kereste ' + stArt(x.u) + ' ' + x.u + ' nyomát –'
+            : '',
           dur = b - a + 1;
         const tx = srch
-          ? srch + 'majd ' + (dur > 1 ? 'a következő ' + hTx(dur).replace(/ órán$/, ' órában') + ' folyamatosan támadott' : 'rárontott') + ', és ' + n + ' vízibombát dobott.'
+          ? N(x.e) + srch + ' ' + (dur > 1 ? 'a következő ' + hTx(dur).replace(/ órán$/, ' órában') + ' folyamatosan támadott' : 'rárontott') + ', és ' + n + ' vízibombát dobott.'
           : N(x.e) + ' ' + (dur > 1 ? hTx(dur) + ' át folyamatos támadást vezetett ' + x.u + ' ellen' : 'rárontott – célpontja ' + x.u) + ' (' + n + ' vízibomba).';
-        add(srch ? x.s : a, 4, tx + res + tail);
+        add(a, 4, tx + res + tail);
       } else {
         grp.sort((p, q) => p.a - q.a);
         const first = grp[0],
@@ -34320,6 +34336,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.957 (2026-12-19) – NOVELLA (ON75): vezetéknév a jelentésben, a keresés+támadás mondata a támadás idején, megállított hajók és „túl sok torpedó” a BdU-összegzésben, nincs dupla kontakt-mondat
 //   v1.14.956 (2026-12-19) – CFG.cvGapF: a konvoj ELŐTTI szabad hely külön kulcs (alap 5, 0 = a pálya széléig mehet); a cvGap / wideGap csak a konvoj mögött
 //   v1.14.955 (2026-12-19) – U-BOAT BELÉPÉS: CFG.uEntSurf (alap 2) – a mélység-kocka további felszín-oldalai: d7, 0–4 mélység, 5–6 felszín → kb. 43% a felszínen (eddig 20%)
 //   v1.14.954 (2026-12-18) – NOVELLA: a sérült, de maradó U-boat jelentése („Megsérültem, de tartom a kapcsolatot”); a mélyben belépő felderítő hallgatózva találja meg a konvojt, a rádióhoz a felszín közelébe emelkedik (a Rádiónaplóban is); TÁVOLSÁG: repNmCell 3,5 → 0,875 tmf / cella (a negyede), 2 tmf alatt yardban, 10 alatt fél mérföldre kerekítve
@@ -34691,7 +34708,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.956';
+const VER = 'v1.14.957';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
