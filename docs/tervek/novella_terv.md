@@ -22,6 +22,7 @@
 - v1.14.958: MONDATTÁR (repPhr) – saját mondatok 23 helyzetre, a beépítettek mellé; szerkesztő ablak.
 - v1.14.959: A NÉMET OLDAL (repGer) – sortűz, találat / mellé, bombázás a mélyből, megmenekülés, időrendbe fésülve.
 - v1.14.963: 📖 NOVELLA-NÉZET (repTale) – cím, felvezetés, kíséret jellemzéssel, rövid bekezdések, párbeszéd, Hadműveleti utójelentés (a felhasználó HG61-mintája alapján). Hátra: jelenetekbe rendezés (kontakt → támadás → menekülés), több osztály-jellemzés.
+- v1.14.965: 📄 HIVATALOS JELENTÉS (repOff) – a kísérőcsoport parancsnokának jelentése a WAC-nak (a felhasználó ON77-mintája alapján). Következő: német KTB / Kampfbericht a BdU-nak.
 
 ## Még hátra
 - **Felszíni csata – „darálógép”:** hosszú megközelítés egy mondatban, a tűzváltás körönként és hajópáronként összevonva („a Hipper és a Sheffield 7 találatot váltott”), utána az állapot: mozdulatlan (gép 6/6) / vánszorog / irányíthatatlan (kormány 6/6) / füstölve küzd a túlélésért.
