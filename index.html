@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.979</title>
+<title>CEG – Konvoj kísérő kampány v1.14.980</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9259,7 +9259,8 @@ const CFG0 = {
   cardTorpLow: 1,
   cardTSens: 1,
   cardTGun: 1,
-  cardGunBox: 1 /* v1.14.979: lövegek és AA dobozokban (a vízibombához hasonlóan), az azonos lövegek összevonva */,
+  cardGunBox: 2 /* v1.14.979: 1 = lövegek és AA dobozokban; v1.14.980: 2 = cella-sor (löveg- / AA-cellák, mint a vízibomba-rács), alattuk a lövés-választó */,
+  pickInCard: 1 /* v1.14.980: a lövés-választó (hol a találat / hol a repülő) a Hajókártyába ágyazva, a löveg- / AA-cellák alatt */,
   cardTBomb: 1,
   cardTRep: 1,
   cardTCss: 1,
@@ -10940,7 +10941,8 @@ const SETUP = [
       ['cardTorpLow', 'Hajókártya: a torpedó-szakasz az ágyúk alatt (0/1; v1.14.348); 0 = az ágyúk fölött (a régi hely)'],
       ['cardTSens', 'Hajókártya tömörítés: a Szenzor táblázat összecsukva, a Joker-irány gombjai látszanak (0/1; v1.14.347)'],
       ['cardTGun', 'Hajókártya tömörítés: az ágyú-táblázat soronként egy sor (0/1; v1.14.346)'],
-      ['cardGunBox', 'Hajókártya – LÖVEG- ÉS AA-DOBOZOK (0/1; v1.14.979): a löveg-táblázat helyett dobozok, mint a vízibombánál. Az azonos lőtávú, azonos célú és állapotú lövegek egy dobozba kerülnek („G1–G5 · 5 löveg”): közös cél, a Lő gomb a következő kész löveggel lő. Ha egy lövegnek külön célt adsz, saját dobozba válik; a ▾ az egyes lövegeket mutatja. Zöld keret = van tüzelésre kész löveg. Az AA-modulok is dobozt kapnak (narancs keret). 0 = a régi táblázatok'],
+      ['pickInCard', 'Lövés-választó a Hajókártyába ágyazva (0/1; v1.14.980): a „Hol a találat?” és a „Hol a repülő?” (célkereszt) nem lebegő ablak, hanem a kártya része – a löveg-, illetve az AA-cellák alatt (cardGunBox 2). Ha a hely nem látszik (pl. a Bomba csoport van nyitva), a régi lebegő ablak (pickDock)'],
+      ['cardGunBox', 'Hajókártya – LÖVEG- ÉS AA-NÉZET (0/1/2; v1.14.979–980): 2 = CELLA-SOR (alap): „Alap cél” + egy cella lövegenként (G1 … G5) – a kész löveg cellája zöld, kattintásra az a löveg lő; a „▾ külön célok” a soros táblázat. Az AA ugyanígy: „Alap cél” (a hatótávon belüli repülők) + egy cella modulonként. 1 = DOBOZOK: a löveg-táblázat helyett dobozok, mint a vízibombánál. Az azonos lőtávú, azonos célú és állapotú lövegek egy dobozba kerülnek („G1–G5 · 5 löveg”): közös cél, a Lő gomb a következő kész löveggel lő. Ha egy lövegnek külön célt adsz, saját dobozba válik; a ▾ az egyes lövegeket mutatja. Zöld keret = van tüzelésre kész löveg. Az AA-modulok is dobozt kapnak (narancs keret). 0 = a régi táblázatok'],
       ['cardTBomb', 'Hajókártya tömörítés: a mélységi bomba táblázata egyetlen sor, csak a lerakott bombákkal (0/1; v1.14.346)'],
       ['cardTRep', 'Hajókártya tömörítés: a javítás-jelzés egy rövid sor (0/1; v1.14.346)'],
       ['cardTCss', 'Hajókártya tömörítés: szorosabb keretek és cella-párnázat (0/1; v1.14.346)'],
@@ -17839,6 +17841,30 @@ function aaUI(s) {
     if (dr) rows += '<tr><td colspan="4" style="padding:0 0 3px 10px;border-top:0;text-align:left">' + dr + '</td></tr>';
   });
   if (!rows) return '';
+  if (+CFG.cardGunBox === 2) {
+    /* v1.14.980: „Alap cél” (a hatótávon belüli repülők) + modulonként egy cella; kattintás = a modul tüzel az alap célra */
+    if (!air.some(a => a.id === s.aaT)) s.aaT = air.length ? air[0].id : '';
+    const tg = s.aaT,
+      cl = [];
+    D[s.c].mod.forEach((m, li) => {
+      if (!/^AA/.test(m[0])) return;
+      const n = m[0].split('-').length,
+        left = Math.max(0, n - (s.gu[100 + li] || 0)),
+        ok = modOk(s, li) && left > 0 && !s.done && !!tg,
+        st = ok ? 'kész ' + left + '/' + n : !modOk(s, li) ? (s.st && s.st[li] ? 'stand ' + s.st[li] : 'sérült') : !left ? 'lőtt' : !tg ? 'nincs repülő' : '–';
+      cl.push(gcCell(m[0], st, ok, ok ? "aaFire(" + li + ",'" + tg + "')" : '', m[0] + ' · ' + n + ' cső · hatótáv ' + rg, '#e08a2c'));
+    });
+    const dr = D[s.c].mod.map((m, li) => (/^AA/.test(m[0]) ? aaRowsHtml(s, li, m[0].split('-').length) : '')).join('');
+    return (
+      '<!--s:Légvédelem--><div style="margin-top:6px"><b>Légvédelem (AA)</b> ' +
+      hlp('(a hatótávon (' + rg + ') belüli repülőre; a cella a modul összes hátralévő csövével egyszerre lő)') +
+      '<div style="margin-top:4px">Alap cél: ' +
+      (air.length
+        ? '<select onchange="sel.aaT=this.value;card()">' + air.map(a => '<option value="' + a.id + '"' + (a.id === tg ? ' selected' : '') + '>' + a.id + ' (táv. ' + cheb(s, a) + ')</option>').join('') + '</select>'
+        : '<small>nincs repülő a hatótávon</small>') +
+      '</div><div style="display:flex;gap:4px;margin:4px 0">' + cl.join('') + '</div><div id="pkSlotA"></div>' + dr + '</div><!--/aa-->'
+    );
+  }
   if (+CFG.cardGunBox) {
     /* v1.14.979: modulonként egy doboz (narancs keret, ha tüzelhet) */
     const bx = [];
@@ -27121,7 +27147,29 @@ function dxWhoTog() {
 }
 /* pickDock (v1.14.974, CFG.pickDock): a „hol a találat?” / „hol a repülő?” választó a Hajókártya helyére kerül (a kártya tetejére,
    a szélességéhez igazítva) – nem a képernyő közepére, ahol a pályát takarja. Ha a kártya nem látszik, marad középen. */
+function pickSlotFor(box) {
+  /* v1.14.980: a választó helye a kártyán – löveg („Hol a találat?”) vagy AA (célkereszt) */
+  if (!+CFG.pickInCard || !box) return null;
+  const g = /Hol a találat/.test(box.innerHTML);
+  return $(g ? 'pkSlotG' : 'pkSlotA') || null;
+}
+function pickEmbed(box, slot) {
+  /* a lebegő ablakból a kártya része: nem fix, nem középre tolt, a cella-sor szélességében */
+  slot.appendChild(box);
+  box.style.position = 'relative';
+  box.style.left = box.style.top = 'auto';
+  box.style.transform = 'none';
+  box.style.zIndex = 'auto';
+  box.style.width = 'auto';
+  box.style.maxWidth = '100%';
+  box.style.maxHeight = 'none';
+  box.style.boxShadow = 'none';
+  box.style.margin = '4px 0';
+  box.style.padding = '6px 8px';
+}
 function pickDock(box) {
+  const sl = pickSlotFor(box);
+  if (sl) return pickEmbed(box, sl);
   if (!+CFG.pickDock || !box) return;
   const sd = document.getElementById('side');
   if (!sd || getComputedStyle(sd).display === 'none' || getComputedStyle(sd).visibility === 'hidden') return; // a fix pozíciójú panelnek nincs offsetParent-je
@@ -29947,7 +29995,7 @@ function enter(t) {
   say(id + ' belépett: ' + addr(s.x, s.y) + '.');
 }
 // TB: táblázat-HTML építése fejlécből és sorokból.
-const GT = r => (+CFG.cardGunBox ? GTB(r) : +CFG.cardTGun ? GT1(r) : GT0(r));
+const GT = r => (+CFG.cardGunBox === 2 ? GTC(r) : +CFG.cardGunBox ? GTB(r) : +CFG.cardTGun ? GT1(r) : GT0(r));
 /* ===== LÖVEG-DOBOZOK (v1.14.979, CFG.cardGunBox) =====
    A löveg-állások (sorok) csoportosítva: azonos lőtáv + azonos Stand + azonos saját („külön”) cél → egy doboz.
    Doboz: cím (G1–G5), löveg-szám, lőtáv, Stand, közös cél-választó + távolság, Lő gomb (a következő kész löveg-állással lő).
@@ -29981,6 +30029,60 @@ function gbBox(title, sub, body, ready, col) {
     (sub ? '<br><small>' + sub + '</small>' : '') +
     body +
     '</div>'
+  );
+}
+/* ===== LÖVEG-CELLÁK (v1.14.980, CFG.cardGunBox = 2) – a felhasználó vázlata szerint =====
+   Egy sor, lövegenként egy cella (a vízibomba-rács celláihoz hasonló): név + állapot (kész / lőtt / stand / sérült / messze).
+   A kész cella zöld, kattintásra az a löveg-állás lő (vagy célzás, gunMark). Alatta a lövés-választó helye (#pkSlotG, pickInCard)
+   és a csövenkénti dobás-sorok. A „▾ külön célok” a soros táblázatot nyitja (lövegenkénti cél). */
+function gcCell(lab, st, ok, oc, tip, col) {
+  return (
+    '<button ' +
+    (ok ? '' : 'disabled ') +
+    (oc ? 'onclick="' + oc + '" ' : '') +
+    'title="' + String(tip || '').replace(/"/g, '&quot;') + '" ' +
+    'style="flex:1 1 0;min-width:48px;height:46px;padding:1px 2px;border:2px solid ' +
+    (ok ? col || '#4a8' : 'var(--ln)') +
+    ';border-radius:5px;background:' +
+    (ok ? 'rgba(68,170,136,.16)' : 'rgba(128,128,128,.08)') +
+    ';' + (ok ? 'cursor:pointer;' : 'opacity:.6;') +
+    'line-height:1.15"><b style="font-size:13px">' + lab + '</b><br><small>' + st + '</small></button>'
+  );
+}
+function GTC(r) {
+  const s = sel,
+    ok = (s && s.id) + ':cells';
+  const cells = r.map(x => {
+    const left = +((/\((\d+)\)<\/button>/.exec(x.c[4]) || [])[1] || 0),
+      oc = (x.c[4].match(/onclick="([^"]*)"/) || [])[1] || '',
+      far = typeof x.d == 'number' && x.d > x.rg;
+    /* állapot-felirat: ami miatt nem lőhet (vagy hogy kész) */
+    const st = x.okk
+      ? (/gmAim/.test(oc) ? '🎯 kész' : 'kész') + (x.own ? ' ◎' + x.own : '')
+      : !left
+        ? 'lőtt'
+        : x.stv
+          ? 'stand ' + x.stv
+          : far
+            ? 'messze (' + x.d + ')'
+            : x.d === '–'
+              ? 'nincs cél'
+              : '–';
+    return gcCell(
+      x.c[0],
+      st,
+      x.okk,
+      x.okk ? oc : '',
+      x.c[1] + ' · lőtáv ' + x.rg + ' · táv ' + x.d + (x.own ? ' · külön cél: ' + x.own : '')
+    );
+  });
+  return (
+    '<div style="display:flex;gap:4px;margin:4px 0">' + cells.join('') + '</div>' +
+    '<div id="pkSlotG"></div>' +
+    r.map(x => x.dr || '').join('') +
+    '<div style="text-align:right"><a href="#" onclick="gbToggle(\'' + ok + '\');return false" style="font-size:11px">' +
+    (GBOPEN[ok] ? '▴ külön célok bezárása' : '▾ külön célok') + '</a></div>' +
+    (GBOPEN[ok] ? GT1(r.map(x => Object.assign({}, x, { dr: '' }))) : '')
   );
 }
 function GTB(r) {
@@ -30796,7 +30898,9 @@ function card() {
         hlp('(minden löveg-állásra, ha nincs külön megadva)') +
         ': <select onchange="setTgt(this.value)">' +
         opt(s.tgt, '– nincs –') +
-        '</select></div>';
+        '</select>' +
+        (+CFG.cardGunBox === 2 && t ? ' <small>táv <b>' + cheb(s, t) + '</b></small>' : '') + // v1.14.980
+        '</div>';
       h += GT(
         mounts(s.c).map((M, mi) => {
           const g0 = gl[M.idx[0]],
@@ -30967,6 +31071,9 @@ function card() {
         '</h2>',
         '</h2><div class="kbar' + (CFG.kFull ? ' kf' : '') + '"><button class="go" onclick="finChk()">Kész</button></div>'
       );
+    /* v1.14.980 (pickInCard): a kártyába ágyazott lövés-választó ne vesszen el az újrarajzoláskor (a rejtett találat-helyek megmaradnak) */
+    const pkKeep = $('aapick') && $('aapick').closest('#side') ? $('aapick') : null;
+    if (pkKeep) pkKeep.remove();
     /* összeállítás: kétoldalas kártya (cardSides) – fejléc + fülek + az aktuális oldal; egyébként a régi egyoldalas elrendezés */
     if (sidesOn) {
       let side = +CFG.cardSide === 2 ? 2 : +CFG.cardSide ? 1 : 0;
@@ -30978,6 +31085,16 @@ function card() {
         cardTabs(side, s, k) +
         (side === 2 ? offHTML(s.id) : side ? (pc ? '<div style="margin:2px 0">' + pc + '</div>' : '') + dmgGrid(s) + hR + hMods : h);
     } else c.innerHTML = hHead + h + hR + hMods;
+    if (pkKeep) {
+      const sl = pickSlotFor(pkKeep);
+      if (sl) pickEmbed(pkKeep, sl);
+      else {
+        /* nincs hely a kártyán (pl. más lap / csoport) → vissza lebegő ablaknak */
+        pkKeep.style.cssText += ';position:fixed;z-index:10000;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
+        document.body.appendChild(pkKeep);
+        pickDock(pkKeep);
+      }
+    }
     cardOpenRestore(c);
   }
 }
@@ -36139,6 +36256,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.980 (2026-12-20) – LÖVEG- ÉS AA-CELLÁK (cardGunBox 2, a vázlat szerint) + a lövés-választó a kártyába ágyazva (pickInCard)
 //   v1.14.979 (2026-12-20) – LÖVEG- ÉS AA-DOBOZOK a hajókártyán (cardGunBox): az azonos lövegek összevonva, közös cél, Lő = a következő kész löveg; ▾ egyenként
 //   v1.14.978 (2026-12-20) – Hivatalos jelentés: „a szoros kíséret gyakran N hajóra csökkent” (a konvoj mellett maradt kísérők); kártya: a Légvédelem csak a Löveg csoporttal nyílik
 //   v1.14.977 (2026-12-20) – MENTETT CSATÁK (repSave): 💾 a jelentésen, 🎞 lista az Összegzés lapon; Rádiónapló: húzással leválik a Kör léptetése panelről, 🧲 visszatapasztja
@@ -36533,7 +36651,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.979';
+const VER = 'v1.14.980';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
