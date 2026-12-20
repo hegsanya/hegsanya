@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.971</title>
+<title>CEG – Konvoj kísérő kampány v1.14.972</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -24249,6 +24249,23 @@ function rptStory(E) {
       (E.join.today ? 'A csata kezdetén ' : 'Előző nap ') + orig.reduce(stJ, '') + (orig.length ? ' mellé ' : '') + 'befutott a ' + E.join.tf.join(' és ') + ' – ' + J.reduce(stJ, '') + ' –, és a konvoj kísérete egy csapásra ' + taleNum(orig.length + J.length, false, true) + ' hajóra nőtt.'
     ]));
   }
+  /* 17c. v1.14.972: a csata közben érkező saját támogató kötelék – mikor, honnan, és mennyi ideig védte addig a konvojt az eredeti kíséret */
+  tfLateInfo().forEach(L => {
+    const orig = (typeof ships !== 'undefined' ? ships : []).filter(q => q.t == 'E' && !q.en && !L.ships.includes(q.id) && !(E.join && E.join.ships.includes(q.id))).map(q => N(q.id)),
+      lostB = E.tHits.filter(h => /^M/.test(h.ship) && h.k < L.k && /elsüllyed/.test(h.res)).length,
+      empty = L.ships.filter(id => {
+        const q = typeof find === 'function' ? find(id) : null;
+        return q && typeof ESCB0 !== 'undefined' && ESCB0[id] === 0;
+      });
+    add(L.k, 0.06,
+      stPick([
+        'Végre befutott ' + (L.dir ? L.dir + ' ' : '') + 'a ' + L.tf + ' támogatócsoport: ' + L.ships.map(N).reduce(stJ, '') + '.',
+        'A látóhatáron feltűntek a ' + L.tf + ' hajói – ' + L.ships.map(N).reduce(stJ, '') + ' – ' + (L.dir || '') + ' érkeztek.'
+      ]) +
+        (orig.length ? ' Addig ' + orig.reduce(stJ, '') + ' ' + (orig.length > 1 ? 'egyedül tartották' : 'egyedül tartotta') + ' a vonalat' + (lostB ? ', és a konvoj már ' + taleNum(lostB, false, true) + ' hajót veszített' : '') + '.' : '') +
+        (empty.length ? ' ' + empty.map(N).reduce(stJ, '') + ' üres bombatárolókkal érkezett – vízibombát nem dobhatott.' : '')
+    );
+  });
   /* 18. v1.14.947 (CFG.repAlarm): HARCI RIADÓ – mikor rendelték el és mikor fújták le (a kapitány, az ügyeletes tiszt vagy az automata elv) */
   /* v1.14.969: az egy körön belüli (±1) riadó-változások több hajón EGY mondatba („Harci riadó négy hajón egyszerre: D1, D2, D3 és D4.”) */
   const ALG = [];
@@ -24796,7 +24813,8 @@ function rptOff(E) {
       ART + ' ' + code + ' konvoj ' + (nM ? nM + ' kereskedelmi hajóból' : 'kereskedelmi hajókból') + ' állt. Kíséretét ' +
       j(Object.keys(groups).map(cl => j(groups[cl].map(q => (nmOf2(q) ? 'a HMS ' + nmOf2(q).replace(/^HMS\s+/, '') : stArt(q.id) + ' ' + q.id))) + ' (' + cl + ')')) +
       ' biztosította.' +
-      (E.join ? ' A ' + E.join.tf.join(' és ') + ' támogatócsoport (' + E.join.ships.reduce(stJ, '') + ') ' + (E.join.today ? 'a csata kezdetén' : 'előző nap') + ' csatlakozott a konvojhoz; az eredeti kíséret ' + ESC.filter(q => !E.join.ships.includes(q.id)).map(q => q.id).reduce(stJ, '') + ' volt.' : '')
+      (E.join ? ' A ' + E.join.tf.join(' és ') + ' támogatócsoport (' + E.join.ships.reduce(stJ, '') + ') ' + (E.join.today ? 'a csata kezdetén' : 'előző nap') + ' csatlakozott a konvojhoz; az eredeti kíséret ' + ESC.filter(q => !E.join.ships.includes(q.id)).map(q => q.id).reduce(stJ, '') + ' volt.' : '') +
+      tfLateInfo().map(L => ' A ' + L.tf + ' támogatócsoport (' + L.ships.reduce(stJ, '') + ') csak a csata közben, ' + (L.dir || '') + ' érkezett meg (' + todHM(stHour(L.k)) + '-kor).').join('')
   });
   B.push({
     p:
@@ -24893,7 +24911,8 @@ function rptOff(E) {
     const KK = [...new Set([].concat(...EK.map(e => Object.keys(ESCD[e]).map(Number))))];
     bare = KK.filter(k => EK.filter(e => (ESCD[e][k] || 0) > farD).length * 2 >= EK.length).length;
   }
-  const V = [];
+  const V = [],
+    J0 = []; // v1.14.972: a késve érkező csoport javaslatai (a 6. pontba)
   if (sunk.length >= 3) V.push('Az ellenség összehangolt támadása jelentős veszteségeket okozott a konvojnak. A torpedótámadások több hajót értek, és a kereskedelmi kötelék rendje átmenetileg megbomlott.');
   else if (sunk.length) V.push('A támadás ' + (sunk.length > 1 ? 'kisebb' : 'egyetlen hajó') + ' veszteséget okozott; a kötelék rendje megmaradt.');
   else if (U.length) V.push('A kíséret sikeresen elhárította a támadást: kereskedelmi hajó nem veszett el.');
@@ -24905,6 +24924,19 @@ function rptOff(E) {
         (act.length > 1 ? 'A kísérőhajók együttes fellépése ' + (uH.length || uD.length ? 'eredményesnek bizonyult.' : 'nem hozott kimutatható eredményt.') : '')
     );
   }
+  /* v1.14.972: a késve érkező csoport – mennyi veszteség volt addig, és mivel érkezett */
+  tfLateInfo().forEach(L => {
+    const before = mHits.filter(h => h.k < L.k && (rptFates([h], 'ship')[0] || {}).f == 'elsüllyed').map(h => h.ship),
+      jB = ESC.filter(q => L.ships.includes(q.id)).reduce((a, q) => a + used(q), 0),
+      orig = ESC.filter(q => !L.ships.includes(q.id)),
+      emptyIn = L.ships.filter(id => typeof ESCB0 !== 'undefined' && ESCB0[id] === 0);
+    V.push(
+      'A ' + L.tf + ' támogatócsoport későn érkezett' + (before.length ? ': addigra a konvoj ' + taleNum(before.length, false, true) + ' hajót vesztett (' + before.reduce(stJ, '') + ')' : '') + '. ' +
+        (orig.length ? 'A támadás első szakaszát az eredeti, ' + taleNum(orig.length, false, true) + ' hajós kíséret (' + orig.map(q => q.id).reduce(stJ, '') + ') egyedül verte vissza. ' : '') +
+        (!jB ? 'A csoport hajói mélységi bombát nem dobtak' + (emptyIn.length ? ' – ' + emptyIn.reduce(stJ, '') + ' üres bombatárolókkal érkezett' : '') + '.' : 'Érkezése után a csoport ' + jB + ' mélységi bombát dobott.')
+    );
+    if (emptyIn.length) J0.push('A kötelék bombakészletét a következő bevetés előtt fel kell tölteni: ' + emptyIn.reduce(stJ, '') + ' üres tárolókkal indult a csatába.');
+  });
   if (E.join) {
     const jB = ESC.filter(q => E.join.ships.includes(q.id)).reduce((a, q) => a + used(q), 0);
     if (nBomb && jB / nBomb >= 0.6) V.push('A támogatócsoport csatlakozása döntőnek bizonyult: a felhasznált mélységi bombák ' + Math.round((jB / nBomb) * 100) + '%-át a ' + E.join.tf.join(' és ') + ' hajói dobták. Az eredeti, ' + taleNum(ESC.length - E.join.ships.length, false, true) + ' hajós kíséret egyedül nem tudta volna megvédeni a köteléket.');
@@ -24919,7 +24951,7 @@ function rptOff(E) {
   V.forEach(t => B.push({ p: t }));
   /* 6. javaslat */
   B.push({ h: (U.length ? '6' : '5') + '. Javaslat' });
-  const J = [];
+  const J = J0.slice();
   const lowB = ESC.filter(q => mxB(q) && q.b != null && q.b < mxB(q) * 0.5);
   if (lowB.length) J.push('Javaslom ' + j(lowB.map(q => stArt(q.id) + ' ' + q.id)) + ' mélységi bombakészletének mielőbbi feltöltését.');
   if (act.some(q => Object.keys(E.bombs[q.id] || {}).length >= 4)) J.push('A hosszan, folyamatosan tengeralattjáró-elhárító tevékenységet folytató hajók műszaki állapotának ellenőrzése és szükség szerinti karbantartása indokolt.');
@@ -26135,6 +26167,17 @@ function rptMergeHtml() {
     '</h3>' + rptStyleBtns() /* v1.14.968: a stílusválasztó a papíron is */ +
     rptHtml(P.B)
   );
+}
+/* tfLateInfo (v1.14.972, CFG.repJoin): a csata KÖZBEN, a pálya széléről belépett saját támogató kötelék(ek) az elemzési naplóból
+   („TF3 (támogató kötelék: D1, D2, D3, D4) belépett északról.”) – a kör, a hajók, az irány. Nincs ilyen: üres tömb. */
+function tfLateInfo() {
+  const R = [];
+  if (!+CFG.repJoin || typeof ALOG === 'undefined') return R;
+  ALOG.forEach(l => {
+    const r = /^K(\d+) .*?(\S+) \(támogató kötelék: ([^)]+)\) belépett ([^.]+)\./.exec(l);
+    if (r) R.push({ k: +r[1], tf: r[2], ships: r[3].split(/,\s*/), dir: r[4] });
+  });
+  return R;
 }
 /* rptJoinInfo (v1.14.970, CFG.repJoin): NPC-konvoj csatájában a hozzá csatlakozott saját kötelék(ek) – a konvoj naplójából
    („TF3 (D1, D2, D3, D4) csatlakozott NPC7 (OG48) kíséretéhez.”). Ha a csatlakozás a csata napján vagy előtte való napon volt,
@@ -35543,6 +35586,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.972 (2026-12-20) – JELENTÉS: a csata közben, a pálya széléről érkező saját támogató kötelék – mikor, honnan, mennyit vesztett addig a konvoj, üres bombatárolók (elbeszélő + hivatalos)
 //   v1.14.971 (2026-12-20) – TENGERNAGYI PARANCSMÓD 1. lépcső (CFG.szOn, CFG.admCmd): Zónaközép → kutatási zóna (a tengerhez kötve, visszahívásig), Vissza a helyedre, parancs alatti saját hajó NPC-módban, tengernagyi rangtól
 //   v1.14.970 (2026-12-20) – JELENTÉS: a csatlakozott saját támogatócsoport (TF) – elbeszélő első mondat és fejléc, novella-bekezdés, hivatalos összefoglaló és értékelés (CFG.repJoin)
 //   v1.14.969 (2026-12-20) – JELENTÉSEK (OG48): a konvoj kódja a csata pillanatából, bomba-kapacitás az átépített osztályból, „a, b és c” felsorolás, egyszerre több hajó riadója egy mondat, első észlelés időrendben, G1-1 = fedélzeti löveg, novella: számok az idézeten belül számjeggyel, „– Harci riadó! – az ügyeletes tiszt elrendelte (D1).”
@@ -35929,7 +35973,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.971';
+const VER = 'v1.14.972';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
