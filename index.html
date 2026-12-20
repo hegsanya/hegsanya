@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.987</title>
+<title>CEG – Konvoj kísérő kampány v1.14.988</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -30314,13 +30314,21 @@ function gsChips(s) {
     })),
     ships_ = GTX.cand.filter(q => q.t != 'A' && cheb(s, q) <= rgMax),
     aaRg = Math.max(1, +CFG.aaRng || 2),
-    aaOk = k.mod.some((m, li) => /^AA/.test(m[0]) && modOk(s, li)),
-    air = aaOk && +CFG.aaManual && CFG.aaMod ? ships.filter(q => q.t == 'A' && cheb(s, q) <= aaRg && !(CFG.fog && FOGH.has(q))) : [];
+    aaOk = k.mod.some((m, li) => /^AA/.test(m[0]) && modOk(s, li)) && +CFG.aaManual && CFG.aaMod,
+    /* v1.14.988: a repülőre lőni képes lövegek (gunAA: kaliber ≤ aaCalMax, pl. a Flower 105-öse) legnagyobb lőtávja */
+    rgAir = Math.max(0, ...mounts(s.c).map(M => {
+      const g0 = gl[M.idx[0]],
+        li = k.mod.findIndex(m => m[0] == M.mod),
+        left = M.idx.filter(gi => !s.gu[gi]).length;
+      return left && gunAA(g0) && (li < 0 || modOk(s, li)) ? Math.min(g0[1], CFG.calCap) : 0;
+    })),
+    air = ships.filter(q => q.t == 'A' && !(CFG.fog && FOGH.has(q)) && ((aaOk && cheb(s, q) <= aaRg) || cheb(s, q) <= rgAir));
   if (!ships_.length && !air.length) return '';
   const chip = (q, isAir) => {
-    const on = isAir ? s.aaT === q.id : s.tgt === q.id;
+    const on = s.tgt === q.id || (isAir && s.aaT === q.id);
+    /* v1.14.988: a repülő-négyzet az AA célja ÉS a lövegek alap célja is (a légvédelmi képességű löveg így rá lő) */
     return (
-      '<button onclick="' + (isAir ? "sel.aaT='" + q.id + "';card()" : "setTgt('" + (on ? '' : q.id) + "')") + '" title="' + q.id + ' · ' + addr(q.x, q.y) + (q.dep != null ? ' · mélység ' + q.dep : '') + '" style="padding:1px 7px;margin:0 4px 4px 0;border-radius:5px;font-size:12px;' +
+      '<button onclick="' + (isAir ? "sel.aaT='" + q.id + "';setTgt('" + (s.tgt === q.id ? '' : q.id) + "')" : "setTgt('" + (on ? '' : q.id) + "')") + '" title="' + q.id + ' · ' + addr(q.x, q.y) + (q.dep != null ? ' · mélység ' + q.dep : '') + '" style="padding:1px 7px;margin:0 4px 4px 0;border-radius:5px;font-size:12px;' +
       (on ? 'border:2px solid #185FA5;font-weight:bold;' : isAir ? 'border:1px solid #BA7517;' : 'border:1px solid var(--ln);') + '">' +
       q.id + ' · ' + cheb(s, q) + (isAir ? ' ✈' : '') + '</button>'
     );
@@ -36622,6 +36630,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.988 (2026-12-20) – célnégyzetek: a repülő-négyzet a lövegek alap célja is (a Flower 105-öse repülőre lőhet); a löveg lőtávján belüli repülő is megjelenik
 //   v1.14.987 (2026-12-20) – JELENTÉSEK: az elsüllyedt kísérő is a kíséretben (lista, bomba-tábla, veszteség); „csak W26 maradt mellette” hiba; BdU: kísérő ≠ teherhajó; nyelvtan
 //   v1.14.986 (2026-12-20) – VISSZAJÁTSZÁS: a kör akciói a pályán (repPlayFx: bombák, lövések, torpedók, találatok)
 //   v1.14.985 (2026-12-20) – LÖVEG/AA CSÍK (cardGunBox 3: 8 oszlop, a képen elfoglalt hely szerint) + CÉLNÉGYZETEK (tgtChips)
@@ -37024,7 +37033,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.987';
+const VER = 'v1.14.988';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
