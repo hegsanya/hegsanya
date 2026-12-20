@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.976</title>
+<title>CEG – Konvoj kísérő kampány v1.14.977</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3917,7 +3917,7 @@ html[data-theme="white"]:not([data-skin]) body.uiRail #uiRail .rl.on, html[data-
 <div class="note"><button onclick="CAMP.setupView()" title="Minden beállítás egy helyen: Menü → Beállítások">⚙ Beállítások (a főmenü Beállítások lapján, egy helyen)</button></div>
 <details class="lay" id="o_cfgbox" style="display:none"><summary>⚙ OP beállítások</summary><div id="o_cfg"></div></details>
 </div>
-<div id="rlog" style="display:none"><div id="rlhd"><span>📻 Rádiónapló</span><span><button onclick="rlCopy(this)" title="A csata teljes rádiónaplójának másolása (v1.14.942)">📋</button><button onclick="rlClear()" title="Törlés">⌫</button><button onclick="rlToggle()" title="Bezár">✕</button></span></div><div id="rlbody"></div></div>
+<div id="rlog" style="display:none"><div id="rlhd"><span>📻 Rádiónapló</span><span><button onclick="rlCopy(this)" title="A csata teljes rádiónaplójának másolása (v1.14.942)">📋</button><button onclick="rlClear()" title="Törlés">⌫</button><button id="rlMag" onclick="rlReglue()" title="Visszatapasztás a Kör léptetése panelhez (v1.14.977) – húzással leválik" style="display:none">🧲</button><button onclick="rlToggle()" title="Bezár">✕</button></span></div><div id="rlbody"></div></div>
 <div id="wtab" title="WEATHER – új nap" onclick="document.getElementById('o_bw').click()">🌦<small>Weather</small></div>
 <div id="ftab" title="Flotta lap (fejlesztések, kötelékek)" onclick="CAMP.fleetView()">⚓<small>Flotta</small></div>   <!-- v1.14.388: OP lapon -->
 <div id="otab" title="Vissza az OP térképre" onclick="showView('OP')">🗺<small>OP térkép</small></div>   <!-- v1.14.388: Flotta lapon -->
@@ -9059,6 +9059,8 @@ const CFG0 = {
   repNmCell: 0.875 /* v1.14.948: egy taktikai cella tengeri mérföldben; v1.14.954: 3,5 → 0,875 (a negyede, kb. 1750 yard) */,
   cvGapF: 5 /* v1.14.956: a konvoj ELŐTT a pálya széléig hagyott hely (cella; 0 = a szélig mehet) – ez szabja meg, hány kör fér a csatába */,
   cvGap: 5 /* v1.14.953: a konvoj eleje / vége és a játékterület széle közti szabad hely (cella) egyenes irányú csatánál */,
+  repSave: 1 /* v1.14.977: fontos csata mentése (visszajátszás + jelentés) – Összegzés lap */,
+  repSaveMax: 10 /* v1.14.977: legfeljebb ennyi mentett csata */,
   repPlay: 1 /* v1.14.976: a csata felvétele körönként és ▶ Visszajátszás a jelentésből */,
   rlGlue: 1 /* v1.14.975: a Rádiónapló a Kör léptetése panelhez tapad */,
   pickDock: 1 /* v1.14.974: a lövés-választó (hol a találat / hol a repülő) a Hajókártya helyén */,
@@ -9975,6 +9977,8 @@ const SETUP = [
         'repEng',
         'Elbeszélő jelentés – összecsapások (0/1; v1.14.946): kísérőnként és U-boatonként egy-egy összefoglaló a körönkénti bomba-mondatok helyett: mennyi ideig kereste (az AI célsora vagy a rádió kontaktja alapján), mennyi ideig támadta, hány vízibombát dobott, hány talált, és hogy állt utána az U-boat (ép / sérült / súlyosan sérült, de küzd); az ugyanazt az U-boatot egy időben támadó kísérők közös mondatban („B1 mellé 20:30-kor S2 is csatlakozott…”); a célváltás a bombákból is (kézzel irányított kísérőnél is). 0 = a körönkénti bomba-mondatok'
       ],
+      ['repSave', 'MENTETT CSATÁK (0/1; v1.14.977): a csata végi jelentésen „💾 Csata mentése” – a böngészőben megőrzi a visszajátszást (a hajók, a körönkénti helyek, a Rádiónapló) és az elbeszélő jelentést. Az Összegzés lapon „🎞 Mentett csaták”: ▶ Visszajátszás · 📄 Jelentés · 🗑 törlés'],
+      ['repSaveMax', 'Mentett csaták legnagyobb száma (v1.14.977; alap 10): ennél több mentésnél a legrégebbi kiesik (a böngésző tárhelye véges: egy csata kb. 100–300 kB)'],
       ['repPlay', 'VISSZAJÁTSZÁS (0/1; v1.14.976): a csata alatt körönként pillanatkép minden hajóról (hely, irány, mélység, elsüllyedt) – a jelentés-papíron és a jelentés ablakában „▶ Visszajátszás”: a taktikai pályán, csúszkával (körök), ⏮ ◀ ▶ ▶▶ ⏭, 1× / 2× / 4× lejátszás, köd ki / be (alapból ki – látszik, hol lapultak az U-boatok), alatta a kör Rádiónapló-sorai. Bezáráskor a pálya visszaáll. Az utolsó csata a következő csatáig marad meg'],
       ['rlGlue', 'Rádiónapló a Kör léptetése panelhez tapadva (0/1; v1.14.975): ha mindkettő látszik, a Rádiónapló közvetlenül a lebegő „Kör léptetése / Összesítés / Csata vége” panel mellé kerül (balra, az alsó éllel egy vonalban; ha ott nincs hely, fölé) – egy tömbben, nem a képernyő két szélén. 0 = a megszokott helyén (bal alul)'],
       ['pickDock', 'Lövés-választó a Hajókártyán (0/1; v1.14.974): a „hol a találat?” (ágyú hajóra) és a „hol a repülő?” (légvédelem) választó a Hajókártya helyén nyílik (a kártya tetején, a szélességéhez igazítva), nem a képernyő közepén – a pálya szabad marad. Ha a kártya nincs nyitva, középen'],
@@ -22766,9 +22770,11 @@ function replayRec() {
   } catch (e) {}
 }
 /* a lejátszó megnyitása – a csata végi állapot is bekerül utolsó képkockának */
-function replayOpen() {
-  if (!REPLAY.length) return say('Nincs felvett csata a visszajátszáshoz.');
-  replayRec();
+function replayOpen(SV) {
+  /* SV: mentett csata (replaySaved) – nélküle az utolsó csata felvétele */
+  const FR = SV ? SV.frames : REPLAY;
+  if (!FR || !FR.length) return say('Nincs felvett csata a visszajátszáshoz.');
+  if (!SV) replayRec();
   /* a nyitott papír / ablak csak elrejtve (a csata végi folyamat a papír bezárására vár), bezáráskor visszajön */
   const hid = ['ordOv', 'taleDlg', 'phrDlg'].map(id => document.getElementById(id)).filter(Boolean);
   hid.forEach(x => (x.dataset.rplDisp = x.style.display, (x.style.display = 'none')));
@@ -22778,8 +22784,10 @@ function replayOpen() {
   } catch (e) {}
   /* a valódi állapot mentése: a hajók listája és minden szereplő helye */
   const all = new Set();
-  REPLAY.forEach(f => f.s.forEach(r => all.add(r[0])));
+  FR.forEach(f => f.s.forEach(r => all.add(r[0])));
   RPLAY = {
+    fr: FR,
+    rl: SV ? SV.rl : null,
     i: 0,
     play: 0,
     spd: 1,
@@ -22798,14 +22806,14 @@ function replayOpen() {
   bar.style.cssText =
     'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:10001;background:rgba(14,24,34,.95);color:#e8eef3;border:2px solid #4a8;border-radius:8px;padding:6px 10px;font:13px system-ui;width:min(640px,96vw);box-shadow:0 4px 16px rgba(0,0,0,.5)';
   bar.innerHTML =
-    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>▶ Visszajátszás</b>' +
+    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>▶ Visszajátszás' + (SV ? ' – ' + String(SV.title).replace(/</g, '&lt;') : '') + '</b>' +
     '<button onclick="replayGo(0)">⏮</button><button onclick="replayGo(RPLAY.i-1)">◀</button>' +
     '<button id="rplPlay" onclick="replayPlay()">▶</button><button onclick="replayGo(RPLAY.i+1)">▶▶</button>' +
     '<button onclick="replayGo(REPLAY.length-1)">⏭</button>' +
     '<select onchange="RPLAY.spd=+this.value"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>' +
     '<label><input type="checkbox" onchange="CFG.fog=this.checked?RPLAY.fog:0;replayGo(RPLAY.i)"> köd</label>' +
     '<span id="rplLab" style="margin-left:auto"></span><button onclick="replayClose()">✕ Bezár</button></div>' +
-    '<input id="rplSl" type="range" min="0" max="' + (REPLAY.length - 1) + '" value="0" style="width:100%" oninput="replayGo(+this.value)">' +
+    '<input id="rplSl" type="range" min="0" max="' + (FR.length - 1) + '" value="0" style="width:100%" oninput="replayGo(+this.value)">' +
     '<div id="rplRl" style="max-height:84px;overflow:auto;font:12px/1.35 ui-monospace,monospace;color:#bfe3ff"></div>';
   document.body.appendChild(bar);
   replayGo(0);
@@ -22813,9 +22821,10 @@ function replayOpen() {
 /* egy képkocka kirajzolása */
 function replayGo(i) {
   if (!RPLAY) return;
-  i = Math.max(0, Math.min(REPLAY.length - 1, i | 0));
+  const FR = RPLAY.fr;
+  i = Math.max(0, Math.min(FR.length - 1, i | 0));
   RPLAY.i = i;
-  const f = REPLAY[i];
+  const f = FR[i];
   ships = f.s.filter(r => !r[5]).map(r => {
     const q = r[0];
     q.x = r[1];
@@ -22830,11 +22839,11 @@ function replayGo(i) {
   const lab = $('rplLab'),
     sl = $('rplSl'),
     rl = $('rplRl');
-  if (lab) lab.textContent = f.k + '. kör' + (f.hm ? ' · ' + f.hm : '') + ' · ' + (i + 1) + '/' + REPLAY.length;
+  if (lab) lab.textContent = f.k + '. kör' + (f.hm ? ' · ' + f.hm : '') + ' · ' + (i + 1) + '/' + FR.length;
   if (sl) sl.value = i;
   if (rl)
     rl.innerHTML =
-      (typeof RLGF !== 'undefined' ? RLGF : [])
+      (RPLAY.rl || (typeof RLGF !== 'undefined' ? RLGF : []))
         .filter(q => (q.k | 0) === f.k)
         .map(q => '<div>' + String(q.t).replace(/</g, '&lt;') + '</div>')
         .join('') || '<div style="opacity:.6">– ebben a körben nem volt rádióforgalom –</div>';
@@ -22846,7 +22855,7 @@ function replayPlay() {
   if (b) b.textContent = RPLAY.play ? '⏸' : '▶';
   const tick = () => {
     if (!RPLAY || !RPLAY.play) return;
-    if (RPLAY.i >= REPLAY.length - 1) {
+    if (RPLAY.i >= RPLAY.fr.length - 1) {
       RPLAY.play = 0;
       if (b) b.textContent = '▶';
       return;
@@ -22855,6 +22864,108 @@ function replayPlay() {
     RPLAY.tm = setTimeout(tick, 900 / RPLAY.spd);
   };
   if (RPLAY.play) tick();
+}
+/* ===== MENTETT CSATÁK (v1.14.977, CFG.repSave) =====
+   Egy fontos csata megőrzése a böngészőben (localStorage 'ceg_rplsave'): a hajók másolata (a rajzhoz), a körönkénti helyek,
+   a Rádiónapló és az elbeszélő jelentés szövege. Legfeljebb repSaveMax csata – a legrégebbi kiesik. Lista: Összegzés lap. */
+function rplSaves() {
+  try {
+    return JSON.parse(localStorage.getItem('ceg_rplsave') || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+function rplClone(q) {
+  /* a hajó másolata körkörös hivatkozások nélkül (a rajzhoz elég: osztály, név, sérülés, jelzők) */
+  const seen = new WeakSet();
+  try {
+    return JSON.parse(
+      JSON.stringify(q, (k, v) => {
+        if (v && typeof v === 'object') {
+          if (seen.has(v)) return undefined;
+          if (k && v.t && v.id && v !== q) return undefined; // másik hajóra mutató hivatkozás
+          seen.add(v);
+        }
+        return typeof v === 'function' ? undefined : v;
+      })
+    );
+  } catch (e) {
+    return { id: q.id, t: q.t, c: q.c, nm: q.nm, en: q.en, npc: q.npc };
+  }
+}
+function replaySave() {
+  if (!REPLAY.length) return say('Nincs felvett csata.');
+  replayRec();
+  const objs = new Map();
+  REPLAY.forEach(f => f.s.forEach(r => objs.has(r[0]) || objs.set(r[0], rplClone(r[0]))));
+  let conv = '';
+  try {
+    conv = (RPT_LAST && RPT_LAST.E && RPT_LAST.E.conv) || CAMP.btConv().code;
+  } catch (e) {}
+  let dt = '';
+  try {
+    dt = typeof opDateEn === 'function' ? opDateEn() : '';
+  } catch (e) {}
+  const rec = {
+    id: Date.now(),
+    title: (conv || 'Csata') + (dt ? ' – ' + dt : ''),
+    ships: [...objs.values()],
+    frames: REPLAY.map(f => [f.k, f.hm, f.s.map(r => [r[0].id, r[1], r[2], r[3], r[4], r[5]])]),
+    rl: (typeof RLGF !== 'undefined' ? RLGF : []).map(q => ({ k: q.k, t: q.t })),
+    rep: RPT_LAST && RPT_LAST.B ? rptText(RPT_LAST.B, '') : ''
+  };
+  const L = rplSaves();
+  L.push(rec);
+  while (L.length > Math.max(1, +CFG.repSaveMax || 10)) L.shift();
+  try {
+    localStorage.setItem('ceg_rplsave', JSON.stringify(L));
+    say('A csata elmentve: ' + rec.title + ' (Összegzés lap → Mentett csaták).');
+  } catch (e) {
+    say('A csata mentése nem sikerült – megtelt a böngésző tárhelye. Törölj egy régebbi mentett csatát.');
+  }
+}
+/* egy mentett csata lejátszóba töltése: a hajók másolatából objektumok, a képkockák rájuk mutatnak */
+function replaySaved(id) {
+  const r = rplSaves().find(x => x.id === id);
+  if (!r) return;
+  const O = {};
+  r.ships.forEach(q => (O[q.id] = q));
+  replayOpen({
+    title: r.title,
+    rl: r.rl,
+    frames: r.frames.map(([k, hm, S]) => ({ k: k, hm: hm, s: S.filter(z => O[z[0]]).map(z => [O[z[0]], z[1], z[2], z[3], z[4], z[5]]) }))
+  });
+}
+function replayDel(id) {
+  const L = rplSaves().filter(x => x.id !== id);
+  try {
+    localStorage.setItem('ceg_rplsave', JSON.stringify(L));
+  } catch (e) {}
+  try {
+    CAMP.summary();
+  } catch (e) {}
+}
+function replayRep(id) {
+  const r = rplSaves().find(x => x.id === id);
+  if (!r) return;
+  RPTTXT = r.rep;
+  parancs({ title: 'CSATA-JELENTÉS – ' + r.title, body: '<p><button onclick="rptCopy(this)">📋 Másolás</button> <button onclick="replaySaved(' + r.id + ')">▶ Visszajátszás</button></p><pre style="white-space:pre-wrap;font:13px/1.45 Georgia,serif">' + String(r.rep).replace(/</g, '&lt;') + '</pre>' });
+}
+/* az Összegzés lap „Mentett csaták” táblázata */
+function rplSavesHTML() {
+  if (!+CFG.repSave) return '';
+  const L = rplSaves();
+  return (
+    '<h3>🎞 Mentett csaták</h3>' +
+    (L.length
+      ? '<table class="m"><tr><th>Csata</th><th>Körök</th><th></th></tr>' +
+        L.slice()
+          .reverse()
+          .map(r => '<tr><td>' + String(r.title).replace(/</g, '&lt;') + '</td><td>' + r.frames.length + '</td><td><button onclick="replaySaved(' + r.id + ')">▶ Visszajátszás</button> <button onclick="replayRep(' + r.id + ')">📄 Jelentés</button> <button onclick="replayDel(' + r.id + ')">🗑</button></td></tr>')
+          .join('') +
+        '</table>'
+      : '<p><small>Még nincs mentett csata – a csata végi jelentésen a „💾 Csata mentése” gombbal őrizhetsz meg egyet.</small></p>')
+  );
 }
 /* bezárás: a valódi állapot vissza */
 function replayClose() {
@@ -26408,7 +26519,7 @@ function rptStyleBtns() {
     (+CFG.repTale && RPT_LAST ? ' <button onclick="taleShow()">📖 Novella</button>' : '') +
     (+CFG.repOff && RPT_LAST && ECO.side !== 'X' ? ' <button onclick="offShow()">📄 Hivatalos jelentés</button>' : '') +
     (+CFG.repKtb && RPT_LAST && ECO.side === 'X' ? ' <button onclick="ktbShow()">📄 Kampfbericht</button>' : '') +
-    (+CFG.repPlay && typeof REPLAY !== 'undefined' && REPLAY.length > 1 ? ' <button onclick="replayOpen()">▶ Visszajátszás</button>' : '') +
+    (+CFG.repPlay && typeof REPLAY !== 'undefined' && REPLAY.length > 1 ? ' <button onclick="replayOpen()">▶ Visszajátszás</button>' + (+CFG.repSave ? ' <button onclick="replaySave()">💾 Csata mentése</button>' : '') : '') +
     '</p>'
   );
 }
@@ -33604,9 +33715,33 @@ function rlFoPlace() {
 /* rlGlue (v1.14.975, CFG.rlGlue): ha a Rádiónapló és a „Kör léptetése” panel is látszik, a napló a panelhez tapad –
    közvetlenül mellé (balra, alsó éllel egy vonalban); ha ott nincs hely, fölé. A panelt a #bs gomb lebegő (fixed) szülője adja.
    Kikapcsolva (vagy ha nincs lebegő panel) a napló a megszokott helyén marad. */
+let RLFREE = (() => {
+  try {
+    return localStorage.getItem('ceg_rlfree') === '1';
+  } catch (e) {
+    return false;
+  }
+})(); // v1.14.977: a játékos elhúzta – nem tapad, amíg a 🧲 gombbal vissza nem tapasztja
+function rlReglue() {
+  RLFREE = false;
+  try {
+    localStorage.setItem('ceg_rlfree', '0');
+    localStorage.removeItem('ceg_rlpos');
+  } catch (e) {}
+  rlGlue();
+}
 function rlGlue() {
   const w = $('rlog');
   if (!w) return;
+  const mg = $('rlMag');
+  if (mg) mg.style.display = +CFG.rlGlue && RLFREE ? '' : 'none';
+  if (RLFREE) {
+    if (w.dataset.glued) {
+      ['left', 'right', 'bottom', 'top'].forEach(k => w.style.removeProperty(k));
+      delete w.dataset.glued;
+    }
+    return;
+  }
   const reset = () => {
     if (w.dataset.glued) {
       ['left', 'right', 'bottom', 'top'].forEach(k => w.style.removeProperty(k));
@@ -33846,10 +33981,11 @@ function rlScan() {
     if (!w || !h) return;
     try {
       const p = JSON.parse(localStorage.getItem('ceg_rlpos') || 'null');
-      if (p) {
-        w.style.left = p.x + 'px';
-        w.style.top = p.y + 'px';
-        w.style.bottom = 'auto';
+      if (p && RLFREE) {
+        /* v1.14.977: csak elhúzott (nem tapadó) naplónál – !important a sín-mód CSS-e miatt */
+        w.style.setProperty('left', p.x + 'px', 'important');
+        w.style.setProperty('top', p.y + 'px', 'important');
+        w.style.setProperty('bottom', 'auto', 'important');
       }
     } catch (e) {}
     let dx = 0,
@@ -33862,14 +33998,26 @@ function rlScan() {
       dx = e.clientX - r.left;
       dy = e.clientY - r.top;
       h.setPointerCapture(e.pointerId);
+      /* v1.14.977: húzásra leválik a Kör léptetése panelről (a 🧲 gomb tapasztja vissza) */
+      if (w.dataset.glued || (+CFG.rlGlue && !RLFREE)) {
+        RLFREE = true;
+        try {
+          localStorage.setItem('ceg_rlfree', '1');
+        } catch (x) {}
+        delete w.dataset.glued;
+        const mg = $('rlMag');
+        if (mg) mg.style.display = '';
+      }
     });
     h.addEventListener('pointermove', e => {
       if (!on) return;
       const x = Math.max(0, Math.min(innerWidth - 60, e.clientX - dx)),
         y = Math.max(0, Math.min(innerHeight - 30, e.clientY - dy));
-      w.style.left = x + 'px';
-      w.style.top = y + 'px';
-      w.style.bottom = 'auto';
+      /* !important: a sín-mód (uiRail) CSS-e is !important – különben vízszintesen nem mozdulna */
+      w.style.setProperty('left', x + 'px', 'important');
+      w.style.setProperty('top', y + 'px', 'important');
+      w.style.setProperty('bottom', 'auto', 'important');
+      w.style.setProperty('right', 'auto', 'important');
     });
     h.addEventListener('pointerup', () => {
       if (!on) return;
@@ -35846,6 +35994,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.977 (2026-12-20) – MENTETT CSATÁK (repSave): 💾 a jelentésen, 🎞 lista az Összegzés lapon; Rádiónapló: húzással leválik a Kör léptetése panelről, 🧲 visszatapasztja
 //   v1.14.976 (2026-12-20) – ▶ VISSZAJÁTSZÁS (CFG.repPlay): körönkénti pillanatkép, lejátszó csúszkával, sebességgel, köd ki/be, Rádiónapló-sorokkal
 //   v1.14.975 (2026-12-20) – a Rádiónapló a Kör léptetése panelhez tapad (CFG.rlGlue)
 //   v1.14.974 (2026-12-20) – a lövés-választó (hol a találat / hol a repülő) a Hajókártya helyén (CFG.pickDock)
@@ -36237,7 +36386,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.976';
+const VER = 'v1.14.977';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -46709,6 +46858,7 @@ const CAMP = {
       h +=
         '<p><small>Az U-boatok és a német felszíni hajók részletei a <a href="#" onclick="axisView();return false">Tengely lapon</a>.</small></p>';
     h += this.repHTML(); // v1.14.491: csata-jelentések (a Flotta lapról áthelyezve)
+    h += rplSavesHTML(); // v1.14.977: mentett csaták (visszajátszás)
     h +=
       '<h3>Kampánynapló</h3><div style="font-size:13px">' +
       this.log
