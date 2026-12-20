@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.977</title>
+<title>CEG – Konvoj kísérő kampány v1.14.978</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7385,7 +7385,8 @@ const CF_G = [
   ['gun', '🎯', 'Löveg', /^Lövegek/],
   ['dc', '💣', 'Bomba', /^(Vízibomba|Mélységi bomba)/],
   ['torp', '➶', 'Torpedó', /^Torpedók/]
-  /* a Légvédelem a löveg-szakasz része (a lövegekkel együtt nyílik) – külön csoportot nem kap */
+  /* a Légvédelem a löveg-szakasz része (a lövegekkel együtt nyílik) – külön csoportot nem kap
+     v1.14.978: a szakasz vége <!--/aa--> jelölőt kapott; eddig a bomba / torpedó szakasz mellett is látszott */
 ];
 function cardFoldOpen(g) {
   if (!sel) return;
@@ -7400,7 +7401,7 @@ function cardFoldHtml(s, h) {
     if (g && !secs.includes(g[0])) secs.push(g[0]);
     return m;
   });
-  if (secs.length < 2) return h;
+  if (secs.length < 2) return h.replace(/<!--\/aa-->/g, '');
   let open = CARDOPEN[s.id];
   /* függő lövés-dobás ennél a hajónál → a löveg-szakasz */
   try {
@@ -7415,6 +7416,8 @@ function cardFoldHtml(s, h) {
       .map(g => '<button onclick="cardFoldOpen(\'' + g[0] + '\')" style="flex:1;min-width:64px;padding:3px 4px;' + (g[0] === open ? 'font-weight:bold;outline:2px solid #4a8;' : 'opacity:.75;') + '">' + g[1] + ' ' + g[2] + '</button>')
       .join('') +
     '</div>';
+  /* v1.14.978: a Légvédelem csak a löveg-csoporttal együtt látszik */
+  h = open === 'gun' ? h.replace(/<!--\/aa-->/g, '') : h.replace(/<!--s:Légvédelem-->[\s\S]*?<!--\/aa-->/g, '');
   /* a nem nyitott fegyver-szakaszok kimaradnak; az első helyére kerül az ikonsor */
   return h.replace(/<!--s:(.*?)-->([\s\S]*?)<!--\/s-->/g, (m, t, b) => {
     const g = CF_G.find(x => x[3].test(t));
@@ -17841,7 +17844,7 @@ function aaUI(s) {
     ) +
     '<table class="m"><tr><th>Modul</th><th>Lövés</th><th>Stand</th><th>Cél</th></tr>' +
     rows +
-    '</table></div>'
+    '</table></div><!--/aa-->'
   );
 }
 /* aaRowsHtml (v1.14.438, aaRows): a modul csövei – soronként: Cső | Dobás (kell) | Eredmény → repülő; függő kézi dobásnál 🎲 Dobás – mind / 1 dobás */
@@ -25215,10 +25218,19 @@ function rptOff(E) {
   const farD = Math.max(4, +CFG.repFarD || 10),
     EK = typeof ESCD !== 'undefined' ? Object.keys(ESCD).filter(e => !/^B\d/.test(e)) : [],
     late = EK.filter(e => Object.keys(ESCD[e]).map(Number).sort((a, b) => a - b).slice(0, 3).some(k => ESCD[e][k] > farD));
-  let bare = 0;
+  let bare = 0,
+    bareN = -1;
   if (EK.length >= 2) {
     const KK = [...new Set([].concat(...EK.map(e => Object.keys(ESCD[e]).map(Number))))];
-    bare = KK.filter(k => EK.filter(e => (ESCD[e][k] || 0) > farD).length * 2 >= EK.length).length;
+    const BK = KK.filter(k => EK.filter(e => (ESCD[e][k] || 0) > farD).length * 2 >= EK.length);
+    bare = BK.length;
+    /* v1.14.978: a konvoj mellett maradt (éppen nem harcoló) kísérők száma ezekben a körökben – a leggyakoribb érték */
+    const cnt = {};
+    BK.forEach(k => {
+      const n = EK.filter(e => ESCD[e][k] != null && ESCD[e][k] <= farD).length;
+      cnt[n] = (cnt[n] || 0) + 1;
+    });
+    bareN = bare ? +Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x] || x - y)[0] : -1;
   }
   const V = [],
     J0 = []; // v1.14.972: a késve érkező csoport javaslatai (a 6. pontba)
@@ -25264,7 +25276,13 @@ function rptOff(E) {
   const lowB = ESC.filter(q => mxB(q) && q.b != null && q.b < mxB(q) * 0.5);
   if (lowB.length) J.push('Javaslom ' + j(lowB.map(q => stArt(q.id) + ' ' + q.id)) + ' mélységi bombakészletének mielőbbi feltöltését.');
   if (act.some(q => Object.keys(E.bombs[q.id] || {}).length >= 4)) J.push('A hosszan, folyamatosan tengeralattjáró-elhárító tevékenységet folytató hajók műszaki állapotának ellenőrzése és szükség szerinti karbantartása indokolt.');
-  if (bare >= 4) J.push('A konvojvédelmi eljárások felülvizsgálatakor javasolt külön figyelmet fordítani arra, hogy a kísérőhajók lehetőség szerint ne távolodjanak el egyidejűleg a kereskedelmi köteléktől (a nap során mintegy ' + hrs(bare) + ' át a konvoj szinte kíséret nélkül haladt).');
+  /* v1.14.978: a szoros kíséret létszáma (a konvoj mellett maradt hajók) – a felhasználó kérése szerint ez a megfogalmazás */
+  if (bare >= 4)
+    J.push(
+      bareN > 0
+        ? 'A harc során a szoros kíséret gyakran ' + (bareN === 1 ? 'egyetlen' : taleNum(bareN, false, true)) + ' hajóra csökkent, miközben a többi kísérő távolabb, a tengeralattjárók ellen harcolt (összesen mintegy ' + hrs(bare) + ' át).'
+        : 'A harc során a konvoj gyakran szoros kíséret nélkül maradt, mert valamennyi kísérő távolabb, a tengeralattjárók ellen harcolt (összesen mintegy ' + hrs(bare) + ' át).'
+    );
   if (ESC.length <= 2 && U.length >= 2) J.push('A kíséret ' + taleNum(ESC.length, false, true) + ' hajója kevésnek bizonyult ' + taleNum(U.length, false, true) + ' támadó ellen; a következő útra megerősítést kérek.');
   if (!J.length) J.push('Különleges intézkedést nem javaslok; a kíséret a következő útra kész.');
   J.forEach(t => B.push({ p: t }));
@@ -35994,6 +36012,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.978 (2026-12-20) – Hivatalos jelentés: „a szoros kíséret gyakran N hajóra csökkent” (a konvoj mellett maradt kísérők); kártya: a Légvédelem csak a Löveg csoporttal nyílik
 //   v1.14.977 (2026-12-20) – MENTETT CSATÁK (repSave): 💾 a jelentésen, 🎞 lista az Összegzés lapon; Rádiónapló: húzással leválik a Kör léptetése panelről, 🧲 visszatapasztja
 //   v1.14.976 (2026-12-20) – ▶ VISSZAJÁTSZÁS (CFG.repPlay): körönkénti pillanatkép, lejátszó csúszkával, sebességgel, köd ki/be, Rádiónapló-sorokkal
 //   v1.14.975 (2026-12-20) – a Rádiónapló a Kör léptetése panelhez tapad (CFG.rlGlue)
@@ -36386,7 +36405,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.977';
+const VER = 'v1.14.978';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
