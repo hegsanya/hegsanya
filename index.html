@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.978</title>
+<title>CEG – Konvoj kísérő kampány v1.14.979</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9259,6 +9259,7 @@ const CFG0 = {
   cardTorpLow: 1,
   cardTSens: 1,
   cardTGun: 1,
+  cardGunBox: 1 /* v1.14.979: lövegek és AA dobozokban (a vízibombához hasonlóan), az azonos lövegek összevonva */,
   cardTBomb: 1,
   cardTRep: 1,
   cardTCss: 1,
@@ -10939,6 +10940,7 @@ const SETUP = [
       ['cardTorpLow', 'Hajókártya: a torpedó-szakasz az ágyúk alatt (0/1; v1.14.348); 0 = az ágyúk fölött (a régi hely)'],
       ['cardTSens', 'Hajókártya tömörítés: a Szenzor táblázat összecsukva, a Joker-irány gombjai látszanak (0/1; v1.14.347)'],
       ['cardTGun', 'Hajókártya tömörítés: az ágyú-táblázat soronként egy sor (0/1; v1.14.346)'],
+      ['cardGunBox', 'Hajókártya – LÖVEG- ÉS AA-DOBOZOK (0/1; v1.14.979): a löveg-táblázat helyett dobozok, mint a vízibombánál. Az azonos lőtávú, azonos célú és állapotú lövegek egy dobozba kerülnek („G1–G5 · 5 löveg”): közös cél, a Lő gomb a következő kész löveggel lő. Ha egy lövegnek külön célt adsz, saját dobozba válik; a ▾ az egyes lövegeket mutatja. Zöld keret = van tüzelésre kész löveg. Az AA-modulok is dobozt kapnak (narancs keret). 0 = a régi táblázatok'],
       ['cardTBomb', 'Hajókártya tömörítés: a mélységi bomba táblázata egyetlen sor, csak a lerakott bombákkal (0/1; v1.14.346)'],
       ['cardTRep', 'Hajókártya tömörítés: a javítás-jelzés egy rövid sor (0/1; v1.14.346)'],
       ['cardTCss', 'Hajókártya tömörítés: szorosabb keretek és cella-párnázat (0/1; v1.14.346)'],
@@ -17837,6 +17839,32 @@ function aaUI(s) {
     if (dr) rows += '<tr><td colspan="4" style="padding:0 0 3px 10px;border-top:0;text-align:left">' + dr + '</td></tr>';
   });
   if (!rows) return '';
+  if (+CFG.cardGunBox) {
+    /* v1.14.979: modulonként egy doboz (narancs keret, ha tüzelhet) */
+    const bx = [];
+    D[s.c].mod.forEach((m, li) => {
+      if (!/^AA/.test(m[0])) return;
+      const n = m[0].split('-').length,
+        left = Math.max(0, n - (s.gu[100 + li] || 0)),
+        ok = modOk(s, li) && left > 0 && !s.done;
+      const bt = air.length
+        ? air
+            .map(
+              a =>
+                '<button class="go" style="padding:2px 6px;width:100%;margin-top:3px" ' +
+                (ok ? '' : 'disabled ') +
+                'onclick="aaFire(' + li + ",'" + a.id + '\')" title="Az összes hátralévő csövével (' + left + ') egyszerre">Tűz → ' + a.id + ' (táv. ' + cheb(s, a) + ')</button>'
+            )
+            .join('')
+        : '<div><small>nincs repülő a hatótávon (' + rg + ')</small></div>';
+      bx.push(gbBox(m[0], 'lövés ' + left + ' / ' + n + ' · stand ' + (s.st ? s.st[li] : 0), bt + aaRowsHtml(s, li, n), ok && air.length > 0, '#e08a2c'));
+    });
+    return (
+      '<!--s:Légvédelem--><div style="margin-top:6px"><b>Légvédelem (AA)</b> ' +
+      hlp('(a hatótávon belüli repülőre; a gomb a modul összes hátralévő csövével egyszerre lő)') +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0">' + bx.join('') + '</div></div><!--/aa-->'
+    );
+  }
   return (
     '<!--s:Légvédelem--><div style="margin-top:6px"><b>Légvédelem (AA)</b> ' +
     hlp(
@@ -29919,7 +29947,101 @@ function enter(t) {
   say(id + ' belépett: ' + addr(s.x, s.y) + '.');
 }
 // TB: táblázat-HTML építése fejlécből és sorokból.
-const GT = r => (+CFG.cardTGun ? GT1(r) : GT0(r));
+const GT = r => (+CFG.cardGunBox ? GTB(r) : +CFG.cardTGun ? GT1(r) : GT0(r));
+/* ===== LÖVEG-DOBOZOK (v1.14.979, CFG.cardGunBox) =====
+   A löveg-állások (sorok) csoportosítva: azonos lőtáv + azonos Stand + azonos saját („külön”) cél → egy doboz.
+   Doboz: cím (G1–G5), löveg-szám, lőtáv, Stand, közös cél-választó + távolság, Lő gomb (a következő kész löveg-állással lő).
+   ▾: a dobozban lévő lövegek egyenként (a régi soros táblázat) – innen adható egy lövegnek külön cél (akkor kiválik). */
+const GBOPEN = {}; // hajó + doboz-kulcs → kinyitva (egyenkénti nézet)
+function gbSetMT(list, v) {
+  /* a doboz összes lövegének ugyanaz a cél – egyszeri újrarajzolással */
+  const s = sel;
+  if (!s) return;
+  s.mt = s.mt || {};
+  String(list)
+    .split(',')
+    .forEach(mi => (s.mt[+mi] = v || null));
+  draw();
+  card();
+}
+function gbToggle(k) {
+  GBOPEN[k] = !GBOPEN[k];
+  card();
+}
+function gbBox(title, sub, body, ready, col) {
+  /* egy doboz: keret zöld (van kész), különben halvány – a vízibomba-panelek mintájára */
+  return (
+    '<div style="flex:1 1 150px;min-width:140px;max-width:220px;border:2px solid ' +
+    (ready ? col || '#4a8' : 'var(--ln)') +
+    ';border-radius:6px;padding:3px 6px;font-size:12px;' +
+    (ready ? '' : 'opacity:.7;') +
+    '"><b>' +
+    title +
+    '</b>' +
+    (sub ? '<br><small>' + sub + '</small>' : '') +
+    body +
+    '</div>'
+  );
+}
+function GTB(r) {
+  const s = sel,
+    G = [];
+  /* csoportosítás – a sorrend a löveg-állások sorrendje */
+  r.forEach(x => {
+    const key = x.rg + '|' + x.stv + '|' + (x.own || '');
+    let g = G.find(q => q.key === key);
+    if (!g) G.push((g = { key: key, R: [] }));
+    g.R.push(x);
+  });
+  const boxes = G.map(g => {
+    const R = g.R,
+      x0 = R[0],
+      ready = R.filter(x => x.okk),
+      seq = R.every((x, i) => !i || x.mi === R[i - 1].mi + 1), // folyamatos sor (G1, G2, G3…) → „G1–G3”
+      nm = R.length > 2 && seq ? R[0].c[0] + '–' + R[R.length - 1].c[0] : R.map(x => x.c[0]).join(', '),
+      ok = (s && s.id) + ':' + g.key,
+      far = typeof x0.d == 'number' && x0.d > x0.rg;
+    /* közös cél: az első sor választója, a hívás a doboz összes lövegére */
+    const selH = x0.sel
+      .replace(/setMT\(\d+,this\.value\)/, "gbSetMT('" + R.map(x => x.mi).join(',') + "',this.value)")
+      .replace('<select', '<select style="max-width:120px"');
+    /* Lő: a következő kész löveg-állás saját gombjának művelete */
+    let btn;
+    if (ready.length) {
+      const oc = (ready[0].c[4].match(/onclick="([^"]*)"/) || [])[1] || '';
+      const aim = /gmAim/.test(oc);
+      btn =
+        '<button class="go" style="padding:2px 8px;width:100%;margin-top:3px" onclick="' +
+        oc +
+        '" title="A következő kész löveg: ' +
+        ready[0].c[0] +
+        '">' +
+        (aim ? '🎯 Célzás' : 'Lő') +
+        ' – ' +
+        ready[0].c[0] +
+        (R.length > 1 ? ' · ' + ready.length + ' kész' : '') +
+        '</button>';
+    } else btn = '<button disabled style="padding:2px 8px;width:100%;margin-top:3px">Lő</button>';
+    const body =
+      '<div style="margin-top:2px">' +
+      selH +
+      ' <b' +
+      (far ? ' style="color:#d32f2f" title="hatótávon kívül (max ' + x0.rg + ')"' : '') +
+      '>' +
+      x0.d +
+      '</b></div>' +
+      btn +
+      (R.length > 1 || GBOPEN[ok]
+        ? '<div style="text-align:right"><a href="#" onclick="gbToggle(\'' + ok + '\');return false" style="font-size:11px">' + (GBOPEN[ok] ? '▴ összevonva' : '▾ egyenként') + '</a></div>'
+        : '') +
+      (GBOPEN[ok] ? GT1(R.map(x => Object.assign({}, x, { dr: '' }))) : '') +
+      R.map(x => x.dr || '').join('');
+    const bh = gbBox(nm, R.length + ' löveg · táv ' + x0.rg + ' · stand ' + x0.stv + (x0.own ? ' · külön cél' : ''), body, ready.length > 0);
+    /* kinyitva (egyenként) a doboz a teljes szélességet kapja – a soros táblázat elférjen */
+    return GBOPEN[ok] ? bh.replace('flex:1 1 150px;min-width:140px;max-width:220px', 'flex:1 1 100%') : bh;
+  });
+  return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0">' + boxes.join('') + '</div>';
+}
 /* gunJobOf(s,mi): a függő kézi dobás ennek a löveg-állásnak a lövése-e (shootMount: args[0] = állás; shoot: args[0] = ágyú-index) */
 function gunJobOf(s, M, mi) {
   const j = DX.job;
@@ -30698,6 +30820,11 @@ function card() {
             d: d,
             r: rg,
             dr: dr,
+            mi: mi /* v1.14.979: a dobozos nézethez */,
+            okk: !!okk,
+            rg: rg,
+            stv: stv,
+            own: (s.mt && s.mt[mi]) || '',
             c: [
               M.mod,
               M.idx.length + ' × ' + g0[0],
@@ -36012,6 +36139,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.979 (2026-12-20) – LÖVEG- ÉS AA-DOBOZOK a hajókártyán (cardGunBox): az azonos lövegek összevonva, közös cél, Lő = a következő kész löveg; ▾ egyenként
 //   v1.14.978 (2026-12-20) – Hivatalos jelentés: „a szoros kíséret gyakran N hajóra csökkent” (a konvoj mellett maradt kísérők); kártya: a Légvédelem csak a Löveg csoporttal nyílik
 //   v1.14.977 (2026-12-20) – MENTETT CSATÁK (repSave): 💾 a jelentésen, 🎞 lista az Összegzés lapon; Rádiónapló: húzással leválik a Kör léptetése panelről, 🧲 visszatapasztja
 //   v1.14.976 (2026-12-20) – ▶ VISSZAJÁTSZÁS (CFG.repPlay): körönkénti pillanatkép, lejátszó csúszkával, sebességgel, köd ki/be, Rádiónapló-sorokkal
@@ -36405,7 +36533,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.978';
+const VER = 'v1.14.979';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
