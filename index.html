@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.981</title>
+<title>CEG – Konvoj kísérő kampány v1.14.982</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -12407,6 +12407,13 @@ try {
   if (localStorage.getItem('ceg_mig954') !== '1') {
     if (+CFG.repNmCell === 3.5) CFG.repNmCell = 0.875;
     localStorage.setItem('ceg_mig954', '1');
+  }
+} catch (e) {}
+/* v1.14.982: egyszeri átállás – a v1.14.979-ben mentett cardGunBox 1 (dobozok) → 2 (cella-sor, az új alap); utána a kézi beállítás marad */
+try {
+  if (localStorage.getItem('ceg_mig982') !== '1') {
+    if (+CFG.cardGunBox === 1) CFG.cardGunBox = 2;
+    localStorage.setItem('ceg_mig982', '1');
   }
 } catch (e) {}
 /* v1.14.870: egyszeri átállás – a hajókép háttere „tenger és ég” (artBg 3); utána a kézi beállítás marad */
@@ -36324,6 +36331,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.982 (2026-12-20) – egyszeri átállás: a mentett cardGunBox 1 → 2 (a löveg-cellák akkor is, ha a v979 elmentette a dobozokat)
 //   v1.14.981 (2026-12-20) – EGYSZERŰ BOMBA-PANELEK (dcSimple: név + számláló + rács); visszajátszás: a csata végi nyomok letakarva
 //   v1.14.980 (2026-12-20) – LÖVEG- ÉS AA-CELLÁK (cardGunBox 2, a vázlat szerint) + a lövés-választó a kártyába ágyazva (pickInCard)
 //   v1.14.979 (2026-12-20) – LÖVEG- ÉS AA-DOBOZOK a hajókártyán (cardGunBox): az azonos lövegek összevonva, közös cél, Lő = a következő kész löveg; ▾ egyenként
@@ -36720,7 +36728,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.981';
+const VER = 'v1.14.982';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
