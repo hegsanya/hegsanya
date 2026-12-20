@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.969</title>
+<title>CEG – Konvoj kísérő kampány v1.14.970</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9007,6 +9007,7 @@ const CFG0 = {
   repNmCell: 0.875 /* v1.14.948: egy taktikai cella tengeri mérföldben; v1.14.954: 3,5 → 0,875 (a negyede, kb. 1750 yard) */,
   cvGapF: 5 /* v1.14.956: a konvoj ELŐTT a pálya széléig hagyott hely (cella; 0 = a szélig mehet) – ez szabja meg, hány kör fér a csatába */,
   cvGap: 5 /* v1.14.953: a konvoj eleje / vége és a játékterület széle közti szabad hely (cella) egyenes irányú csatánál */,
+  repJoin: 1 /* v1.14.970: a jelentések elmondják, ha a saját köteléked (TF) csatlakozott az NPC-konvojhoz */,
   repKtb: 1 /* v1.14.966: 📄 Kampfbericht (német oldalon) a jelentés ablakában */,
   repOff: 1 /* v1.14.965: 📄 hivatalos jelentés a jelentés ablakában */,
   repTale: 1 /* v1.14.963: 📖 Novella-nézet a jelentés ablakában */,
@@ -9916,6 +9917,7 @@ const SETUP = [
         'repEng',
         'Elbeszélő jelentés – összecsapások (0/1; v1.14.946): kísérőnként és U-boatonként egy-egy összefoglaló a körönkénti bomba-mondatok helyett: mennyi ideig kereste (az AI célsora vagy a rádió kontaktja alapján), mennyi ideig támadta, hány vízibombát dobott, hány talált, és hogy állt utána az U-boat (ép / sérült / súlyosan sérült, de küzd); az ugyanazt az U-boatot egy időben támadó kísérők közös mondatban („B1 mellé 20:30-kor S2 is csatlakozott…”); a célváltás a bombákból is (kézzel irányított kísérőnél is). 0 = a körönkénti bomba-mondatok'
       ],
+      ['repJoin', 'Jelentés – CSATLAKOZOTT TÁMOGATÓCSOPORT (0/1; v1.14.970): ha a saját köteléked (TF) a csata napján vagy előtte való napon csatlakozott az NPC-konvojhoz, az elbeszélő jelentés ezzel kezd („A konvojt mindössze W23 és W24 kísérte – ekkor futott be a TF3 támogatócsoport: D1, D2, D3 és D4.”), a fejléc is jelzi; a novella külön bekezdést kap („Aztán a látóhatáron feltűntek a TF3 hajói…”); a hivatalos jelentés az összefoglalóban és – ha a bombák legalább 60%-át a csoport dobta – az értékelésben („A támogatócsoport csatlakozása döntőnek bizonyult…”)'],
       ['repKtb', 'Elbeszélő jelentés – 📄 KAMPFBERICHT (0/1; v1.14.966): a német oldalon a jelentés ablakában egy gomb – a flottilla jelentése a BdU-nak, GEHEIM pecsétes papíron: tárgy és résztvevők (parancsnokkal), 1. helyzet (konvoj, irány, kíséret erőssége, időjárás), 2. felderítés és érintkezés U-boatonként (hol, milyen mélyen, torpedó, ki jelentett), ki lett észlelve, 3. támadások (kilőtt torpedó, találat, elsüllyesztett / megállított / sérült hajók, BRT), 4. az elhárítás (vízibombák, sérülések modulonként, javítási kísérletek), 5. eredmény (tonna, saját veszteség, torpedókészlet), 6. értékelés és javaslat U-boatonként (hazatérés javításra / torpedó nélkül / új járőrhely / az érintkezés fenntartása), összegzés. v1.14.967: a csata végi BdU-papíron is – a papír tetején ugyanez a kapcsoló, bekapcsolva a szöveg a papír alján'],
       ['repOff', 'Elbeszélő jelentés – 📄 HIVATALOS JELENTÉS (0/1; v1.14.965): a jelentés ablakában egy gomb – a kísérőcsoport parancsnokának jelentése a Western Approaches Commandnak, pecsétes papíron: tárgy, jelentést tevő hajó, 1. a helyzet összefoglalása, 2. az ellenséges tevékenység (U-boatonként kit süllyesztett el / talált el), 3. saját erők (ki, mennyi ideig, a U-boatokon okozott sérülések modulonként, a javítási kísérletek, bomba-táblázat), 4. veszteségek és eredmények (tonna), 5. értékelés, 6. javaslat (bomba-feltöltés 50% alatt, műszaki ellenőrzés hosszú hajsza után, „ne távolodjanak el egyszerre”, megerősítés kevés kísérőnél), összegzés, aláírás. Csak a brit oldalon (a német KTB később)'],
       ['repTale', 'Elbeszélő jelentés – 📖 NOVELLA-NÉZET (0/1; v1.14.963): a jelentés ablakában egy gomb, amely irodalmibb változatot mutat: cím a csata kimenetele szerint, felvezetés (útvonal, időjárás), a kíséret bemutatása jellemzéssel, rövid drámai bekezdések (csak napszak, a rádió és a parancsok külön sorban gondolatjellel, „Tizennégy töltet zuhant a vízbe. Kettő talált.”), a végén Hadműveleti utójelentés (ki vívta a harcot, az ára – kifogyó bombakészlet –, a kockázat) és egy záró sor. A pontos jelentés megmarad; „🎲 Másik változat” újrasorsolja a címet és a mondatokat'],
@@ -24231,6 +24233,15 @@ function rptStory(E) {
           add(L[q].a, 3.9, N(e) + ' célpontot váltott: ' + L[q - 1].u + ' után ' + L[q].u + ' ellen fordult.');
     });
   }
+  /* 17b. v1.14.970 (CFG.repJoin): a csatlakozott saját kötelék – az első mondat */
+  if (E.join) {
+    const orig = (typeof ships !== 'undefined' ? ships : []).filter(q => q.t == 'E' && !q.en && !E.join.ships.includes(q.id)).map(q => N(q.id)),
+      J = E.join.ships.map(N);
+    add(0, 0.05, stPick([
+      (orig.length ? 'A konvojt ' + (orig.length <= 2 ? 'mindössze ' : '') + orig.reduce(stJ, '') + ' kísérte – ' : '') + (E.join.today ? 'ekkor futott be ' : 'előző nap csatlakozott hozzá ') + 'a ' + E.join.tf.join(' és ') + ' támogatócsoport: ' + J.reduce(stJ, '') + '.',
+      (E.join.today ? 'A csata kezdetén ' : 'Előző nap ') + orig.reduce(stJ, '') + (orig.length ? ' mellé ' : '') + 'befutott a ' + E.join.tf.join(' és ') + ' – ' + J.reduce(stJ, '') + ' –, és a konvoj kísérete egy csapásra ' + taleNum(orig.length + J.length, false, true) + ' hajóra nőtt.'
+    ]));
+  }
   /* 18. v1.14.947 (CFG.repAlarm): HARCI RIADÓ – mikor rendelték el és mikor fújták le (a kapitány, az ügyeletes tiszt vagy az automata elv) */
   /* v1.14.969: az egy körön belüli (±1) riadó-változások több hajón EGY mondatba („Harci riadó négy hajón egyszerre: D1, D2, D3 és D4.”) */
   const ALG = [];
@@ -24304,7 +24315,7 @@ function rptStory(E) {
       seen[q.id] = 'id'; // bemutatva: innentől csak a szám
       return q.id + (nm ? ' – ' + nm : '') + (cl ? ' (' + cl + ')' : '');
     });
-    B.push({ p: 'A kíséret: ' + it.join('; ') + '.' });
+    B.push({ p: 'A kíséret: ' + it.join('; ') + '.' + (E.join ? ' A konvojhoz csatlakozott: ' + E.join.tf.join(', ') + ' (' + E.join.ships.join(', ') + ').' : '') });
   }
   if (!ev.length) {
     B.push({ p: stPick(['A nap eseménytelenül telt: a konvoj zavartalanul haladt.', 'Csendes nap volt – az ellenség nem mutatkozott.']) });
@@ -24634,6 +24645,11 @@ function rptTale(E, SB) {
       if (ch) P.push(ch);
     });
     B.push({ p: P.join(' ') });
+    /* v1.14.970: a csatlakozott támogatócsoport külön bekezdés */
+    if (E.join) {
+      const orig = ESC.filter(q => !E.join.ships.includes(q.id)).map(q => q.id);
+      B.push({ p: (orig.length ? 'A konvojt eredetileg ' + (orig.length <= 2 ? 'mindössze ' : '') + taleNum(orig.length, false, true) + ' kísérő vigyázta – ' + orig.reduce(stJ, '') + '. ' : '') + 'Aztán a látóhatáron feltűntek a ' + E.join.tf.join(' és ') + ' hajói: ' + E.join.ships.reduce(stJ, '') + '. A támogatócsoport ' + (E.join.today ? 'éppen időben' : 'előző nap') + ' érkezett.' });
+    }
   }
   /* 4. a test: az elbeszélő jelentés mondatai (a fejléc és a kíséret-sor nélkül, a Mérleg előtt) */
   const bodyB = [];
@@ -24642,7 +24658,9 @@ function rptTale(E, SB) {
     if (b.p && /^A kíséret: /.test(b.p)) continue;
     bodyB.push(b);
   }
-  taleBody(bodyB).forEach(x => B.push(x));
+  /* v1.14.970: a csatlakozást a novella már külön bekezdésben elmondta – a test első ilyen mondata elmarad */
+  if (E.join) bodyB.forEach(b => b.p && (b.p = b.p.replace(/[^.]*(?:futott be|befutott) a [^.]*?(?:támogatócsoport|TF)[^.]*\.\s*/, '')));
+  taleBody(bodyB.filter(b => !b.p || b.p.trim())).forEach(x => B.push(x));
   /* 5. hadműveleti utójelentés */
   B.push({ h: 'Hadműveleti utójelentés' });
   const used = q => {
@@ -24770,7 +24788,8 @@ function rptOff(E) {
     p:
       ART + ' ' + code + ' konvoj ' + (nM ? nM + ' kereskedelmi hajóból' : 'kereskedelmi hajókból') + ' állt. Kíséretét ' +
       j(Object.keys(groups).map(cl => j(groups[cl].map(q => (nmOf2(q) ? 'a HMS ' + nmOf2(q).replace(/^HMS\s+/, '') : stArt(q.id) + ' ' + q.id))) + ' (' + cl + ')')) +
-      ' biztosította.'
+      ' biztosította.' +
+      (E.join ? ' A ' + E.join.tf.join(' és ') + ' támogatócsoport (' + E.join.ships.reduce(stJ, '') + ') ' + (E.join.today ? 'a csata kezdetén' : 'előző nap') + ' csatlakozott a konvojhoz; az eredeti kíséret ' + ESC.filter(q => !E.join.ships.includes(q.id)).map(q => q.id).reduce(stJ, '') + ' volt.' : '')
   });
   B.push({
     p:
@@ -24878,6 +24897,10 @@ function rptOff(E) {
       (act.length > 1 && late.length && late.includes(act[1].id) ? 'A korai időszakban ' + stArt(f.id) + ' ' + f.id + ' viselte a védelem fő terhét, mivel ' + stArt(act[1].id) + ' ' + act[1].id + ' csak később tudott visszatérni a konvoj közelébe. ' : stArt(f.id).replace(/^a/, 'A') + ' ' + f.id + ' viselte a tengeralattjáró-elhárítás fő terhét. ') +
         (act.length > 1 ? 'A kísérőhajók együttes fellépése ' + (uH.length || uD.length ? 'eredményesnek bizonyult.' : 'nem hozott kimutatható eredményt.') : '')
     );
+  }
+  if (E.join) {
+    const jB = ESC.filter(q => E.join.ships.includes(q.id)).reduce((a, q) => a + used(q), 0);
+    if (nBomb && jB / nBomb >= 0.6) V.push('A támogatócsoport csatlakozása döntőnek bizonyult: a felhasznált mélységi bombák ' + Math.round((jB / nBomb) * 100) + '%-át a ' + E.join.tf.join(' és ') + ' hajói dobták. Az eredeti, ' + taleNum(ESC.length - E.join.ships.length, false, true) + ' hajós kíséret egyedül nem tudta volna megvédeni a köteléket.');
   }
   uH.forEach(u => {
     const last = {};
@@ -26034,6 +26057,7 @@ async function rptShow() {
     E0.conv = CAMP.btConv().code;
     E0.cell = (CAMP.ev && CAMP.ev.cell) || '';
   } catch (e) {}
+  E0.join = rptJoinInfo(); // v1.14.970: a konvojhoz utólag csatlakozott saját kötelék (TF)
   let B = story ? rptStory(E0) : rptBlocks(true);
   if (story) RPT_LAST = { E: E0, B: B }; // v1.14.963: a novella-nézethez
   const len = rptText(B, '').length;
@@ -26104,6 +26128,29 @@ function rptMergeHtml() {
     '</h3>' + rptStyleBtns() /* v1.14.968: a stílusválasztó a papíron is */ +
     rptHtml(P.B)
   );
+}
+/* rptJoinInfo (v1.14.970, CFG.repJoin): NPC-konvoj csatájában a hozzá csatlakozott saját kötelék(ek) – a konvoj naplójából
+   („TF3 (D1, D2, D3, D4) csatlakozott NPC7 (OG48) kíséretéhez.”). Ha a csatlakozás a csata napján vagy előtte való napon volt,
+   a jelentések ezt elmondják: „a két kísérő mellé befutott a TF3 támogatócsoport”. Nincs ilyen: null. */
+function rptJoinInfo() {
+  if (!+CFG.repJoin) return null;
+  try {
+    const ev = CAMP.ev || {};
+    if (!ev.npc) return null;
+    const u = OPG.npc().find(x => x.id === ev.npc);
+    if (!u || !(u.mine || []).length) return null;
+    const today = OPG.day(),
+      J = [];
+    (u.log || []).forEach(l => {
+      const r = /^(\d+)\. nap: (\S+) \(([^)]+)\) csatlakozott/.exec(l);
+      if (r && today - +r[1] <= 1) J.push({ day: +r[1], tf: r[2], ships: r[3].split(/,\s*/) });
+    });
+    if (!J.length) return null;
+    const ships = [].concat(...J.map(j => j.ships));
+    return { tf: J.map(j => j.tf), ships: ships, today: J.every(j => j.day === today) };
+  } catch (e) {
+    return null;
+  }
 }
 /* rptStyleBtns (v1.14.968): a jelentés-stílus gombjai – másolás, mondattár, 📖 Novella, 📄 Hivatalos jelentés (brit) / Kampfbericht (német).
    A jelentés ablakában és a csata végi pecsétes papíron ugyanaz; a papíron a kattintás nem zárja be a papírt. */
@@ -35351,6 +35398,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.970 (2026-12-20) – JELENTÉS: a csatlakozott saját támogatócsoport (TF) – elbeszélő első mondat és fejléc, novella-bekezdés, hivatalos összefoglaló és értékelés (CFG.repJoin)
 //   v1.14.969 (2026-12-20) – JELENTÉSEK (OG48): a konvoj kódja a csata pillanatából, bomba-kapacitás az átépített osztályból, „a, b és c” felsorolás, egyszerre több hajó riadója egy mondat, első észlelés időrendben, G1-1 = fedélzeti löveg, novella: számok az idézeten belül számjeggyel, „– Harci riadó! – az ügyeletes tiszt elrendelte (D1).”
 //   v1.14.968 (2026-12-20) – a jelentés-stílus gombjai (Mondattár, Novella, Hivatalos jelentés / Kampfbericht) a csata végi pecsétes papíron is
 //   v1.14.967 (2026-12-19) – KAMPFBERICHT a csata végi BdU-papíron: kapcsoló a papír tetején (repKtb), bekapcsolva a szöveg a papír alján
@@ -35735,7 +35783,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.969';
+const VER = 'v1.14.970';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
