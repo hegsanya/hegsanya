@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.967</title>
+<title>CEG – Konvoj kísérő kampány v1.14.968</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -25971,7 +25971,7 @@ async function rptOpen(B, dateTxt, title) {
     sign: 'Escort Force Commander',
     issued: 'Jelentés a taktikai csatáról.',
     sticky: true,
-    body: '<p><button onclick="rptCopy(this)">📋 Jelentés másolása</button> <button onclick="phrOpen()">✎ Mondattár</button>' + (+CFG.repTale && RPT_LAST ? ' <button onclick="taleShow()">📖 Novella</button>' : '') + (+CFG.repOff && RPT_LAST && ECO.side !== 'X' ? ' <button onclick="offShow()">📄 Hivatalos jelentés</button>' : '') + (+CFG.repKtb && RPT_LAST && ECO.side === 'X' ? ' <button onclick="ktbShow()">📄 Kampfbericht</button>' : '') + '</p>' + rptHtml(B),
+    body: rptStyleBtns() + rptHtml(B), // v1.14.968: közös gombsor
     buttons: [{ t: 'Tudomásul vettem', v: true }]
   });
 }
@@ -26049,8 +26049,19 @@ function rptMergeHtml() {
   return (
     '<hr style="margin:12px 0 8px"><h3 style="margin:4px 0">' +
     P.title +
-    '</h3><p><button onclick="rptCopy(this)">📋 Jelentés másolása</button></p>' +
+    '</h3>' + rptStyleBtns() /* v1.14.968: a stílusválasztó a papíron is */ +
     rptHtml(P.B)
+  );
+}
+/* rptStyleBtns (v1.14.968): a jelentés-stílus gombjai – másolás, mondattár, 📖 Novella, 📄 Hivatalos jelentés (brit) / Kampfbericht (német).
+   A jelentés ablakában és a csata végi pecsétes papíron ugyanaz; a papíron a kattintás nem zárja be a papírt. */
+function rptStyleBtns() {
+  return (
+    '<p onclick="event.stopPropagation()"><button onclick="rptCopy(this)">📋 Jelentés másolása</button> <button onclick="phrOpen()">✎ Mondattár</button>' +
+    (+CFG.repTale && RPT_LAST ? ' <button onclick="taleShow()">📖 Novella</button>' : '') +
+    (+CFG.repOff && RPT_LAST && ECO.side !== 'X' ? ' <button onclick="offShow()">📄 Hivatalos jelentés</button>' : '') +
+    (+CFG.repKtb && RPT_LAST && ECO.side === 'X' ? ' <button onclick="ktbShow()">📄 Kampfbericht</button>' : '') +
+    '</p>'
   );
 }
 /* rptPendOpen: ha a függő csata-jelentés nem került pecsétes jelentésbe, külön papíron jelenik meg */
@@ -35288,6 +35299,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.968 (2026-12-20) – a jelentés-stílus gombjai (Mondattár, Novella, Hivatalos jelentés / Kampfbericht) a csata végi pecsétes papíron is
 //   v1.14.967 (2026-12-19) – KAMPFBERICHT a csata végi BdU-papíron: kapcsoló a papír tetején (repKtb), bekapcsolva a szöveg a papír alján
 //   v1.14.966 (2026-12-19) – 📄 KAMPFBERICHT (CFG.repKtb): a német oldal hivatalos jelentése a BdU-nak – helyzet, érintkezés, támadások, elhárítás, eredmény, javaslat U-boatonként
 //   v1.14.965 (2026-12-19) – 📄 HIVATALOS JELENTÉS (CFG.repOff): a kísérőcsoport parancsnokának jelentése a WAC-nak – számozott fejezetek, bomba-táblázat, értékelés, javaslat, pecsétes papír
@@ -35670,7 +35682,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.967';
+const VER = 'v1.14.968';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
