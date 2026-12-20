@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.974</title>
+<title>CEG – Konvoj kísérő kampány v1.14.975</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9059,6 +9059,7 @@ const CFG0 = {
   repNmCell: 0.875 /* v1.14.948: egy taktikai cella tengeri mérföldben; v1.14.954: 3,5 → 0,875 (a negyede, kb. 1750 yard) */,
   cvGapF: 5 /* v1.14.956: a konvoj ELŐTT a pálya széléig hagyott hely (cella; 0 = a szélig mehet) – ez szabja meg, hány kör fér a csatába */,
   cvGap: 5 /* v1.14.953: a konvoj eleje / vége és a játékterület széle közti szabad hely (cella) egyenes irányú csatánál */,
+  rlGlue: 1 /* v1.14.975: a Rádiónapló a Kör léptetése panelhez tapad */,
   pickDock: 1 /* v1.14.974: a lövés-választó (hol a találat / hol a repülő) a Hajókártya helyén */,
   cardFold: 1 /* v1.14.973: hajókártya – a fegyver-szakaszokból egyszerre egy, ikonsorral */,
   szOn: 1 /* v1.14.971: parancsmód – Zónaközép / kutatási zóna / Vissza a helyedre (rang-kampányban tengernagyi rangtól) */,
@@ -9973,6 +9974,7 @@ const SETUP = [
         'repEng',
         'Elbeszélő jelentés – összecsapások (0/1; v1.14.946): kísérőnként és U-boatonként egy-egy összefoglaló a körönkénti bomba-mondatok helyett: mennyi ideig kereste (az AI célsora vagy a rádió kontaktja alapján), mennyi ideig támadta, hány vízibombát dobott, hány talált, és hogy állt utána az U-boat (ép / sérült / súlyosan sérült, de küzd); az ugyanazt az U-boatot egy időben támadó kísérők közös mondatban („B1 mellé 20:30-kor S2 is csatlakozott…”); a célváltás a bombákból is (kézzel irányított kísérőnél is). 0 = a körönkénti bomba-mondatok'
       ],
+      ['rlGlue', 'Rádiónapló a Kör léptetése panelhez tapadva (0/1; v1.14.975): ha mindkettő látszik, a Rádiónapló közvetlenül a lebegő „Kör léptetése / Összesítés / Csata vége” panel mellé kerül (balra, az alsó éllel egy vonalban; ha ott nincs hely, fölé) – egy tömbben, nem a képernyő két szélén. 0 = a megszokott helyén (bal alul)'],
       ['pickDock', 'Lövés-választó a Hajókártyán (0/1; v1.14.974): a „hol a találat?” (ágyú hajóra) és a „hol a repülő?” (légvédelem) választó a Hajókártya helyén nyílik (a kártya tetején, a szélességéhez igazítva), nem a képernyő közepén – a pálya szabad marad. Ha a kártya nincs nyitva, középen'],
       ['cardFold', 'Hajókártya – ÖSSZECSUKOTT FEGYVER-SZAKASZOK (0/1; v1.14.973): a Lövegek, a Vízibomba / Hedgehog / Squid, a Torpedók és a Légvédelem szakaszaiból egyszerre csak egy látszik – így rövidebb a kártya. Választás az ikonsorral (🎯 Löveg + légvédelem · 💣 Bomba · ➶ Torpedó) vagy az összefoglaló sor fegyver-chipjére kattintva (ágyú, bomba, torpedó, AA). Hajónként megjegyzi a nyitott szakaszt; függő lövés-dobásnál a löveg-szakasz magától nyílik. 0 = minden szakasz látszik (a régi)'],
       ['szOn', 'TENGERNAGYI PARANCSMÓD (0/1; v1.14.971): a hajókártyán „🎯 Zónaközép” – kattints a pályán: a hajó KUTATÁSI ZÓNÁT kap a tengerhez kötve (helyben marad, a konvoj elhalad mellette), NPC-módban odamegy, ott keres, és ha kell, harcol – AMÍG VISSZA NEM HÍVOD („↩ Vissza a helyedre”: az őrjárat-zóna, amely a konvojjal mozog). A parancs a Rádiónaplóban („ComEsc → D3: új kutatási terület…”). Saját hajónál „🕹 kézi / 🤖 parancs alatt” kapcsoló. A rang-kampányban csak tengernagyi rangtól; alatta a hajókat kézzel irányítod; szabad csatában mindig elérhető'],
@@ -33458,6 +33460,45 @@ function rlFoPlace() {
     par.insertBefore(lab, nx && nx.parentNode === par ? nx : null);
   }
 }
+/* rlGlue (v1.14.975, CFG.rlGlue): ha a Rádiónapló és a „Kör léptetése” panel is látszik, a napló a panelhez tapad –
+   közvetlenül mellé (balra, alsó éllel egy vonalban); ha ott nincs hely, fölé. A panelt a #bs gomb lebegő (fixed) szülője adja.
+   Kikapcsolva (vagy ha nincs lebegő panel) a napló a megszokott helyén marad. */
+function rlGlue() {
+  const w = $('rlog');
+  if (!w) return;
+  const reset = () => {
+    if (w.dataset.glued) {
+      ['left', 'right', 'bottom', 'top'].forEach(k => w.style.removeProperty(k));
+      delete w.dataset.glued;
+    }
+  };
+  if (!+CFG.rlGlue || w.style.display === 'none') return reset();
+  let pnl = $('bs');
+  while (pnl && pnl !== document.body && getComputedStyle(pnl).position !== 'fixed') pnl = pnl.parentElement;
+  if (!pnl || pnl === document.body || getComputedStyle(pnl).display === 'none') return reset();
+  const r = pnl.getBoundingClientRect();
+  if (!r.width) return reset();
+  const ww = w.offsetWidth || 270,
+    gap = 4;
+  w.dataset.glued = '1';
+  const set = (k, v) => w.style.setProperty(k, v, 'important'); // a sín-mód (uiRail) CSS-e !important – felül kell írni
+  set('right', 'auto');
+  set('top', 'auto');
+  if (r.left - ww - gap >= 70) {
+    /* mellé, balra – az alsó él egy vonalban */
+    set('left', Math.round(r.left - ww - gap) + 'px');
+    set('bottom', Math.round(window.innerHeight - r.bottom) + 'px');
+  } else {
+    /* fölé – a jobb él egy vonalban */
+    set('left', Math.round(Math.max(4, r.right - ww)) + 'px');
+    set('bottom', Math.round(window.innerHeight - r.top + gap) + 'px');
+  }
+}
+window.addEventListener('resize', () => {
+  try {
+    rlGlue();
+  } catch (e) {}
+});
 function rlToggle() {
   RLOPEN = !RLOPEN;
   try {
@@ -33476,6 +33517,9 @@ function rlRender() {
     md = rlMode();
   bt.style.display = on ? '' : 'none';
   w.style.display = on && RLOPEN ? 'block' : 'none';
+  try {
+    rlGlue(); // v1.14.975: a Kör léptetése panelhez tapad
+  } catch (e) {}
   try {
     rlFoPlace(); // v1.14.912
   } catch (e) {}
@@ -35661,6 +35705,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.975 (2026-12-20) – a Rádiónapló a Kör léptetése panelhez tapad (CFG.rlGlue)
 //   v1.14.974 (2026-12-20) – a lövés-választó (hol a találat / hol a repülő) a Hajókártya helyén (CFG.pickDock)
 //   v1.14.973 (2026-12-20) – HAJÓKÁRTYA: a fegyver-szakaszokból egyszerre egy (CFG.cardFold), ikonsor és kattintható fegyver-chipek
 //   v1.14.972 (2026-12-20) – JELENTÉS: a csata közben, a pálya széléről érkező saját támogató kötelék – mikor, honnan, mennyit vesztett addig a konvoj, üres bombatárolók (elbeszélő + hivatalos)
@@ -36050,7 +36095,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.974';
+const VER = 'v1.14.975';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
