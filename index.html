@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.982</title>
+<title>CEG – Konvoj kísérő kampány v1.14.983</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9260,6 +9260,7 @@ const CFG0 = {
   cardTSens: 1,
   cardTGun: 1,
   cardGunBox: 2 /* v1.14.979: 1 = lövegek és AA dobozokban; v1.14.980: 2 = cella-sor (löveg- / AA-cellák, mint a vízibomba-rács), alattuk a lövés-választó */,
+  depPick: 1 /* v1.14.983: U-boat: a választható mélységek a mélység-oszlop melletti oszlopban (kattintható) */,
   dcSimple: 1 /* v1.14.981: a Vízibomba / Hedgehog / Torpedó panel csak név + számláló + rács (a magyarázó szöveg a címre mutatva) */,
   pickInCard: 1 /* v1.14.980: a lövés-választó (hol a találat / hol a repülő) a Hajókártyába ágyazva, a löveg- / AA-cellák alatt */,
   cardTBomb: 1,
@@ -10942,6 +10943,7 @@ const SETUP = [
       ['cardTorpLow', 'Hajókártya: a torpedó-szakasz az ágyúk alatt (0/1; v1.14.348); 0 = az ágyúk fölött (a régi hely)'],
       ['cardTSens', 'Hajókártya tömörítés: a Szenzor táblázat összecsukva, a Joker-irány gombjai látszanak (0/1; v1.14.347)'],
       ['cardTGun', 'Hajókártya tömörítés: az ágyú-táblázat soronként egy sor (0/1; v1.14.346)'],
+      ['depPick', 'U-boat – MÉLYSÉG-VÁLASZTÁS A GRAFIKÁN (0/1; v1.14.983): a hajókép jobb oldalán, a mélység-oszlop (0–8) mellett egy második oszlop; a kockával elérhető mélységek ki vannak színezve, kattintásra az U-boat oda merül / emelkedik. A választott mélység vastag kerettel látszik. Ilyenkor a „Mélység (most)” gombsor elmarad. Csak a kézzel vezetett U-boatnál (az AI-nál és a ködben nem)'],
       ['dcSimple', 'Hajókártya – EGYSZERŰ BOMBA-PANELEK (0/1; v1.14.981): a Vízibomba, a Hedgehog / Squid és a Torpedó panelen csak a név, egy számláló és az irány-rács látszik. Vízibomba: még ledobható ebben a körben (5/5 → 4/5 … 0/5); Hedgehog / Squid: a hátralévő lövések; Torpedó: betöltve / 5. A magyarázat a panelre mutatva olvasható. 0 = a régi, szöveges panelek'],
       ['pickInCard', 'Lövés-választó a Hajókártyába ágyazva (0/1; v1.14.980): a „Hol a találat?” és a „Hol a repülő?” (célkereszt) nem lebegő ablak, hanem a kártya része – a löveg-, illetve az AA-cellák alatt (cardGunBox 2). Ha a hely nem látszik (pl. a Bomba csoport van nyitva), a régi lebegő ablak (pickDock)'],
       ['cardGunBox', 'Hajókártya – LÖVEG- ÉS AA-NÉZET (0/1/2; v1.14.979–980): 2 = CELLA-SOR (alap): „Alap cél” + egy cella lövegenként (G1 … G5) – a kész löveg cellája zöld, kattintásra az a löveg lő; a „▾ külön célok” a soros táblázat. Az AA ugyanígy: „Alap cél” (a hatótávon belüli repülők) + egy cella modulonként. 1 = DOBOZOK: a löveg-táblázat helyett dobozok, mint a vízibombánál. Az azonos lőtávú, azonos célú és állapotú lövegek egy dobozba kerülnek („G1–G5 · 5 löveg”): közös cél, a Lő gomb a következő kész löveggel lő. Ha egy lövegnek külön célt adsz, saját dobozba válik; a ▾ az egyes lövegeket mutatja. Zöld keret = van tüzelésre kész löveg. Az AA-modulok is dobozt kapnak (narancs keret). 0 = a régi táblázatok'],
@@ -30455,13 +30457,41 @@ function depthGauge(s) {
       '</div>'
     );
   };
-  return (
+  const col =
     '<div style="flex:0 0 auto;margin-left:6px" title="az U-boat mélysége: ' +
     (unk ? 'ismeretlen' : cur) +
     '">' +
     Array.from({ length: 9 }, (_, d) => box(d)).join('') +
-    '</div>'
+    '</div>';
+  if (!depPickOn(s)) return col;
+  /* v1.14.983 (depPick): második oszlop – a kockával elérhető mélységek (s.dopts) kiszínezve, kattintásra dep(d) */
+  const can = !s.done && !s.dch,
+    pick = d => {
+      const avail = s.dopts.includes(d) && d <= mx,
+        chosen = s.dch && s.dep === d;
+      const st =
+        'width:30px;height:20px;margin:1px 0;border-radius:3px;box-sizing:border-box;text-align:center;font-size:11px;line-height:16px;padding:0;' +
+        (chosen
+          ? 'background:' + DEPTH_CLR[d] + ';color:#fff;font-weight:bold;border:3px solid #111;'
+          : avail
+            ? 'background:' + DEPTH_CLR[d] + ';color:#fff;border:2px solid #4a8;' + (can ? 'cursor:pointer;' : 'opacity:.55;')
+            : 'background:transparent;border:1px dashed rgba(128,128,128,.45);');
+      if (!avail && !chosen) return '<div style="' + st + '"></div>';
+      return (
+        '<button style="' + st + 'display:block" ' + (can && avail ? 'onclick="dep(' + d + ')" ' : 'disabled ') +
+        'title="' + (chosen ? 'választott mélység: ' + d : 'merülés / emelkedés ide: ' + d) + '">' + (chosen ? '✓' : '→') + d + '</button>'
+      );
+    };
+  return (
+    '<div style="display:flex;flex:0 0 auto">' + col +
+    '<div style="flex:0 0 auto;margin-left:3px" title="választható mélységek (a mozgás-kocka szerint)">' +
+    Array.from({ length: 9 }, (_, d) => pick(d)).join('') +
+    '</div></div>'
   );
+}
+/* depPickOn: a választó oszlop látszik-e – kézzel vezetett, látható U-boat, van mélység-kocka */
+function depPickOn(s) {
+  return !!(+CFG.depPick && s && s.t == 'U' && Array.isArray(s.dopts) && s.dopts.length && !FOGND.has(s) && !(typeof aiOn === 'function' && aiOn(s)));
 }
 /* clsTypeOf (v1.14.822): a hajó TÍPUSA magyarul (korvett, sloop, fregatt, romboló, könnyű- / nehézcirkáló, tengeralattjáró) – az osztály nevéből */
 function clsTypeOf(c) {
@@ -30858,7 +30888,7 @@ function card() {
           'onclick="decoy()">Csali lerakása (' +
           decLeft(s) +
           ')</button></div>';
-      h +=
+      if (!(depPickOn(s) && +CFG.cardDepthBar)) h += // v1.14.983: a grafikán választható (depPick) – a gombsor elmarad
         '<div style="margin-top:6px">Mélység (most): ' +
         s.dopts
           .map(
@@ -36331,6 +36361,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.983 (2026-12-20) – U-boat: választható mélységek a grafikán a mélység-oszlop mellett (depPick); a „Mélység (most)” gombsor elmarad
 //   v1.14.982 (2026-12-20) – egyszeri átállás: a mentett cardGunBox 1 → 2 (a löveg-cellák akkor is, ha a v979 elmentette a dobozokat)
 //   v1.14.981 (2026-12-20) – EGYSZERŰ BOMBA-PANELEK (dcSimple: név + számláló + rács); visszajátszás: a csata végi nyomok letakarva
 //   v1.14.980 (2026-12-20) – LÖVEG- ÉS AA-CELLÁK (cardGunBox 2, a vázlat szerint) + a lövés-választó a kártyába ágyazva (pickInCard)
@@ -36728,7 +36759,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.982';
+const VER = 'v1.14.983';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
