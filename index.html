@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.975</title>
+<title>CEG – Konvoj kísérő kampány v1.14.976</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9059,6 +9059,7 @@ const CFG0 = {
   repNmCell: 0.875 /* v1.14.948: egy taktikai cella tengeri mérföldben; v1.14.954: 3,5 → 0,875 (a negyede, kb. 1750 yard) */,
   cvGapF: 5 /* v1.14.956: a konvoj ELŐTT a pálya széléig hagyott hely (cella; 0 = a szélig mehet) – ez szabja meg, hány kör fér a csatába */,
   cvGap: 5 /* v1.14.953: a konvoj eleje / vége és a játékterület széle közti szabad hely (cella) egyenes irányú csatánál */,
+  repPlay: 1 /* v1.14.976: a csata felvétele körönként és ▶ Visszajátszás a jelentésből */,
   rlGlue: 1 /* v1.14.975: a Rádiónapló a Kör léptetése panelhez tapad */,
   pickDock: 1 /* v1.14.974: a lövés-választó (hol a találat / hol a repülő) a Hajókártya helyén */,
   cardFold: 1 /* v1.14.973: hajókártya – a fegyver-szakaszokból egyszerre egy, ikonsorral */,
@@ -9974,6 +9975,7 @@ const SETUP = [
         'repEng',
         'Elbeszélő jelentés – összecsapások (0/1; v1.14.946): kísérőnként és U-boatonként egy-egy összefoglaló a körönkénti bomba-mondatok helyett: mennyi ideig kereste (az AI célsora vagy a rádió kontaktja alapján), mennyi ideig támadta, hány vízibombát dobott, hány talált, és hogy állt utána az U-boat (ép / sérült / súlyosan sérült, de küzd); az ugyanazt az U-boatot egy időben támadó kísérők közös mondatban („B1 mellé 20:30-kor S2 is csatlakozott…”); a célváltás a bombákból is (kézzel irányított kísérőnél is). 0 = a körönkénti bomba-mondatok'
       ],
+      ['repPlay', 'VISSZAJÁTSZÁS (0/1; v1.14.976): a csata alatt körönként pillanatkép minden hajóról (hely, irány, mélység, elsüllyedt) – a jelentés-papíron és a jelentés ablakában „▶ Visszajátszás”: a taktikai pályán, csúszkával (körök), ⏮ ◀ ▶ ▶▶ ⏭, 1× / 2× / 4× lejátszás, köd ki / be (alapból ki – látszik, hol lapultak az U-boatok), alatta a kör Rádiónapló-sorai. Bezáráskor a pálya visszaáll. Az utolsó csata a következő csatáig marad meg'],
       ['rlGlue', 'Rádiónapló a Kör léptetése panelhez tapadva (0/1; v1.14.975): ha mindkettő látszik, a Rádiónapló közvetlenül a lebegő „Kör léptetése / Összesítés / Csata vége” panel mellé kerül (balra, az alsó éllel egy vonalban; ha ott nincs hely, fölé) – egy tömbben, nem a képernyő két szélén. 0 = a megszokott helyén (bal alul)'],
       ['pickDock', 'Lövés-választó a Hajókártyán (0/1; v1.14.974): a „hol a találat?” (ágyú hajóra) és a „hol a repülő?” (légvédelem) választó a Hajókártya helyén nyílik (a kártya tetején, a szélességéhez igazítva), nem a képernyő közepén – a pálya szabad marad. Ha a kártya nincs nyitva, középen'],
       ['cardFold', 'Hajókártya – ÖSSZECSUKOTT FEGYVER-SZAKASZOK (0/1; v1.14.973): a Lövegek, a Vízibomba / Hedgehog / Squid, a Torpedók és a Légvédelem szakaszaiból egyszerre csak egy látszik – így rövidebb a kártya. Választás az ikonsorral (🎯 Löveg + légvédelem · 💣 Bomba · ➶ Torpedó) vagy az összefoglaló sor fegyver-chipjére kattintva (ágyú, bomba, torpedó, AA). Hajónként megjegyzi a nyitott szakaszt; függő lövés-dobásnál a löveg-szakasz magától nyílik. 0 = minden szakasz látszik (a régi)'],
@@ -13042,6 +13044,8 @@ function zLayApply(nRent) {
 let UBR = {};
 function reset() {
   UBR = {};
+  if (typeof RPLAY !== 'undefined' && RPLAY) replayClose(); // v1.14.976: nyitott lejátszó bezárása
+  REPLAY = []; // v1.14.976: új csata – új felvétel
   ADMCMD_DONE = 0; // v1.14.971
   SZPICK = null;
   RPL = {}; // v1.14.845: elhárított U-boat – új csata
@@ -22746,8 +22750,144 @@ function escDistRec() {
   } catch (e) {}
 }
 var ESCA = {};
+/* ===== VISSZAJÁTSZÁS (v1.14.976, CFG.repPlay) =====
+   Felvétel: körönként (alogTurn) egy pillanatkép minden hajóról – hely, irány, mélység, elsüllyedt / kilépett – és a hajó objektum
+   hivatkozása (a rajzoláshoz). A reset() üríti, így mindig az utolsó csata van meg (a következő csatáig).
+   Lejátszó: a taktikai pályán, a valódi rajzzal – fölül csúszka (körök), ⏮ ◀ ▶/⏸ ▶▶ ⏭, sebesség 1×/2×/4×, köd ki/be,
+   alatta az adott kör Rádiónapló-sorai. Bezáráskor minden hajó visszakapja a valódi (csata végi) állapotát. */
+let REPLAY = [], // [{k, hm, s: [[obj, x, y, dir, dep, gone]]}]
+  RPLAY = null; // a lejátszó állapota (null = nincs nyitva)
+function replayRec() {
+  if (!+CFG.repPlay || typeof ships === 'undefined') return;
+  try {
+    const hm = typeof stHour === 'function' && typeof todHM === 'function' ? todHM(stHour(turn)) : '';
+    if (REPLAY.length && REPLAY[REPLAY.length - 1].k === turn) REPLAY.pop();
+    REPLAY.push({ k: turn, hm: hm, s: ships.map(q => [q, q.x, q.y, q.dir, q.dep | 0, q.sunk || q.sink ? 1 : 0]) });
+  } catch (e) {}
+}
+/* a lejátszó megnyitása – a csata végi állapot is bekerül utolsó képkockának */
+function replayOpen() {
+  if (!REPLAY.length) return say('Nincs felvett csata a visszajátszáshoz.');
+  replayRec();
+  /* a nyitott papír / ablak csak elrejtve (a csata végi folyamat a papír bezárására vár), bezáráskor visszajön */
+  const hid = ['ordOv', 'taleDlg', 'phrDlg'].map(id => document.getElementById(id)).filter(Boolean);
+  hid.forEach(x => (x.dataset.rplDisp = x.style.display, (x.style.display = 'none')));
+  const view0 = document.body.dataset.view || 'TAC';
+  try {
+    showView('TAC');
+  } catch (e) {}
+  /* a valódi állapot mentése: a hajók listája és minden szereplő helye */
+  const all = new Set();
+  REPLAY.forEach(f => f.s.forEach(r => all.add(r[0])));
+  RPLAY = {
+    i: 0,
+    play: 0,
+    spd: 1,
+    fog: CFG.fog,
+    live: ships,
+    sel: sel,
+    pos: [...all].map(q => [q, q.x, q.y, q.dir, q.dep, q.sunk, q.sink]),
+    tm: null,
+    hid: hid,
+    view0: view0
+  };
+  CFG.fog = 0;
+  sel = null;
+  const bar = document.createElement('div');
+  bar.id = 'rplBar';
+  bar.style.cssText =
+    'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:10001;background:rgba(14,24,34,.95);color:#e8eef3;border:2px solid #4a8;border-radius:8px;padding:6px 10px;font:13px system-ui;width:min(640px,96vw);box-shadow:0 4px 16px rgba(0,0,0,.5)';
+  bar.innerHTML =
+    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>▶ Visszajátszás</b>' +
+    '<button onclick="replayGo(0)">⏮</button><button onclick="replayGo(RPLAY.i-1)">◀</button>' +
+    '<button id="rplPlay" onclick="replayPlay()">▶</button><button onclick="replayGo(RPLAY.i+1)">▶▶</button>' +
+    '<button onclick="replayGo(REPLAY.length-1)">⏭</button>' +
+    '<select onchange="RPLAY.spd=+this.value"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>' +
+    '<label><input type="checkbox" onchange="CFG.fog=this.checked?RPLAY.fog:0;replayGo(RPLAY.i)"> köd</label>' +
+    '<span id="rplLab" style="margin-left:auto"></span><button onclick="replayClose()">✕ Bezár</button></div>' +
+    '<input id="rplSl" type="range" min="0" max="' + (REPLAY.length - 1) + '" value="0" style="width:100%" oninput="replayGo(+this.value)">' +
+    '<div id="rplRl" style="max-height:84px;overflow:auto;font:12px/1.35 ui-monospace,monospace;color:#bfe3ff"></div>';
+  document.body.appendChild(bar);
+  replayGo(0);
+}
+/* egy képkocka kirajzolása */
+function replayGo(i) {
+  if (!RPLAY) return;
+  i = Math.max(0, Math.min(REPLAY.length - 1, i | 0));
+  RPLAY.i = i;
+  const f = REPLAY[i];
+  ships = f.s.filter(r => !r[5]).map(r => {
+    const q = r[0];
+    q.x = r[1];
+    q.y = r[2];
+    q.dir = r[3];
+    q.dep = r[4];
+    return q;
+  });
+  try {
+    draw();
+  } catch (e) {}
+  const lab = $('rplLab'),
+    sl = $('rplSl'),
+    rl = $('rplRl');
+  if (lab) lab.textContent = f.k + '. kör' + (f.hm ? ' · ' + f.hm : '') + ' · ' + (i + 1) + '/' + REPLAY.length;
+  if (sl) sl.value = i;
+  if (rl)
+    rl.innerHTML =
+      (typeof RLGF !== 'undefined' ? RLGF : [])
+        .filter(q => (q.k | 0) === f.k)
+        .map(q => '<div>' + String(q.t).replace(/</g, '&lt;') + '</div>')
+        .join('') || '<div style="opacity:.6">– ebben a körben nem volt rádióforgalom –</div>';
+}
+function replayPlay() {
+  if (!RPLAY) return;
+  RPLAY.play = !RPLAY.play;
+  const b = $('rplPlay');
+  if (b) b.textContent = RPLAY.play ? '⏸' : '▶';
+  const tick = () => {
+    if (!RPLAY || !RPLAY.play) return;
+    if (RPLAY.i >= REPLAY.length - 1) {
+      RPLAY.play = 0;
+      if (b) b.textContent = '▶';
+      return;
+    }
+    replayGo(RPLAY.i + 1);
+    RPLAY.tm = setTimeout(tick, 900 / RPLAY.spd);
+  };
+  if (RPLAY.play) tick();
+}
+/* bezárás: a valódi állapot vissza */
+function replayClose() {
+  if (!RPLAY) return;
+  clearTimeout(RPLAY.tm);
+  RPLAY.pos.forEach(([q, x, y, d, dp, sk, sn]) => {
+    q.x = x;
+    q.y = y;
+    q.dir = d;
+    q.dep = dp;
+    q.sunk = sk;
+    q.sink = sn;
+  });
+  ships = RPLAY.live;
+  sel = RPLAY.sel;
+  CFG.fog = RPLAY.fog;
+  const hid = RPLAY.hid || [],
+    v0 = RPLAY.view0;
+  RPLAY = null;
+  const b = $('rplBar');
+  if (b) b.remove();
+  hid.forEach(x => (x.style.display = x.dataset.rplDisp || ''));
+  try {
+    if (v0 && v0 !== 'TAC') showView(v0);
+  } catch (e) {}
+  try {
+    draw();
+    card();
+  } catch (e) {}
+}
 function alogTurn() {
   escDistRec(); // v1.14.945: körönként, az elemzési napló kapcsolójától függetlenül
+  replayRec(); // v1.14.976: a visszajátszás pillanatképe
   if (!CFG.alogOn) return;
   alogAdd(
     '── kör ' +
@@ -26268,6 +26408,7 @@ function rptStyleBtns() {
     (+CFG.repTale && RPT_LAST ? ' <button onclick="taleShow()">📖 Novella</button>' : '') +
     (+CFG.repOff && RPT_LAST && ECO.side !== 'X' ? ' <button onclick="offShow()">📄 Hivatalos jelentés</button>' : '') +
     (+CFG.repKtb && RPT_LAST && ECO.side === 'X' ? ' <button onclick="ktbShow()">📄 Kampfbericht</button>' : '') +
+    (+CFG.repPlay && typeof REPLAY !== 'undefined' && REPLAY.length > 1 ? ' <button onclick="replayOpen()">▶ Visszajátszás</button>' : '') +
     '</p>'
   );
 }
@@ -35705,6 +35846,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.976 (2026-12-20) – ▶ VISSZAJÁTSZÁS (CFG.repPlay): körönkénti pillanatkép, lejátszó csúszkával, sebességgel, köd ki/be, Rádiónapló-sorokkal
 //   v1.14.975 (2026-12-20) – a Rádiónapló a Kör léptetése panelhez tapad (CFG.rlGlue)
 //   v1.14.974 (2026-12-20) – a lövés-választó (hol a találat / hol a repülő) a Hajókártya helyén (CFG.pickDock)
 //   v1.14.973 (2026-12-20) – HAJÓKÁRTYA: a fegyver-szakaszokból egyszerre egy (CFG.cardFold), ikonsor és kattintható fegyver-chipek
@@ -36095,7 +36237,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.975';
+const VER = 'v1.14.976';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
