@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.972</title>
+<title>CEG – Konvoj kísérő kampány v1.14.973</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7376,12 +7376,64 @@ function dmgPctChip(s, k) {
     ')</small></span>'
   );
 }
+/* ===== HAJÓKÁRTYA – ÖSSZECSUKOTT FEGYVER-SZAKASZOK (v1.14.973, CFG.cardFold) =====
+   A kártya rövidebb: a fegyver-szakaszokból (Lövegek, Vízibomba / Hedgehog / Squid, Torpedók, Légvédelem) egyszerre csak egy látszik.
+   Választás: az ikonsor a szakaszok helyén, vagy a fegyver-chip az összefoglaló sorban. Hajónként megjegyzi, melyik volt nyitva;
+   függő lövés-dobásnál a löveg-szakasz magától nyílik. */
+const CARDOPEN = {}; // hajó-azonosító → nyitott fegyvercsoport ('gun' | 'dc' | 'torp' | 'aa')
+const CF_G = [
+  ['gun', '🎯', 'Löveg', /^Lövegek/],
+  ['dc', '💣', 'Bomba', /^(Vízibomba|Mélységi bomba)/],
+  ['torp', '➶', 'Torpedó', /^Torpedók/]
+  /* a Légvédelem a löveg-szakasz része (a lövegekkel együtt nyílik) – külön csoportot nem kap */
+];
+function cardFoldOpen(g) {
+  if (!sel) return;
+  CARDOPEN[sel.id] = g;
+  card();
+}
+function cardFoldHtml(s, h) {
+  if (!+CFG.cardFold || !s) return h;
+  const secs = [];
+  h.replace(/<!--s:(.*?)-->/g, (m, t) => {
+    const g = CF_G.find(x => x[3].test(t));
+    if (g && !secs.includes(g[0])) secs.push(g[0]);
+    return m;
+  });
+  if (secs.length < 2) return h;
+  let open = CARDOPEN[s.id];
+  /* függő lövés-dobás ennél a hajónál → a löveg-szakasz */
+  try {
+    if (typeof gmBanner === 'function' && secs.includes('gun') && /dob/i.test(gmBanner(s) || '')) open = 'gun';
+  } catch (e) {}
+  if (!secs.includes(open)) open = secs[0];
+  CARDOPEN[s.id] = open;
+  let first = true;
+  const bar =
+    '<div class="cfBar" style="display:flex;gap:4px;margin:6px 0 2px;flex-wrap:wrap">' +
+    CF_G.filter(g => secs.includes(g[0]))
+      .map(g => '<button onclick="cardFoldOpen(\'' + g[0] + '\')" style="flex:1;min-width:64px;padding:3px 4px;' + (g[0] === open ? 'font-weight:bold;outline:2px solid #4a8;' : 'opacity:.75;') + '">' + g[1] + ' ' + g[2] + '</button>')
+      .join('') +
+    '</div>';
+  /* a nem nyitott fegyver-szakaszok kimaradnak; az első helyére kerül az ikonsor */
+  return h.replace(/<!--s:(.*?)-->([\s\S]*?)<!--\/s-->/g, (m, t, b) => {
+    const g = CF_G.find(x => x[3].test(t));
+    if (!g) return m;
+    const pre = first ? bar : '';
+    first = false;
+    return pre + (g[0] === open ? m : '');
+  });
+}
 function chipHtml(s, k) {
   /* chipBox: egy színes négyzet (cím + érték); bad = piros, ha a készlet / a működő darabszám kisebb a teljesnél */
+  /* v1.14.973 (CFG.cardFold): a fegyver-chip kattintásra a saját szakaszát nyitja (egyszerre egy) */
+  const fg = { ágyú: 'gun', AA: 'gun', torpedó: 'torp', bomba: 'dc', hedgehog: 'dc', squid: 'dc' };
   const box = (t, v, bad, tip) =>
     '<span title="' +
     (tip || t) +
-    '" style="display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border:1px solid rgba(128,128,128,.6);border-radius:4px;background:' +
+    '"' +
+    (+CFG.cardFold && fg[t] ? ' onclick="cardFoldOpen(\'' + fg[t] + '\')"' : '') +
+    ' style="' + (+CFG.cardFold && fg[t] ? 'cursor:pointer;' : '') + 'display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border:1px solid rgba(128,128,128,.6);border-radius:4px;background:' +
     (bad ? 'rgba(211,47,47,.22)' : 'rgba(128,128,128,.12)') +
     '"><small>' +
     t +
@@ -9007,6 +9059,7 @@ const CFG0 = {
   repNmCell: 0.875 /* v1.14.948: egy taktikai cella tengeri mérföldben; v1.14.954: 3,5 → 0,875 (a negyede, kb. 1750 yard) */,
   cvGapF: 5 /* v1.14.956: a konvoj ELŐTT a pálya széléig hagyott hely (cella; 0 = a szélig mehet) – ez szabja meg, hány kör fér a csatába */,
   cvGap: 5 /* v1.14.953: a konvoj eleje / vége és a játékterület széle közti szabad hely (cella) egyenes irányú csatánál */,
+  cardFold: 1 /* v1.14.973: hajókártya – a fegyver-szakaszokból egyszerre egy, ikonsorral */,
   szOn: 1 /* v1.14.971: parancsmód – Zónaközép / kutatási zóna / Vissza a helyedre (rang-kampányban tengernagyi rangtól) */,
   admCmd: 1 /* v1.14.971: tengernagyi rangon a csata elején csak a zászlóshajó kézi, a többi saját hajó parancs alatt */,
   repJoin: 1 /* v1.14.970: a jelentések elmondják, ha a saját köteléked (TF) csatlakozott az NPC-konvojhoz */,
@@ -9919,6 +9972,7 @@ const SETUP = [
         'repEng',
         'Elbeszélő jelentés – összecsapások (0/1; v1.14.946): kísérőnként és U-boatonként egy-egy összefoglaló a körönkénti bomba-mondatok helyett: mennyi ideig kereste (az AI célsora vagy a rádió kontaktja alapján), mennyi ideig támadta, hány vízibombát dobott, hány talált, és hogy állt utána az U-boat (ép / sérült / súlyosan sérült, de küzd); az ugyanazt az U-boatot egy időben támadó kísérők közös mondatban („B1 mellé 20:30-kor S2 is csatlakozott…”); a célváltás a bombákból is (kézzel irányított kísérőnél is). 0 = a körönkénti bomba-mondatok'
       ],
+      ['cardFold', 'Hajókártya – ÖSSZECSUKOTT FEGYVER-SZAKASZOK (0/1; v1.14.973): a Lövegek, a Vízibomba / Hedgehog / Squid, a Torpedók és a Légvédelem szakaszaiból egyszerre csak egy látszik – így rövidebb a kártya. Választás az ikonsorral (🎯 Löveg + légvédelem · 💣 Bomba · ➶ Torpedó) vagy az összefoglaló sor fegyver-chipjére kattintva (ágyú, bomba, torpedó, AA). Hajónként megjegyzi a nyitott szakaszt; függő lövés-dobásnál a löveg-szakasz magától nyílik. 0 = minden szakasz látszik (a régi)'],
       ['szOn', 'TENGERNAGYI PARANCSMÓD (0/1; v1.14.971): a hajókártyán „🎯 Zónaközép” – kattints a pályán: a hajó KUTATÁSI ZÓNÁT kap a tengerhez kötve (helyben marad, a konvoj elhalad mellette), NPC-módban odamegy, ott keres, és ha kell, harcol – AMÍG VISSZA NEM HÍVOD („↩ Vissza a helyedre”: az őrjárat-zóna, amely a konvojjal mozog). A parancs a Rádiónaplóban („ComEsc → D3: új kutatási terület…”). Saját hajónál „🕹 kézi / 🤖 parancs alatt” kapcsoló. A rang-kampányban csak tengernagyi rangtól; alatta a hajókat kézzel irányítod; szabad csatában mindig elérhető'],
       ['admCmd', 'Tengernagyi parancsmód a csata elején (0/1; v1.14.971): tengernagyi rangon a saját hajóid közül csak az első (a zászlóshajó) kézi, a többi automatikusan parancs alá kerül (NPC-módban hajtja végre a zóna-parancsokat). A hajókártyán hajónként visszaállítható kézire'],
       ['repJoin', 'Jelentés – CSATLAKOZOTT TÁMOGATÓCSOPORT (0/1; v1.14.970): ha a saját köteléked (TF) a csata napján vagy előtte való napon csatlakozott az NPC-konvojhoz, az elbeszélő jelentés ezzel kezd („A konvojt mindössze W23 és W24 kísérte – ekkor futott be a TF3 támogatócsoport: D1, D2, D3 és D4.”), a fejléc is jelzi; a novella külön bekezdést kap („Aztán a látóhatáron feltűntek a TF3 hajói…”); a hivatalos jelentés az összefoglalóban és – ha a bombák legalább 60%-át a csoport dobta – az értékelésben („A támogatócsoport csatlakozása döntőnek bizonyult…”)'],
@@ -30472,6 +30526,8 @@ function card() {
     }
     h = h.replace(/<!--\/?tp-->/g, '').replace('<!--tpat-->', '');
   }
+  /* v1.14.973 (CFG.cardFold): a fegyver-szakaszokból egyszerre csak egy látszik; fölöttük ikonsor (🎯 löveg · 💣 bomba · ➶ torpedó) */
+  h = cardFoldHtml(s, h);
   /* keretek (v1.14.312, cardFrames): a <!--s:Cím--> … <!--/s--> jelölők közti rész keretet kap; kikapcsolva csak a jelölők tűnnek el */
   h = h.replace(/<!--s:(.*?)-->([\s\S]*?)<!--\/s-->/g, (m, t, b) =>
     CFG.cardFrames ? '<fieldset class="sec"><legend>' + t + '</legend>' + b + '</fieldset>' : b
@@ -35586,6 +35642,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.973 (2026-12-20) – HAJÓKÁRTYA: a fegyver-szakaszokból egyszerre egy (CFG.cardFold), ikonsor és kattintható fegyver-chipek
 //   v1.14.972 (2026-12-20) – JELENTÉS: a csata közben, a pálya széléről érkező saját támogató kötelék – mikor, honnan, mennyit vesztett addig a konvoj, üres bombatárolók (elbeszélő + hivatalos)
 //   v1.14.971 (2026-12-20) – TENGERNAGYI PARANCSMÓD 1. lépcső (CFG.szOn, CFG.admCmd): Zónaközép → kutatási zóna (a tengerhez kötve, visszahívásig), Vissza a helyedre, parancs alatti saját hajó NPC-módban, tengernagyi rangtól
 //   v1.14.970 (2026-12-20) – JELENTÉS: a csatlakozott saját támogatócsoport (TF) – elbeszélő első mondat és fejléc, novella-bekezdés, hivatalos összefoglaló és értékelés (CFG.repJoin)
@@ -35973,7 +36030,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.972';
+const VER = 'v1.14.973';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
