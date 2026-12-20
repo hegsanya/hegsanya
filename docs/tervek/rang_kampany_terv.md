@@ -74,7 +74,8 @@
    - **Nincs külön mini térkép:** a taktikai térkép maga a parancsnoki asztal. Hajó kijelölése → **„Zónaközép”** gomb → cella: a zóna közepe odaugrik (a méret marad), a hajó NPC-ként odamegy, és ha kell, harcol.
    - **Két zónafajta:** az **őrjárat-zóna** a konvojhoz kötött, vele mozog (mint most); a **kutatási zóna** a tengerhez kötött, helyben marad – a hajó ott keres, **amíg vissza nem hívod** („Vissza a helyedre”); magától nem tér vissza.
    - **Rang:** a tengernagyi rangtól; alatta (Kommodorig) a hajókat kézzel kell irányítani.
-   - Később ráépíthető: a rádióparancs késleltetése (a következő körben hat) és az engedelmesség a tisztek szerint.
+   - ✅ **1. lépcső kész (v1.14.971):** Zónaközép → kutatási zóna, Vissza a helyedre, kézi / parancs alatt váltó, tengernagyi rangtól, a zászlóshajó kézi (admCmd).
+   - Következő lépcsők: a rádióparancs késleltetése (a következő körben hat) és az engedelmesség a tisztek szerint; a 13. pont (útvonal rangonként, állomány, TF 6 felett, konvoj-összevonás).
 
 ## Szabad mozgás – a szabályok most maradnak
 Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
