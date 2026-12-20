@@ -70,6 +70,12 @@
    - **Felelősség:** a csoportod által kísért konvoj elvesztett teherhajói számítanak (ahogy ma az ellentengernagynál – ez lejjebb kerül a Kommodorhoz).
    - A jelentésben és a naplóban a csata „Commodore”-ja → **ComCon** (a félreértés ellen).
 
+15. **Tengernagyi parancsmód – döntés (2026-12-20):** a tengernagy nem irányít minden hajót egyesével („a hadnagyi rang fordítottja”) – legfeljebb a zászlóshajót, a többinek utasítást ad, és azok NPC-módban hajtják végre.
+   - **Nincs külön mini térkép:** a taktikai térkép maga a parancsnoki asztal. Hajó kijelölése → **„Zónaközép”** gomb → cella: a zóna közepe odaugrik (a méret marad), a hajó NPC-ként odamegy, és ha kell, harcol.
+   - **Két zónafajta:** az **őrjárat-zóna** a konvojhoz kötött, vele mozog (mint most); a **kutatási zóna** a tengerhez kötött, helyben marad – a hajó ott keres, **amíg vissza nem hívod** („Vissza a helyedre”); magától nem tér vissza.
+   - **Rang:** a tengernagyi rangtól; alatta (Kommodorig) a hajókat kézzel kell irányítani.
+   - Később ráépíthető: a rádióparancs késleltetése (a következő körben hat) és az engedelmesség a tisztek szerint.
+
 ## Szabad mozgás – a szabályok most maradnak
 Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
 
