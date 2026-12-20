@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.988</title>
+<title>CEG – Konvoj kísérő kampány v1.14.989</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9065,6 +9065,7 @@ const CFG0 = {
   cvGap: 5 /* v1.14.953: a konvoj eleje / vége és a játékterület széle közti szabad hely (cella) egyenes irányú csatánál */,
   repSave: 1 /* v1.14.977: fontos csata mentése (visszajátszás + jelentés) – Összegzés lap */,
   repSaveMax: 10 /* v1.14.977: legfeljebb ennyi mentett csata */,
+  repAir: 1 /* v1.14.989: a jelentésekben a légitámadás részletei (sérült / lezuhant gépek, légvédelmi tűz, célt tévesztett támadások) */,
   repPlayFx: 1 /* v1.14.986: a visszajátszásban a bombázás, a lövések, a torpedók és a találatok helye */,
   repPlay: 1 /* v1.14.976: a csata felvétele körönként és ▶ Visszajátszás a jelentésből */,
   rlGlue: 1 /* v1.14.975: a Rádiónapló a Kör léptetése panelhez tapad */,
@@ -9990,6 +9991,7 @@ const SETUP = [
       ],
       ['repSave', 'MENTETT CSATÁK (0/1; v1.14.977): a csata végi jelentésen „💾 Csata mentése” – a böngészőben megőrzi a visszajátszást (a hajók, a körönkénti helyek, a Rádiónapló) és az elbeszélő jelentést. Az Összegzés lapon „🎞 Mentett csaták”: ▶ Visszajátszás · 📄 Jelentés · 🗑 törlés'],
       ['repSaveMax', 'Mentett csaták legnagyobb száma (v1.14.977; alap 10): ennél több mentésnél a legrégebbi kiesik (a böngésző tárhelye véges: egy csata kb. 100–300 kB)'],
+      ['repAir', 'Jelentések – LÉGITÁMADÁS (0/1; v1.14.989): az elbeszélő jelentés a repülők belépése, a találatok és a lelőtt gépek mellett a célt tévesztett légi támadásokat, a megrongált és a később lezuhant gépeket, a kísérők légvédelmi tüzét is leírja; a Hivatalos jelentés a 2. pontban külön bekezdést kap (gépek száma, találatok hajónként, lelőtt / megrongált gépek, ki lőtte le)'],
       ['repPlayFx', 'Visszajátszás – AKCIÓK A PÁLYÁN (0/1; v1.14.986): a lejátszott körben a vízibombák helye (narancs gyűrű), a lövések (vonal a lövőtől a célig: piros = talált, sárga szaggatott = mellé; az AA narancs), a torpedók útja (fehér pontok) és a találatok / robbanások (piros csillag). Az előző kör akciói halványan. A mentett csatákban is (az ez után mentettekben)'],
       ['repPlay', 'VISSZAJÁTSZÁS (0/1; v1.14.976): a csata alatt körönként pillanatkép minden hajóról (hely, irány, mélység, elsüllyedt) – a jelentés-papíron és a jelentés ablakában „▶ Visszajátszás”: a taktikai pályán, csúszkával (körök), ⏮ ◀ ▶ ▶▶ ⏭, 1× / 2× / 4× lejátszás, köd ki / be (alapból ki – látszik, hol lapultak az U-boatok), alatta a kör Rádiónapló-sorai. Bezáráskor a pálya visszaáll. Az utolsó csata a következő csatáig marad meg'],
       ['rlGlue', 'Rádiónapló a Kör léptetése panelhez tapadva (0/1; v1.14.975): ha mindkettő látszik, a Rádiónapló közvetlenül a lebegő „Kör léptetése / Összesítés / Csata vége” panel mellé kerül (balra, az alsó éllel egy vonalban; ha ott nincs hely, fölé) – egy tömbben, nem a képernyő két szélén. 0 = a megszokott helyén (bal alul)'],
@@ -23391,6 +23393,8 @@ function rptParse() {
     evade: [] /* v1.14.412: kísérőre tartó torpedó „mellé” – a kísérő kitért: {k,id} */,
     airIn: [] /* légi belépések: {k,n,ids} */,
     airB: [] /* bombázások: {k,air,ship,dmg,res,tons,down:{by,w}|null} */,
+    airDn: [] /* v1.14.989: a bombázáson kívül lelőtt / lezuhant gépek: {k,air,by,crash} */,
+    airFire: {} /* v1.14.989: a kísérők légvédelmi lövései: airFire[kísérő] = {k,n} */,
     gun: [] /* ágyúlövések: {k,by,tg,hit,dmg,res,tons} (felszíni hajó ↔ konvoj / kísérők) */,
     zIn: {} /* felszíni ellenség belépése: zIn[Z] = {k,n} */,
     zTorp: [] /* felszíni hajó torpedó-sorozatai: {k,id,n} */,
@@ -23440,6 +23444,24 @@ function rptParse() {
     ) {
       E.evade.push({ k: k, id: r[1] });
       return;
+    }
+    /* v1.14.989 (repAir): megrongált gép, a bombázáson kívül lelőtt / lezuhant gép, a kísérők légvédelmi lövései */
+    {
+      const body = t.replace(/^R\d+ (?:belépett a konvojba|bombázza|torpedózza):\s*(?:[A-Z]+\d+[A-Z]*\.\s*)?/, ''),
+        byOf = x => {
+          const z = /([A-Z]+\d+[A-Z]*) (?:légvédelme|\S+) (?:lelőtte|eltalálta)/.exec(x);
+          return z ? z[1] : null;
+        };
+      let z;
+      if ((z = /(R\d+) megsérült: −(\d+) sebesség/.exec(t))) E.airHurt.push({ k: k, id: z[1], by: byOf(body), loss: +z[2] });
+      if (!/^🎲/.test(t) && !/^R\d+ (?:belépett a konvojba|bombázza|torpedózza):/.test(t) && (AIR_DOWN_RX.test(t) || /\(sérült gép\) lezuhant/.test(t))) {
+        const a = (/(?:lelőtte|eltalálta): (R\d+)/.exec(t) || /\b(R\d+)\b/.exec(t) || [])[1];
+        if (a && !E.airDn.some(x => x.air === a)) E.airDn.push({ k: k, air: a, by: /lezuhant/.test(t) ? null : byOf(t), crash: /lezuhant/.test(t) ? 1 : 0 });
+      }
+      if ((z = /^🎲 ([A-Z]+\d+[A-Z]*) \S+(?: \(légvédelem\))? → (R\d+) \(táv/.exec(t)) && !/^M/.test(z[1])) {
+        const f = (E.airFire[z[1]] = E.airFire[z[1]] || { k: k, n: 0 });
+        f.n++;
+      }
     }
     /* légi támadás: belépés és bombázások (a lelőtt gépnél: ki lőtte le) */
     if ((r = /(\d+) ellenséges repülő belépett: ([R\d, ]+)/.exec(t)))
@@ -24331,8 +24353,25 @@ function rptStory(E) {
   E.airIn.forEach(a =>
     add(a.k, 1, stPick([a.n + ' német repülőgép tűnt fel az égen.', 'Motorzúgás: ' + a.n + ' repülőgép közeledett.', 'Riadó – ' + a.n + ' gép bukkant ki a felhők közül.']))
   );
+  if (+CFG.repAir) {
+    /* v1.14.989: a kísérők légvédelmi tüze (kísérőnként egyszer, az első lövésnél) */
+    Object.keys(E.airFire || {}).forEach(e =>
+      add(E.airFire[e].k, 2.5, stPick([N(e) + ' légvédelme tüzet nyitott a repülőkre.', N(e) + ' lövegei az égre fordultak – zárótűz a gépekre.', 'Az égre szegeződtek ' + stArt(e) + ' ' + N(e) + ' csövei.']))
+    );
+    /* megrongált gépek */
+    (E.airHurt || []).forEach(h =>
+      add(h.k, 3.5, stPick([(h.by ? N(h.by) + ' légvédelme eltalálta ' + stArt(h.id) + ' ' + h.id + ' gépet' : 'Találat érte ' + stArt(h.id) + ' ' + h.id + ' gépet') + ' – füstcsíkot húzva folytatta.', (h.by ? N(h.by) + ' tüze megrongálta ' + stArt(h.id) + ' ' + h.id + ' gépet' : stArt(h.id).replace(/^a/, 'A') + ' ' + h.id + ' megsérült') + '; a gép lelassult, imbolyogva repült tovább.']))
+    );
+    /* lelőtt / lezuhant gépek, amelyek nem bombázás közben estek le */
+    (E.airDn || []).forEach(d =>
+      add(d.k, 4, d.crash ? stPick(['A sérült ' + d.air + ' nem bírta tovább – a tengerbe zuhant.', stArt(d.air).replace(/^a/, 'A') + ' ' + d.air + ' motorja leállt, a gép a hullámokba csapódott.']) : stPick([d.air + ' lángolva zuhant a tengerbe' + (d.by ? ' (' + N(d.by) + ')' : '') + '.', (d.by ? N(d.by) + ' leszedte ' + stArt(d.air) + ' ' + d.air + ' gépet.' : d.air + ' lezuhant.')]))
+    );
+  }
   E.airB.forEach(a => {
     if (a.down) add(a.k, 4, stPick([a.air + ' lángolva zuhant a tengerbe (' + N(a.down.by) + ').', N(a.down.by) + ' légvédelme leszedte ' + stArt(a.air) + ' ' + a.air + ' gépet.']));
+    /* v1.14.989: célt tévesztett légi támadás */
+    if (+CFG.repAir && a.ship && a.ship !== 'konvoj' && !a.dmg && !a.down)
+      add(a.k, 3, a.torp ? stPick([a.air + ' torpedót vetett ' + stArt(a.ship) + ' ' + N(a.ship) + ' felé – a torpedó célt tévesztett.', a.air + ' alacsonyan rárepült ' + stArt(a.ship) + ' ' + N(a.ship) + ' hajóra, de a torpedója elhúzott mellette.']) : stPick([a.air + ' bombái ' + stArt(a.ship) + ' ' + N(a.ship) + ' mellé hullottak.', a.air + ' rácsapott ' + stArt(a.ship) + ' ' + N(a.ship) + ' hajóra – a bombák a vízbe csapódtak.']));
     if (a.ship && a.ship !== 'konvoj' && a.dmg)
       add(a.k, 3, (a.torp ? 'Légi torpedó' : 'Bomba') + ' csapódott ' + stArt(a.ship) + ' ' + a.ship + ' közelébe' + (/elsüllyed/.test(a.res) ? ' – a hajó elsüllyedt' + (a.tons ? ' (' + a.tons + ' t)' : '') : /megáll/.test(a.res) ? ' – a hajó megállt' : '') + '.');
   });
@@ -25427,6 +25466,42 @@ function rptOff(E) {
     const out = U.filter(u => E.uExit[u] != null && !E.uDead[u]);
     if (out.length) T.push(j(out) + ' később elhagyta a harcmezőt.');
     if (T.length) B.push({ p: T.join(' ') });
+  }
+  /* v1.14.989 (repAir): LÉGITÁMADÁS – a 2. pont külön bekezdése (U-boat nélkül cím nélküli szakasz) */
+  if (+CFG.repAir && (E.airIn.length || E.airB.length)) {
+    if (!U.length) B.push({ h: 'Légitámadás' });
+    const nA = E.airIn.reduce((a, x) => a + x.n, 0) || new Set(E.airB.map(a => a.air)).size,
+      atk = E.airB.filter(a => a.ship && a.ship !== 'konvoj'),
+      hitA = atk.filter(a => a.dmg),
+      missA = atk.filter(a => !a.dmg && !a.down),
+      fate = a => (/elsüllyed/.test(a.res) ? 'elsüllyedt' : /megáll/.test(a.res) ? 'megállt' : 'megsérült'),
+      downs = E.airB.filter(a => a.down).map(a => a.air + ' (' + a.down.by + ')').concat((E.airDn || []).filter(d => !d.crash).map(d => d.air + (d.by ? ' (' + d.by + ')' : ''))),
+      crash = (E.airDn || []).filter(d => d.crash).map(d => d.air),
+      hurt = [...new Set((E.airHurt || []).map(h => h.id))].filter(id => !crash.includes(id) && !downs.some(x => x.startsWith(id + ' ') || x === id));
+    const P = [];
+    P.push(
+      (E.airIn.length ? stWhen(E.airIn[0].k, true).replace(/^./, c => c.toUpperCase()) + ' ' : '') +
+        taleNum(nA, false, true) + ' ellenséges repülőgép támadta a köteléket' +
+        (atk.length ? ' (' + taleNum(atk.length, false, true) + ' ' + (atk.every(a => a.torp) ? 'légitorpedó-' : atk.some(a => a.torp) ? 'torpedó- és bomba' : 'bomba') + 'támadás)' : '') + '.'
+    );
+    /* hajónként egyszer: a legsúlyosabb kimenetel, a támadó gépekkel */
+    const RK = { megsérült: 1, megállt: 2, elsüllyedt: 3 },
+      byShip = {};
+    hitA.forEach(a => {
+      const o = (byShip[a.ship] = byShip[a.ship] || { f: 'megsérült', air: [], tons: 0 });
+      if (RK[fate(a)] > RK[o.f]) o.f = fate(a);
+      if (!o.air.includes(a.air)) o.air.push(a.air);
+      o.tons = Math.max(o.tons, a.tons || 0);
+    });
+    const hs = Object.keys(byShip);
+    if (hs.length) P.push('Találatot kapott: ' + j(hs.map(id => id + ' – ' + byShip[id].f + (byShip[id].f == 'elsüllyedt' && byShip[id].tons ? ' (' + byShip[id].tons.toLocaleString('hu-HU') + ' BRT)' : '') + ' (' + j(byShip[id].air) + ')')) + '.');
+    if (missA.length) P.push(taleNum(missA.length, true, true) + ' légi támadás célt tévesztett' + ' (' + j([...new Set(missA.map(a => a.ship))]) + ').');
+    if (downs.length) P.push('A légvédelem ' + taleNum(downs.length, false, true) + ' gépet lőtt le: ' + j(downs) + '.');
+    if (crash.length) P.push(j(crash) + ' a találatok után lezuhant.');
+    if (hurt.length) P.push('Megrongálódott, de elrepült: ' + j(hurt) + '.');
+    const fire = Object.keys(E.airFire || {});
+    if (fire.length) P.push('Légvédelmi tüzet nyitott: ' + j(fire.map(e => e + ' (' + E.airFire[e].n + ' lövés)')) + '.');
+    B.push({ p: P.join(' ') });
   }
   /* 3. saját erők */
   B.push({ h: (U.length ? '3' : '2') + '. Saját erők tevékenysége' });
@@ -36630,6 +36705,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.989 (2026-12-20) – JELENTÉSEK: légitámadás részletei (repAir) – elbeszélő jelentés és Hivatalos jelentés
 //   v1.14.988 (2026-12-20) – célnégyzetek: a repülő-négyzet a lövegek alap célja is (a Flower 105-öse repülőre lőhet); a löveg lőtávján belüli repülő is megjelenik
 //   v1.14.987 (2026-12-20) – JELENTÉSEK: az elsüllyedt kísérő is a kíséretben (lista, bomba-tábla, veszteség); „csak W26 maradt mellette” hiba; BdU: kísérő ≠ teherhajó; nyelvtan
 //   v1.14.986 (2026-12-20) – VISSZAJÁTSZÁS: a kör akciói a pályán (repPlayFx: bombák, lövések, torpedók, találatok)
@@ -37033,7 +37109,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.988';
+const VER = 'v1.14.989';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
