@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.995</title>
+<title>CEG – Konvoj kísérő kampány v1.14.996</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -25849,6 +25849,11 @@ function rptOff(E) {
     const dead = Object.values(last).filter(h => h.cur >= h.max).map(h => (MN[h.mod] || h.mod).replace(/^(a|az) /, ''));
     if (dead.length) V.push('Különösen jelentős eredmény ' + stArt(u) + ' ' + u + ' elleni támadás: üzemképtelenné vált ' + j(dead.map(x => (MN[Object.keys(MN).find(k => MN[k].replace(/^(a|az) /, '') === x)] || x))) + '.');
   });
+  /* v1.14.996: a hadihajó, amelyre senki sem lőtt, de sok találatot ért el */
+  Z.forEach(z => {
+    const hz = E.gun.filter(g => g.by === z && g.hit).length + E.tHits.filter(h => h.u === z).length;
+    if (!E.gun.some(g => g.tg === z) && hz >= 5) V.push(z + ' akadálytalanul áthaladt a köteléken: a kíséret egyetlen lövést sem adott le rá, ő viszont ' + hz + ' találatot ért el.');
+  });
   if (Z.length && Object.keys(E.zDead).length)
     V.push('Különösen jelentős eredmény: ' + j(Object.keys(E.zDead).map(z => (E.zDead[z].killer ? E.zDead[z].killer + ' elsüllyesztette ' : '') + taleArt(z) + ' ' + z + ' hadihajót')) + '.'); // v1.14.991
   if (!uD.length && uH.length) V.push('Mindazonáltal a tengeralattjáró elsüllyesztése nem bizonyított, ezért az akciót nem lehet megerősített elsüllyesztésként jelenteni.');
@@ -25868,8 +25873,13 @@ function rptOff(E) {
     if (sup.length)
       S.push('Feltöltés: ' + sup.map(q => q.id + ' (' + [lowB.includes(q) ? 'vízibomba' : '', lowF.includes(q) ? 'üzemanyag' : ''].filter(Boolean).join(', ') + ')').reduce(stJ, '') + '.');
     if (longA.length) S.push('Műszaki ellenőrzés: ' + ids(longA) + '.');
-    if (bare >= 4) S.push('Szoros kíséret: gyakran ' + (bareN > 0 ? (bareN === 1 ? 'egyetlen hajóra' : taleNum(bareN, false, true) + ' hajóra') + ' csökkent' : 'nem maradt') + ' (mintegy ' + hrs(bare) + ' át).');
-    if ((ESC.length - nL <= 2 || nL) && U.length >= 2) S.push('Megerősítést kérek: ' + taleNum(ESC.length, false, true) + ' kísérő' + (nL ? ' (' + taleNum(nL, false, true) + ' elveszett)' : '') + ' ' + taleNum(U.length, false, true) + ' támadó ellen kevés volt.');
+    if (bare >= 4) S.push('Szoros kíséret: ' + (bareN > 0 ? 'gyakran ' + (bareN === 1 ? 'egyetlen hajóra' : taleNum(bareN, false, true) + ' hajóra') + ' csökkent' : 'a konvoj gyakran kíséret nélkül maradt') + ' (mintegy ' + hrs(bare) + ' át).');
+    {
+      /* v1.14.996: a felszíni támadók is számítanak (Z-hajók); elveszett kísérőnél mindig */
+      const nA = U.length + Z.length;
+      if (((ESC.length - nL <= 2 || nL) && nA >= 2) || (nL && nA))
+        S.push('Megerősítést kérek: ' + taleNum(ESC.length, false, true) + ' kísérő' + (nL ? ' (' + taleNum(nL, false, true) + ' elveszett)' : '') + ' ' + taleNum(nA, false, true) + ' támadó ' + (Z.length && !U.length ? '(felszíni hadihajó) ' : '') + 'ellen kevés volt.');
+    }
     B.push(S.length ? { li: S } : { p: 'Különleges intézkedést nem javaslok.' });
     return { B: B, sign: lead ? 'A ' + (nmOf2(lead) ? 'HMS ' + nmOf2(lead).replace(/^HMS\s+/, '') : lead.id) + ' parancsnoka' : 'Escort Group Commander', from: lead ? shipNm(lead) : 'ESCORT GROUP' };
   }
@@ -36990,6 +37000,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.996 (2026-12-21) – Hivatalos jelentés (OG51): „megerősítést kérek” felszíni támadásnál is; „akadálytalanul áthaladt” értékelés; „kíséret nélkül maradt”
 //   v1.14.995 (2026-12-21) – KÖZÖS HELY A GRAFIKA ALATT (wpnMenu): fegyverek vagy „Menü” (szenzorok, AI hatókör, részletek, irány-gombok…); a kép mindig látszik
 //   v1.14.994 (2026-12-21) – FEGYVEREK A GRAFIKA HELYÉN (wpnOv; a jelölő-sáv kapcsol); azonos normál és Joker irány: a normál fogy (pálya-rajz, AI)
 //   v1.14.993 (2026-12-21) – HAJÓKÁRTYA: fegyver-szakasz a grafika alatt, irány-gombok alul összecsukva (cardLay2); ikonos jelölő-sáv (chipIcon)
@@ -37400,7 +37411,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.995';
+const VER = 'v1.14.996';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
