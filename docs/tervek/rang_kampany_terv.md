@@ -84,6 +84,12 @@
    - **Az AI segít:** a javításokat és a feltöltéseket intézi. A játékos a fejlesztésbe és az idő előtti felújításba szól bele – a hajók elosztása miatt (pl. inkább három hajót felújít most, hogy ne egyszerre essen ki mindenki).
    - **Innentől szerepe lesz a támogató TF-eknek**; mivel az U-boat-létszám fix, egy útközben elsüllyesztett U-boat a többi konvojnak is jót tesz.
    - Javaslat (Claude, megvitatandó): menetrend-lap (indulások 10–15 napra), beosztási gombok konvojonként, figyelmeztetés kíséret nélküli indulásra, „felújításra küld” parancs a kopott hajókra.
+   - **Átvétel (2026-12-21):** élő állomány – a kinevezés pillanatában, bárhol is van a saját hajó; a tengeren lévő hajók az útjuk végéig a konvojuknál maradnak, a kikötőiek azonnal beoszthatók, a javításon lévőknél látszik, mikor lesznek készek; átadó jelentés az NPC lapon.
+   - **Egy lista:** a saját hajók **beolvadnak** az útvonal állományába (egy nagy lista, szűrővel). A hajókat a játékos **csoportokba** osztja (kísérőcsoport / TF), a csoport együtt mozog, és csoportként rendeli a konvojokhoz – **a kíséret létszámát a játékos határozza meg**.
+   - **Minden útvonal más:** Halifax messze van (hosszú forduló, üzemanyag), Gibraltár veszélyes (repülők, U-boatok, portyázók) – a kíséretet útvonalanként kell kikalkulálni (forduló ÷ indulási köz × kísérő / konvoj + javításon lévők).
+   - **Felelősség – a befagyasztás helyett (javaslat):** az elveszett rakomány a következő rang ponthatárát emeli („mozgó kinevezés”) – a kivédhetetlen veszteségek is beleférnek, csak lassítanak. Arány: még eldöntendő.
+   - **Pótlás:** ahogy most – az elveszett kísérő helyére a pótlásig várni kell (a havi ütemezés szerint); a németek is így gazdálkodnak.
+   - **Taktikai átvétel:** minden NPC-konvoj csatája átvehető az AI-tól (ellentengernagyként egyszerre 8 hajó, minden kísérő-osztály a rangon belül).
    - Megfigyelés (OG51, 2026-12-21): két felszíni támadó – az egyik lefoglalja a kíséretet, a másik a konvojt támadja (Z24 akadálytalanul átment); erre nincs szabály, a szabályokból adódott; a felhasználó szerint ez rendben van („darálógép”).
 
 ## Szabad mozgás – a szabályok most maradnak
