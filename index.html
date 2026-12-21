@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.994</title>
+<title>CEG – Konvoj kísérő kampány v1.14.995</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7392,7 +7392,7 @@ function cardFoldOpen(g) {
 }
 function cardFoldHtml(s, h) {
   if (!+CFG.cardFold || !s) return h;
-  if (wovOn() && WOV[s.id]) CARDOPEN[s.id] = WOV[s.id]; // v1.14.994: a kép helyén nyitott szakasz
+  if (wovOn() && WOV[s.id] && WOV[s.id] !== 'menu') CARDOPEN[s.id] = WOV[s.id]; // v1.14.994: a kép helyén nyitott szakasz
   const secs = [];
   h.replace(/<!--s:(.*?)-->/g, (m, t) => {
     const g = CF_G.find(x => x[3].test(t));
@@ -7434,31 +7434,51 @@ function wovTog(g) {
   const s = sel;
   if (!s) return;
   WOV[s.id] = !g || WOV[s.id] === g ? null : g;
-  if (WOV[s.id]) CARDOPEN[s.id] = WOV[s.id];
+  if (WOV[s.id] && WOV[s.id] !== 'menu') CARDOPEN[s.id] = WOV[s.id];
   card();
 }
 function wovHtml(s, h) {
   if (!wovOn() || !s) return h;
   const i0 = h.indexOf('<div class="cfBar"');
-  if (i0 < 0) return h; // egy fegyver-csoport sincs / csak egy (nincs mit kapcsolni)
+  if (i0 < 0 && !+CFG.wpnMenu) return h; // egy fegyver-csoport sincs / csak egy (nincs mit kapcsolni)
   /* a fegyver-blokk: a gombsortól az utolsó fegyver-szakasz végéig (mint a cardLay2Html) */
   const re = /<!--s:(Lövegek|Vízibomba|Mélységi|Torpedók)[^>]*-->[\s\S]*?<!--\/s-->/g;
   let m,
     i1 = -1,
     sec = '';
-  re.lastIndex = i0;
-  while ((m = re.exec(h))) {
-    i1 = m.index + m[0].length;
-    sec = m[0];
+  if (i0 >= 0) {
+    re.lastIndex = i0;
+    while ((m = re.exec(h))) {
+      i1 = m.index + m[0].length;
+      sec = m[0];
+    }
+    if (i1 < 0) i1 = h.indexOf('</div>', i0) + 6;
+    h = h.slice(0, i0) + h.slice(i1);
   }
-  if (i1 < 0) i1 = h.indexOf('</div>', i0) + 6;
-  h = h.slice(0, i0) + h.slice(i1);
   /* függő lövés-dobás → a löveg-szakasz a kép helyén (a választó ott nyílik) */
   try {
     if (!WOV[s.id] && typeof gmBanner === 'function' && /dob/i.test(gmBanner(s) || '')) WOV[s.id] = 'gun';
   } catch (e) {}
   const g = WOV[s.id];
-  if (!g || !sec) return h;
+  /* v1.14.995 (wpnMenu): a kép marad; a jelölő-sáv alatti EGY közös hely – a fegyver-szakasz vagy a „Menü” (a kártya többi része) */
+  if (+CFG.wpnMenu) {
+    const c = /<div class="chip"[^>]*>[\s\S]*?<\/div>/.exec(h);
+    if (c) {
+      const cut = c.index + c[0].length,
+        head = h.slice(0, cut),
+        rest = h.slice(cut),
+        inner = g === 'menu' ? rest : g && sec ? sec.replace(/^<!--s:[^>]*-->/, '').replace(/<!--\/s-->$/, '') : '';
+      if (!inner) return head;
+      return (
+        head +
+        '<div class="wov" style="position:relative;border:1px solid var(--ln);border-radius:6px;padding:4px 6px;margin-top:2px;box-sizing:border-box">' +
+        '<button onclick="wovTog(null)" title="Bezár" style="position:absolute;top:2px;right:2px;padding:0 6px;z-index:2">✕</button>' +
+        inner +
+        '</div>'
+      );
+    }
+  }
+  if (!g || !sec || g === 'menu') return h;
   /* a szakasz a kép helyén: keret nélkül, legalább a kép magasságával; jobb felső sarokban ✕ (vissza a képhez) */
   const body = sec.replace(/^<!--s:[^>]*-->/, '').replace(/<!--\/s-->$/, ''),
     box =
@@ -7496,6 +7516,16 @@ function cardLay2Html(h) {
     h = h.slice(0, d0) + h.slice(d1) + h.slice(d0, d1);
   }
   return h;
+}
+/* menuChip (v1.14.995, wpnMenu): a „Menü” gomb a jelölő-sáv végén */
+function menuChip(s) {
+  if (!wovOn() || !+CFG.wpnMenu || !s) return '';
+  const on = WOV[s.id] === 'menu';
+  return (
+    '<span onclick="wovTog(\'menu\')" title="Szenzorok, AI hatókör, Részletek, Irány-gombok és a többi" style="cursor:pointer;display:inline-block;float:right;margin:2px 0;padding:1px 10px;border:2px solid ' +
+    (on ? '#4a8' : '#b7791f') +
+    ';border-radius:4px;font-weight:bold">Menü</span>'
+  );
 }
 function chipHtml(s, k) {
   /* chipBox: egy színes négyzet (cím + érték); bad = piros, ha a készlet / a működő darabszám kisebb a teljesnél */
@@ -7573,7 +7603,7 @@ function chipHtml(s, k) {
       false,
       'Squid: lövés-készlet · e körben / max'
     );
-  return h + '</div>';
+  return h + menuChip(s) + '</div>'; // v1.14.995: a Menü gomb a sáv végén
 }
 function imgW(old) {
   return +CFG.cardImgW > 0 ? +CFG.cardImgW : old;
@@ -9344,6 +9374,7 @@ const CFG0 = {
   cardTGun: 1,
   tgtChips: 1 /* v1.14.985: célnégyzetek a cél-lista helyett (csak a lőtávon belüliek) – cardGunBox 3 mellett */,
   cardGunBox: 3 /* v1.14.985: 3 = EGY CSÍK (lövegek + AA orrtól tatig, 8 oszlop); v1.14.979: 1 = lövegek és AA dobozokban; v1.14.980: 2 = cella-sor (löveg- / AA-cellák, mint a vízibomba-rács), alattuk a lövés-választó */,
+  wpnMenu: 1 /* v1.14.995: a grafika alatti közös hely – fegyverek VAGY „Menü” (szenzorok, AI hatókör, részletek, irány-gombok…); a kép mindig látszik */,
   wpnOv: 1 /* v1.14.994: a fegyver-szakasz a grafika helyén – a jelölő-sáv négyzetei kapcsolják (alap: mozgás, a kép) */,
   cardLay2: 1 /* v1.14.993: a fegyver-szakasz (Löveg/AA · Bomba · Torpedó) közvetlenül a grafika alatt; az Irány-gombok a kártya alján, összecsukva */,
   chipIcon: 1 /* v1.14.993: a jelölő-sáv (sérülés, mozgás, ágyú…) csak ikonnal, felirat nélkül (a felirat a négyzetre mutatva) */,
@@ -11037,6 +11068,7 @@ const SETUP = [
       ['cardTorpLow', 'Hajókártya: a torpedó-szakasz az ágyúk alatt (0/1; v1.14.348); 0 = az ágyúk fölött (a régi hely)'],
       ['cardTSens', 'Hajókártya tömörítés: a Szenzor táblázat összecsukva, a Joker-irány gombjai látszanak (0/1; v1.14.347)'],
       ['cardTGun', 'Hajókártya tömörítés: az ágyú-táblázat soronként egy sor (0/1; v1.14.346)'],
+      ['wpnMenu', 'Hajókártya – KÖZÖS HELY A GRAFIKA ALATT (0/1; v1.14.995; a wpnOv mellett): a hajó képe mindig látszik; alatta a jelölő-sáv, és alatta EGY közös hely: a 🎯 / 💣 / ➶ négyzet a fegyver-szakaszt, a „Menü” gomb minden egyebet (Joker, Szenzorok, AI hatókör, Részletek, Irány-gombok…) mutat ott. Ha egyik sincs kiválasztva, a kártya a jelölő-sávval véget ér. ✕ / ugyanaz a gomb újra: bezárja. 0 = a fegyverek a kép helyén, a többi a kártyán marad'],
       ['wpnOv', 'Hajókártya – FEGYVEREK A GRAFIKA HELYÉN (0/1; v1.14.994): alapból a hajó képe látszik (mozgás). A jelölő-sáv 🎯 / ✈ négyzete a Löveg/AA, a 💣 / 🦔 / 🦑 a Bomba, a ➶ a Torpedó szakaszt hozza a kép helyére (ugyanakkora helyen); a ⛴ négyzet, a ✕ vagy ugyanaz a négyzet újra visszahozza a képet. A külön gombsor (Löveg/AA · Bomba) elmarad, a kártya rövidebb. Függő lövés-dobásnál a Löveg/AA magától megnyílik. 0 = a fegyverek a kép alatt (cardLay2)'],
       ['cardLay2', 'Hajókártya – TÖMÖR ELRENDEZÉS (0/1; v1.14.993): a fegyver-csoportok gombsora és a nyitott fegyver-szakasz (Löveg/AA · Bomba · Torpedó) közvetlenül a grafika és a jelölő-sáv alatt; az „Irány-gombok” sor a kártya aljára kerül, és minden hajóválasztáskor összecsukva indul'],
       ['chipIcon', 'Hajókártya – IKONOS JELÖLŐ-SÁV (0/1; v1.14.993): a grafika alatti négyzetekben csak ikon és érték (💥 0% · ⛴ 2/3 · 🎯 4·0·0 · ✈ 3 · ➶ 10 · 💣 40·0/5); a felirat a négyzetre mutatva olvasható'],
@@ -36958,6 +36990,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.995 (2026-12-21) – KÖZÖS HELY A GRAFIKA ALATT (wpnMenu): fegyverek vagy „Menü” (szenzorok, AI hatókör, részletek, irány-gombok…); a kép mindig látszik
 //   v1.14.994 (2026-12-21) – FEGYVEREK A GRAFIKA HELYÉN (wpnOv; a jelölő-sáv kapcsol); azonos normál és Joker irány: a normál fogy (pálya-rajz, AI)
 //   v1.14.993 (2026-12-21) – HAJÓKÁRTYA: fegyver-szakasz a grafika alatt, irány-gombok alul összecsukva (cardLay2); ikonos jelölő-sáv (chipIcon)
 //   v1.14.992 (2026-12-21) – NPC-KÍSÉRŐ: rövid kikötői karbantartás minden érkezéskor (ECO.epMaint 3 nap, +2 pont)
@@ -37367,7 +37400,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.994';
+const VER = 'v1.14.995';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
