@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.991</title>
+<title>CEG – Konvoj kísérő kampány v1.14.992</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -36857,6 +36857,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.992 (2026-12-21) – NPC-KÍSÉRŐ: rövid kikötői karbantartás minden érkezéskor (ECO.epMaint 3 nap, +2 pont)
 //   v1.14.991 (2026-12-21) – JELENTÉSEK: felszíni csata (repSurf) – hadihajók, tüzérségi párbaj, ágyútűzben megállt teherhajó, SUP nem lemaradó
 //   v1.14.990 (2026-12-21) – a Hivatalos jelentés az alap (repOffDef); rövid Javaslat (repOffShort); üzemanyag a jelentésekben (repFuel)
 //   v1.14.989 (2026-12-20) – JELENTÉSEK: légitámadás részletei (repAir) – elbeszélő jelentés és Hivatalos jelentés
@@ -37263,7 +37264,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.991';
+const VER = 'v1.14.992';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -37690,6 +37691,8 @@ const ECO0 = {
   epWear: '1-3', // v1.14.760: lassabb elhasználódás (korábban 2-5)
   epOvh: 70 /* v1.14.823: 60 → 70; v1.14.760: e felső határ alatt az NPC-kísérő felújításra megy (javító kikötőben) */,
   epOvhDays: 21 /* v1.14.760: a felújítás napjai */,
+  epMaint: 3 /* v1.14.992: rövid kikötői karbantartás minden érkezéskor (nap; 0 = nincs) */,
+  epMaintGain: 2 /* v1.14.992: a karbantartás ennyivel emeli a felső határt (legfeljebb 100) */,
   epOvhGain: 30 /* v1.14.760: a felújítás ennyivel emeli a felső határt (legfeljebb 100) */,
   epRetire: 40,
   etfOn: 1,
@@ -38253,6 +38256,8 @@ const ECO_L = {
   epRetire: 'NPC-kísérő: e felső határ alatt kivonják (%)',
   epOvh: 'NPC-kísérő felújítás (%; v1.14.760): ha a felső határa e alá csökken és a kikötőben van javító, felújításra megy (0 = nincs felújítás)',
   epOvhDays: 'NPC-kísérő felújítás (v1.14.760): ennyi napig tart',
+  epMaint: 'NPC-kísérő RÖVID KIKÖTŐI KARBANTARTÁS (nap; v1.14.992; alap 3; 0 = nincs): minden kikötőbe érkezéskor (a feltöltés és a javítás mellett) ennyi napig nem osztható konvojba („karbantartás”); a javítással egy időben telik. A végén a felső határ epMaintGain ponttal nő. A nagy felújítás (epOvh, epOvhDays) változatlan',
+  epMaintGain: 'NPC-kísérő karbantartás (v1.14.992): ennyivel nő a felső határ a végén (pont, legfeljebb 100; alap 2 – az út kopását, epWear 1-3, nagyjából ellensúlyozza)',
   epOvhGain: 'NPC-kísérő felújítás (v1.14.760): ennyivel nő a felső határ (legfeljebb 100)',
   etfOn:
     'Tengeri találkozó (0/1; v1.14.559): a félúti időszakban az NPC-kísérők csoportként (ETF) hajóznak a találkozási pontra (Liverpoolból a keletre tartó konvojhoz; a visszaforduló csoport útközben átveszi a közeli keletre tartót); az OP-térképen szürke háromszög',
@@ -46912,6 +46917,8 @@ const CAMP = {
           'epRetire',
           'epOvh',
           'epOvhDays',
+          'epMaint',
+          'epMaintGain',
           'epOvhGain',
           'etfOn',
           'etfSpd',
@@ -49465,7 +49472,7 @@ function epFuelCols(x) {
   return [CAMP.fuelHTML(fu, mx), rng];
 }
 function epListHTML(EP, N) {
-  const ST = { ready: 'kész', sea: 'konvojjal', repair: 'javítás', ovh: 'felújítás', transit: 'úton a kikötőbe', lost: 'elsüllyedt', retired: 'kivonva' };
+  const ST = { ready: 'kész', sea: 'konvojjal', repair: 'javítás', ovh: 'felújítás', maint: 'karbantartás', transit: 'úton a kikötőbe', lost: 'elsüllyedt', retired: 'kivonva' };
   const nm = c => clsName(c); /* v1.14.652: az átépített változat olvasható néven */
   /* hol van: kikötő, vagy a konvoj kódja és cellája */
   const where = x => {
@@ -53414,7 +53421,18 @@ const OPG = (() => {
       epNote(x, 'ovh', 'Felújításra ment: ' + x.pid + ' ' + ((D[x.c] || {}).n || x.c) + ' (' + x.mx + '%), ' + x.base + ', ' + (+ECO.epOvhDays || 21) + ' nap.');
       return;
     }
-    x.st = x.dmg.some(v => v > 0) || x.hp < 100 ? 'repair' : 'ready';
+    /* v1.14.992 (ECO.epMaint): rövid kikötői karbantartás – a javítással egy időben telik; addig nem „kész” */
+    if (+ECO.epMaint > 0) x.mUntil = UDAY() + +ECO.epMaint;
+    x.st = x.dmg.some(v => v > 0) || x.hp < 100 ? 'repair' : epReadySt(x, UDAY());
+  }
+  /* epReadySt (v1.14.992): a javítás után / érkezéskor – ha a karbantartás még tart: 'maint', különben 'ready' (a karbantartás végén a felső határ nő) */
+  function epReadySt(x, now) {
+    if (x.mUntil != null && now < x.mUntil) return 'maint';
+    if (x.mUntil != null) {
+      x.mx = Math.min(100, (x.mx == null ? 100 : x.mx) + (+ECO.epMaintGain || 0));
+      delete x.mUntil;
+    }
+    return 'ready';
   }
   /* v1.14.558: a medál a nyilvántartásba is (az NPC-kísérő rekordja) */
   /* epTp (v1.14.655, ECO.npcXp): az NPC-kísérő TP-je (a konvoj listáján és a nyilvántartásban), legfeljebb tpMax */
@@ -53528,9 +53546,10 @@ const OPG = (() => {
         );
         if (!x.dmg.some(v => v > 0)) {
           x.hp = 100;
-          x.st = 'ready';
+          x.st = epReadySt(x, now); // v1.14.992: a karbantartás lehet még hátra
         }
       }
+      if (x.st === 'maint') x.st = epReadySt(x, now); // v1.14.992: a karbantartás vége
     });
   }
   /* a félúti kíséret (midUntil előtt): a Halifax-útvonal M oszlopánál */
