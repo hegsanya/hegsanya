@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.989</title>
+<title>CEG – Konvoj kísérő kampány v1.14.990</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9065,6 +9065,9 @@ const CFG0 = {
   cvGap: 5 /* v1.14.953: a konvoj eleje / vége és a játékterület széle közti szabad hely (cella) egyenes irányú csatánál */,
   repSave: 1 /* v1.14.977: fontos csata mentése (visszajátszás + jelentés) – Összegzés lap */,
   repSaveMax: 10 /* v1.14.977: legfeljebb ennyi mentett csata */,
+  repOffDef: 1 /* v1.14.990: a csata végén a Hivatalos jelentés az alapértelmezett (az elbeszélő a „📜 Elbeszélő jelentés” gombbal) */,
+  repOffShort: 1 /* v1.14.990: rövid Javaslat (egy-egy sor, összegzés nélkül) */,
+  repFuel: 1 /* v1.14.990: a jelentésekben a kísérők felhasznált üzemanyaga */,
   repAir: 1 /* v1.14.989: a jelentésekben a légitámadás részletei (sérült / lezuhant gépek, légvédelmi tűz, célt tévesztett támadások) */,
   repPlayFx: 1 /* v1.14.986: a visszajátszásban a bombázás, a lövések, a torpedók és a találatok helye */,
   repPlay: 1 /* v1.14.976: a csata felvétele körönként és ▶ Visszajátszás a jelentésből */,
@@ -9991,6 +9994,9 @@ const SETUP = [
       ],
       ['repSave', 'MENTETT CSATÁK (0/1; v1.14.977): a csata végi jelentésen „💾 Csata mentése” – a böngészőben megőrzi a visszajátszást (a hajók, a körönkénti helyek, a Rádiónapló) és az elbeszélő jelentést. Az Összegzés lapon „🎞 Mentett csaták”: ▶ Visszajátszás · 📄 Jelentés · 🗑 törlés'],
       ['repSaveMax', 'Mentett csaták legnagyobb száma (v1.14.977; alap 10): ennél több mentésnél a legrégebbi kiesik (a böngésző tárhelye véges: egy csata kb. 100–300 kB)'],
+      ['repOffDef', 'Csata-jelentés – A HIVATALOS AZ ALAP (0/1; v1.14.990): a csata végén a pecsétes papíron a Hivatalos jelentés jelenik meg (ez kerül a jelentésnaplóba is); az elbeszélő jelentés a „📜 Elbeszélő jelentés” gombbal. 0 = az elbeszélő az alap'],
+      ['repOffShort', 'Hivatalos jelentés – RÖVID JAVASLAT (0/1; v1.14.990): a Javaslat pont felsorolás, tételenként egy rövid sor (feltöltés, műszaki ellenőrzés, a szoros kíséret, megerősítés), a záró „Összegzés” nélkül'],
+      ['repFuel', 'Jelentések – ÜZEMANYAG (0/1; v1.14.990): a Hivatalos jelentés táblázatában a kísérők felhasznált és megmaradt üzemanyaga (a vízibomba mellett), az elbeszélő jelentés Mérlegében is; a Javaslat a félig kiürült tartályú hajók feltöltését is kéri'],
       ['repAir', 'Jelentések – LÉGITÁMADÁS (0/1; v1.14.989): az elbeszélő jelentés a repülők belépése, a találatok és a lelőtt gépek mellett a célt tévesztett légi támadásokat, a megrongált és a később lezuhant gépeket, a kísérők légvédelmi tüzét is leírja; a Hivatalos jelentés a 2. pontban külön bekezdést kap (gépek száma, találatok hajónként, lelőtt / megrongált gépek, ki lőtte le)'],
       ['repPlayFx', 'Visszajátszás – AKCIÓK A PÁLYÁN (0/1; v1.14.986): a lejátszott körben a vízibombák helye (narancs gyűrű), a lövések (vonal a lövőtől a célig: piros = talált, sárga szaggatott = mellé; az AA narancs), a torpedók útja (fehér pontok) és a találatok / robbanások (piros csillag). Az előző kör akciói halványan. A mentett csatákban is (az ez után mentettekben)'],
       ['repPlay', 'VISSZAJÁTSZÁS (0/1; v1.14.976): a csata alatt körönként pillanatkép minden hajóról (hely, irány, mélység, elsüllyedt) – a jelentés-papíron és a jelentés ablakában „▶ Visszajátszás”: a taktikai pályán, csúszkával (körök), ⏮ ◀ ▶ ▶▶ ⏭, 1× / 2× / 4× lejátszás, köd ki / be (alapból ki – látszik, hol lapultak az U-boatok), alatta a kör Rádiónapló-sorai. Bezáráskor a pálya visszaáll. Az utolsó csata a következő csatáig marad meg'],
@@ -13093,6 +13099,7 @@ function reset() {
   ALOG = [];
   ESCD = {}; // v1.14.945: új csata – a kísérő-távolságok is
   ESCB0 = {}; // v1.14.953: és a csata eleji vízibomba-készlet
+  ESCF0 = {}; // v1.14.990: és az üzemanyag
   ESCA = {}; // v1.14.947: és a riadó-állapotok
   NOVB = {}; // v1.14.948: és a belépések helyzete
   EVL = [];
@@ -14882,6 +14889,7 @@ function kill(u, why, by) {
       t: u.t,
       c: u.c,
       nm: u.nm || null /* v1.14.987: az elsüllyedt kísérő neve a jelentésekhez */,
+      fu: u.fu != null ? u.fu : null /* v1.14.990: és az üzemanyaga */,
       en: !!u.en,
       sup: !!u.sup,
       npc: !!u.npc,
@@ -22895,7 +22903,8 @@ function novEntryRadio(u, b, eN) {
 /* ESCD (v1.14.945): a kísérők távolsága a Commodore-tól körönként (cella) – az elbeszélő jelentés lemaradás / védtelen konvoj szakaszaihoz.
    ESCD[kísérő][kör] = távolság; a csata elején üres (reset) */
 var ESCD = {},
-  ESCB0 = {}; // v1.14.953: kísérőnként a vízibomba a csata elején (a Mérleghez)
+  ESCB0 = {}, // v1.14.953: kísérőnként a vízibomba a csata elején (a Mérleghez)
+  ESCF0 = {}; // v1.14.990: kísérőnként az üzemanyag a csata elején
 function escDistRec() {
   try {
     const cm = typeof cmd === 'function' ? cmd() : null;
@@ -22905,6 +22914,7 @@ function escDistRec() {
       .forEach(q => {
         (ESCD[q.id] = ESCD[q.id] || {})[turn] = cheb(q, cm);
         if (ESCB0[q.id] == null && q.b != null) ESCB0[q.id] = q.b; // v1.14.953: a csata eleji vízibomba-készlet
+        if (ESCF0[q.id] == null && q.fu != null) ESCF0[q.id] = q.fu; // v1.14.990: és az üzemanyag
       });
     /* v1.14.947: a harci riadó állapota (tisztikar) – ESCA[kísérő][kör] = {a: riadó, by: ki döntött} */
     if (typeof offShip === 'function')
@@ -25053,6 +25063,15 @@ function rptStory(E) {
       return N(q.id) + ' ' + (q.b <= 0 ? 'elfogyott' : q.b + ' / ' + mx) + (b0 != null && b0 < mx ? ' (a csata elején ' + b0 + ')' : '') + (used > 0 ? ' – ledobva ' + used : '');
     });
     if (R.length) L.push('Maradék vízibomba: ' + R.join(', '));
+    /* v1.14.990 (repFuel): az üzemanyag */
+    if (+CFG.repFuel) {
+      const F = ESC.filter(q => q.fu != null).map(q => {
+        const f0 = typeof ESCF0 !== 'undefined' ? ESCF0[q.id] : null,
+          u = f0 != null ? Math.max(0, Math.round(f0 - q.fu)) : 0;
+        return N(q.id) + ' ' + Math.round(q.fu) + ' / ' + ((D[q.c] && D[q.c].fuel) || '?') + (u ? ' – felhasználva ' + u : '');
+      });
+      if (F.length) L.push('Üzemanyag: ' + F.join(', '));
+    }
   } catch (e) {}
   if (E.airIn.length) L.push('Légitámadás: ' + E.airIn.reduce((a, x) => a + x.n, 0) + ' gép, lelőve ' + E.airB.filter(a => a.down).length);
   if (med.length) L.push('Medál: ' + [...new Set(med)].map(id => N(id)).join(', '));
@@ -25533,10 +25552,28 @@ function rptOff(E) {
   });
   if (nBomb) B.push({ p: 'A kísérőhajók összesen ' + nBomb + ' mélységi bombát használtak fel.' });
   /* bomba-táblázat */
+  /* v1.14.990 (repFuel): az üzemanyag is – felhasznált (a csata eleji készletből) és megmaradt / tartály */
+  const fuOn = +CFG.repFuel && ESC.some(q => q.fu != null),
+    fMx = q => (D[q.c] && D[q.c].fuel) || 0,
+    fUsed = q => (typeof ESCF0 !== 'undefined' && ESCF0[q.id] != null && q.fu != null ? Math.max(0, Math.round(ESCF0[q.id] - q.fu)) : null);
+  if (fuOn) {
+    const fT = ESC.reduce((a, q) => a + (fUsed(q) || 0), 0);
+    if (fT) B.push({ p: 'Az üzemanyag-felhasználás összesen ' + fT.toLocaleString('hu-HU') + ' egység volt.' });
+  }
   B.push({
-    tbl: [['Hajó', 'Felhasznált bombák', 'Megmaradt készlet']]
-      .concat(ESC.map(q => [shipNm(q), String(used(q)), q._lost ? 'elsüllyedt' : String(q.b != null ? q.b : '–') + ' / ' + mxB(q)])) // v1.14.987
-      .concat([['Összesen', String(nBomb), String(ESC.reduce((a, q) => a + (q._lost ? 0 : q.b | 0), 0))]])
+    tbl: [['Hajó', 'Felhasznált bombák', 'Megmaradt készlet'].concat(fuOn ? ['Üzemanyag (felhasznált)', 'Üzemanyag (maradt)'] : [])]
+      .concat(
+        ESC.map(q =>
+          [shipNm(q), String(used(q)), q._lost ? 'elsüllyedt' : String(q.b != null ? q.b : '–') + ' / ' + mxB(q)].concat(
+            fuOn ? [fUsed(q) != null ? String(fUsed(q)) : '–', q._lost ? 'elsüllyedt' : q.fu != null ? Math.round(q.fu) + ' / ' + fMx(q) : '–'] : []
+          )
+        )
+      ) // v1.14.987
+      .concat([
+        ['Összesen', String(nBomb), String(ESC.reduce((a, q) => a + (q._lost ? 0 : q.b | 0), 0))].concat(
+          fuOn ? [String(ESC.reduce((a, q) => a + (fUsed(q) || 0), 0)), String(Math.round(ESC.reduce((a, q) => a + (q._lost || q.fu == null ? 0 : q.fu), 0)))] : []
+        )
+      ])
   });
   /* 4. veszteségek */
   B.push({ h: (U.length ? '4' : '3') + '. Veszteségek és eredmények' });
@@ -25621,6 +25658,22 @@ function rptOff(E) {
   B.push({ h: (U.length ? '6' : '5') + '. Javaslat' });
   const J = J0.slice();
   const lowB = ESC.filter(q => !q._lost && mxB(q) && q.b != null && q.b < mxB(q) * 0.5);
+  /* v1.14.990 (repOffShort): rövid javaslat – felsorolás, tételenként egy sor */
+  if (+CFG.repOffShort) {
+    const lowF = +CFG.repFuel ? ESC.filter(q => !q._lost && q.fu != null && fMx(q) && q.fu < fMx(q) * 0.5) : [],
+      sup = [...new Set(lowB.concat(lowF))],
+      ids = a => j(a.map(q => q.id)),
+      longA = act.filter(q => Object.keys(E.bombs[q.id] || {}).length >= 4),
+      nL = ESC.filter(q => q._lost).length,
+      S = J0.slice();
+    if (sup.length)
+      S.push('Feltöltés: ' + sup.map(q => q.id + ' (' + [lowB.includes(q) ? 'vízibomba' : '', lowF.includes(q) ? 'üzemanyag' : ''].filter(Boolean).join(', ') + ')').reduce(stJ, '') + '.');
+    if (longA.length) S.push('Műszaki ellenőrzés: ' + ids(longA) + '.');
+    if (bare >= 4) S.push('Szoros kíséret: gyakran ' + (bareN > 0 ? (bareN === 1 ? 'egyetlen hajóra' : taleNum(bareN, false, true) + ' hajóra') + ' csökkent' : 'nem maradt') + ' (mintegy ' + hrs(bare) + ' át).');
+    if ((ESC.length - nL <= 2 || nL) && U.length >= 2) S.push('Megerősítést kérek: ' + taleNum(ESC.length, false, true) + ' kísérő' + (nL ? ' (' + taleNum(nL, false, true) + ' elveszett)' : '') + ' ' + taleNum(U.length, false, true) + ' támadó ellen kevés volt.');
+    B.push(S.length ? { li: S } : { p: 'Különleges intézkedést nem javaslok.' });
+    return { B: B, sign: lead ? 'A ' + (nmOf2(lead) ? 'HMS ' + nmOf2(lead).replace(/^HMS\s+/, '') : lead.id) + ' parancsnoka' : 'Escort Group Commander', from: lead ? shipNm(lead) : 'ESCORT GROUP' };
+  }
   if (lowB.length) J.push('Javaslom ' + j(lowB.map(q => stArt(q.id) + ' ' + q.id)) + ' mélységi bombakészletének mielőbbi feltöltését.');
   if (act.some(q => Object.keys(E.bombs[q.id] || {}).length >= 4)) J.push('A hosszan, folyamatosan tengeralattjáró-elhárító tevékenységet folytató hajók műszaki állapotának ellenőrzése és szükség szerinti karbantartása indokolt.');
   /* v1.14.978: a szoros kíséret létszáma (a konvoj mellett maradt hajók) – a felhasználó kérése szerint ez a megfogalmazás */
@@ -25647,6 +25700,15 @@ function rptOff(E) {
   return { B: B, sign: lead ? 'A ' + (nmOf2(lead) ? 'HMS ' + nmOf2(lead).replace(/^HMS\s+/, '') : lead.id) + ' parancsnoka' : 'Escort Group Commander', from: lead ? shipNm(lead) : 'ESCORT GROUP' };
 }
 /* offShow: a hivatalos jelentés a pecsétes parancs-papíron (📄 a jelentés ablakából) */
+/* storyShow (v1.14.990): az elbeszélő jelentés külön papíron (ha a Hivatalos az alap) */
+function storyShow() {
+  if (!RPT_LAST || !RPT_LAST.B) return;
+  let conv = '';
+  try {
+    conv = RPT_LAST.E.conv || CAMP.btConv().code;
+  } catch (e) {}
+  rptOpen(RPT_LAST.B, window.opDateEn ? opDateEn() : '', 'CSATA-JELENTÉS' + (conv ? ' – ' + conv : ''));
+}
 function offShow() {
   if (!RPT_LAST) return;
   const O = rptOff(RPT_LAST.E);
@@ -26777,6 +26839,14 @@ async function rptShow() {
   E0.join = rptJoinInfo(); // v1.14.970: a konvojhoz utólag csatlakozott saját kötelék (TF)
   let B = story ? rptStory(E0) : rptBlocks(true);
   if (story) RPT_LAST = { E: E0, B: B }; // v1.14.963: a novella-nézethez
+  /* v1.14.990 (repOffDef): a Hivatalos jelentés az alap – a papíron és a jelentésnaplóban; az elbeszélő a gombbal */
+  const offDef = story && +CFG.repOffDef && +CFG.repOff && ECO.side !== 'X';
+  if (offDef) {
+    try {
+      B = rptOff(E0).B;
+      RPT_LAST.off = 1;
+    } catch (e) {}
+  }
   const len = rptText(B, '').length;
   if (!story && len > (+CFG.repAskLen || 6000)) {
     const full = await parancs({
@@ -26803,7 +26873,7 @@ async function rptShow() {
   try {
     conv = CAMP.btConv().code; // v1.14.734
   } catch (e) {}
-  const title = 'CSATA-JELENTÉS' + (conv ? ' – ' + conv : ''),
+  const title = (offDef ? 'HIVATALOS JELENTÉS' : 'CSATA-JELENTÉS') + (conv ? ' – ' + conv : ''),
     dt = window.opDateEn ? opDateEn() : '';
   try {
     if (!CAMP.reps) CAMP.reps = [];
@@ -26886,6 +26956,7 @@ function rptStyleBtns() {
   return (
     '<p onclick="event.stopPropagation()"><button onclick="rptCopy(this)">📋 Jelentés másolása</button> <button onclick="phrOpen()">✎ Mondattár</button>' +
     (+CFG.repTale && RPT_LAST ? ' <button onclick="taleShow()">📖 Novella</button>' : '') +
+    (RPT_LAST && RPT_LAST.off ? ' <button onclick="storyShow()">📜 Elbeszélő jelentés</button>' : '') + // v1.14.990
     (+CFG.repOff && RPT_LAST && ECO.side !== 'X' ? ' <button onclick="offShow()">📄 Hivatalos jelentés</button>' : '') +
     (+CFG.repKtb && RPT_LAST && ECO.side === 'X' ? ' <button onclick="ktbShow()">📄 Kampfbericht</button>' : '') +
     (+CFG.repPlay && typeof REPLAY !== 'undefined' && REPLAY.length > 1 ? ' <button onclick="replayOpen()">▶ Visszajátszás</button>' + (+CFG.repSave ? ' <button onclick="replaySave()">💾 Csata mentése</button>' : '') : '') +
@@ -36705,6 +36776,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.990 (2026-12-21) – a Hivatalos jelentés az alap (repOffDef); rövid Javaslat (repOffShort); üzemanyag a jelentésekben (repFuel)
 //   v1.14.989 (2026-12-20) – JELENTÉSEK: légitámadás részletei (repAir) – elbeszélő jelentés és Hivatalos jelentés
 //   v1.14.988 (2026-12-20) – célnégyzetek: a repülő-négyzet a lövegek alap célja is (a Flower 105-öse repülőre lőhet); a löveg lőtávján belüli repülő is megjelenik
 //   v1.14.987 (2026-12-20) – JELENTÉSEK: az elsüllyedt kísérő is a kíséretben (lista, bomba-tábla, veszteség); „csak W26 maradt mellette” hiba; BdU: kísérő ≠ teherhajó; nyelvtan
@@ -37109,7 +37181,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.989';
+const VER = 'v1.14.990';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
