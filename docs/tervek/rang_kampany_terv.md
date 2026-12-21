@@ -88,6 +88,7 @@
    - **Egy lista:** a saját hajók **beolvadnak** az útvonal állományába (egy nagy lista, szűrővel). A hajókat a játékos **csoportokba** osztja (kísérőcsoport / TF), a csoport együtt mozog, és csoportként rendeli a konvojokhoz – **a kíséret létszámát a játékos határozza meg**.
    - **Minden útvonal más:** Halifax messze van (hosszú forduló, üzemanyag), Gibraltár veszélyes (repülők, U-boatok, portyázók) – a kíséretet útvonalanként kell kikalkulálni (forduló ÷ indulási köz × kísérő / konvoj + javításon lévők).
    - **Felelősség – a befagyasztás helyett (javaslat):** az elveszett rakomány a következő rang ponthatárát emeli („mozgó kinevezés”) – a kivédhetetlen veszteségek is beleférnek, csak lassítanak. Arány: még eldöntendő.
+   - **Döntés (2026-12-21, később):** a befagyasztás helyett a mozgó ponthatár **csak a Kommodortól felfelé** (a kapitányi rangok alatta maradnak, ahogy most); **csoport legfeljebb 6 hajó**, a fölötte lévők 6 hajós TF-be rendezve. Nyitott: a rakomány- / tömegpont aránya a célba érés rangpontjához mérten.
    - **Pótlás:** ahogy most – az elveszett kísérő helyére a pótlásig várni kell (a havi ütemezés szerint); a németek is így gazdálkodnak.
    - **Taktikai átvétel:** minden NPC-konvoj csatája átvehető az AI-tól (ellentengernagyként egyszerre 8 hajó, minden kísérő-osztály a rangon belül).
    - Megfigyelés (OG51, 2026-12-21): két felszíni támadó – az egyik lefoglalja a kíséretet, a másik a konvojt támadja (Z24 akadálytalanul átment); erre nincs szabály, a szabályokból adódott; a felhasználó szerint ez rendben van („darálógép”).
