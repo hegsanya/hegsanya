@@ -77,6 +77,15 @@
    - ✅ **1. lépcső kész (v1.14.971):** Zónaközép → kutatási zóna, Vissza a helyedre, kézi / parancs alatt váltó, tengernagyi rangtól, a zászlóshajó kézi (admCmd).
    - Következő lépcsők: a rádióparancs késleltetése (a következő körben hat) és az engedelmesség a tisztek szerint; a 13. pont (útvonal rangonként, állomány, TF 6 felett, konvoj-összevonás).
 
+16. **Ellentengernagy – útvonal-parancsnok (döntések, 2026-12-21):**
+   - **Az útvonalat a WAC adja** (nem a játékos választja).
+   - **Állomány:** a WAC az útvonal hajóit adja át, és ezek az NPC lapon látszanak (az útvonal-állomány).
+   - **Kíséret-beosztás: a játékos osztja be** – a konvojok kíséretének összetétele az ő feladata.
+   - **Az AI segít:** a javításokat és a feltöltéseket intézi. A játékos a fejlesztésbe és az idő előtti felújításba szól bele – a hajók elosztása miatt (pl. inkább három hajót felújít most, hogy ne egyszerre essen ki mindenki).
+   - **Innentől szerepe lesz a támogató TF-eknek**; mivel az U-boat-létszám fix, egy útközben elsüllyesztett U-boat a többi konvojnak is jót tesz.
+   - Javaslat (Claude, megvitatandó): menetrend-lap (indulások 10–15 napra), beosztási gombok konvojonként, figyelmeztetés kíséret nélküli indulásra, „felújításra küld” parancs a kopott hajókra.
+   - Megfigyelés (OG51, 2026-12-21): két felszíni támadó – az egyik lefoglalja a kíséretet, a másik a konvojt támadja (Z24 akadálytalanul átment); erre nincs szabály, a szabályokból adódott; a felhasználó szerint ez rendben van („darálógép”).
+
 ## Szabad mozgás – a szabályok most maradnak
 Feljegyzés, mely újdonságok adhatnak alkalmat a hangolásra: napszak (látótáv-szorzó), hó / hóvihar (bizonytalan látótáv), jégtáblák (akadály?), jegesedés (lassítás?), sarki éjszaka / éjféli nap, felszín felé törekvő U-boat és kapcsolattartás.
 
