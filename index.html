@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.14.996</title>
+<title>CEG – Konvoj kísérő kampány v1.14.997</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9171,6 +9171,7 @@ const CFG0 = {
   cvGap: 5 /* v1.14.953: a konvoj eleje / vége és a játékterület széle közti szabad hely (cella) egyenes irányú csatánál */,
   repSave: 1 /* v1.14.977: fontos csata mentése (visszajátszás + jelentés) – Összegzés lap */,
   repSaveMax: 10 /* v1.14.977: legfeljebb ennyi mentett csata */,
+  alogKeep: 3 /* v1.14.997: az elemzési napló megőrzése – az utolsó N csata (és az aznapi OP-nap összes csatája) */,
   repSurf: 1 /* v1.14.991: felszíni csata a jelentésekben (Z-hajók: ellenséges tevékenység, tüzérségi párbaj, elsüllyesztett hadihajó) */,
   repOffDef: 1 /* v1.14.990: a csata végén a Hivatalos jelentés az alapértelmezett (az elbeszélő a „📜 Elbeszélő jelentés” gombbal) */,
   repOffShort: 1 /* v1.14.990: rövid Javaslat (egy-egy sor, összegzés nélkül) */,
@@ -10105,6 +10106,7 @@ const SETUP = [
       ],
       ['repSave', 'MENTETT CSATÁK (0/1; v1.14.977): a csata végi jelentésen „💾 Csata mentése” – a böngészőben megőrzi a visszajátszást (a hajók, a körönkénti helyek, a Rádiónapló) és az elbeszélő jelentést. Az Összegzés lapon „🎞 Mentett csaták”: ▶ Visszajátszás · 📄 Jelentés · 🗑 törlés'],
       ['repSaveMax', 'Mentett csaták legnagyobb száma (v1.14.977; alap 10): ennél több mentésnél a legrégebbi kiesik (a böngésző tárhelye véges: egy csata kb. 100–300 kB)'],
+      ['alogKeep', 'Elemzési napló – MEGŐRZÉS (szám; v1.14.997; alap 3; 0 = nincs): új csata indulásakor az előző csata naplója az archívumba kerül (a böngészőben marad, újratöltés után is). Megmarad az utolsó N csata, és az aznapi OP-nap minden csatája akkor is, ha több. Az Elemzési napló ablakában a „Korábbi csaták” listából választható'],
       ['repSurf', 'Jelentések – FELSZÍNI CSATA (0/1; v1.14.991): a Hivatalos jelentés 2. pontja a felszíni hadihajókat (Z-hajók, cirkálók) is leírja; a 3. pont a tüzérségi párbajt (lövések, találatok kísérőnként, ellenséges találatok a saját hajókon); a veszteségeknél az elsüllyesztett és az elvonult hadihajó; bombázás nélkül a bomba-táblázat elmarad. Az elbeszélő jelentésben: a hadihajó „lövegei tüzet nyitottak”, „elszakadt” (nem „U-boat elvonult”), az ágyútűzben megállt teherhajó; a Mérlegben az elsüllyesztett hadihajó; a támogató cirkáló (SUP) nem „lemaradó” kísérő'],
       ['repOffDef', 'Csata-jelentés – A HIVATALOS AZ ALAP (0/1; v1.14.990): a csata végén a pecsétes papíron a Hivatalos jelentés jelenik meg (ez kerül a jelentésnaplóba is); az elbeszélő jelentés a „📜 Elbeszélő jelentés” gombbal. 0 = az elbeszélő az alap'],
       ['repOffShort', 'Hivatalos jelentés – RÖVID JAVASLAT (0/1; v1.14.990): a Javaslat pont felsorolás, tételenként egy rövid sor (feltöltés, műszaki ellenőrzés, a szoros kíséret, megerősítés), a záró „Összegzés” nélkül'],
@@ -13212,6 +13214,7 @@ function reset() {
   LANDC.box = null;
   dxCancel();
   DLOG = [];
+  alogArchive(); // v1.14.997: az előző csata naplója az archívumba
   ALOG = [];
   ESCD = {}; // v1.14.945: új csata – a kísérő-távolságok is
   ESCB0 = {}; // v1.14.953: és a csata eleji vízibomba-készlet
@@ -23450,6 +23453,38 @@ function alogHead() {
     CFG.stopTabOn
   );
 }
+/* ===== ELEMZÉSI NAPLÓ ARCHÍVUM (v1.14.997, CFG.alogKeep) =====
+   localStorage 'ceg_alogA': [{lab, day, txt}] – a legújabb elöl. Megmarad az utolsó alogKeep csata, és a legújabbal azonos OP-nap minden csatája. */
+function alogArch() {
+  try {
+    return JSON.parse(localStorage.getItem('ceg_alogA') || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+function alogArchive() {
+  const N = +CFG.alogKeep || 0;
+  if (!N || typeof ALOG === 'undefined' || ALOG.length < 5) return; // üres / szinte üres napló nem kell
+  let conv = '',
+    day = '';
+  try {
+    conv = CAMP.btConv().code || '';
+  } catch (e) {}
+  try {
+    day = typeof opDateEn === 'function' ? opDateEn() : '';
+  } catch (e) {}
+  const L = alogArch();
+  L.unshift({ lab: (conv || 'csata') + (day ? ' · ' + day : '') + ' · ' + turn + ' kör', day: day, txt: alogHead() + '\n' + ALOG.join('\n') });
+  const keep = L.filter((x, i) => i < N || (day && x.day === day));
+  try {
+    localStorage.setItem('ceg_alogA', JSON.stringify(keep));
+  } catch (e) {
+    /* megtelt a tár: a legrégebbieket elhagyva újra */
+    try {
+      localStorage.setItem('ceg_alogA', JSON.stringify(keep.slice(0, Math.max(1, N - 1))));
+    } catch (x) {}
+  }
+}
 /* alogShow: az elemzési napló ablaka (másolás / mentés fájlba / törlés); a ködben rejtett egységek neve „?”, kivéve ha a csata véget ért vagy a diceLogReveal be van kapcsolva */
 function alogShow() {
   let box = $('alogbox');
@@ -23459,13 +23494,21 @@ function alogShow() {
   box.style.cssText =
     'position:fixed;z-index:9999;left:8%;right:8%;top:6%;bottom:6%;background:#fff;color:#111;border:2px solid #555;border-radius:8px;padding:10px;display:flex;flex-direction:column;box-shadow:0 4px 24px rgba(0,0,0,.5)';
   const red = CFG.diceLogReveal || stopped ? x => x : fogRedact,
-    txt = alogHead() + '\n' + ALOG.map(red).join('\n');
+    AR_ = alogArch(),
+    ai = alogShow.arch, // v1.14.997: kiválasztott korábbi csata (index) vagy undefined = a mostani
+    txt = ai != null && AR_[ai] ? AR_[ai].txt : alogHead() + '\n' + ALOG.map(red).join('\n');
   box.innerHTML =
     '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b>📋 Elemzési napló</b> <small>(' +
     ALOG.length +
     ' sor, időrendben' +
     (CFG.alogOn ? '' : '; az alogOn ki van kapcsolva') +
-    ')</small><span style="flex:1"></span><button id="alcp">Másolás</button><button id="alsv">Mentés fájlba</button><button id="alcl">Törlés</button><button id="alx">Bezár</button></div><pre id="alpre" style="flex:1;overflow:auto;margin:0;font-size:12px;white-space:pre-wrap;background:#f5f5f5;padding:6px"></pre>';
+    ')</small>' +
+    (AR_.length
+      ? ' <select onchange="alogShow.arch=this.value===\'\'?undefined:+this.value;alogShow()" title="Korábbi csaták naplója (v1.14.997)"><option value="">Ez a csata</option>' +
+        AR_.map((x, i) => '<option value="' + i + '"' + (ai === i ? ' selected' : '') + '>' + String(x.lab).replace(/</g, '&lt;') + '</option>').join('') +
+        '</select>'
+      : '') +
+    '<span style="flex:1"></span><button id="alcp">Másolás</button><button id="alsv">Mentés fájlba</button><button id="alcl">Törlés</button><button id="alx">Bezár</button></div><pre id="alpre" style="flex:1;overflow:auto;margin:0;font-size:12px;white-space:pre-wrap;background:#f5f5f5;padding:6px"></pre>';
   document.body.appendChild(box);
   $('alpre').textContent = txt || '(még nincs bejegyzés)';
   $('alx').onclick = () => box.remove();
@@ -37000,6 +37043,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.14.997 (2026-12-21) – ELEMZÉSI NAPLÓ MEGŐRZÉSE (alogKeep 3 + az aznapi OP-nap csatái): „Korábbi csaták” lista az ablakban
 //   v1.14.996 (2026-12-21) – Hivatalos jelentés (OG51): „megerősítést kérek” felszíni támadásnál is; „akadálytalanul áthaladt” értékelés; „kíséret nélkül maradt”
 //   v1.14.995 (2026-12-21) – KÖZÖS HELY A GRAFIKA ALATT (wpnMenu): fegyverek vagy „Menü” (szenzorok, AI hatókör, részletek, irány-gombok…); a kép mindig látszik
 //   v1.14.994 (2026-12-21) – FEGYVEREK A GRAFIKA HELYÉN (wpnOv; a jelölő-sáv kapcsol); azonos normál és Joker irány: a normál fogy (pálya-rajz, AI)
@@ -37411,7 +37455,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.14.996';
+const VER = 'v1.14.997';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
