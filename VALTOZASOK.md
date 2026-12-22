@@ -671,6 +671,12 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.000 (2026-12-22) – **Kijelölt útvonal és tervezett konvojok (ellentengernagy, 3. lépés).**
+  - Kijelölt útvonal (`CAMP.rk.route`, választó az Útvonal-állomány tetején): Halifax (HX, SC, ON), Gibraltár (OG, HG), Izland – Murmanszk (LR, RL, PQ, QP), Keleti part (LM, ML, LS, SL). A felelősség, a veszteség és a célba érési pont ehhez igazodik; a többi útvonal NPC marad. Alap: `ECO.rkAdmRoute`.
+  - `ECO.rtPlan` (21 nap): tervezett konvojok a menetrendből (`npcSched` kell). Az első indulás a menetrend napja, a továbbiak becslés (≈, ±1 nap).
+    - Az Útvonal-állományban a kijelölt útvonal tervező táblája: konvoj, útvonal, indulás, kíséret (csoport-választó; egy csoport egyszerre egy konvojé, átrendeléskor átkerül).
+    - Az NPC lapon a konvojlista előtt minden útvonal tervezett indulása (🧭 = a te útvonalad, a beosztott csoporttal).
+  - A hozzárendelés ebben a lépésben még terv; a kíséret átadása a következő lépés.
 - v1.14.999 (2026-12-22) – **Útvonal-állomány az NPC lapon (ellentengernagy, 2. lépés).**
   - `ECO.rtList` (1): tengernagyként az NPC lap tetején egy lista a rád bízott útvonal (`rkAdmRoute`) összes kísérőjéről. Benne vannak a saját hajóid és az útvonal kikötőinek, illetve konvojainak NPC-kísérői.
   - Oszlopok: csoport, hajó, osztály, kié, hely, állapot (a felújításnál és a karbantartásnál: „még N nap”), épség, kopás.

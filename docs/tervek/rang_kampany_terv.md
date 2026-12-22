@@ -93,6 +93,7 @@
    - **Döntés (2026-12-22):** tengernagyként **nincs saját konvoj** – csak az útvonal konvojai („a konvojaim”); a hajók csoportokban az útvonal konvojaihoz vannak rendelve.
    - **Döntés (2026-12-22):** az átmenet jó (az úton lévő saját konvoj végigmegy, kikötőben azonnal); a csoport csatáját **a játékos irányítja** – egyelőre személyes átvétellel, de már a zóna-tologatással (tengernagyi parancsmód). Az OP napok léptetése nem a saját konvojhoz kötött (hadnagyként sincs saját konvoj) – nincs teendő.
    - ✅ **Kész (v1.14.999):** útvonal-állomány az NPC lapon (`rtList`): egy lista, szűrő, B-csoportok ≤6. Következő: csoport → konvoj hozzárendelés (beosztási lap), átadó jelentés.
+   - ✅ **Kész (v1.15.000):** kijelölt útvonal (Halifax / Gibraltár / Izland–Murmanszk / Keleti part; a többi NPC), tervezett konvojok (`rtPlan` 21 nap, menetrendből) az NPC lapon és a tervező táblában csoport-hozzárendeléssel. Következő: a beosztott csoport átadása induláskor (a csoport a konvoj kísérete lesz), átadó jelentés.
    - **Pótlás:** ahogy most – az elveszett kísérő helyére a pótlásig várni kell (a havi ütemezés szerint); a németek is így gazdálkodnak.
    - **Taktikai átvétel:** minden NPC-konvoj csatája átvehető az AI-tól (ellentengernagyként egyszerre 8 hajó, minden kísérő-osztály a rangon belül).
    - Megfigyelés (OG51, 2026-12-21): két felszíni támadó – az egyik lefoglalja a kíséretet, a másik a konvojt támadja (Z24 akadálytalanul átment); erre nincs szabály, a szabályokból adódott; a felhasználó szerint ez rendben van („darálógép”).
