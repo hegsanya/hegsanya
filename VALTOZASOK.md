@@ -671,6 +671,9 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.009 (2026-12-22) – **Javítás: a kíséret módosítása.**
+  - A válogatásban a konvoj már kiválasztott tagjai akkor is látszanak és kivehetők, ha máshol vannak (pl. tengeren). Eddig csak az indulási kikötő hajói látszottak, így a kiválasztás „beleégett”.
+  - A tervező táblában a kiválasztott kíséretnél a gomb neve „Módosít ▶”. Mellette ✕ gomb: a kíséret törlése, a hajók szabadok, a hely üres.
 - v1.15.008 (2026-12-22) – **Rendrakás a beosztásban és kistérkép.**
   - Hiba a mentésben: 20 hajó (köztük mind a 4 kész halifaxi kísérő és a saját hajók) gazda nélküli csoportban ragadt. Ezek a v1.14.999 kézi csoportjai és a v1.15.000 név szerinti terv maradékai voltak. A foglalás miatt sem te, sem a gép nem oszthatta be őket, ezért a Halifaxból induló HX/SC-konvojok 1–2 kísérővel futottak ki.
   - `rtClean`: a beosztás csak akkor marad meg, ha a csoport tervezett induláshoz tartozik, vagy a hajó azzal a konvojjal van úton. Minden más foglalás törlődik. Lefut az NPC lap megnyitásakor és naponta, a naplóban „[WAC] Rendrakás: N hajó…”.
