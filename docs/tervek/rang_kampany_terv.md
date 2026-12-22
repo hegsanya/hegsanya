@@ -95,6 +95,8 @@
    - ✅ **Kész (v1.14.999):** útvonal-állomány az NPC lapon (`rtList`): egy lista, szűrő, B-csoportok ≤6. Következő: csoport → konvoj hozzárendelés (beosztási lap), átadó jelentés.
    - ✅ **Kész (v1.15.000):** kijelölt útvonal (Halifax / Gibraltár / Izland–Murmanszk / Keleti part; a többi NPC), tervezett konvojok (`rtPlan` 21 nap, menetrendből) az NPC lapon és a tervező táblában csoport-hozzárendeléssel. Következő: a beosztott csoport átadása induláskor (a csoport a konvoj kísérete lesz), átadó jelentés.
    - ✅ **Kész (v1.15.001):** kíséret átadása induláskor (`rtHand`): a beosztott csoport kész NPC-tagjai a kíséret; a csoportos hajó foglalt; átadási jelentés. Következő: a saját hajók is kísérhessenek NPC-konvojt (a csoporttal), a csoport hazatérése / új beosztás.
+   - **Döntés (2026-12-22):** a kíséretet **indulásonként, apránként** választom (4–6 hajó a listából, a többi szabad); látnom kell, mennyi marad a többi konvojnak. Rövid hatótávú hajó: helyi kíséretként mehet (leválik, hazafordul) vagy nem jelölöm ki.
+   - ✅ **Kész (v1.15.002):** „Kíséret ▶” → jelölőnégyzet a Kísérőlistában, kikötői mérleg, `rtShortOk`, célba éréskor szabad; egy lista (saját hajók is). Következő: saját hajók a kíséretben.
    - **Pótlás:** ahogy most – az elveszett kísérő helyére a pótlásig várni kell (a havi ütemezés szerint); a németek is így gazdálkodnak.
    - **Taktikai átvétel:** minden NPC-konvoj csatája átvehető az AI-tól (ellentengernagyként egyszerre 8 hajó, minden kísérő-osztály a rangon belül).
    - Megfigyelés (OG51, 2026-12-21): két felszíni támadó – az egyik lefoglalja a kíséretet, a másik a konvojt támadja (Z24 akadálytalanul átment); erre nincs szabály, a szabályokból adódott; a felhasználó szerint ez rendben van („darálógép”).

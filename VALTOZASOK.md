@@ -671,6 +671,13 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.002 (2026-12-22) – **Kíséret válogatása indulásonként, egy lista.**
+  - Az Útvonal-tervezésben az indulásra váró konvojoknál „Kíséret ▶”. A Kísérőlista ekkor a kikötő hajóit mutatja: a választhatóknál jelölőnégyzet, a többinél az ok (tengeren, javításon, más konvojé, csak az indulás után ér be).
+  - 4–6 hajót választasz (`ECO.rtPickMin` 4, legfeljebb 6). A csoport neve (B1, B2 …) magától jön, a többi hajó szabad marad, és a gép osztja be őket.
+  - Mérleg a válogatás sávjában és soronként: a kikötőben szabadon maradó kísérők az indulásig, szemben a többi innen induló konvoj igényével (átlagos kísérettel). Kevésnél ⚠.
+  - `ECO.rtShortOk` (1): a rövid hatótávú hajó (V&W, Hunt …) óceáni útra helyi kíséretként választható (⛽). Az üzemanyag-tartaléknál leválik és hazafordul. 0 = nem választható.
+  - Induláskor a ki nem futott tagok szabadok, célba éréskor (vagy leváláskor) a hajó ismét szabad; a visszaútra újra választasz.
+  - A Kísérőlista tengernagyként egy lista: a saját hajók is benne vannak (⭐), van Beosztás oszlop és szűrő (mind / útvonalamon / kész / tengeren / javításon / beosztás nélkül / saját). A kódsorrend nem számít az útvonal nevében.
 - v1.15.001 (2026-12-22) – **Kíséret átadása induláskor (ellentengernagy, 4. lépés).**
   - `ECO.rtHand` (1): a tervezett konvojhoz beosztott csoport induláskor a konvoj kísérete. A csoport kikötőben álló, kész NPC-tagjai futnak ki, a létszámot a csoport adja.
     - Ha a csoportból senki nem kész, a konvoj legfeljebb `epWait` napig vár, utána a szabad kísérőkkel indul.
