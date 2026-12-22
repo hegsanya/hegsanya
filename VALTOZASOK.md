@@ -671,6 +671,12 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.004 (2026-12-22) – **Kézi átvezénylés (tengernagy).**
+  - `ECO.rtSend` (1): a kész, beosztás nélküli NPC-kísérő kíséret nélkül átküldhető egy másik kísérő-bázisra (Liverpool, Halifax, Gibraltár, Reykjavík). A menetidő ugyanaz, mint az automatikus átvezénylésé.
+  - A Kísérőlistán a hajó Beosztás cellájában „⇢ átküld…” választó: a célok a menetidővel, és ha van, a saját útvonalad legközelebbi elérhető indulásával (pl. „Halifax (7 nap → HX6 10-21)”).
+  - A kíséret válogatásakor a sávban „Ideküldhető” gombok: a más kikötőben álló szabad kísérők, amelyek az indulásig beérnek. Átküldés után azonnal választhatók (⏳).
+  - `ECO.rtSendHold` (14): az átküldött hajót beérkezés után ennyi napig nem vezényli tovább a gép.
+  - A saját hajókat továbbra is az OP térképen viszed.
 - v1.15.003 (2026-12-22) – **Saját hajók a kíséretben.**
   - A „Kíséret ▶” válogatásban a saját ⭐ hajó is választható, ha kész és az indulási kikötőben áll.
   - Induláskor a konvojjal megy, ugyanúgy, mint a csatlakozásnál (`f.loc = 'npc:…'`, `u.mine`). A tiéd marad, a csatában átveheted, a tisztikara vele van.
