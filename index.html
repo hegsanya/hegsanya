@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.006</title>
+<title>CEG – Konvoj kísérő kampány v1.15.007</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7468,8 +7468,16 @@ function wovHtml(s, h) {
         head = h.slice(0, cut),
         rest = h.slice(cut),
         inner = g === 'menu' ? rest : g && sec ? sec.replace(/^<!--s:[^>]*-->/, '').replace(/<!--\/s-->$/, '') : '';
-      if (!inner) return head;
+      /* v1.15.007: a KÉSZ gomb (a ragadós sáv jelölője, vagy a kártyabeli gomb) nem veszhet el a rejtett részben –
+         e nélkül a Menü / fegyver-szakasz zárt állapotában nem lehetett befejezni a lépést */
+      const keep =
+        g === 'menu'
+          ? ''
+          : (rest.includes('<!--kesz-->') ? '<!--kesz-->' : '') +
+            ((rest.match(/<div style="margin-top:6px"><button class="go" onclick="finChk\(\)">Kész<\/button><\/div>/) || [''])[0]);
+      if (!inner) return head + keep;
       return (
+        keep +
         head +
         '<div class="wov" style="position:relative;border:1px solid var(--ln);border-radius:6px;padding:4px 6px;margin-top:2px;box-sizing:border-box">' +
         '<button onclick="wovTog(null)" title="Bezár" style="position:absolute;top:2px;right:2px;padding:0 6px;z-index:2">✕</button>' +
@@ -31241,8 +31249,8 @@ function card() {
     cmp = +CFG.cardCmp && +CFG.cardWrap; /* cmp: a „Cx ? súgó” fejléc helyett az azonosító sor tartalmazza a gombot */
   let h = cmp ? '' : '<h2>' + s.id + (cm ? ' – ' + CMN() + '' : '') + ' ' + hb + '</h2>';
   h += idHdr(s, k, cmp ? hb : '', cm);
-  const hHead = h,
-    sidesOn = !!(+CFG.cardSides && s.dmg && k);
+  let hHead = h; // v1.15.007: let – a ragadós KÉSZ nélkül (kStick = 0) a fejlécbe kerül a Kész gomb (const-tal hibát dobott)
+  const sidesOn = !!(+CFG.cardSides && s.dmg && k);
   CTABS = sidesOn; // v1.14.984: az aiTopOn ebből tudja, van-e fül-sor
   h = '';
   let hR =
@@ -37043,6 +37051,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.007 (2026-12-22) – JAVÍTÁS: a hajókártyán (wpnMenu + wpnOv) zárt Menü / fegyver-szakasz mellett eltűnt a KÉSZ gomb – a jelölő / gomb most megmarad; kStick = 0 mellett a kártya hibát dobott (hHead const)
 //   v1.15.006 (2026-12-22) – ÁTADÓ JELENTÉS (rtHandover): a WAC papíron átadja az útvonalat (állomány kikötőnként, saját hajók, úton lévő konvojok, indulások + mérleg, figyelmeztetések); útvonalanként egyszer, gombbal bármikor
 //   v1.15.005 (2026-12-22) – KÍSÉRET JAVASLAT (rtSuggest): „🤖 Javaslat” a válogatás sávjában – kiegészít a legjobb választható NPC-hajókkal (épség, kopás, hatótáv), a többi konvojnak hagyva
 //   v1.15.004 (2026-12-22) – KÉZI ÁTVEZÉNYLÉS (rtSend): a kész, szabad NPC-kísérő átküldhető másik kísérő-bázisra (⇢ a Kísérőlistán; a válogatás sávjában az indulásig beérők); beérkezés után rtSendHold (14) napig a gép nem viszi tovább
@@ -37464,7 +37473,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.006';
+const VER = 'v1.15.007';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

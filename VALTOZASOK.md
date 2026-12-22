@@ -671,6 +671,9 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.007 (2026-12-22) – **Javítás: eltűnt a KÉSZ gomb.**
+  - A hajókártyán (`wpnMenu` + `wpnOv`, alapbeállítás) zárt Menü vagy nyitott fegyver-szakasz mellett a KÉSZ gomb nem jelent meg, így a hajó lépését nem lehetett befejezni. A gomb jelölője most megmarad.
+  - `kStick` = 0 mellett a kártya hibát dobott (a `hHead` állandóként volt megadva). Javítva.
 - v1.15.006 (2026-12-22) – **Átadó jelentés (tengernagy).**
   - `ECO.rtHandover` (1): a WAC papíron („ÚTVONAL ÁTADÁSA”, SECRET) átadja a kijelölt útvonalat. Tartalma:
     - az állomány kikötőnként (kész, javításon, ide tart, a kész hajók osztályai) és a tengeren lévők;
