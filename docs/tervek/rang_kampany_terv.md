@@ -100,6 +100,7 @@
    - ✅ **Kész (v1.15.003):** saját hajók a kíséretben (válogatás, u.mine, célba éréskor szabad). Döntés (2026-12-22): a tisztikar tengernagyként is marad a saját hajókon; az automatikus beosztás/váltás és riadó (O.auto, offAlAuto) már megvan – nincs új teendő.
    - ✅ **Kész (v1.15.004):** kézi átvezénylés (`rtSend`, `rtSendHold` 14). Sorrend tovább: 2. „Javaslat” gomb a válogatásnál, 3. átadó jelentés a kinevezéskor.
    - ✅ **Kész (v1.15.005):** „🤖 Javaslat” a válogatásnál (`rtSuggest`). Következő: 3. átadó jelentés a kinevezéskor.
+   - ✅ **Kész (v1.15.006):** átadó jelentés (`rtHandover`). Az ellentengernagyi alaprendszer (útvonal, válogatás, átadás, átvezénylés, javaslat, jelentés) kész – a játékos tapasztalatai alapján finomítás.
    - **Pótlás:** ahogy most – az elveszett kísérő helyére a pótlásig várni kell (a havi ütemezés szerint); a németek is így gazdálkodnak.
    - **Taktikai átvétel:** minden NPC-konvoj csatája átvehető az AI-tól (ellentengernagyként egyszerre 8 hajó, minden kísérő-osztály a rangon belül).
    - Megfigyelés (OG51, 2026-12-21): két felszíni támadó – az egyik lefoglalja a kíséretet, a másik a konvojt támadja (Z24 akadálytalanul átment); erre nincs szabály, a szabályokból adódott; a felhasználó szerint ez rendben van („darálógép”).

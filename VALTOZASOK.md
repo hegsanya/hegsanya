@@ -671,6 +671,14 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.006 (2026-12-22) – **Átadó jelentés (tengernagy).**
+  - `ECO.rtHandover` (1): a WAC papíron („ÚTVONAL ÁTADÁSA”, SECRET) átadja a kijelölt útvonalat. Tartalma:
+    - az állomány kikötőnként (kész, javításon, ide tart, a kész hajók osztályai) és a tengeren lévők;
+    - a saját hajóid;
+    - az úton lévő konvojok (hely, teherhajók, kísérők, SOS);
+    - az indulásra váró konvojok, kikötőnként az igény és a kész / érkező hajók mérlegével;
+    - figyelmeztetések (kevés kísérő, rövid hatótáv, kopott, javításon lévő hajók) és a felelősség szabálya.
+  - Útvonalanként egyszer magától (az NPC lap megnyitásakor), új ranggal és útvonal-váltáskor újra. Az Útvonal-tervezésben bármikor: „📜 Átadó jelentés”.
 - v1.15.005 (2026-12-22) – **Kíséret – Javaslat.**
   - `ECO.rtSuggest` (1): a válogatás sávjában „🤖 Javaslat”. A gép kiegészíti a kíséretet a legjobb választható NPC-hajókkal.
     - Pontozás: épség, kopás, hatótáv. Óceáni úton a rövid hatótávú hajó csak végső esetben kerül be, a még úton lévő (⏳) kicsit hátrébb.
