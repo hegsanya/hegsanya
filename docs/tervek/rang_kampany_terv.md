@@ -97,7 +97,7 @@
    - ✅ **Kész (v1.15.001):** kíséret átadása induláskor (`rtHand`): a beosztott csoport kész NPC-tagjai a kíséret; a csoportos hajó foglalt; átadási jelentés. Következő: a saját hajók is kísérhessenek NPC-konvojt (a csoporttal), a csoport hazatérése / új beosztás.
    - **Döntés (2026-12-22):** a kíséretet **indulásonként, apránként** választom (4–6 hajó a listából, a többi szabad); látnom kell, mennyi marad a többi konvojnak. Rövid hatótávú hajó: helyi kíséretként mehet (leválik, hazafordul) vagy nem jelölöm ki.
    - ✅ **Kész (v1.15.002):** „Kíséret ▶” → jelölőnégyzet a Kísérőlistában, kikötői mérleg, `rtShortOk`, célba éréskor szabad; egy lista (saját hajók is). Következő: saját hajók a kíséretben.
-   - ✅ **Kész (v1.15.003):** saját hajók a kíséretben (válogatás, u.mine, célba éréskor szabad). Nyitott: tisztikar tengernagyként (marad a saját hajókon? automatikus őrségbeosztás?).
+   - ✅ **Kész (v1.15.003):** saját hajók a kíséretben (válogatás, u.mine, célba éréskor szabad). Döntés (2026-12-22): a tisztikar tengernagyként is marad a saját hajókon; az automatikus beosztás/váltás és riadó (O.auto, offAlAuto) már megvan – nincs új teendő.
    - **Pótlás:** ahogy most – az elveszett kísérő helyére a pótlásig várni kell (a havi ütemezés szerint); a németek is így gazdálkodnak.
    - **Taktikai átvétel:** minden NPC-konvoj csatája átvehető az AI-tól (ellentengernagyként egyszerre 8 hajó, minden kísérő-osztály a rangon belül).
    - Megfigyelés (OG51, 2026-12-21): két felszíni támadó – az egyik lefoglalja a kíséretet, a másik a konvojt támadja (Z24 akadálytalanul átment); erre nincs szabály, a szabályokból adódott; a felhasználó szerint ez rendben van („darálógép”).
