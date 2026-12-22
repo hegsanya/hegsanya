@@ -671,6 +671,12 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.008 (2026-12-22) – **Rendrakás a beosztásban és kistérkép.**
+  - Hiba a mentésben: 20 hajó (köztük mind a 4 kész halifaxi kísérő és a saját hajók) gazda nélküli csoportban ragadt. Ezek a v1.14.999 kézi csoportjai és a v1.15.000 név szerinti terv maradékai voltak. A foglalás miatt sem te, sem a gép nem oszthatta be őket, ezért a Halifaxból induló HX/SC-konvojok 1–2 kísérővel futottak ki.
+  - `rtClean`: a beosztás csak akkor marad meg, ha a csoport tervezett induláshoz tartozik, vagy a hajó azzal a konvojjal van úton. Minden más foglalás törlődik. Lefut az NPC lap megnyitásakor és naponta, a naplóban „[WAC] Rendrakás: N hajó…”.
+  - Ha a csoport nem állt ki (várakozás után a konvoj szabad kísérettel indult), a tagjai szabadok lesznek.
+  - `ECO.rtMap` (1): 🗺 a Kísérőlistán a tengeren (konvojjal) vagy úton (átvezénylés) lévő hajónál. Kattintásra kis OP-térkép mutatja a hajó helyét.
+    - Átvezénylésnél a két kikötő között a menetidő arányában. Az új átvezénylések tárolják, honnan és mikor indultak (`tFrom`, `t0`); a régieknél a célkikötő látszik.
 - v1.15.007 (2026-12-22) – **Javítás: eltűnt a KÉSZ gomb.**
   - A hajókártyán (`wpnMenu` + `wpnOv`, alapbeállítás) zárt Menü vagy nyitott fegyver-szakasz mellett a KÉSZ gomb nem jelent meg, így a hajó lépését nem lehetett befejezni. A gomb jelölője most megmarad.
   - `kStick` = 0 mellett a kártya hibát dobott (a `hHead` állandóként volt megadva). Javítva.

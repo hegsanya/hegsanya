@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.007</title>
+<title>CEG – Konvoj kísérő kampány v1.15.008</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -37051,6 +37051,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.008 (2026-12-22) – RENDRAKÁS (rtClean): a tervhez / úton lévő konvojhoz nem tartozó beosztás törlődik (a hajók szabadok); a ki nem álló csoport tagjai szabadok; 🗺 KISTÉRKÉP (rtMap) a tengeren / úton lévő hajóknál; az átvezénylés honnan-mikor adata (tFrom, t0)
 //   v1.15.007 (2026-12-22) – JAVÍTÁS: a hajókártyán (wpnMenu + wpnOv) zárt Menü / fegyver-szakasz mellett eltűnt a KÉSZ gomb – a jelölő / gomb most megmarad; kStick = 0 mellett a kártya hibát dobott (hHead const)
 //   v1.15.006 (2026-12-22) – ÁTADÓ JELENTÉS (rtHandover): a WAC papíron átadja az útvonalat (állomány kikötőnként, saját hajók, úton lévő konvojok, indulások + mérleg, figyelmeztetések); útvonalanként egyszer, gombbal bármikor
 //   v1.15.005 (2026-12-22) – KÍSÉRET JAVASLAT (rtSuggest): „🤖 Javaslat” a válogatás sávjában – kiegészít a legjobb választható NPC-hajókkal (épség, kopás, hatótáv), a többi konvojnak hagyva
@@ -37473,7 +37474,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.007';
+const VER = 'v1.15.008';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -37940,6 +37941,7 @@ const ECO0 = {
   rosEarly: 12 /* v1.14.760: a játékos ennyi hónappal a szolgálati dátum előtt is kaphat hajót (kísérleti példány) */,
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
+  rtMap: 1 /* v1.15.008: 🗺 kistérkép a Kísérőlistán a tengeren / úton lévő hajóknál */,
   rtHandover: 1 /* v1.15.006: átadó jelentés a kinevezéskor / útvonal-váltáskor */,
   rtSuggest: 1 /* v1.15.005: „🤖 Javaslat” a kíséret válogatásakor */,
   rtSend: 1 /* v1.15.004: kézi átvezénylés – a kész, beosztás nélküli NPC-kísérő átküldhető egy másik kísérő-bázisra */,
@@ -38531,6 +38533,8 @@ const ECO_L = {
     'Kísérőre várás (nap; v1.14.749): ha az indulási kikötőben nincs elég kész kísérő, a háttérben átvezénylés indul a legtöbb kész kísérővel rendelkező kikötőből, és az NPC-konvoj legfeljebb ennyi napot vár; utána azzal indul, ami ott van',
   ufFull:
     'U-flottilla lap (német oldal): alul a teljes nyilvántartás, mint a brit oldalon a Tengely lap – flottillák, havi összesítő, U-boatok (sérülés, bevetés, tengeren töltött napok), elsüllyedt U-boatok, német felszíni hajók (állapot, hely, sérülés), névsor, hajóosztályok (0/1; v1.14.640)',
+  rtMap:
+    'KISTÉRKÉP (0/1; v1.15.008): a Kísérőlistán a tengeren (konvojjal) vagy úton (átvezénylés) lévő hajó Hely cellájában 🗺 – kattintásra kis OP-térkép a hajó helyével. Átvezénylésnél a két kikötő között a menetidő arányában (a v1.15.008 előtt indult átvezénylésnél a célkikötő)',
   rtHandover:
     'ÁTADÓ JELENTÉS (0/1; v1.15.006): tengernagyként a WAC papíron átadja a kijelölt útvonalat – az állomány kikötőnként (kész, javításon, ide tart, osztályok), a saját hajók, az úton lévő konvojok, az indulásra váró konvojok a kikötők mérlegével, figyelmeztetések (kevés kész kísérő, rövid hatótáv, kopott / javításon lévő hajók) és a felelősség szabálya. Útvonalanként egyszer magától (az NPC lap megnyitásakor; új ranggal újra), az Útvonal-tervezésben bármikor: „📜 Átadó jelentés”',
   rtSuggest:
@@ -47270,6 +47274,7 @@ const CAMP = {
           'epList',
           'rtList',
           'rtPlan',
+          'rtMap',
           'rtHandover',
           'rtSuggest',
           'rtSend',
@@ -49573,6 +49578,8 @@ function npcView() {
   /* v1.14.999 (ECO.rtList): tengernagyként az útvonal-állomány a lap tetején */
   try {
     if (rtOn()) {
+      const nC = rtClean(); // v1.15.008: a gazda nélküli foglalások
+      if (nC) CAMP.log.push('[WAC] Rendrakás: ' + nC + ' hajó beosztása megszűnt (nem tartozott tervezett vagy úton lévő konvojhoz) – ismét szabad.');
       epH = rtListHTML(EP, N) + epH;
       setTimeout(() => rtHandover(0), 50); // v1.15.006: az útvonal első megnyitásakor az átadó jelentés (egyszer)
     }
@@ -50199,6 +50206,66 @@ function rtSendSel(x) {
   });
   return o.length ? '<br><select onchange="rtSend(\'' + x.pid + '\', this.value)" title="átvezénylés kíséret nélkül"><option value="">⇢ átküld…</option>' + o.join('') + '</select>' : '';
 }
+/* ===== RENDRAKÁS (v1.15.008) =====
+   rtClean: a beosztás (CAMP.rk.grp) csak akkor érvényes, ha a csoport
+     a) egy tervezett induláshoz tartozik (CAMP.rk.plan), vagy
+     b) a hajó éppen azzal a konvojjal van úton, amelyiknek ez a csoportja (u.grp).
+   Minden más foglalás (a v1.14.999 kézi csoportjai, a v1.15.000 név szerinti terv maradéka, a ki nem futott csoport) törlődik –
+   különben a hajó örökre foglalt maradt, és sem te, sem a gép nem tudta beosztani. Visszaadja a felszabadított hajók számát. */
+function rtClean() {
+  if (!CAMP.rk || !CAMP.rk.grp) return 0;
+  const G = CAMP.rk.grp,
+    N = OPG.npc(),
+    EP = OPG.epool(),
+    planned = new Set([].concat(...Object.values(rtPlan())).filter(Boolean));
+  let n = 0;
+  Object.keys(G).forEach(k => {
+    const g = G[k];
+    if (planned.has(g)) return; // tervezett indulás
+    let u = null;
+    if (k.startsWith('W:')) {
+      const x = EP && EP.L.find(y => 'W:' + y.pid === k);
+      if (x && !x.dead && x.st === 'sea') u = N.find(v => v.id === x.conv);
+    } else {
+      const f = CAMP.get(k.slice(2));
+      if (f && String(f.loc).startsWith('npc:')) u = N.find(v => v.id === f.loc.slice(4));
+    }
+    if (u && u.grp === g) return; // a csoportjával úton
+    delete G[k];
+    n++;
+  });
+  return n;
+}
+/* rtMap (v1.15.008, ECO.rtMap): a hajó helye egy kis OP-térképen (a parancs-papír kistérképe: opMiniDraw) */
+function rtMap(key) {
+  const P = OPG.shipCell(key);
+  if (!P) return rtSay('Nincs ismert helye.');
+  const old = document.getElementById('rtMapOv');
+  if (old) old.remove();
+  const ov = document.createElement('div'),
+    id = 'rtMapCv';
+  ov.id = 'rtMapOv';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center';
+  ov.onclick = e => {
+    if (e.target === ov) ov.remove();
+  };
+  ov.innerHTML =
+    '<div style="background:var(--bg,#fff);color:inherit;border-radius:8px;padding:8px;max-width:470px;width:94%">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b>🗺 ' + String(key).replace(/^[WF]:/, '') + '</b>' +
+    '<button onclick="document.getElementById(\'rtMapOv\').remove()">✕</button></div>' +
+    '<canvas id="' + id + '" width="448" height="245" style="width:100%;border:1px solid rgba(0,0,0,.35);border-radius:3px"></canvas>' +
+    '<div style="font-size:12px">' + P.tx + ' · <b>' + P.cell + '</b></div></div>';
+  document.body.appendChild(ov);
+  setTimeout(() => {
+    try {
+      opMiniDraw(id, P.cell);
+    } catch (e) {}
+  }, 20);
+}
+/* rtMapBtn: a 🗺 gomb (csak tengeren / úton lévő hajónál) */
+function rtMapBtn(key, moving) {
+  return +ECO.rtMap && moving ? ' <button style="padding:0 4px" title="hol van? (kistérkép)" onclick="rtMap(\'' + key + '\')">🗺</button>' : '';
+}
 /* rtFree: a hajó ismét szabad (célba érés, vagy nem futott ki a csoporttal) */
 function rtFree(key) {
   try {
@@ -50474,11 +50541,12 @@ function epListHTML(EP, N) {
   const nm = c => clsName(c); /* v1.14.652: az átépített változat olvasható néven */
   /* hol van: kikötő, vagy a konvoj kódja és cellája */
   const where = x => {
+    const mb = typeof rtMapBtn === 'function' ? rtMapBtn('W:' + x.pid, x.st === 'sea' || x.st === 'transit') : ''; // v1.15.008: 🗺
     if (x.st === 'sea') {
       const u = (N || []).find(v => v.id === x.conv);
-      return u ? u.code + ' · ' + OPG.addr(u.r, u.c) : 'tengeren';
+      return (u ? u.code + ' · ' + OPG.addr(u.r, u.c) : 'tengeren') + mb;
     }
-    if (x.st === 'transit') return '→ ' + x.base;
+    if (x.st === 'transit') return (x.tFrom ? x.tFrom + ' ' : '') + '→ ' + x.base + mb;
     return x.base || '–';
   };
   /* sérült modulok röviden */
@@ -50567,7 +50635,7 @@ function epListHTML(EP, N) {
       return '<label><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="rtPickTog(\'' + r.key + '\')"> ' + (on ? '<b>B' + g0 + '</b>' : '') + '</label>' + warn;
     };
     const ownRows = RR.filter(r => r.own && (P ? r.base === P.port || G[r.key] === g0 : F(r))).map(r =>
-      [ownCell(r), '<b>' + r.id + '</b> ⭐' + (r.nm ? '<br><small>' + r.nm + '</small>' : ''), nm(r.c), r.where, r.stTx, r.hp + '%', '–', '–']
+      [ownCell(r), '<b>' + r.id + '</b> ⭐' + (r.nm ? '<br><small>' + r.nm + '</small>' : ''), nm(r.c), r.where + rtMapBtn(r.key, !r.base), r.stTx, r.hp + '%', '–', '–']
         .concat(+ECO.epFuel ? ['–', '–'] : [])
         .concat(['–', '–', r.mx + '%', '⭐ saját'])
     );
@@ -54377,6 +54445,8 @@ const OPG = (() => {
       if (!best) break;
       const x = by[best][0],
         [br, bc] = parse(PORTS[best]);
+      x.tFrom = best; // v1.15.008: honnan, mikor indult (a kistérképhez)
+      x.t0 = UDAY();
       x.base = port;
       x.st = 'transit';
       x.until = UDAY() + epDays(br, bc, port);
@@ -54408,12 +54478,50 @@ const OPG = (() => {
     const [br, bc] = parse(PORTS[x.base]),
       d = epDays(br, bc, port),
       from = x.base;
+    x.tFrom = from; // v1.15.008: a kistérképhez
+    x.t0 = UDAY();
     x.base = port;
     x.st = 'transit';
     x.until = UDAY() + d;
     x.hold = x.until + Math.max(0, +ECO.rtSendHold || 0); // beérkezés után ennyi napig az automatikus átvezénylés nem viszi el
     CAMP.log.push('[WAC – tengernagyi parancs] ' + x.pid + (x.nm ? ' ' + x.nm : '') + ' átvezényelve: ' + from + ' → ' + port + ' (' + d + ' nap, kíséret nélkül).');
     return d;
+  }
+  /* shipCell (v1.15.008): egy kísérő (pid) vagy saját hajó (F:id) mostani helye – { cell, tx } vagy null
+     tengeren: a konvoj cellája; átvezénylés: a két kikötő között a menetidő arányában (a régi rekordnál: a célkikötő); kikötő: annak cellája */
+  function shipCell(key) {
+    const own = String(key).startsWith('F:'),
+      id = String(key).replace(/^[WF]:/, '');
+    if (own) {
+      const f = CAMP.get(id);
+      if (!f) return null;
+      if (String(f.loc).startsWith('npc:')) {
+        const u = NPC.find(v => v.id === f.loc.slice(4));
+        return u ? { cell: addr(u.r, u.c), tx: u.code + ' kíséretében (' + u.from + ' → ' + u.to + ')' } : null;
+      }
+      const t = units.find(x => x.id === f.loc);
+      if (t) return { cell: addr(t.r, t.c), tx: 'kötelék ' + t.id };
+      if (PORTS[f.loc]) return { cell: PORTS[f.loc], tx: f.loc + ' kikötőben' };
+      return null;
+    }
+    const x = EPOOL && EPOOL.L.find(y => y.pid === id);
+    if (!x || x.dead) return null;
+    if (x.st === 'sea') {
+      const u = NPC.find(v => v.id === x.conv);
+      return u ? { cell: addr(u.r, u.c), tx: u.code + ' kíséretében (' + u.from + ' → ' + u.to + ')' } : null;
+    }
+    if (x.st === 'transit' && PORTS[x.base]) {
+      const left = Math.max(0, (x.until | 0) - UDAY());
+      if (x.tFrom && PORTS[x.tFrom] && x.t0 != null) {
+        const [ar, ac] = parse(PORTS[x.tFrom]),
+          [br, bc] = parse(PORTS[x.base]),
+          tot = Math.max(1, (x.until | 0) - (x.t0 | 0)),
+          q = Math.min(1, Math.max(0, (UDAY() - x.t0) / tot));
+        return { cell: addr(Math.round(ar + (br - ar) * q), Math.round(ac + (bc - ac) * q)), tx: x.tFrom + ' → ' + x.base + ', még ' + left + ' nap (kíséret nélkül)' };
+      }
+      return { cell: PORTS[x.base], tx: 'úton ' + x.base + ' felé, még ' + left + ' nap (a cél kikötő látszik)' };
+    }
+    return PORTS[x.base] ? { cell: PORTS[x.base], tx: x.base + ' kikötőben' } : null;
   }
   /* epReady (v1.14.749): kész kísérők száma a kikötőben */
   const epReady = (port, code) => (EPOOL ? EPOOL.L.filter(x => !x.dead && x.st === 'ready' && x.base === port && epFits(x, code)).length : 0); // v1.14.765: útvonal szerint
@@ -55049,6 +55157,9 @@ const OPG = (() => {
     return Math.max(1, Math.floor(n) + 1);
   }
   function npcSchedDay() {
+    try {
+      if (typeof rtOn === 'function' && rtOn()) rtClean(); // v1.15.008: a gazda nélküli foglalások naponta
+    } catch (e) {}
     const T = schedTab(),
       now = dateOf(day, year),
       P = Math.max(5, +ECO.npcSchedP || 50) / 100;
@@ -55273,6 +55384,7 @@ const OPG = (() => {
         if (UDAY() - EPOOL.wt[nmNext] < (+ECO.epWait || 7)) return null;
         delete EPOOL.wt[nmNext];
         CAMP.log.push('[WAC] ' + nmNext + ': a B' + gPlan + ' csoport nem állt ki – a konvoj a szabad kísérőkkel indul.');
+        Object.keys(CAMP.rk.grp || {}).forEach(k => CAMP.rk.grp[k] === gPlan && delete CAMP.rk.grp[k]); // v1.15.008: a csoport tagjai szabadok
         hand = null;
       }
     }
@@ -63728,6 +63840,7 @@ const OPG = (() => {
     schedPlan /* v1.15.000: a tervezett indulások */,
     epSendPorts /* v1.15.004: kézi átvezénylés – a célok */,
     epSend /* v1.15.004: kézi átvezénylés */,
+    shipCell /* v1.15.008: a hajó mostani cellája (kistérkép) */,
     /* v1.14.749: kísérő-keret */
     rosInit,
     rosSync,
