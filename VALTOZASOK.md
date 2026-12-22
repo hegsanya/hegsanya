@@ -671,6 +671,14 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.001 (2026-12-22) – **Kíséret átadása induláskor (ellentengernagy, 4. lépés).**
+  - `ECO.rtHand` (1): a tervezett konvojhoz beosztott csoport induláskor a konvoj kísérete. A csoport kikötőben álló, kész NPC-tagjai futnak ki, a létszámot a csoport adja.
+    - Ha a csoportból senki nem kész, a konvoj legfeljebb `epWait` napig vár, utána a szabad kísérőkkel indul.
+    - A rövid hatótávú hajó óceáni útra nem megy.
+  - A csoportba osztott NPC-kísérő foglalt: az automatikus kíséret-választás és az átvezénylés nem nyúl hozzá.
+  - Átadási jelentés a naplóba (`[WAC] HX7 kifutott … Kíséret: B1 csoport … Nem futott ki: …`), `ECO.rtHandPop` (1) mellett az üzenetsorba is.
+  - A beosztás helyek szerint (a kód 1., 2. … indulása), mert a történelmi sorszám induláskor változhat. A v1.15.000 név szerinti terve üresre áll.
+  - A saját hajók egyelőre nem kísérhetnek NPC-konvojt (a jelentés jelzi).
 - v1.15.000 (2026-12-22) – **Kijelölt útvonal és tervezett konvojok (ellentengernagy, 3. lépés).**
   - Kijelölt útvonal (`CAMP.rk.route`, választó az Útvonal-állomány tetején): Halifax (HX, SC, ON), Gibraltár (OG, HG), Izland – Murmanszk (LR, RL, PQ, QP), Keleti part (LM, ML, LS, SL). A felelősség, a veszteség és a célba érési pont ehhez igazodik; a többi útvonal NPC marad. Alap: `ECO.rkAdmRoute`.
   - `ECO.rtPlan` (21 nap): tervezett konvojok a menetrendből (`npcSched` kell). Az első indulás a menetrend napja, a továbbiak becslés (≈, ±1 nap).
