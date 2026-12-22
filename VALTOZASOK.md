@@ -671,6 +671,11 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.003 (2026-12-22) – **Saját hajók a kíséretben.**
+  - A „Kíséret ▶” válogatásban a saját ⭐ hajó is választható, ha kész és az indulási kikötőben áll.
+  - Induláskor a konvojjal megy, ugyanúgy, mint a csatlakozásnál (`f.loc = 'npc:…'`, `u.mine`). A tiéd marad, a csatában átveheted, a tisztikara vele van.
+  - Célba éréskor a célkikötőben tankol, és ismét szabad.
+  - Az átadási jelentésben a saját hajók elöl, ⭐ jellel szerepelnek. A Kísérőlistán a helyük a konvoj kódja és cellája.
 - v1.15.002 (2026-12-22) – **Kíséret válogatása indulásonként, egy lista.**
   - Az Útvonal-tervezésben az indulásra váró konvojoknál „Kíséret ▶”. A Kísérőlista ekkor a kikötő hajóit mutatja: a választhatóknál jelölőnégyzet, a többinél az ok (tengeren, javításon, más konvojé, csak az indulás után ér be).
   - 4–6 hajót választasz (`ECO.rtPickMin` 4, legfeljebb 6). A csoport neve (B1, B2 …) magától jön, a többi hajó szabad marad, és a gép osztja be őket.
