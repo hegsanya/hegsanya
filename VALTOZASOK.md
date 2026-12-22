@@ -671,6 +671,11 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.005 (2026-12-22) – **Kíséret – Javaslat.**
+  - `ECO.rtSuggest` (1): a válogatás sávjában „🤖 Javaslat”. A gép kiegészíti a kíséretet a legjobb választható NPC-hajókkal.
+    - Pontozás: épség, kopás, hatótáv. Óceáni úton a rövid hatótávú hajó csak végső esetben kerül be, a még úton lévő (⏳) kicsit hátrébb.
+    - A te választásaidat nem veszi ki, a saját hajóidat nem teszi be.
+  - Létszám: legalább `rtPickMin` (4), legfeljebb 6. Ha lehet, annyi szabad marad, amennyi a többi innen induló konvojnak kell. Ha kevés a hajó, az üzenet jelzi.
 - v1.15.004 (2026-12-22) – **Kézi átvezénylés (tengernagy).**
   - `ECO.rtSend` (1): a kész, beosztás nélküli NPC-kísérő kíséret nélkül átküldhető egy másik kísérő-bázisra (Liverpool, Halifax, Gibraltár, Reykjavík). A menetidő ugyanaz, mint az automatikus átvezénylésé.
   - A Kísérőlistán a hajó Beosztás cellájában „⇢ átküld…” választó: a célok a menetidővel, és ha van, a saját útvonalad legközelebbi elérhető indulásával (pl. „Halifax (7 nap → HX6 10-21)”).
