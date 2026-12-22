@@ -671,6 +671,12 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.14.999 (2026-12-22) – **Útvonal-állomány az NPC lapon (ellentengernagy, 2. lépés).**
+  - `ECO.rtList` (1): tengernagyként az NPC lap tetején egy lista a rád bízott útvonal (`rkAdmRoute`) összes kísérőjéről. Benne vannak a saját hajóid és az útvonal kikötőinek, illetve konvojainak NPC-kísérői.
+  - Oszlopok: csoport, hajó, osztály, kié, hely, állapot (a felújításnál és a karbantartásnál: „még N nap”), épség, kopás.
+  - Szűrő: mind / kikötőben kész / tengeren / javításon / csoport nélkül / saját.
+  - Csoportok: B1, B2 …, csoportonként legfeljebb 6 hajó; a teli csoport nem választható. Összesítő: létszám, kész hajók, osztályok, hely. A beosztás a rangállapottal mentődik.
+  - A csoport ebben a lépésben még csak beosztás; a konvojhoz rendelés a következő lépés.
 - v1.14.998 (2026-12-21) – **Mozgó ponthatár és útvonal-pont (ellentengernagy, 1. lépés).**
   - `ECO.rkMoveNeed` (1): a Kommodortól felfelé nincs befagyasztás. A felelősségi körödben elvesztett teherhajók rakománya a mostani rang ponthatárát emeli: `ECO.rkLossCp` (25) rakománypont = +1. Előléptetéskor a többlet nullázódik. A Kommodor alatti rangokon marad a régi szabály.
   - `ECO.rkRouteArr` (0,2): az útvonal NPC-konvojainak célba ért teherhajóiként tört rangpont, gyűjtővel (40 hajó = 8 pont). A saját konvoj továbbra is `rkArrive` (1).
