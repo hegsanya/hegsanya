@@ -671,6 +671,10 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.013 (2026-12-23) – **Visszaadási határidő (3. lépés).**
+  - `ECO.rtDue` (7): ha a foglalt hajók száma a keret fölé kerül (a keret csökkent), a WAC kéri a különbözetet. Üzenet jön, és az Útvonal-tervezés tetején piros sáv mutatja a darabszámot, a határidőt és a hátralévő napokat.
+  - Ha közben rendeződik (🔓 a Kísérőlistán, ↩ a Flotta lapon), a kérés lezárul.
+  - A határidő napján a WAC maga választ, ebben a sorrendben: a kikötőben készen, beosztás nélkül álló 🔖 NPC-hajók; a flottában lévő, kikötőben álló kölcsönhajók; a beosztott, még ki nem futott hajók. Mindegyik csoporton belül a legkopottabbat veszi el először. A konvojjal úton lévőt nem veszi el: azt a beérkezése után.
 - v1.15.012 (2026-12-23) – **Kölcsönhajó a flottában (2. lépés).**
   - A Kísérőlistán a 🔖 hajónál „⚓ Flottába” gomb, ha a hajó kikötőben készen áll, vagy az útvonal konvojával van úton. A hajó átmenetileg a saját flottád hajója lesz, új azonosítóval (pl. W40 → C4).
     - TF-be rendezhető, leválasztható, csatlakozhat, és a csatában a te hajód. Tengeren a konvoj mellett marad (`u.mine`).
