@@ -671,6 +671,15 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.012 (2026-12-23) – **Kölcsönhajó a flottában (2. lépés).**
+  - A Kísérőlistán a 🔖 hajónál „⚓ Flottába” gomb, ha a hajó kikötőben készen áll, vagy az útvonal konvojával van úton. A hajó átmenetileg a saját flottád hajója lesz, új azonosítóval (pl. W40 → C4).
+    - TF-be rendezhető, leválasztható, csatlakozhat, és a csatában a te hajód. Tengeren a konvoj mellett marad (`u.mine`).
+    - Állapota (sérülés, bomba, üzemanyag, kopás, TP) és beosztása vele megy. A medál- és legénység-sor nem fogy.
+  - Vissza az NPC-állományba (ugyanazzal a W-azonosítóval és a keret-elemmel):
+    - a Flotta lap új „🔖 Kölcsönhajók a flottádban” szakaszában az „↩ vissza a WAC-hoz” gombbal;
+    - magától, ha a kopás eléri a felújítási határt, vagy ha a kikötőben `rtGrace` napnál tovább beosztás nélkül áll.
+    - Tengeren kötelékben nem adható vissza: előbb be kell futnia egy kikötőbe, vagy csatlakoznia kell egy NPC-konvojhoz.
+  - A flottában lévő kölcsönhajók is a keretbe számítanak.
 - v1.15.011 (2026-12-23) – **Kölcsönhajók (🔖) és útvonal-keret (1. lépés).**
   - `ECO.rtLoan` (1): az az NPC-kísérő, amelyet a te útvonaladon a kiválasztott kísérettel kifuttatsz, a tiéd lesz (🔖). A gép nem viszi el más konvojhoz, és nem vezényli át.
     - Visszakerül a WAC-hoz: felújításkor (a hajógyár a WAC-é); ha a kikötőben készen `rtGrace` (7) napnál tovább beosztás nélkül áll (a karbantartás és a kis javítás nem számít bele); vagy ha elengeded (🔓).
