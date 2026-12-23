@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.013</title>
+<title>CEG – Konvoj kísérő kampány v1.15.014</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9389,6 +9389,7 @@ const CFG0 = {
   chipIcon: 1 /* v1.14.993: a jelölő-sáv (sérülés, mozgás, ágyú…) csak ikonnal, felirat nélkül (a felirat a négyzetre mutatva) */,
   cardQuiet: 1 /* v1.14.984: csendes hajókártya – a magyarázó szövegek csak lenyitva / súgóban; AI-jelölő a fülek sorában */,
   depPick: 1 /* v1.14.983: U-boat: a választható mélységek a mélység-oszlop melletti oszlopban (kattintható) */,
+  depPickAi: 1 /* v1.15.014: az oszlop AI-vezetésnél is látszik (csak megtekintés, nem kattintható) */,
   dcSimple: 1 /* v1.14.981: a Vízibomba / Hedgehog / Torpedó panel csak név + számláló + rács (a magyarázó szöveg a címre mutatva) */,
   pickInCard: 1 /* v1.14.980: a lövés-választó (hol a találat / hol a repülő) a Hajókártyába ágyazva, a löveg- / AA-cellák alatt */,
   cardTBomb: 1,
@@ -11083,6 +11084,7 @@ const SETUP = [
       ['cardLay2', 'Hajókártya – TÖMÖR ELRENDEZÉS (0/1; v1.14.993): a fegyver-csoportok gombsora és a nyitott fegyver-szakasz (Löveg/AA · Bomba · Torpedó) közvetlenül a grafika és a jelölő-sáv alatt; az „Irány-gombok” sor a kártya aljára kerül, és minden hajóválasztáskor összecsukva indul'],
       ['chipIcon', 'Hajókártya – IKONOS JELÖLŐ-SÁV (0/1; v1.14.993): a grafika alatti négyzetekben csak ikon és érték (💥 0% · ⛴ 2/3 · 🎯 4·0·0 · ✈ 3 · ➶ 10 · 💣 40·0/5); a felirat a négyzetre mutatva olvasható'],
       ['cardQuiet', 'Hajókártya – CSENDES NÉZET (0/1; v1.14.984): a magyarázó szövegek csak akkor látszanak, ha lenyitod vagy a súgót kéred. Az „AI vezérli” jelölő (🤖 AI) és a „Kilép” gomb a fülek sorában (🎮 Irányítás mellett); a Joker irányoknál csak a gombok; a Szenzorok és az AI hatókör sor csak a címet mutatja; az AA-nál a cím és a „nincs repülő” szöveg elmarad (az „Alap cél” csak repülővel)'],
+      ['depPickAi', 'U-boat – mélység-választás a grafikán AI-vezetésnél is (0/1; v1.15.014): a választható mélységek oszlopa akkor is látszik, ha az U-boatot az AI vezeti – csak megtekintés (nem kattintható), a választott mélység ✓ jellel'],
       ['depPick', 'U-boat – MÉLYSÉG-VÁLASZTÁS A GRAFIKÁN (0/1; v1.14.983): a hajókép jobb oldalán, a mélység-oszlop (0–8) mellett egy második oszlop; a kockával elérhető mélységek ki vannak színezve, kattintásra az U-boat oda merül / emelkedik. A választott mélység vastag kerettel látszik. Ilyenkor a „Mélység (most)” gombsor elmarad. Csak a kézzel vezetett U-boatnál (az AI-nál és a ködben nem)'],
       ['dcSimple', 'Hajókártya – EGYSZERŰ BOMBA-PANELEK (0/1; v1.14.981): a Vízibomba, a Hedgehog / Squid és a Torpedó panelen csak a név, egy számláló és az irány-rács látszik. Vízibomba: még ledobható ebben a körben (5/5 → 4/5 … 0/5); Hedgehog / Squid: a hátralévő lövések; Torpedó: betöltve / 5. A magyarázat a panelre mutatva olvasható. 0 = a régi, szöveges panelek'],
       ['pickInCard', 'Lövés-választó a Hajókártyába ágyazva (0/1; v1.14.980): a „Hol a találat?” és a „Hol a repülő?” (célkereszt) nem lebegő ablak, hanem a kártya része – a löveg-, illetve az AA-cellák alatt (cardGunBox 2). Ha a hely nem látszik (pl. a Bomba csoport van nyitva), a régi lebegő ablak (pickDock)'],
@@ -31128,9 +31130,10 @@ function depthGauge(s) {
     '">' +
     Array.from({ length: 9 }, (_, d) => box(d)).join('') +
     '</div>';
-  if (!depPickOn(s)) return col;
-  /* v1.14.983 (depPick): második oszlop – a kockával elérhető mélységek (s.dopts) kiszínezve, kattintásra dep(d) */
-  const can = !s.done && !s.dch,
+  if (!depPickShow(s)) return col;
+  /* v1.14.983 (depPick): második oszlop – a kockával elérhető mélységek (s.dopts) kiszínezve, kattintásra dep(d)
+     v1.15.014 (depPickAi): AI-vezetésnél is látszik, de csak megtekintésre (nem kattintható) */
+  const can = depPickOn(s) && !s.done && !s.dch,
     pick = d => {
       const avail = s.dopts.includes(d) && d <= mx,
         chosen = s.dch && s.dep === d;
@@ -31153,6 +31156,11 @@ function depthGauge(s) {
     Array.from({ length: 9 }, (_, d) => pick(d)).join('') +
     '</div></div>'
   );
+}
+/* depPickShow (v1.15.014): az oszlop látszik-e – mint a depPickOn, de AI-vezetésnél is (depPickAi), csak megtekintésre */
+function depPickShow(s) {
+  if (depPickOn(s)) return true;
+  return !!(+CFG.depPick && +CFG.depPickAi && s && s.t == 'U' && Array.isArray(s.dopts) && s.dopts.length && !FOGND.has(s));
 }
 /* depPickOn: a választó oszlop látszik-e – kézzel vezetett, látható U-boat, van mélység-kocka */
 function depPickOn(s) {
@@ -37051,6 +37059,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.014 (2026-12-23) – U-BOAT KÁRTYA: a választható mélységek oszlopa AI-vezetésnél is látszik (depPickAi), csak megtekintésre
 //   v1.15.013 (2026-12-23) – VISSZAADÁSI HATÁRIDŐ (rtDue 7): a keret túllépésekor a WAC kér; a határidő után maga választ (kikötőben álló, beosztás nélküli, legkopottabb); a fejlécben a kérés
 //   v1.15.012 (2026-12-23) – KÖLCSÖNHAJÓ A FLOTTÁBAN: ⚓ Flottába (rtToFleet) – a 🔖 NPC-kísérő átmenetileg saját hajó (TF, leválasztás, csatlakozás, csata); ↩ vissza a WAC-hoz (rtToNpc) – felújításkor / rtGrace tétlenség után magától; a Flotta lapon külön szakasz
 //   v1.15.011 (2026-12-23) – KÖLCSÖNHAJÓK (🔖, rtLoan) és ÚTVONAL-KERET: a kifuttatott NPC-kísérő a tiéd a felújításig / rtGrace (7) nap tétlenségig / elengedésig (🔓); keret 14 naponta (igény × év, WA-arány), üzenet a változásról; „🔖 az enyém” szűrő
@@ -37479,7 +37488,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.013';
+const VER = 'v1.15.014';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

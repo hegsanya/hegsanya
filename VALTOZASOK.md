@@ -671,6 +671,8 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.014 (2026-12-23) – **U-boat kártya: a választható mélységek AI-vezetésnél is.**
+  - `CFG.depPickAi` (1): a hajókép jobb oldalán a választható mélységek oszlopa akkor is látszik, ha az U-boatot az AI vezeti. Ilyenkor csak megtekinthető, nem kattintható; az AI választását ✓ jelzi.
 - v1.15.013 (2026-12-23) – **Visszaadási határidő (3. lépés).**
   - `ECO.rtDue` (7): ha a foglalt hajók száma a keret fölé kerül (a keret csökkent), a WAC kéri a különbözetet. Üzenet jön, és az Útvonal-tervezés tetején piros sáv mutatja a darabszámot, a határidőt és a hátralévő napokat.
   - Ha közben rendeződik (🔓 a Kísérőlistán, ↩ a Flotta lapon), a kérés lezárul.
