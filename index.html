@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.014</title>
+<title>CEG – Konvoj kísérő kampány v1.15.015</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9412,6 +9412,8 @@ const CFG0 = {
   endG4: 70,
   cvMix: 1,
   cvVia: 1,
+  cvDestRing: 1 /* v1.15.015: a saját konvoj célja mindig piros gyűrű + CÉL felirat; a hajóidat vivő NPC-konvojoké szaggatott narancs */,
+  cvWrongPort: 1 /* v1.15.015: a saját konvoj egy nem cél-kikötőbe lépne – rákérdez */,
   shOn: 1,
   shDep: 5,
   cvEastLong: 1,
@@ -10759,6 +10761,14 @@ const SETUP = [
       [
         'cvMix',
         'Konvoj-család súlyozott sorsolása Liverpoolból (0/1; v1.14.333): 1 = a Methil / Southend / Gibraltár / Halifax / Rejkjavik konvojok a lenti súlyok szerint indulnak; 0 = nincsenek kelet-parti (Methil, Southend) utak, a többi egyenlő eséllyel'
+      ],
+      [
+        'cvDestRing',
+        'OP – SAJÁT KONVOJ CÉLJA (0/1; v1.15.015): a saját konvoj célkikötője mindig piros gyűrűt és CÉL feliratot kap (indulás előtt is); a hajóidat vivő NPC-konvojok célja szaggatott narancs gyűrű – így nem keverhető össze'
+      ],
+      [
+        'cvWrongPort',
+        'OP – ROSSZ KIKÖTŐ (0/1; v1.15.015): ha a saját konvojjal egy másik (nem cél- és nem indulási) kikötő cellájára lépnél, a játék rákérdez, hogy biztosan oda mész-e'
       ],
       [
         'cvVia',
@@ -37059,6 +37069,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.015 (2026-12-23) – JAVÍTÁS: a nem cél-kikötő cellájában rekedt NPC-konvoj (ON99 Gibraltárban) kijön (seaNext); SAJÁT CÉL mindig piros gyűrű + CÉL (cvDestRing), az NPC-konvojoké szaggatott narancs; rossz kikötőnél rákérdez (cvWrongPort)
 //   v1.15.014 (2026-12-23) – U-BOAT KÁRTYA: a választható mélységek oszlopa AI-vezetésnél is látszik (depPickAi), csak megtekintésre
 //   v1.15.013 (2026-12-23) – VISSZAADÁSI HATÁRIDŐ (rtDue 7): a keret túllépésekor a WAC kér; a határidő után maga választ (kikötőben álló, beosztás nélküli, legkopottabb); a fejlécben a kérés
 //   v1.15.012 (2026-12-23) – KÖLCSÖNHAJÓ A FLOTTÁBAN: ⚓ Flottába (rtToFleet) – a 🔖 NPC-kísérő átmenetileg saját hajó (TF, leválasztás, csatlakozás, csata); ↩ vissza a WAC-hoz (rtToNpc) – felújításkor / rtGrace tétlenség után magától; a Flotta lapon külön szakasz
@@ -37488,7 +37499,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.014';
+const VER = 'v1.15.015';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -53930,7 +53941,12 @@ const OPG = (() => {
       const t = L.map(f => (f.st === 'ready' ? f.id : '<tspan fill-opacity=".45">' + f.id + '</tspan>')).join(' · ');
       return `<text x="${x + 16}" y="${y + 8}" font-size="11" font-weight="700" fill="#0d47a1" stroke="#fff" stroke-width="3" paint-order="stroke">🛳 ${t}</text>`;
     };
-    const myTo = noOwn ? NPC.filter(u => npcMine(u).length).map(u => u.to) : [conv.to]; // v1.14.565: a cél-gyűrű a hajóid konvojának célján
+    /* v1.14.565: a cél-gyűrű a hajóid konvojának célján;
+       v1.15.015 (CFG.cvDestRing): a saját konvoj célja MINDIG piros gyűrű (indulás előtt is), a hajóidat vivő NPC-konvojoké szaggatott narancs –
+       korábban indulás előtt (2-es szinten) az NPC-konvojok célja látszott, és összekeverhető volt a saját konvojéval */
+    const ownTo = +CFG.cvDestRing && CAMP.voy && conv && conv.to ? [conv.to] : [],
+      npcTo = NPC.filter(u => npcMine(u).length).map(u => u.to),
+      myTo = +CFG.cvDestRing ? ownTo.concat(noOwn ? npcTo : []) : noOwn ? npcTo : [conv.to];
     const xs =
       Object.entries(PORTS)
         .map(([n, a]) => {
@@ -53938,7 +53954,12 @@ const OPG = (() => {
             d = myTo.includes(n);
           return (
             portMark(x, y) +
-            (d ? `<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#b3261e" stroke-width="3"/>` : '') +
+            (d
+              ? +CFG.cvDestRing && !ownTo.includes(n)
+                ? `<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#ef6c00" stroke-width="3" stroke-dasharray="5 4"/>` // a hajóidat vivő NPC-konvoj célja
+                : `<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#b3261e" stroke-width="3"/>` +
+                  (+CFG.cvDestRing ? `<text x="${x}" y="${y + 34}" text-anchor="middle" font-size="11" font-weight="700" fill="#b3261e" stroke="#fff" stroke-width="3" paint-order="stroke">CÉL</text>` : '')
+              : '') +
             `<text x="${x + 16}" y="${y - 8}" font-size="13" font-weight="700" fill="#000" stroke="#fff" stroke-width="3" paint-order="stroke">${n}</text>` +
             portShips(n, x, y)
           );
@@ -54284,7 +54305,10 @@ const OPG = (() => {
     return fwd.length ? [fwd[0].r, fwd[0].c] : seaNext(u.r, u.c, tr, tc, fr, fc);
   }
   function seaNext(r, c, tr, tc, fr, fc) {
-    const D = seaMap(tr, tc, fr, fc);
+    let D = seaMap(tr, tc, fr, fc);
+    /* v1.15.015: a konvoj olyan cellán áll, ahonnan a térkép szerint nincs út (pl. egy NEM cél- / indulási kikötő szárazföldi cellája –
+       Gibraltár W18-ban rekedt ON99): a saját helye körüli gyűrű is járható, így ki tud jönni a tengerre */
+    if (D[r][c] < 0) D = seaMap(tr, tc, r, c);
     let best = null,
       bd = D[r][c] < 0 ? 1e9 : D[r][c];
     for (let k = 1; k <= 8; k++) {
@@ -64019,6 +64043,12 @@ const OPG = (() => {
       say('A két kikötő között szárazföld van – a konvojnak tengeren kell megkerülnie.');
       return;
     } /* v1.14.728 */
+    /* v1.15.015 (CFG.cvWrongPort): a saját konvoj egy másik kikötő cellájára lépne – rákérdez (a cél nem ez) */
+    {
+      const a0 = addr(r, c),
+        pn = Object.keys(PORTS).find(k => PORTS[k] === a0);
+      if (+CFG.cvWrongPort && !tut && pn && pn !== conv.to && pn !== conv.from && !confirm('Ez ' + pn + ' kikötője – a konvoj célja ' + conv.to + ' (' + PORTS[conv.to] + '). Biztosan ide lépsz?')) return;
+    }
     const a = addr(r, c),
       w = W[r][c],
       atP = a === PORTS[conv.to],
