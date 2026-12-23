@@ -671,6 +671,9 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.010 (2026-12-23) – **NPC lap: nem ugrik vissza alaphelyzetbe.**
+  - A táblázatok rendezése megmarad az újrarajzoláskor (beosztás, szűrő, átküldés után). Táblázatonként az utolsó 3 rendezést jegyzi meg, és stabilan játssza vissza: például előbb „Hely”, aztán „Állapot” szerint rendezve a hajók kikötőnként csoportosítva maradnak. Ez minden rendezhető lapon működik.
+  - Az NPC lap görgetési helyzete és a szakaszok nyitottsága is megmarad.
 - v1.15.009 (2026-12-22) – **Javítás: a kíséret módosítása.**
   - A válogatásban a konvoj már kiválasztott tagjai akkor is látszanak és kivehetők, ha máshol vannak (pl. tengeren). Eddig csak az indulási kikötő hajói látszottak, így a kiválasztás „beleégett”.
   - A tervező táblában a kiválasztott kíséretnél a gomb neve „Módosít ▶”. Mellette ✕ gomb: a kíséret törlése, a hajók szabadok, a hely üres.
