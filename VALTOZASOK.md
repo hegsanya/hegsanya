@@ -671,6 +671,15 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.011 (2026-12-23) – **Kölcsönhajók (🔖) és útvonal-keret (1. lépés).**
+  - `ECO.rtLoan` (1): az az NPC-kísérő, amelyet a te útvonaladon a kiválasztott kísérettel kifuttatsz, a tiéd lesz (🔖). A gép nem viszi el más konvojhoz, és nem vezényli át.
+    - Visszakerül a WAC-hoz: felújításkor (a hajógyár a WAC-é); ha a kikötőben készen `rtGrace` (7) napnál tovább beosztás nélkül áll (a karbantartás és a kis javítás nem számít bele); vagy ha elengeded (🔓).
+    - A 🔖 súgója mutatja a kopást, a felújításig hátralévő utak becsült számát és a tétlen napokat.
+  - Útvonal-keret: a kölcsön- és a beosztott hajók száma legfeljebb a keret.
+    - Számítás: az útvonal úton lévő konvojai × az évre jellemző kíséret (`rtEscY` 1939:2, 1941:4, 1942:6) + `rtQBuf` (30%). Legfeljebb a WA-állományból rád eső arány, legalább `rtQMin` (4).
+    - `rtQDays` (14) naponta újraszámolja, a változásról üzenet jön. A fejlécben „Keret / foglalt” és a számítás részletei látszanak. A ⭐ saját hajók a kereten felül vannak.
+  - A válogatás és a 🤖 Javaslat nem lépi túl a keretet: előbb a 🔖 hajóidat ajánlja.
+  - Kísérőlista: „🔖 az enyém” szűrő (saját, kölcsön, beosztott), 🔖 jel és 🔓 elengedés.
 - v1.15.010 (2026-12-23) – **NPC lap: nem ugrik vissza alaphelyzetbe.**
   - A táblázatok rendezése megmarad az újrarajzoláskor (beosztás, szűrő, átküldés után). Táblázatonként az utolsó 3 rendezést jegyzi meg, és stabilan játssza vissza: például előbb „Hely”, aztán „Állapot” szerint rendezve a hajók kikötőnként csoportosítva maradnak. Ez minden rendezhető lapon működik.
   - Az NPC lap görgetési helyzete és a szakaszok nyitottsága is megmarad.
