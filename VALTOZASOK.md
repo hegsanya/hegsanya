@@ -671,6 +671,9 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.019 (2026-12-24) – **Kísérőlista: osztály-szűrő és élő bombakészlet.**
+  - A kíséret válogatásakor a sávban osztály-szűrő van. Osztályonként mutatja, hány hajó választható az összesből, és mennyi a legtöbb bomba közülük (pl. „Hastings sloop – választható 1/1, legfeljebb 30 bomba”). A konvojhoz már kiválasztott hajók mindig látszanak.
+  - A vízibomba oszlop színezve: 30% alatt piros, 60% alatt narancs. Ha a hajó úton van, és 30% alá fogyott a bombája, „⚠ feltöltésre” jelzést kap. A konvojjal úton lévő hajóknál a lista eddig is az élő értéket mutatta (épség, sérülés, bomba, üzemanyag).
 - v1.15.018 (2026-12-24) – **Kísérőlista: a Beosztás a válogatáskor is látszik.**
   - A „Kíséret ▶” válogatásakor a jelölőnégyzet mellett külön Beosztás oszlop mutatja, melyik konvojé a hajó (pl. „B5 → HX109”), vagy hogy 🔖 kölcsönhajó. Így nem osztasz be olyat, aki már foglalt.
 - v1.15.017 (2026-12-24) – **Kötelék a Kísérőlistából.**

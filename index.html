@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.018</title>
+<title>CEG – Konvoj kísérő kampány v1.15.019</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -37116,6 +37116,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.019 (2026-12-24) – KÍSÉRŐLISTA: a válogatás sávjában osztály-szűrő (választható/összes, bomba); a vízibomba színezve, úton kevés bombával „⚠ feltöltésre”
 //   v1.15.018 (2026-12-24) – KÍSÉRŐLISTA: a kíséret válogatásakor is látszik a Beosztás oszlop (melyik konvojé, 🔖)
 //   v1.15.017 (2026-12-24) – KÖTELÉK A KÍSÉRŐLISTÁBÓL (rtTf): ⚔ jelölés (NPC + saját, kikötőben kész), „Kötelék indítása” – az NPC-hajók kölcsönhajóként a flottába, TF (makeTF), kézi irányítás az OP térképen
 //   v1.15.016 (2026-12-24) – NOVELLA: az U-boat pusztulása napszak és csatavég szerint drámaibban (repDrama); egyedi parancsnok-vezetéknév csatánként (UCMD); a kifogyó bombakészlet egy mondatban
@@ -37549,7 +37550,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.018';
+const VER = 'v1.15.019';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -50273,6 +50274,11 @@ function rtRouteSel() {
    a konvoj csoportja (B1 …, automatikus szám), a többi szabad. Induláskor a csoport fut ki (rtHand); célba éréskor a hajó
    ismét szabad (a visszaútra újra választasz). */
 let RT_PICK = null; // { code, i, name, port, d } – éppen melyik indulás kíséretét válogatod
+let RT_PCLS = ''; // v1.15.019: a válogatás osztály-szűrője ('' = mind)
+function rtPickCls(v) {
+  RT_PCLS = v;
+  npcView();
+}
 
 /* rtAvgEsc: egy konvoj átlagos kísérete (npcELo–npcEHi) – az igény becsléséhez */
 function rtAvgEsc() {
@@ -50316,6 +50322,7 @@ function rtPickStart(code, i) {
 function rtPickEnd() {
   const P = RT_PICK;
   RT_PICK = null;
+  RT_PCLS = ''; // v1.15.019
   if (P) {
     const g = rtPlanG(P.code, P.i),
       n = g ? Object.values(rtGrp()).filter(v => v === g).length : 0;
@@ -51145,7 +51152,14 @@ function epListHTML(EP, N) {
     (ST[x.st] || x.st) + (+ECO.epWhy ? epStTail(x) : ''),
     (x.hp | 0) + '%',
     dmgTx(x),
-    (x.b | 0) + ' / ' + (x.b0 | 0),
+    /* v1.15.019: a vízibomba színezve (≤30% piros, ≤60% narancs); úton kevés bombával ⚠ – leválasztásra / feltöltésre érett */
+    (() => {
+      const b = x.b | 0,
+        b0 = x.b0 | 0 || (D[bcls(x.c)] || {}).bomb || 0,
+        q = b0 ? b / b0 : 1,
+        col = q <= 0.3 ? '#e53935' : q <= 0.6 ? '#ef6c00' : '';
+      return (col ? '<b style="color:' + col + '">' + b + '</b>' : b) + ' / ' + b0 + (x.st === 'sea' && q <= 0.3 ? '<br><small style="color:#e53935">⚠ feltöltésre</small>' : '');
+    })(),
     ...(+ECO.epFuel ? epFuelCols(x) : []) /* v1.14.917: üzemanyag, hatótáv */,
     x.med | 0 ? '🎖 ' + x.med : '–',
     x.tp | 0 /* v1.14.655: TP */,
@@ -51170,7 +51184,9 @@ function epListHTML(EP, N) {
       g0 = P ? rtPlanG(P.code, P.i) : 0;
     /* válogatáskor a kikötő hajói (a saját hajók nem), különben a szűrő */
     /* a saját hajók külön (ownRows); v1.15.009: válogatáskor a konvoj már kiválasztott tagjai is (akkor is, ha máshol vannak) – különben nem lehetett kivenni őket */
-    const F = P ? r => !r.own && (r.base === P.port || (g0 && G[r.key] === g0)) : RT_F[RT_FLT] || RT_F.all;
+    const F = P
+      ? r => !r.own && (r.base === P.port || (g0 && G[r.key] === g0)) && (!RT_PCLS || bcls(r.c) === RT_PCLS || (g0 && G[r.key] === g0)) // v1.15.019: osztály-szűrő
+      : RT_F[RT_FLT] || RT_F.all;
     /* a beosztás: melyik konvojé (tervezett indulás vagy már úton) */
     const asg = key => {
       const g = G[key];
@@ -51222,7 +51238,7 @@ function epListHTML(EP, N) {
       const warn = oceanRoute(P.code) && shortLeg(vcls(f)) ? '<br><small>⛽ rövid hatótáv – figyeld az üzemanyagot</small>' : '';
       return '<label><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="rtPickTog(\'' + r.key + '\')"> ' + (on ? '<b>B' + g0 + '</b>' : '') + '</label>' + warn;
     };
-    const ownRows = RR.filter(r => r.own && (P ? r.base === P.port || G[r.key] === g0 : F(r))).map(r =>
+    const ownRows = RR.filter(r => r.own && (P ? (r.base === P.port && (!RT_PCLS || bcls(r.c) === RT_PCLS)) || G[r.key] === g0 : F(r))).map(r =>
       (P ? [ownCell(r), asgCol(r.key, null)] : [ownCell(r)]).concat([ '<b>' + r.id + '</b> ⭐' + (r.nm ? '<br><small>' + r.nm + '</small>' : ''), nm(r.c), r.where + rtMapBtn(r.key, !r.base), r.stTx, r.hp + '%', '–', '–']
         .concat(+ECO.epFuel ? ['–', '–'] : [])
         .concat(['–', '–', r.mx + '%', '⭐ saját']))
@@ -51243,6 +51259,27 @@ function epListHTML(EP, N) {
         '<br><small>' + P.port + '-ban szabad marad: <b>' + free + '</b>' +
         (rest.length ? ' · a többi ' + rest.length + ' innen induló konvojnak (' + rest.map(y => y.name).join(', ') + ') ≈ ' + need + (free < need ? ' <b style="color:#e53935">⚠ kevés</b>' : ' ✓') : ' · innen más konvoj nem indul ' + (+ECO.rtPlan || 21) + ' napon belül') +
         '</small> ' +
+        (() => {
+          /* v1.15.019: osztály-szűrő – a kikötő NPC-hajóiból (kész / összes, bomba) */
+          const EPx = OPG.epool(),
+            M = {};
+          (EPx ? EPx.L : []).forEach(x => {
+            if (x.dead || x.base !== P.port) return;
+            const k = bcls(x.c),
+              o = (M[k] = M[k] || { n: 0, r: 0, b: 0 });
+            o.n++;
+            if (rtPickState(x, P).ok) {
+              o.r++;
+              o.b = Math.max(o.b, x.b | 0); // a választhatók közül a legtöbb bomba (a tényleges készlet)
+            }
+          });
+          const ks = Object.keys(M).sort((a, b) => M[b].r - M[a].r);
+          return (
+            '<br>Osztály: <select onchange="rtPickCls(this.value)"><option value="">mind</option>' +
+            ks.map(k => '<option value="' + k + '"' + (RT_PCLS === k ? ' selected' : '') + '>' + rtCls(k) + ' – választható ' + M[k].r + '/' + M[k].n + (M[k].r ? ', legfeljebb ' + M[k].b + ' bomba' : '') + '</option>').join('') +
+            '</select> '
+          );
+        })() +
         (+ECO.rtSuggest ? '<button onclick="rtSuggest()" title="a gép kiegészíti a kíséretet a legjobb választható hajókkal">🤖 Javaslat</button> ' : '') +
         '<button onclick="rtPickEnd()">✔ Kész</button>' +
         /* v1.15.004: ideküldhető hajók (más kísérő-bázison kész, szabad, és az indulásig beérnek) */
