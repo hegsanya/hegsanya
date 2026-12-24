@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.019</title>
+<title>CEG – Konvoj kísérő kampány v1.15.020</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -37116,6 +37116,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.020 (2026-12-24) – JAVÍTÁS: a tengernagyi üzenetek (pl. „keret betelt”) az NPC lapon is látszanak (felugró sáv); a válogatás sávjában a keret állapota
 //   v1.15.019 (2026-12-24) – KÍSÉRŐLISTA: a válogatás sávjában osztály-szűrő (választható/összes, bomba); a vízibomba színezve, úton kevés bombával „⚠ feltöltésre”
 //   v1.15.018 (2026-12-24) – KÍSÉRŐLISTA: a kíséret válogatásakor is látszik a Beosztás oszlop (melyik konvojé, 🔖)
 //   v1.15.017 (2026-12-24) – KÖTELÉK A KÍSÉRŐLISTÁBÓL (rtTf): ⚔ jelölés (NPC + saját, kikötőben kész), „Kötelék indítása” – az NPC-hajók kölcsönhajóként a flottába, TF (makeTF), kézi irányítás az OP térképen
@@ -37550,7 +37551,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.019';
+const VER = 'v1.15.020';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -50956,6 +50957,21 @@ function rtHandover(force) {
 function rtSay(t) {
   const el = document.getElementById('o_msg');
   if (el) el.textContent = t;
+  /* v1.15.020: az üzenet az NPC lapon is látszik (felugró sáv, ~6 mp) – eddig csak az OP lap üzenetsorába ment, így a „keret betelt” nem látszott */
+  try {
+    let tz = document.getElementById('rtToast');
+    if (!tz) {
+      tz = document.createElement('div');
+      tz.id = 'rtToast';
+      tz.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;max-width:92%;background:#263238;color:#fff;padding:8px 12px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.4);font-size:14px';
+      tz.onclick = () => (tz.style.display = 'none');
+      document.body.appendChild(tz);
+    }
+    tz.textContent = t;
+    tz.style.display = 'block';
+    clearTimeout(rtSay.tm);
+    rtSay.tm = setTimeout(() => (tz.style.display = 'none'), 6000);
+  } catch (e) {}
 }
 function rtFilter(v) {
   RT_FLT = v;
@@ -51255,6 +51271,12 @@ function epListHTML(EP, N) {
       fltH =
         '<div id="rtPickBar" style="position:sticky;top:0;z-index:2;background:var(--bg,#fff);border:2px solid #1e88e5;border-radius:6px;padding:6px;margin:6px 0">' +
         '<b>⚓ ' + P.name + '</b> (' + P.port + ', ' + rtDate(P.d) + ') kísérete: <b>' + n + '</b> / ' + RT_MAX +
+        /* v1.15.020: a keret – betelt keretnél új (nem 🔖) NPC-hajó nem választható */
+        (rtLoanOn()
+          ? (rtUsed() >= rtQuota()
+              ? ' · <b style="color:#e53935">🔖 keret ' + rtUsed() + '/' + rtQuota() + ' – betelt: új hajót csak a 🔖 hajóid közül, vagy egy kölcsönhajó elengedése (🔓) után</b>'
+              : ' · 🔖 keret ' + rtUsed() + '/' + rtQuota())
+          : '') +
         (n && n < (+ECO.rtPickMin || 4) ? ' <span style="color:#e53935">(ajánlott ' + (+ECO.rtPickMin || 4) + '–' + RT_MAX + ')</span>' : '') +
         '<br><small>' + P.port + '-ban szabad marad: <b>' + free + '</b>' +
         (rest.length ? ' · a többi ' + rest.length + ' innen induló konvojnak (' + rest.map(y => y.name).join(', ') + ') ≈ ' + need + (free < need ? ' <b style="color:#e53935">⚠ kevés</b>' : ' ✓') : ' · innen más konvoj nem indul ' + (+ECO.rtPlan || 21) + ' napon belül') +

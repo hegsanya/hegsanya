@@ -671,6 +671,9 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.020 (2026-12-24) – **Javítás: a tengernagyi üzenetek nem látszottak az NPC lapon.**
+  - Az olyan üzenetek, mint a „keret betelt”, csak az OP lap üzenetsorába mentek. Az NPC lapon ezért úgy tűnt, mintha a hajó kiválasztása szó nélkül elmaradt volna. Mostantól felugró sávban jelennek meg (kb. 6 mp, kattintásra eltűnik).
+  - A válogatás sávjában a keret állapota is látszik („🔖 keret 26/26 – betelt…”).
 - v1.15.019 (2026-12-24) – **Kísérőlista: osztály-szűrő és élő bombakészlet.**
   - A kíséret válogatásakor a sávban osztály-szűrő van. Osztályonként mutatja, hány hajó választható az összesből, és mennyi a legtöbb bomba közülük (pl. „Hastings sloop – választható 1/1, legfeljebb 30 bomba”). A konvojhoz már kiválasztott hajók mindig látszanak.
   - A vízibomba oszlop színezve: 30% alatt piros, 60% alatt narancs. Ha a hajó úton van, és 30% alá fogyott a bombája, „⚠ feltöltésre” jelzést kap. A konvojjal úton lévő hajóknál a lista eddig is az élő értéket mutatta (épség, sérülés, bomba, üzemanyag).
