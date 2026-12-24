@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.022</title>
+<title>CEG – Konvoj kísérő kampány v1.15.023</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3838,7 +3838,7 @@ html[data-theme="white"]:not([data-skin]) body.uiRail #uiRail .rl.on, html[data-
 </style></head><body>
 <!-- Felső sáv: verzió, nézetváltó, EGp, mentés/betöltés -->
 <div class="bar" id="nav"><b>⚓ CEG – Konvoj kísérő <span id="ver"></span></b>
-<select id="nDK" data-hm="1" onchange="setTheme(this.value)" title="Téma: normál / sötét / fehér (Excel)"><option value="light">◐ Normál</option><option value="orig">◐ Világoskék</option><option value="navy">◐ Eredeti (sötétkék)</option><option value="dark">◐ Sötét</option><option value="white">◐ Fehér</option><option value="blue">◐ Tervrajz</option><option value="pencil">✎ Ceruza – munkalap</option><option value="sketch">✎ Ceruza – vázlatfüzet</option><option value="pencilN">✎ Ceruza – éjszaka (vörös fény)</option></select><button id="nHOME" onclick="showView('HOME')" title="Főoldal: mentés, betöltés, beállítások, tutorial" style="display:none">⌂ Főoldal</button><button id="nOP" onclick="showView('OP')">OP térkép</button><button id="nTAC" onclick="showView('TAC')">Taktikai csata</button><button id="nFLT" onclick="CAMP.fleetView()">Flotta</button><button id="nNPC" onclick="npcView()" title="Az NPC-konvojok: teherhajók (tonna, rakomány, légvédelem, sérülés) és kísérők (épség, sérült modulok, vízibomba, üzemanyag)">NPC</button><button id="nAX" onclick="axisView()" title="A német egységek: U-boatok (flottillák, állapot, sérülés) és a német hajóosztályok; Axis oldalon: U-flottilla">Tengely</button><button id="nMIS" onclick="MIS.view()" title="Küldetések: járőr célcellákkal, jutalommal">Küldetések</button><button id="nTG" onclick="navToggle()" style="display:none" title="A felső gombsor elrejtése / megjelenítése (az OP és a taktikai lapon)">▲ Menü</button><span id="navx" style="display:contents"><button id="nHT" onclick="hintToggle()" title="Súgó-szövegek megjelenítése / elrejtése (OP, Taktikai, hajókártya)">ⓘ Súgó</button><button id="nXT" onclick="xtToggle()" title="Az OP és a Taktikai lap összes extra beállítása (rétegek, zónák, csata-beállítások, OP / taktikai beállítások) egyszerre kinyílik / becsukódik">⚙ Extrák</button><button id="nVW" data-hm="1" onclick="simpleToggle()" title="Egyszerű nézet (kezdőknek) / Teljes nézet (hangolás): elrejti vagy megmutatja a hangolási elemeket">Nézet: Egyszerű</button><button id="nTUT" data-hm="1" onclick="CAMP.tutView()">Tutorial</button><button id="nSET" data-hm="1" onclick="CAMP.setupView()">Beállítások</button><button id="nRULE" onclick="showView('RULE')" title="Szabálykönyv: a játék szabályai élő értékekkel, és a fejlesztési tervek (v1.14.903)">📖 Szabályok</button><button id="nLEG" onclick="legView()" title="A térkép jelöléseinek magyarázata">Jelmagyarázat</button><button id="nSUM" onclick="CAMP.summary()">Összegzés</button>
+<select id="nDK" data-hm="1" onchange="setTheme(this.value)" title="Téma: normál / sötét / fehér (Excel)"><option value="light">◐ Normál</option><option value="orig">◐ Világoskék</option><option value="navy">◐ Eredeti (sötétkék)</option><option value="dark">◐ Sötét</option><option value="white">◐ Fehér</option><option value="blue">◐ Tervrajz</option><option value="pencil">✎ Ceruza – munkalap</option><option value="sketch">✎ Ceruza – vázlatfüzet</option><option value="pencilN">✎ Ceruza – éjszaka (vörös fény)</option></select><button id="nHOME" onclick="showView('HOME')" title="Főoldal: mentés, betöltés, beállítások, tutorial" style="display:none">⌂ Főoldal</button><button id="nOP" onclick="showView('OP')">OP térkép</button><button id="nTAC" onclick="showView('TAC')">Taktikai csata</button><button id="nFLT" onclick="CAMP.fleetView()">Flotta</button><button id="nRT" onclick="rtView()" style="display:none" title="Útvonal: a rád bízott útvonal konvoj-szerkesztője – indulások, kíséret-válogatás, saját és kölcsönhajók, keret (v1.15.023)">🗂 Útvonal</button><button id="nNPC" onclick="npcView()" title="Az NPC-konvojok: teherhajók (tonna, rakomány, légvédelem, sérülés) és kísérők (épség, sérült modulok, vízibomba, üzemanyag)">NPC</button><button id="nAX" onclick="axisView()" title="A német egységek: U-boatok (flottillák, állapot, sérülés) és a német hajóosztályok; Axis oldalon: U-flottilla">Tengely</button><button id="nMIS" onclick="MIS.view()" title="Küldetések: járőr célcellákkal, jutalommal">Küldetések</button><button id="nTG" onclick="navToggle()" style="display:none" title="A felső gombsor elrejtése / megjelenítése (az OP és a taktikai lapon)">▲ Menü</button><span id="navx" style="display:contents"><button id="nHT" onclick="hintToggle()" title="Súgó-szövegek megjelenítése / elrejtése (OP, Taktikai, hajókártya)">ⓘ Súgó</button><button id="nXT" onclick="xtToggle()" title="Az OP és a Taktikai lap összes extra beállítása (rétegek, zónák, csata-beállítások, OP / taktikai beállítások) egyszerre kinyílik / becsukódik">⚙ Extrák</button><button id="nVW" data-hm="1" onclick="simpleToggle()" title="Egyszerű nézet (kezdőknek) / Teljes nézet (hangolás): elrejti vagy megmutatja a hangolási elemeket">Nézet: Egyszerű</button><button id="nTUT" data-hm="1" onclick="CAMP.tutView()">Tutorial</button><button id="nSET" data-hm="1" onclick="CAMP.setupView()">Beállítások</button><button id="nRULE" onclick="showView('RULE')" title="Szabálykönyv: a játék szabályai élő értékekkel, és a fejlesztési tervek (v1.14.903)">📖 Szabályok</button><button id="nLEG" onclick="legView()" title="A térkép jelöléseinek magyarázata">Jelmagyarázat</button><button id="nSUM" onclick="CAMP.summary()">Összegzés</button>
 <span>EGp: <input id="egp" type="number" step="1" style="width:84px;font-weight:700" title="Szerkeszthető: javítsd, ha a félbehagyott CL/CA támogatás árát újra levonta" onchange="CAMP.setEgp(this.value)"></span><button data-hm="1" onclick="CAMP.exportFile()">Mentés fájlba</button><button data-hm="1" onclick="document.getElementById('imp').click()">Betöltés</button>
 <input type="file" id="imp" accept=".json" style="display:none" onchange="CAMP.importFile(this.files[0])"><button data-hm="1" onclick="CAMP.newCamp()">Új kampány</button></span></div>
 <div class="bar" id="qb" title="Gyorsbeállítók: egy kattintás a csoport összes beállítását átállítja (a Beállítások lapon látszik)"></div>
@@ -4093,7 +4093,7 @@ tesztcsaták <input id="obs_n" type="number" min="1" max="500" value="20" style=
 <div id="vFLT" style="display:none"></div>
 <div id="vMIS" style="display:none"></div>
 <div id="vSET" style="display:none"></div>
-<div id="vSUM" style="display:none"></div><div id="vAX" style="display:none"></div><div id="vNPC" style="display:none"></div>
+<div id="vSUM" style="display:none"></div><div id="vAX" style="display:none"></div><div id="vNPC" style="display:none"></div><div id="vRT" style="display:none"></div>
 <div id="vRULE" style="display:none"></div><!-- v1.14.903: Szabálykönyv (rulesRender) -->
 <div id="vLEG" style="display:none"></div><!-- Jelmagyarázat lap (legView) -->
 <script>
@@ -37116,6 +37116,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.023 (2026-12-24) – ÚTVONAL FÜL (ECO.rtEdit): a konvoj-szerkesztő (Kísérőlista, indulások, válogatás, keret, kölcsönhajók) saját „🗂 Útvonal” fülön; NPC lap és Flotta lap gombbal oda visz; rtRefresh: az rt-gombok a nyitott lapot rajzolják újra
 //   v1.15.022 (2026-12-24) – JAVÍTÁS: a flottába vett 🔖 kölcsönhajó is kijelölhető a Kísérőlista válogatásában (a 🔖 jel miatt „nem …-ban” állt)
 //   v1.15.021 (2026-12-24) – LEVÁLASZTÁS (rtDetach): az útvonal konvojjairól kísérőnként „⇠ levál” – kölcsönhajó, saját TF a konvoj cellájában; npcDetach csak a megadott hajókkal
 //   v1.15.020 (2026-12-24) – JAVÍTÁS: a tengernagyi üzenetek (pl. „keret betelt”) az NPC lapon is látszanak (felugró sáv); a válogatás sávjában a keret állapota
@@ -37553,7 +37554,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.022';
+const VER = 'v1.15.023';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -38022,6 +38023,7 @@ const ECO0 = {
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
   rtLoan: 1 /* v1.15.011: kölcsönhajók és útvonal-keret */,
   rtDetach: 1 /* v1.15.021: az útvonal konvojjairól NPC-kísérő leválasztása saját TF-be (⇠ levál) */,
+  rtEdit: 1 /* v1.15.023: a konvoj-szerkesztő saját Útvonal fülön */,
   rtTf: 1 /* v1.15.017: kötelék (TF) a Kísérőlistából – ⚔ jelölés, Kötelék indítása */,
   rtDue: 7 /* v1.15.013: a keret túllépésekor ennyi nap a visszaadásra */,
   rtGrace: 7 /* v1.15.011: türelmi idő (nap) – ennyi nap beosztás nélküli várakozás után a kölcsönhajó visszakerül */,
@@ -38623,6 +38625,7 @@ const ECO_L = {
     'U-flottilla lap (német oldal): alul a teljes nyilvántartás, mint a brit oldalon a Tengely lap – flottillák, havi összesítő, U-boatok (sérülés, bevetés, tengeren töltött napok), elsüllyedt U-boatok, német felszíni hajók (állapot, hely, sérülés), névsor, hajóosztályok (0/1; v1.14.640)',
   rtLoan:
     'KÖLCSÖNHAJÓK ÉS ÚTVONAL-KERET (0/1; v1.15.011): az az NPC-kísérő, amelyet a te útvonaladon a kiválasztott kísérettel kifuttatsz, a tiéd lesz (🔖) – a felújításig, vagy amíg a kikötőben rtGrace napnál tovább beosztás nélkül nem áll (a karbantartás / kis javítás nem számít bele), vagy amíg el nem engeded (🔓). A kölcsön- és a beosztott hajók száma legfeljebb a KERET: rtQDays naponta újraszámolva az útvonal úton lévő konvojaiból × az évre jellemző kíséretből (rtEscY) + rtQBuf %, de legfeljebb a WA-állományból rád eső arány; a változásról üzenet jön. A saját flottád (⭐) a kereten felül van. A Kísérőlistán „🔖 az enyém” szűrő',
+  rtEdit: 'ÚTVONAL FÜL (0/1; v1.15.023): tengernagyként a konvoj-szerkesztő (indulásra váró konvojok, Kísérőlista, kíséret-válogatás, keret, a saját és a 🔖 kölcsönhajók) saját „🗂 Útvonal” fülön; az NPC lap a megfigyelésre marad, a Flotta lap a hajók ügyeire (tisztikar, fejlesztés, javítás) – mindkettőről gomb visz az Útvonal fülre. 0 = minden a régi helyén, az NPC lapon',
   rtDetach: 'LEVÁLASZTÁS A KONVOJRÓL (0/1; v1.15.021): tengernagyként az NPC lap konvojlistájában az útvonalad (HX, ON, SC) konvojjainál kísérőnként „⇠ levál” gomb – a hajó kölcsönhajóként (🔖, a keretből, ha még nem az) a flottádba kerül, és saját kötelékként (TF) a konvoj cellájából indul; az OP térképen viszed (pl. Reykjavíkba feltölteni). A konvojnál lévő többi saját hajó marad',
   rtTf: 'KÖTELÉK A KÍSÉRŐLISTÁBÓL (0/1; v1.15.017): tengernagyként a Kísérőlistán a kikötőben kész NPC-kísérőt és saját hajót „⚔” gombbal kötelékbe jelölöd; a sáv „Kötelék indítása” gombja az NPC-hajókat kölcsönhajóként (🔖, a keretből) a flottádba veszi és TF-et alakít belőlük. A TF-et kézzel viszed az OP térképen (pl. egy konvoj elé; utolérve csatlakozhat). A kölcsönhajó a szokásos módon tér vissza (felújítás, ' + '7 nap tétlenség a kikötőben, ↩)',
   rtDue: 'Útvonal-keret (nap; v1.15.013): ha a foglalt hajók száma a keret fölé kerül (a keret csökkent), ennyi napod van a különbözet visszaadására (🔓 / ↩); utána a WAC választ – előbb a kikötőben álló, beosztás nélküli kölcsönhajókat (a legkopottabbat), a konvojjal úton lévőt nem (alap 7)',
@@ -46987,6 +46990,8 @@ const CAMP = {
     } catch (e) {}
     h += this.wacHtml(); /* v1.14.557: a WAC parancsai (2-es szint) */
     try {
+      if (typeof rtEditOn === 'function' && rtEditOn())
+        h += '<p style="border:2px solid #1e88e5;border-radius:6px;padding:6px">🧭 Konvojok és kíséret-válogatás (a saját és a 🔖 kölcsönhajóid is): <button onclick="rtView()">🗂 Útvonal</button></p>'; // v1.15.023
       if (typeof rtLoanFleetHTML === 'function') h += rtLoanFleetHTML(); // v1.15.012: a flottában lévő kölcsönhajók
     } catch (e) {}
     h += TB(
@@ -47473,6 +47478,7 @@ const CAMP = {
           'rtDue',
           'rtTf',
           'rtDetach',
+          'rtEdit',
           'rtQDays',
           'rtQBuf',
           'rtQMin',
@@ -48860,6 +48866,9 @@ function navApply(v) {
     if (ft) ft.style.display = ECO.side === 'X' && !CAMP.mission ? 'none' : '';
     const nf = document.getElementById('nFLT'); // v1.14.638: a felső menü Flotta gombja is
     if (nf) nf.style.display = ECO.side === 'X' && !CAMP.mission ? 'none' : '';
+    /* v1.15.023 (ECO.rtEdit): az Útvonal fül csak akkor, ha van rád bízott útvonal */
+    const nr = document.getElementById('nRT');
+    if (nr) nr.style.display = typeof rtEditOn === 'function' && rtEditOn() ? '' : 'none';
   } catch (e) {} /* v1.14.605: Axis oldalon a Tengely lap neve */ /* v1.14.594: a Napi jelentés (opRep) mellett nincs cetlis megjelenítés – egymás alatti sávok */
   /* v1.14.592: Napi jelentés – opRep = 0: mindig nyitva, sor nélkül; különben a megjegyzett állapot */
   try {
@@ -49442,6 +49451,7 @@ const UIR_TABS = [
   ['TAC', '⚔', 'Csata', 'nTAC'],
   ['FLT', '⛴', 'Flotta', 'nFLT'],
   ['NPC', '👥', 'NPC', 'nNPC'],
+  ['RT', '🗂', 'Útvonal', 'nRT'] /* v1.15.023 */,
   ['AX', '✠', 'Tengely', 'nAX'],
   ['MIS', '🎯', 'Küld.', 'nMIS'],
   ['RULE', '📖', 'Szabály', 'nRULE'] /* v1.14.903 */,
@@ -49650,7 +49660,7 @@ function showView(v) {
     } catch (e) {
       console.error('[rules]', e);
     }
-  ['HOME', 'OP', 'TAC', 'TUT', 'FLT', 'MIS', 'SET', 'SUM', 'LEG', 'AX', 'NPC', 'RULE'].forEach(k => {
+  ['HOME', 'OP', 'TAC', 'TUT', 'FLT', 'MIS', 'SET', 'SUM', 'LEG', 'AX', 'NPC', 'RT', 'RULE'].forEach(k => {
     const e = document.getElementById('v' + k);
     if (e) e.style.display = k === v ? '' : 'none';
     const b = document.getElementById('n' + k);
@@ -49789,10 +49799,15 @@ function npcView() {
         : '') +
       '</small></p>';
   }
-  if (EP && +ECO.ePool && +ECO.epList) epH += epListHTML(EP, N);
+  if (EP && +ECO.ePool && +ECO.epList && !rtEditOn()) epH += epListHTML(EP, N); // v1.15.023: rtEdit – a Kísérőlista az Útvonal fülön
   /* v1.14.999 (ECO.rtList): tengernagyként az útvonal-állomány a lap tetején */
   try {
-    if (rtOn()) {
+    if (rtEditOn()) {
+      /* v1.15.023 (ECO.rtEdit): a konvoj-szerkesztő az Útvonal fülön – itt csak a gomb */
+      epH =
+        '<p style="border:2px solid #1e88e5;border-radius:6px;padding:6px">🧭 Az útvonalad (' + rtCodes().join(', ') + ') konvojjait és kíséretét az ' +
+        '<button onclick="rtView()">🗂 Útvonal</button> fülön szerkeszted (indulások, kíséret-válogatás, saját és kölcsönhajók, keret).</p>' + epH;
+    } else if (rtOn()) {
       const nC = rtClean(); // v1.15.008: a gazda nélküli foglalások
       if (nC) CAMP.log.push('[WAC] Rendrakás: ' + nC + ' hajó beosztása megszűnt (nem tartozott tervezett vagy úton lévő konvojhoz) – ismét szabad.');
       epH = rtListHTML(EP, N) + epH;
@@ -49999,6 +50014,72 @@ function rtOn() {
   return a >= 2 || (a >= 1 && +ECO.rkRoute1);
 }
 
+/* ===== ÚTVONAL FÜL (v1.15.023, ECO.rtEdit) =====
+   A konvoj-szerkesztő (Kísérőlista, indulások, válogatás, keret) saját fület kap – tengernagyként ez a fő munkahely;
+   az NPC lap a megfigyelésre marad (konvojok, kísérők, teherhajók). rtEdit = 0: minden a régi helyén, az NPC lapon. */
+function rtEditOn() {
+  return !!+ECO.rtEdit && rtOn();
+}
+/* rtRefresh: az rt-gombok utáni újrarajzolás – az éppen nyitott lapot (Útvonal vagy NPC) rajzolja újra */
+function rtRefresh() {
+  const v = document.body.dataset.view;
+  if (rtEditOn() && v === 'RT') rtView();
+  else if (v === 'NPC' || !rtEditOn()) npcView();
+  /* más lapról (pl. az OP térkép ⇠ levál gombja) nem ugrunk el – az a lap maga rajzol újra */
+}
+/* rtView: az Útvonal lap – a Kísérőlista (rtListHTML) és a flottában lévő kölcsönhajók */
+function rtView() {
+  if (!rtEditOn()) return npcView();
+  const N = (() => {
+      try {
+        return OPG.npc();
+      } catch (e) {
+        return [];
+      }
+    })(),
+    EP = (() => {
+      try {
+        return OPG.epool();
+      } catch (e) {
+        return null;
+      }
+    })();
+  let h = '<h2>🗂 Útvonal</h2>';
+  try {
+    const nC = rtClean(); // a gazda nélküli foglalások (v1.15.008)
+    if (nC) CAMP.log.push('[WAC] Rendrakás: ' + nC + ' hajó beosztása megszűnt (nem tartozott tervezett vagy úton lévő konvojhoz) – ismét szabad.');
+    h += rtListHTML(EP, N);
+    if (EP && +ECO.ePool && +ECO.epList) h += epListHTML(EP, N); // a Kísérőlista (válogatás, Beosztás, keret)
+    if (typeof rtLoanFleetHTML === 'function') h += rtLoanFleetHTML(); // a flottában lévő 🔖 kölcsönhajók
+    setTimeout(() => rtHandover(0), 50); // az átadó jelentés (egyszer)
+  } catch (e) {
+    console.warn('rtView', e);
+    h += '<p>Hiba az útvonal-lista rajzolásakor: ' + e.message + '</p>';
+  }
+  h +=
+    '<p><small>Saját hajó tisztikara, fejlesztése, javítása: <button onclick="CAMP.fleetView()">⛴ Flotta lap</button> · ' +
+    'az NPC-konvojok részletei: <button onclick="npcView()">👥 NPC lap</button></small></p>';
+  /* az újrarajzolás ne ugorjon a lap tetejére – görgetés és a szakaszok nyitottsága marad (mint az NPC lapon) */
+  const vR = document.getElementById('vRT'),
+    was = vR && vR.style.display !== 'none' && vR.innerHTML.length > 0,
+    sy = window.scrollY,
+    openM = {};
+  if (was)
+    vR.querySelectorAll('details').forEach(d => {
+      const k = ((d.querySelector('summary') || {}).textContent || '').slice(0, 24);
+      openM[k] = d.open;
+    });
+  vR.innerHTML = '<div class="fleet">' + h + '</div>';
+  if (was)
+    vR.querySelectorAll('details').forEach(d => {
+      const k = ((d.querySelector('summary') || {}).textContent || '').slice(0, 24);
+      if (k in openM) d.open = openM[k];
+    });
+  tblSortable(vR);
+  showView('RT');
+  if (was) window.scrollTo(0, sy);
+}
+
 /* rtCodes / rtPorts: az útvonal konvojkódjai és kikötői (a ROUTES táblából) */
 function rtCodes() {
   return String(CAMP.rkRoute() || '') // v1.15.000: a kijelölt útvonal
@@ -50158,7 +50239,7 @@ function rtSet(key, g) {
   try {
     CAMP.save();
   } catch (e) {}
-  npcView();
+  rtRefresh();
 }
 /* ===== TERVEZETT BEOSZTÁS (v1.15.000; v1.15.001: helyek szerint) =====
    CAMP.rk.plan = { HX: [g0, g1, …] } – a konvojkód következő, utána következő … indulásának csoportja (0 = nincs).
@@ -50207,7 +50288,7 @@ function rtPlanSet(code, i, g, nm) {
   try {
     CAMP.save();
   } catch (e) {}
-  npcView();
+  rtRefresh();
 }
 /* rtDate: naptári nap (UDAY) → 'MM-DD' */
 function rtDate(d) {
@@ -50269,7 +50350,7 @@ function rtPlanHTML(rows) {
 function rtRouteSel() {
   const c = CAMP.rkRoute();
   return (
-    '<p>Kijelölt útvonal: <select onchange="CAMP.rkRouteSet(this.value); npcView(); rtHandover(1)">' +
+    '<p>Kijelölt útvonal: <select onchange="CAMP.rkRouteSet(this.value); rtRefresh(); rtHandover(1)">' +
     RT_AREAS.map(a => '<option value="' + a.id + '"' + (rtSameCodes(a.c, c) ? ' selected' : '') + '>' + a.n + ' (' + a.c + ')</option>').join('') +
     (RT_AREAS.some(a => rtSameCodes(a.c, c)) ? '' : '<option selected>' + c + '</option>') +
     '</select> <small>– a többi útvonal NPC marad</small></p>'
@@ -50283,7 +50364,7 @@ let RT_PICK = null; // { code, i, name, port, d } – éppen melyik indulás kí
 let RT_PCLS = ''; // v1.15.019: a válogatás osztály-szűrője ('' = mind)
 function rtPickCls(v) {
   RT_PCLS = v;
-  npcView();
+  rtRefresh();
 }
 
 /* rtAvgEsc: egy konvoj átlagos kísérete (npcELo–npcEHi) – az igény becsléséhez */
@@ -50320,7 +50401,7 @@ function rtPickStart(code, i) {
   const x = OPG.schedPlan(+ECO.rtPlan || 21).find(y => y.code === code && y.i === i);
   if (!x) return;
   RT_PICK = { code, i, name: x.name, port: x.from, d: x.d };
-  npcView();
+  rtRefresh();
   try {
     document.getElementById('rtPickBar').scrollIntoView({ block: 'start' });
   } catch (e) {}
@@ -50334,7 +50415,7 @@ function rtPickEnd() {
       n = g ? Object.values(rtGrp()).filter(v => v === g).length : 0;
     if (n && n < (+ECO.rtPickMin || 4)) rtSay('⚠ ' + P.name + ' kísérete csak ' + n + ' hajó (ajánlott ' + (+ECO.rtPickMin || 4) + '–' + RT_MAX + ').');
   }
-  npcView();
+  rtRefresh();
 }
 /* rtPickTog: a hajó a válogatott indulás kíséretébe / ki (az első hajóval új csoportszám) */
 function rtPickTog(key) {
@@ -50371,7 +50452,7 @@ function rtPickTog(key) {
   try {
     CAMP.save();
   } catch (e) {}
-  npcView();
+  rtRefresh();
 }
 /* ===== JAVASLAT (v1.15.005, ECO.rtSuggest) =====
    A válogatott induláshoz a gép kiegészíti a kíséretet a legjobb választható NPC-hajókkal (a te választásaidat nem veszi ki,
@@ -50431,7 +50512,7 @@ function rtSuggest() {
   try {
     CAMP.save();
   } catch (e) {}
-  npcView();
+  rtRefresh();
 }
 /* rtPlanClear (v1.15.009): egy indulás kíséretének törlése – a csoport hajói szabadok, a hely üres */
 function rtPlanClear(code, i) {
@@ -50445,7 +50526,7 @@ function rtPlanClear(code, i) {
   try {
     CAMP.save();
   } catch (e) {}
-  npcView();
+  rtRefresh();
 }
 /* rtPlanSetQ: a terv egy helyének csendes beállítása (újrarajzolás nélkül) */
 function rtPlanSetQ(code, i, g) {
@@ -50463,7 +50544,7 @@ function rtSend(pid, port) {
   try {
     CAMP.save();
   } catch (e) {}
-  npcView();
+  rtRefresh();
 }
 /* rtSendSel: a ⇢ választó egy kész, beosztás nélküli NPC-kísérőhöz (a menetidővel; ha van indulás a célból, a legközelebbi) */
 function rtSendSel(x) {
@@ -50582,7 +50663,7 @@ function rtRelease(pid) {
   try {
     CAMP.save();
   } catch (e) {}
-  npcView();
+  rtRefresh();
 }
 /* rtLoanDay: naponta – türelmi idő, felújítás, a keret újraszámolása */
 function rtLoanDay() {
@@ -50687,7 +50768,7 @@ function rtToFleetGo(pid) {
   try {
     CAMP.save();
   } catch (e) {}
-  npcView();
+  rtRefresh();
 }
 function rtBack(fid) {
   const f = CAMP.get(fid);
@@ -50708,11 +50789,11 @@ const RT_TF = new Set(); // a kötelékbe jelölt hajók kulcsai ('W:pid' / 'F:i
 function rtTfTog(key) {
   if (RT_TF.has(key)) RT_TF.delete(key);
   else RT_TF.add(key);
-  npcView();
+  rtRefresh();
 }
 function rtTfClear() {
   RT_TF.clear();
-  npcView();
+  rtRefresh();
 }
 /* rtTfPort: a kijelölt hajók kikötője (null, ha vegyes vagy nem kikötőben kész) */
 function rtTfInfo() {
@@ -50788,7 +50869,7 @@ function rtDetachEsc(uid, pid) {
     CAMP.save();
   } catch (e) {}
   try {
-    npcView();
+    rtRefresh();
   } catch (e) {}
 }
 /* rtLoanFleetDay: a flottába vett kölcsönhajók napja – felújítás, türelmi idő (a kötelékben lévő nem számol) */
@@ -51001,7 +51082,7 @@ function rtSay(t) {
 }
 function rtFilter(v) {
   RT_FLT = v;
-  npcView();
+  rtRefresh();
 }
 
 /* rtCls: az osztály rövid neve (az átépítés részletei nélkül) */
