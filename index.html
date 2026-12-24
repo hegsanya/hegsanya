@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.020</title>
+<title>CEG – Konvoj kísérő kampány v1.15.021</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -37116,6 +37116,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.021 (2026-12-24) – LEVÁLASZTÁS (rtDetach): az útvonal konvojjairól kísérőnként „⇠ levál” – kölcsönhajó, saját TF a konvoj cellájában; npcDetach csak a megadott hajókkal
 //   v1.15.020 (2026-12-24) – JAVÍTÁS: a tengernagyi üzenetek (pl. „keret betelt”) az NPC lapon is látszanak (felugró sáv); a válogatás sávjában a keret állapota
 //   v1.15.019 (2026-12-24) – KÍSÉRŐLISTA: a válogatás sávjában osztály-szűrő (választható/összes, bomba); a vízibomba színezve, úton kevés bombával „⚠ feltöltésre”
 //   v1.15.018 (2026-12-24) – KÍSÉRŐLISTA: a kíséret válogatásakor is látszik a Beosztás oszlop (melyik konvojé, 🔖)
@@ -37551,7 +37552,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.020';
+const VER = 'v1.15.021';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -38019,6 +38020,7 @@ const ECO0 = {
   epNews: 1 /* v1.14.625: kísérő-események a jelentésnaplóba */,
   epList: 1 /* v1.14.626: kísérőlista az NPC lapon */,
   rtLoan: 1 /* v1.15.011: kölcsönhajók és útvonal-keret */,
+  rtDetach: 1 /* v1.15.021: az útvonal konvojjairól NPC-kísérő leválasztása saját TF-be (⇠ levál) */,
   rtTf: 1 /* v1.15.017: kötelék (TF) a Kísérőlistából – ⚔ jelölés, Kötelék indítása */,
   rtDue: 7 /* v1.15.013: a keret túllépésekor ennyi nap a visszaadásra */,
   rtGrace: 7 /* v1.15.011: türelmi idő (nap) – ennyi nap beosztás nélküli várakozás után a kölcsönhajó visszakerül */,
@@ -38620,6 +38622,7 @@ const ECO_L = {
     'U-flottilla lap (német oldal): alul a teljes nyilvántartás, mint a brit oldalon a Tengely lap – flottillák, havi összesítő, U-boatok (sérülés, bevetés, tengeren töltött napok), elsüllyedt U-boatok, német felszíni hajók (állapot, hely, sérülés), névsor, hajóosztályok (0/1; v1.14.640)',
   rtLoan:
     'KÖLCSÖNHAJÓK ÉS ÚTVONAL-KERET (0/1; v1.15.011): az az NPC-kísérő, amelyet a te útvonaladon a kiválasztott kísérettel kifuttatsz, a tiéd lesz (🔖) – a felújításig, vagy amíg a kikötőben rtGrace napnál tovább beosztás nélkül nem áll (a karbantartás / kis javítás nem számít bele), vagy amíg el nem engeded (🔓). A kölcsön- és a beosztott hajók száma legfeljebb a KERET: rtQDays naponta újraszámolva az útvonal úton lévő konvojaiból × az évre jellemző kíséretből (rtEscY) + rtQBuf %, de legfeljebb a WA-állományból rád eső arány; a változásról üzenet jön. A saját flottád (⭐) a kereten felül van. A Kísérőlistán „🔖 az enyém” szűrő',
+  rtDetach: 'LEVÁLASZTÁS A KONVOJRÓL (0/1; v1.15.021): tengernagyként az NPC lap konvojlistájában az útvonalad (HX, ON, SC) konvojjainál kísérőnként „⇠ levál” gomb – a hajó kölcsönhajóként (🔖, a keretből, ha még nem az) a flottádba kerül, és saját kötelékként (TF) a konvoj cellájából indul; az OP térképen viszed (pl. Reykjavíkba feltölteni). A konvojnál lévő többi saját hajó marad',
   rtTf: 'KÖTELÉK A KÍSÉRŐLISTÁBÓL (0/1; v1.15.017): tengernagyként a Kísérőlistán a kikötőben kész NPC-kísérőt és saját hajót „⚔” gombbal kötelékbe jelölöd; a sáv „Kötelék indítása” gombja az NPC-hajókat kölcsönhajóként (🔖, a keretből) a flottádba veszi és TF-et alakít belőlük. A TF-et kézzel viszed az OP térképen (pl. egy konvoj elé; utolérve csatlakozhat). A kölcsönhajó a szokásos módon tér vissza (felújítás, ' + '7 nap tétlenség a kikötőben, ↩)',
   rtDue: 'Útvonal-keret (nap; v1.15.013): ha a foglalt hajók száma a keret fölé kerül (a keret csökkent), ennyi napod van a különbözet visszaadására (🔓 / ↩); utána a WAC választ – előbb a kikötőben álló, beosztás nélküli kölcsönhajókat (a legkopottabbat), a konvojjal úton lévőt nem (alap 7)',
   rtGrace: 'Kölcsönhajó (nap; v1.15.011): ennyi nap beosztás nélküli várakozás után (kikötőben, készen) visszakerül a WAC-hoz (alap 7)',
@@ -47468,6 +47471,7 @@ const CAMP = {
           'rtGrace',
           'rtDue',
           'rtTf',
+          'rtDetach',
           'rtQDays',
           'rtQBuf',
           'rtQMin',
@@ -50764,6 +50768,27 @@ function rtTfBtn(key, ready, busy) {
   if (!+ECO.rtTf || !rtLoanOn() || !ready || busy) return '';
   const on = RT_TF.has(key);
   return ' <button style="padding:0 4px' + (on ? ';background:#2e7d32;color:#fff' : '') + '" title="kötelékbe jelöl (TF – kézzel irányítod)" onclick="rtTfTog(\'' + key + '\')">⚔</button>';
+}
+/* rtDetachEsc (v1.15.021, ECO.rtDetach): az útvonal konvojjáról egy NPC-kísérő leválasztása – kölcsönhajó lesz (a keretből, ha még nem az),
+   a flottádba kerül (a konvoj mellé), majd saját kötelékként (TF) leválik a konvoj cellájában; a többi saját hajó a konvojnál marad */
+function rtDetachEsc(uid, pid) {
+  const EP = OPG.epool(),
+    x = EP && EP.L.find(y => y.pid === pid && !y.dead);
+  if (!x || x.st !== 'sea' || x.conv !== uid) return rtSay('⚠ ' + pid + ' nincs ennél a konvojnál.');
+  if (!x.loan) {
+    if (rtUsed() >= rtQuota()) return rtSay('⚠ A keret betelt (' + rtUsed() + '/' + rtQuota() + ') – engedj el egy kölcsönhajót (🔓), és utána választhatod le.');
+    x.loan = { d0: OPG.uDay(), via: 'levál' };
+  }
+  const f = CAMP.rtToFleet(pid);
+  if (!f) return rtSay('⚠ ' + pid + ' most nem választható le.');
+  OPG.npcDetach(uid, [f.id]);
+  rtSay('⇠ ' + pid + ' levált: ' + f.id + ' saját kötelékben – az OP térképen viszed (pl. Reykjavíkba).');
+  try {
+    CAMP.save();
+  } catch (e) {}
+  try {
+    npcView();
+  } catch (e) {}
 }
 /* rtLoanFleetDay: a flottába vett kölcsönhajók napja – felújítás, türelmi idő (a kötelékben lévő nem számol) */
 function rtLoanFleetDay() {
@@ -58247,10 +58272,13 @@ const OPG = (() => {
     return why.length ? ' A konvojt a gép vezeti, mert ' + why.join(', és ') + '.' : '';
   }
   /* npcDetach: a saját hajók leválnak az NPC-konvojról: új kötelék (TF) a konvoj cellájában (pl. egy sérült hajó hazavitele) */
-  function npcDetach(nid) {
+  function npcDetach(nid, only) {
     const u = NPC.find(x => x.id === nid);
     if (!u || !(u.mine || []).length) return;
-    const ids = npcMine(u).map(f => f.id);
+    /* v1.15.021: only = a leváló hajók azonosítói (a többi saját hajó a konvojnál marad) */
+    const ids = npcMine(u)
+      .map(f => f.id)
+      .filter(id => !only || only.includes(id));
     if (!ids.length) {
       u.mine = [];
       return;
@@ -58263,7 +58291,7 @@ const OPG = (() => {
       const f = CAMP.get(id);
       if (f) f.loc = tid;
     });
-    u.mine = [];
+    u.mine = (u.mine || []).filter(id => !ids.includes(id)); // v1.15.021: csak a leváltak kerülnek ki
     const m = ids.join(', ') + ' leváltak ' + u.id + ' konvojról: ' + tid + ' (' + addr(u.r, u.c) + ').';
     CAMP.log.push('[' + day + '. nap] ' + m);
     u.log.push(day + '. nap: ' + m);
@@ -62075,7 +62103,22 @@ const OPG = (() => {
               '<br><small>rakomány ~' +
               npcValue(u) +
               ' EGp</small></td><td style="text-align:left">' +
-              (u.esc.length ? u.esc.map(e => e.c + ' ' + e.hp + '% · ' + e.b + ' · ' + e.fu + ' · kopás ' + (e.mx == null ? 100 : e.mx) + '%').join('<br>') : '– nincs –') + // v1.14.823: kopás
+              (u.esc.length
+                ? u.esc
+                    .map(e => {
+                      /* v1.15.021 (rtDetach): az útvonalad konvojjánál kísérőnként azonosító és ⇠ (leválasztás: kölcsönhajóként a flottádba, saját TF a konvoj cellájában) */
+                      let mineRt = false;
+                      try {
+                        mineRt = typeof rtLoanOn === 'function' && rtLoanOn() && +ECO.rtDetach && rtCodes().some(r => String(u.code).replace(/[^A-Z]/g, '') === r || String(u.code).startsWith(r));
+                      } catch (x) {}
+                      return (
+                        (mineRt ? '<b>' + e.pid + '</b> ' : '') +
+                        e.c + ' ' + e.hp + '% · ' + e.b + ' · ' + e.fu + ' · kopás ' + (e.mx == null ? 100 : e.mx) + '%' + // v1.14.823: kopás
+                        (mineRt ? ' <button style="padding:0 5px" title="leválasztás: a hajó kölcsönhajóként a flottádba kerül, és saját kötelékként (TF) a konvoj cellájából indul – kézzel viszed (pl. Reykjavíkba)" onclick="rtDetachEsc(\'' + u.id + "','" + e.pid + '\')">⇠ levál</button>' : '')
+                      );
+                    })
+                    .join('<br>')
+                : '– nincs –') +
               (() => {
                 const p = npcPortOf(u);
                 if (!p) return '';
@@ -64653,7 +64696,7 @@ const OPG = (() => {
       return u ? npcLeft(u) : null;
     },
     npcJoin: (t, n) => npcJoin(t, n),
-    npcDetach: n => npcDetach(n),
+    npcDetach: (n, only) => npcDetach(n, only) /* v1.15.021: only = csak ezek a hajók */,
     npcFight: (u, t) => npcFight(u, t),
     npcSpawn: () => npcSpawn(),
     npcStatHTML /* v1.14.730 */,

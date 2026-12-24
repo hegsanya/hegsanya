@@ -671,6 +671,10 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.021 (2026-12-24) – **Leválasztás az útvonal konvojjairól.**
+  - `ECO.rtDetach` (1): az NPC-konvojok listájában az útvonalad (HX, ON, SC) konvojjainál minden kísérő mellett ott az azonosítója és egy „⇠ levál” gomb.
+    - A hajó kölcsönhajóként (🔖, a keretből, ha még nem az) a flottádba kerül, és saját kötelékként (TF) a konvoj cellájából indul. Az OP térképen viszed, például Reykjavíkba feltölteni.
+    - A konvojnál lévő többi saját hajó marad. A `npcDetach` most már csak a megadott hajókat választja le.
 - v1.15.020 (2026-12-24) – **Javítás: a tengernagyi üzenetek nem látszottak az NPC lapon.**
   - Az olyan üzenetek, mint a „keret betelt”, csak az OP lap üzenetsorába mentek. Az NPC lapon ezért úgy tűnt, mintha a hajó kiválasztása szó nélkül elmaradt volna. Mostantól felugró sávban jelennek meg (kb. 6 mp, kattintásra eltűnik).
   - A válogatás sávjában a keret állapota is látszik („🔖 keret 26/26 – betelt…”).
