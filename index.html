@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.023</title>
+<title>CEG – Konvoj kísérő kampány v1.15.024</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9143,6 +9143,8 @@ const CFG0 = {
   wxCloudS: 100,
   manDir: 1,
   wxWave: 1,
+  seaTex: 1 /* v1.15.024: mélykék, hullámzó tenger a taktikai pályán */,
+  seaTexA: 100 /* v1.15.024: a hullámzás erőssége % */,
   wxCloudM: 0.55,
   wxCloud: 1,
   rainTop: 1,
@@ -10709,7 +10711,12 @@ const SETUP = [
       [
         'wxWave',
         'Hullámjelek a tengeren (v1.14.415): 0 = nincs, 1 = kevés, W2-től mindig ugyanannyi (alap), 2 = a régi: az időjárással sűrűsödő'
-      ]
+      ],
+      [
+        'seaTex',
+        'Hullámzó tenger (0/1; v1.15.024): a taktikai pálya tengere mindig mélykék (a tiszta eget tükrözi), a hullámvonulatokat csak a szín mélyülése és világosodása mutatja (fehér taraj nélkül); viharban szürkésebb, sötétebb és erősebb. Állókép (nem animált), az időjárás váltásakor rajzolódik újra. A rács és a feliratok világosak, a hajók körvonala és irány-nyila fehér (inverz). A hulló eső és a villám marad. Ceruza-témán, fehér (Excel) és tervrajz-témán nincs'
+      ],
+      ['seaTexA', 'A hullámzó tenger hullámzásának erőssége % (100 = alap, visszafogott; 0 = sima mélykék; 200 = kétszeres)']
     ]
   ],
   [
@@ -22158,7 +22165,7 @@ function drawMark(s, X, Y, ang) {
   g.beginPath();
   g.arc(cx, cy, S * 0.36, 0, 7);
   g.fill();
-  g.strokeStyle = bpC || '#000';
+  g.strokeStyle = bpC || (SEA_INV ? '#f4f8fc' : '#000'); // v1.15.024: sötét tengeren fehér körvonal és nyíl
   g.lineWidth = bpC ? 1.8 : 1.5;
   if (bpC && bpD) g.setLineDash([4, 3]);
   g.stroke();
@@ -36127,6 +36134,79 @@ function pcAutoSkin() {
     if (typeof card === 'function') setTimeout(card, 0); // a kártya-képek az új színekkel
   } catch (e) {}
 }
+/* ===== HULLÁMZÓ TENGER (v1.15.024, CFG.seaTex) =====
+   seaTexImg(W, H, wx): a tenger állóképe – mélykék alap (időjárásonként: W0 élénk mélykék … W4 szürkés-sötét),
+   rajta a szél irányában megnyúlt hullámvonulatok: csak a szín mélyül / világosodik (nincs fehér taraj), finom szemcsével.
+   Fél felbontásban készül és felnagyítva rajzoljuk (sima), gyorsítótárban: csak méret- vagy időjárás-váltáskor készül újra. */
+const SEA_TEX = { key: '', c: null };
+let SEA_INV = false; // a hajók körvonala és irány-nyila fehér (sötét tengeren) – a draw() állítja
+function seaTexOn() {
+  return !!+CFG.seaTex && !CFG.white && !bpOn() && !(typeof pencilSkin === 'function' && pencilSkin());
+}
+function seaTexImg(W, H, wx) {
+  const A = CFG.seaTexA == null || CFG.seaTexA === '' ? 100 : +CFG.seaTexA,
+    amp0 = Math.max(0, isNaN(A) ? 100 : A) / 100,
+    key = W + 'x' + H + ':' + wx + ':' + amp0;
+  if (SEA_TEX.key === key && SEA_TEX.c) return SEA_TEX.c;
+  const w = Math.max(1, Math.ceil(W / 2)),
+    h = Math.max(1, Math.ceil(H / 2)),
+    c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const q = c.getContext('2d');
+  /* saját, determinisztikus véletlen (a játék Math.random-ját nem fogyasztja – a tesztek magjai változatlanok) */
+  let seed = 1234 + wx * 99;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  /* értékzaj: rácspontokban véletlen, köztük simított átmenet */
+  const noise = (gw, gh) => {
+    const a = [];
+    for (let i = 0; i < gw * gh; i++) a.push(rnd());
+    const sm = t => t * t * (3 - 2 * t),
+      v = (i, j) => a[(((j % gh) + gh) % gh) * gw + (((i % gw) + gw) % gw)];
+    return (x, y) => {
+      const xi = Math.floor(x),
+        yi = Math.floor(y),
+        fx = sm(x - xi),
+        fy = sm(y - yi),
+        a0 = v(xi, yi) + (v(xi + 1, yi) - v(xi, yi)) * fx,
+        a1 = v(xi, yi + 1) + (v(xi + 1, yi + 1) - v(xi, yi + 1)) * fx;
+      return a0 + (a1 - a0) * fy;
+    };
+  };
+  const n1 = noise(64, 64),
+    n2 = noise(64, 64),
+    n3 = noise(64, 64);
+  /* szélirány (rögzített), alapszín és a hullámzás ereje időjárásonként */
+  const wind = 0.35,
+    ca = Math.cos(wind),
+    sa = Math.sin(wind),
+    base = [[26, 62, 112], [24, 57, 103], [23, 50, 88], [22, 43, 72], [20, 36, 58]][wx] || [24, 57, 103],
+    amp = ([0.25, 0.35, 0.55, 0.75, 0.9][wx] || 0.35) * amp0,
+    img = q.createImageData(w, h),
+    d = img.data;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      /* a teljes méret koordinátái (a minta a felbontástól független) */
+      const X = x * 2,
+        Y = y * 2,
+        u = X * ca + Y * sa,
+        vv = -X * sa + Y * ca;
+      const sw = n1(u / 90, vv / 26) * 0.55 + n2(u / 40, vv / 12) * 0.3 + n3(u / 14, vv / 6) * 0.15, // hullámvonulatok
+        r = Math.sin(vv / (9 - wx) + sw * 6) * 0.5 + 0.5, // hullámhátak
+        k = (sw - 0.5 + (r - 0.5) * 0.3) * amp,
+        f = 1 + k * 0.9, // világosít / mélyít
+        gr = (rnd() - 0.5) * 6, // finom szemcse
+        i4 = (y * w + x) * 4;
+      d[i4] = base[0] * f + gr;
+      d[i4 + 1] = base[1] * f + gr;
+      d[i4 + 2] = base[2] * f + gr;
+      d[i4 + 3] = 255;
+    }
+  q.putImageData(img, 0, 0);
+  SEA_TEX.key = key;
+  SEA_TEX.c = c;
+  return c;
+}
 function draw() {
   try {
     pcAutoSkin(); // v1.14.889
@@ -36156,7 +36236,8 @@ function draw() {
   const wxv = L1on ? 1 : Math.min(4, Math.max(0, +$('wx').value || 0)),
     wb = !!CFG.wxBg,
     dk = parseInt(css('--bg').slice(1, 3), 16) < 96,
-    storm = wb && wxv >= 3 && !dk;
+    seaT = seaTexOn(), // v1.15.024: hullámzó tenger
+    storm = (wb && wxv >= 3 && !dk) || seaT; // sötét tenger: világos rács és feliratok
   g.fillStyle = wb
     ? (CFG.white
         ? ['#ffffff', '#fdfdfd', '#f9f9f9', '#f1f1f1', '#e6e6e6']
@@ -36167,6 +36248,14 @@ function draw() {
           : ['#9edcee', '#86cde3', '#6fb2cf', '#5589a8', '#3c607a'])[wxv]
     : css('--sea');
   g.fillRect(0, 0, cv.width, cv.height);
+  SEA_INV = seaT;
+  if (seaT) {
+    /* v1.15.024: a mélykék, hullámzó tenger állóképe (fél felbontásból, simítva) */
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.drawImage(seaTexImg(cv.width, cv.height, wxv), 0, 0, cv.width, cv.height);
+    g.restore();
+  }
   const PC = pencilSkin(); // v1.14.881: ceruza-téma – papír, satírozás, kézzel húzott rács
   if (PC) pcBoard(g, wxv); // v1.14.882: gyorsítótárból (papír + satírozás + rács)
   if (!PC && wb && +CFG.wxWave && !L1on) {
@@ -36214,7 +36303,7 @@ function draw() {
   try {
     floeDraw(g); // v1.14.892: jégtáblák (csak látvány) – a napszak-fátyol után, éjjel halványabban
   } catch (e) {}
-  g.strokeStyle = storm ? 'rgba(255,255,255,.2)' : CFG.blue ? 'rgba(255,255,255,.3)' : 'rgba(60,90,110,.25)';
+  g.strokeStyle = seaT ? 'rgba(220,235,250,.34)' : storm ? 'rgba(255,255,255,.2)' : CFG.blue ? 'rgba(255,255,255,.3)' : 'rgba(60,90,110,.25)'; // v1.15.024: jól látható rács a mélykéken
   g.lineWidth = 1;
   if (PC) {
     /* a rács a pcBoard képben van */
@@ -36555,7 +36644,7 @@ function draw() {
       g.fillStyle = bpC ? 'rgba(255,213,79,.25)' : '#c62828';
       g.fill();
       g.lineWidth = 1.6;
-      g.strokeStyle = bpC || '#000';
+      g.strokeStyle = bpC || (SEA_INV ? '#f4f8fc' : '#000'); // v1.15.024
       g.stroke();
       g.fillStyle = fc;
     } else if (im) {
@@ -36608,7 +36697,7 @@ function draw() {
       const kk = kkOf(vp.a),
         cx = X + S / 2,
         cy = Y + S / 2;
-      g.strokeStyle = bpC || '#000';
+      g.strokeStyle = bpC || (SEA_INV ? '#f4f8fc' : '#000'); // v1.15.024: fehér irány-nyíl a mélykéken
       g.lineWidth = 2;
       g.beginPath();
       g.moveTo(cx, cy);
@@ -36616,7 +36705,7 @@ function draw() {
       g.stroke();
     }
     if (s === sel) {
-      g.strokeStyle = bpC ? '#ffffff' : '#000';
+      g.strokeStyle = bpC || SEA_INV ? '#ffffff' : '#000'; // v1.15.024
       g.lineWidth = bpC ? 3 : 2;
       g.strokeRect(X, Y, S, S);
     }
@@ -37116,6 +37205,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.024 (2026-12-24) – HULLÁMZÓ TENGER (CFG.seaTex, seaTexA): mélykék tenger, csak tónusos hullámzás (állókép, gyorsítótárból), világos rács és feliratok, fehér hajó-körvonal és irány-nyíl; eső, villám marad; ceruza / fehér / tervrajz témán nincs
 //   v1.15.023 (2026-12-24) – ÚTVONAL FÜL (ECO.rtEdit): a konvoj-szerkesztő (Kísérőlista, indulások, válogatás, keret, kölcsönhajók) saját „🗂 Útvonal” fülön; NPC lap és Flotta lap gombbal oda visz; rtRefresh: az rt-gombok a nyitott lapot rajzolják újra
 //   v1.15.022 (2026-12-24) – JAVÍTÁS: a flottába vett 🔖 kölcsönhajó is kijelölhető a Kísérőlista válogatásában (a 🔖 jel miatt „nem …-ban” állt)
 //   v1.15.021 (2026-12-24) – LEVÁLASZTÁS (rtDetach): az útvonal konvojjairól kísérőnként „⇠ levál” – kölcsönhajó, saját TF a konvoj cellájában; npcDetach csak a megadott hajókkal
@@ -37554,7 +37644,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.023';
+const VER = 'v1.15.024';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

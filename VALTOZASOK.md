@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.024 (2026-12-24) – Hullámzó tenger (CFG.seaTex, seaTexA): a taktikai pálya tengere mindig mélykék, a hullámvonulatokat csak a szín mélyülése / világosodása mutatja (állókép, viharban szürkésebb és erősebb). Világos rács és feliratok, fehér hajó-körvonal és irány-nyíl. A hulló eső és a villám marad; ceruza-, fehér- és tervrajz-témán nincs.
 - v1.15.023 (2026-12-24) – Útvonal fül (ECO.rtEdit): tengernagyként a konvoj-szerkesztő – indulásra váró konvojok, Kísérőlista, kíséret-válogatás, keret, a flottában lévő 🔖 kölcsönhajók – saját „🗂 Útvonal” fülön. Az NPC lap a megfigyelésre marad, a Flotta lap a hajók ügyeire; mindkettőről gomb visz az Útvonal fülre. A gombok (Kíséret ▶, 🔓, ⚓ Flottába, ⚔ TF …) a nyitott lapot rajzolják újra, az OP térképről nem ugranak el.
 - v1.15.022 (2026-12-24) – Javítás: a flottába vett 🔖 kölcsönhajó is kijelölhető a Kísérőlista válogatásában (eddig „nem …-ban” felirat állt a jelölőnégyzet helyén).
 - v1.15.021 (2026-12-24) – **Leválasztás az útvonal konvojjairól.**
