@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.024</title>
+<title>CEG – Konvoj kísérő kampány v1.15.025</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -37205,6 +37205,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.025 (2026-12-24) – JAVÍTÁS: az NPC-konvojok listájában „nincs kísérete” állt, ha a konvojt csak csatlakozott saját hajók kísérték (npcTrouble a saját hajókat is nézi)
 //   v1.15.024 (2026-12-24) – HULLÁMZÓ TENGER (CFG.seaTex, seaTexA): mélykék tenger, csak tónusos hullámzás (állókép, gyorsítótárból), világos rács és feliratok, fehér hajó-körvonal és irány-nyíl; eső, villám marad; ceruza / fehér / tervrajz témán nincs
 //   v1.15.023 (2026-12-24) – ÚTVONAL FÜL (ECO.rtEdit): a konvoj-szerkesztő (Kísérőlista, indulások, válogatás, keret, kölcsönhajók) saját „🗂 Útvonal” fülön; NPC lap és Flotta lap gombbal oda visz; rtRefresh: az rt-gombok a nyitott lapot rajzolják újra
 //   v1.15.022 (2026-12-24) – JAVÍTÁS: a flottába vett 🔖 kölcsönhajó is kijelölhető a Kísérőlista válogatásában (a 🔖 jel miatt „nem …-ban” állt)
@@ -37644,7 +37645,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.024';
+const VER = 'v1.15.025';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -56504,13 +56505,17 @@ const OPG = (() => {
   }
   /* npcTrouble: bajban van-e (a segélykérés alapja): nincs kísérő, az épség átlaga 50% alatt, a bomba negyed alatt, vagy fogy az üzemanyag */
   function npcTrouble(u) {
-    if (!u.esc.length) return 'nincs kísérete';
-    const hp = u.esc.reduce((a, e) => a + e.hp, 0) / u.esc.length,
-      b = u.esc.reduce((a, e) => a + e.b, 0),
+    /* v1.15.025: a konvojhoz csatlakozott SAJÁT hajók (npcMine – „saját:” sor) is kíséretnek számítanak;
+       eddig csak az NPC-kísérőket nézte, ezért a csak saját hajókkal kísért konvojnál „nincs kísérete” állt */
+    const mine = npcMine(u).filter(f => !f.lost),
+      all = u.esc.map(e => ({ hp: e.hp, fu: e.fu })).concat(mine.map(f => ({ hp: fHp(f), fu: f.fu | 0 })));
+    if (!all.length) return 'nincs kísérete';
+    const hp = all.reduce((a, e) => a + e.hp, 0) / all.length,
+      b = u.esc.reduce((a, e) => a + e.b, 0), // a bomba-arány csak az NPC-kísérőkből (a saját hajó bombáját a Flotta lap mutatja)
       b0 = u.esc.reduce((a, e) => a + e.b0, 0);
     if (hp < 50) return 'a kíséret súlyosan sérült (' + Math.round(hp) + '%)';
     if (b0 && b < b0 / 4) return 'fogyóban a vízibomba (' + b + '/' + b0 + ')';
-    if (u.esc.some(e => e.fu <= (+CFG.fuelReserve || 0))) return 'üzemanyag-hiány';
+    if (all.some(e => e.fu <= (+CFG.fuelReserve || 0))) return 'üzemanyag-hiány';
     return '';
   }
   /* npcFight: gyors eredmény-számítás egy eseménynél (t: U = tengeralattjáró, H = repülő, R = felszíni, K = kombinált) */
