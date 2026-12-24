@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.021</title>
+<title>CEG – Konvoj kísérő kampány v1.15.022</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -37116,6 +37116,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.022 (2026-12-24) – JAVÍTÁS: a flottába vett 🔖 kölcsönhajó is kijelölhető a Kísérőlista válogatásában (a 🔖 jel miatt „nem …-ban” állt)
 //   v1.15.021 (2026-12-24) – LEVÁLASZTÁS (rtDetach): az útvonal konvojjairól kísérőnként „⇠ levál” – kölcsönhajó, saját TF a konvoj cellájában; npcDetach csak a megadott hajókkal
 //   v1.15.020 (2026-12-24) – JAVÍTÁS: a tengernagyi üzenetek (pl. „keret betelt”) az NPC lapon is látszanak (felugró sáv); a válogatás sávjában a keret állapota
 //   v1.15.019 (2026-12-24) – KÍSÉRŐLISTA: a válogatás sávjában osztály-szűrő (választható/összes, bomba); a vízibomba színezve, úton kevés bombával „⚠ feltöltésre”
@@ -37552,7 +37553,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.021';
+const VER = 'v1.15.022';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -51269,7 +51270,8 @@ function epListHTML(EP, N) {
         const f = CAMP.get(r.id.replace(/ 🔖$/, ''));
         return asg(r.key) + rtTfBtn(r.key, !!(f && CAMP.inPort(f) && f.st === 'ready'), false); // v1.15.017
       }
-      const f = CAMP.get(r.id),
+      /* v1.15.022: a hajót a kulcsából keressük (F:azonosító) – a kölcsönhajó neve mögött 🔖 áll, azzal nem találta */
+      const f = CAMP.get(r.key.slice(2)),
         on = G[r.key] && G[r.key] === g0;
       let why = '';
       if (G[r.key] && G[r.key] !== g0) why = 'B' + G[r.key] + ' – más konvojé';
