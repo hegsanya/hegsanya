@@ -671,6 +671,13 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.016 (2026-12-24) – **Novella: drámaibb pusztulás, egyedi nevek.**
+  - `CFG.repDrama` (1): az U-boat elsüllyedése a napszak szerint másképp hangzik:
+    - hajnal: „A hajnal nem mentette meg az U42 kimerült legénységét.” / „A felkelő nap első sugarai már csak az olajfoltot világították meg…”;
+    - alkonyat, éjszaka („Az éjszaka sötétjében … utoljára merült le”) és nappal: saját változatok.
+    - Ha ez a csata utolsó eseménye: „…elérkezett a csata utolsó felvonása.”
+  - Egy csatán belül két U-boat-parancsnoknak nem lehet azonos a vezetékneve. Eddig két Rademacher volt (U77 Rolf és U97 Helmut).
+  - A kifogyó vízibomba-készlet egy mondatban: „D5 és D6 vízibomba-készletének 90%-a elfogyott (4–4 maradt)…”
 - v1.15.015 (2026-12-23) – **Javítás: rekedt konvoj és célkikötő-jelzés.**
   - A mentésben az ON99 (Liverpool → Halifax, kíséret nélkül) a 73. nap óta Gibraltár cellájában (W18) állt. A térkép szerint egy nem cél- és nem indulási kikötő szárazföldi cellájából nem volt út, ezért a konvoj nem mozdult. Mostantól ilyen cellából a konvoj kijut a tengerre (`seaNext`). A mentéseddel kipróbálva 5 nap alatt W18-ból R20-ba ért, Halifax felé.
   - `CFG.cvDestRing` (1): a saját konvoj célkikötője mindig piros gyűrűt és CÉL feliratot kap, indulás előtt is. A hajóidat vivő NPC-konvojok célja szaggatott narancs gyűrű. Eddig 2-es szinten indulás előtt az NPC-konvojok célja látszott ugyanolyan piros gyűrűvel, és ez összekeverhető volt.

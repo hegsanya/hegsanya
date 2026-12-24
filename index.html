@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.015</title>
+<title>CEG – Konvoj kísérő kampány v1.15.016</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9389,6 +9389,7 @@ const CFG0 = {
   chipIcon: 1 /* v1.14.993: a jelölő-sáv (sérülés, mozgás, ágyú…) csak ikonnal, felirat nélkül (a felirat a négyzetre mutatva) */,
   cardQuiet: 1 /* v1.14.984: csendes hajókártya – a magyarázó szövegek csak lenyitva / súgóban; AI-jelölő a fülek sorában */,
   depPick: 1 /* v1.14.983: U-boat: a választható mélységek a mélység-oszlop melletti oszlopban (kattintható) */,
+  repDrama: 1 /* v1.15.016: novella – az U-boat pusztulása a napszak és a csata vége szerint drámaibban */,
   depPickAi: 1 /* v1.15.014: az oszlop AI-vezetésnél is látszik (csak megtekintés, nem kattintható) */,
   dcSimple: 1 /* v1.14.981: a Vízibomba / Hedgehog / Torpedó panel csak név + számláló + rács (a magyarázó szöveg a címre mutatva) */,
   pickInCard: 1 /* v1.14.980: a lövés-választó (hol a találat / hol a repülő) a Hajókártyába ágyazva, a löveg- / AA-cellák alatt */,
@@ -11094,6 +11095,7 @@ const SETUP = [
       ['cardLay2', 'Hajókártya – TÖMÖR ELRENDEZÉS (0/1; v1.14.993): a fegyver-csoportok gombsora és a nyitott fegyver-szakasz (Löveg/AA · Bomba · Torpedó) közvetlenül a grafika és a jelölő-sáv alatt; az „Irány-gombok” sor a kártya aljára kerül, és minden hajóválasztáskor összecsukva indul'],
       ['chipIcon', 'Hajókártya – IKONOS JELÖLŐ-SÁV (0/1; v1.14.993): a grafika alatti négyzetekben csak ikon és érték (💥 0% · ⛴ 2/3 · 🎯 4·0·0 · ✈ 3 · ➶ 10 · 💣 40·0/5); a felirat a négyzetre mutatva olvasható'],
       ['cardQuiet', 'Hajókártya – CSENDES NÉZET (0/1; v1.14.984): a magyarázó szövegek csak akkor látszanak, ha lenyitod vagy a súgót kéred. Az „AI vezérli” jelölő (🤖 AI) és a „Kilép” gomb a fülek sorában (🎮 Irányítás mellett); a Joker irányoknál csak a gombok; a Szenzorok és az AI hatókör sor csak a címet mutatja; az AA-nál a cím és a „nincs repülő” szöveg elmarad (az „Alap cél” csak repülővel)'],
+      ['repDrama', 'Elbeszélő jelentés – DRÁMAI PUSZTULÁS (0/1; v1.15.016): az U-boat elsüllyedése a napszak szerint (hajnal: „a hajnal nem mentette meg a kimerült legénységet”, alkonyat, éjszaka, nappal), és ha a csata utolsó eseménye: „Elérkezett a csata utolsó felvonása. …”'],
       ['depPickAi', 'U-boat – mélység-választás a grafikán AI-vezetésnél is (0/1; v1.15.014): a választható mélységek oszlopa akkor is látszik, ha az U-boatot az AI vezeti – csak megtekintés (nem kattintható), a választott mélység ✓ jellel'],
       ['depPick', 'U-boat – MÉLYSÉG-VÁLASZTÁS A GRAFIKÁN (0/1; v1.14.983): a hajókép jobb oldalán, a mélység-oszlop (0–8) mellett egy második oszlop; a kockával elérhető mélységek ki vannak színezve, kattintásra az U-boat oda merül / emelkedik. A választott mélység vastag kerettel látszik. Ilyenkor a „Mélység (most)” gombsor elmarad. Csak a kézzel vezetett U-boatnál (az AI-nál és a ködben nem)'],
       ['dcSimple', 'Hajókártya – EGYSZERŰ BOMBA-PANELEK (0/1; v1.14.981): a Vízibomba, a Hedgehog / Squid és a Torpedó panelen csak a név, egy számláló és az irány-rács látszik. Vízibomba: még ledobható ebben a körben (5/5 → 4/5 … 0/5); Hedgehog / Squid: a hátralévő lövések; Torpedó: betöltve / 5. A magyarázat a panelre mutatva olvasható. 0 = a régi, szöveges panelek'],
@@ -13241,6 +13243,7 @@ function reset() {
   ESCF0 = {}; // v1.14.990: és az üzemanyag
   ESCA = {}; // v1.14.947: és a riadó-állapotok
   NOVB = {}; // v1.14.948: és a belépések helyzete
+  UCMD = {}; // v1.15.016: és a parancsnok-nevek (egyediek a csatán belül)
   EVL = [];
   EVFULL = !!+CFG.evLog;
   /* v1.14.431: az eseménytár az új pályával indul */ applyBoard();
@@ -22987,8 +22990,16 @@ const U_FIRST = ['Hans', 'Wolfgang', 'Günter', 'Udo', 'Klaus', 'Heinz', 'Werner
   U_LAST = ['Becker', 'Hartmann', 'Vogel', 'Krüger', 'Lang', 'Brandt', 'Seidel', 'Winter', 'Albrecht', 'Kühn', 'Petersen', 'Möller', 'Rademacher', 'Lindner', 'Sommer', 'Engel', 'Falk', 'Reuter', 'Brenner', 'Hoffmeister'];
 function uCmdr(id) {
   const n = +(String(id).match(/\d+/) || [0])[0];
-  return U_FIRST[(n * 7 + 3) % U_FIRST.length] + ' ' + U_LAST[(n * 11 + 5) % U_LAST.length];
+  const first = U_FIRST[(n * 7 + 3) % U_FIRST.length];
+  let li = (n * 11 + 5) % U_LAST.length;
+  /* v1.15.016: egy csatán belül két parancsnoknak ne legyen azonos a vezetékneve (U77 Rolf és U97 Helmut Rademacher összezavarta a novellát) –
+     az első elnevezett megtartja, a következő a lista következő szabad nevét kapja; a csata elején (reset) a tár ürül */
+  if (UCMD[id]) return UCMD[id];
+  const taken = new Set(Object.values(UCMD).map(z => z.split(' ').slice(1).join(' ')));
+  for (let g = 0; g < U_LAST.length && taken.has(U_LAST[li]); g++) li = (li + 1) % U_LAST.length;
+  return (UCMD[id] = first + ' ' + U_LAST[li]);
 }
+var UCMD = {}; // v1.15.016: a csata parancsnok-nevei (id → név)
 /* NOVB (v1.14.948): a belépő ellenség helyzete a belépés pillanatában – az elbeszélő jelentésnek (a reset üríti) */
 var NOVB = {};
 function novEntry(u) {
@@ -24470,13 +24481,41 @@ function rptStory(E) {
     });
   }
   /* 7. az U-boatok sorsa */
+  /* v1.15.016 (CFG.repDrama): a napszak és a csata vége szerint – „a hajnal nem mentette meg…”, „az éjszaka sötétjében…” */
+  const kEnd = Math.max(0, ...Object.values(E.uDead).map(d => d.k | 0), ...(E.sunk || []).map(x => x.k | 0));
   Object.keys(E.uDead).forEach(u => {
-    const d = E.uDead[u];
-    add(d.k, 6, stPick([
-      u + ' nem jött fel többé.',
-      'Olajfolt és roncsdarabok jelezték: ' + u + ' elsüllyedt.',
-      'A mélyből feltörő buborékok után csend lett – ' + u + ' elpusztult.'
-    ]) + (d.killer ? ' ' + N(d.killer) + ' medált kapott.' : ''));
+    const d = E.uDead[u],
+      h = stHour(d.k),
+      last = d.k === kEnd; // a csata utolsó nagy eseménye
+    let L = [u + ' nem jött fel többé.', 'Olajfolt és roncsdarabok jelezték: ' + u + ' elsüllyedt.', 'A mélyből feltörő buborékok után csend lett – ' + u + ' elpusztult.'];
+    if (+CFG.repDrama) {
+      const cm = (uCmdr(u).split(' ')[1] || ''),
+        crew = stArt(u) + ' ' + u + ' kimerült legénységét';
+      if (h >= 4.5 && h < 7.5)
+        L = [
+          'A hajnal nem mentette meg ' + crew + '. ' + u + ' nem jött fel többé.',
+          'A felkelő nap első sugarai már csak az olajfoltot világították meg, ahol ' + u + ' utoljára merült le.',
+          'Pirkadatkor a vízen szétterülő olaj és néhány roncsdarab jelezte: ' + cm + ' hajója, ' + stArt(u) + ' ' + u + ' elpusztult.'
+        ];
+      else if (h >= 18 && h < 21.5)
+        L = [
+          'Az alkonyat utolsó fényében egy hatalmas légbuborék tört a felszínre – ' + u + ' nem jött fel többé.',
+          'Mire leszállt az est, ' + stArt(u) + ' ' + u + ' már a tenger fenekén feküdt. ' + cm + ' és emberei nem látták többé a napot.'
+        ];
+      else if (h < 4.5 || h >= 21.5)
+        L = [
+          'Az éjszaka sötétjében ' + u + ' utoljára merült le – és nem jött fel többé.',
+          'A fekete vízben csak a feltörő buborékok és az olaj szaga jelezte ' + stArt(u) + ' ' + u + ' végét.',
+          'A sötétben senki sem látta ' + cm + ' hajójának pusztulását – csak a hidrofonos hallotta a hajótest roppanását.'
+        ];
+      else
+        L = L.concat([
+          'Fényes nappal tört fel az olaj a felszínre: ' + u + ' elpusztult.',
+          'A hidrofon elhallgatott. Ahol ' + u + ' lemerült, csak roncsdarabok és olajfolt maradt.'
+        ]);
+      if (last) L = L.map(t => 'Elérkezett a csata utolsó felvonása. ' + t); // a mondat eleje marad (az azonosító nagybetűs)
+    }
+    add(d.k, 6, stPick(L) + (d.killer ? ' ' + N(d.killer) + ' medált kapott.' : ''));
   });
   Object.keys(E.uExit).forEach(u => {
     if (E.uDead[u]) return;
@@ -25546,10 +25585,18 @@ function rptTale(E, SB) {
     const mx = bombMaxOf(q) || 0;
     return mx && q.b != null && q.b <= mx * 0.3 && used(q) > 0;
   });
-  low.forEach(q => {
-    const mx = bombMaxOf(q);
-    A.push('A győzelemnek ára volt: ' + stArt(q.id) + ' ' + q.id + ' vízibomba-készletének ' + Math.round(((mx - q.b) / mx) * 100) + '%-a elfogyott (' + q.b + ' maradt). Ha másnap újabb támadás érkezik, már aligha tudna ugyanilyen erővel válaszolni.');
-  });
+  /* v1.15.016: egy mondatban – több hajónál nem ismétlődik („D5 és D6 vízibomba-készletének 90%-a elfogyott (4–4 maradt)”) */
+  if (low.length) {
+    const pc = q => Math.round(((bombMaxOf(q) - q.b) / bombMaxOf(q)) * 100),
+      samePc = low.every(q => pc(q) === pc(low[0])),
+      sameB = low.every(q => q.b === low[0].b);
+    A.push(
+      'A győzelemnek ára volt: ' + stArt(low[0].id) + ' ' + low.map(q => q.id).reduce(stJ, '') + ' vízibomba-készletének ' +
+        (samePc ? pc(low[0]) + '%-a elfogyott' : low.map(q => q.id + ' ' + pc(q) + '%').join(', ') + ' elfogyott') +
+        ' (' + (sameB ? low[0].b + (low.length > 1 ? '–' + low[0].b : '') : low.map(q => q.b).join('–')) + ' maradt). ' +
+        'Ha másnap újabb támadás érkezik, ' + (low.length > 1 ? 'már aligha tudnának' : 'már aligha tudna') + ' ugyanilyen erővel válaszolni.'
+    );
+  }
   A.forEach(t => B.push({ p: t }));
   /* záró sor */
   B.push({
@@ -37069,6 +37116,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.016 (2026-12-24) – NOVELLA: az U-boat pusztulása napszak és csatavég szerint drámaibban (repDrama); egyedi parancsnok-vezetéknév csatánként (UCMD); a kifogyó bombakészlet egy mondatban
 //   v1.15.015 (2026-12-23) – JAVÍTÁS: a nem cél-kikötő cellájában rekedt NPC-konvoj (ON99 Gibraltárban) kijön (seaNext); SAJÁT CÉL mindig piros gyűrű + CÉL (cvDestRing), az NPC-konvojoké szaggatott narancs; rossz kikötőnél rákérdez (cvWrongPort)
 //   v1.15.014 (2026-12-23) – U-BOAT KÁRTYA: a választható mélységek oszlopa AI-vezetésnél is látszik (depPickAi), csak megtekintésre
 //   v1.15.013 (2026-12-23) – VISSZAADÁSI HATÁRIDŐ (rtDue 7): a keret túllépésekor a WAC kér; a határidő után maga választ (kikötőben álló, beosztás nélküli, legkopottabb); a fejlécben a kérés
@@ -37499,7 +37547,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.015';
+const VER = 'v1.15.016';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
