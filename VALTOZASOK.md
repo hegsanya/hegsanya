@@ -671,6 +671,8 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.018 (2026-12-24) – **Kísérőlista: a Beosztás a válogatáskor is látszik.**
+  - A „Kíséret ▶” válogatásakor a jelölőnégyzet mellett külön Beosztás oszlop mutatja, melyik konvojé a hajó (pl. „B5 → HX109”), vagy hogy 🔖 kölcsönhajó. Így nem osztasz be olyat, aki már foglalt.
 - v1.15.017 (2026-12-24) – **Kötelék a Kísérőlistából.**
   - `ECO.rtTf` (1): tengernagyként a Kísérőlistán a kikötőben kész NPC-kísérőnél és saját hajónál „⚔” gomb jelöli a hajót kötelékbe. A kijelölés egy zöld sávban látszik: a hajók, a kikötő, és hány NPC-hajó lesz kölcsönhajó a keretből. Figyelmeztet, ha a hajók nem egy kikötőben vannak, nincsenek készen, vagy betelt a keret.
   - „⚔ Kötelék indítása”: a kijelölt NPC-hajókat kölcsönhajóként (🔖) a flottádba veszi, és a Flotta lap kötelék-indításával TF-et alakít. A TF-et az OP térképen kézzel viszed, például egy Izland felé tartó HX elé; ha utoléri, csatlakozhat hozzá.

@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.017</title>
+<title>CEG – Konvoj kísérő kampány v1.15.018</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -37116,6 +37116,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.018 (2026-12-24) – KÍSÉRŐLISTA: a kíséret válogatásakor is látszik a Beosztás oszlop (melyik konvojé, 🔖)
 //   v1.15.017 (2026-12-24) – KÖTELÉK A KÍSÉRŐLISTÁBÓL (rtTf): ⚔ jelölés (NPC + saját, kikötőben kész), „Kötelék indítása” – az NPC-hajók kölcsönhajóként a flottába, TF (makeTF), kézi irányítás az OP térképen
 //   v1.15.016 (2026-12-24) – NOVELLA: az U-boat pusztulása napszak és csatavég szerint drámaibban (repDrama); egyedi parancsnok-vezetéknév csatánként (UCMD); a kifogyó bombakészlet egy mondatban
 //   v1.15.015 (2026-12-23) – JAVÍTÁS: a nem cél-kikötő cellájában rekedt NPC-konvoj (ON99 Gibraltárban) kijön (seaNext); SAJÁT CÉL mindig piros gyűrű + CÉL (cvDestRing), az NPC-konvojoké szaggatott narancs; rossz kikötőnél rákérdez (cvWrongPort)
@@ -37548,7 +37549,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.017';
+const VER = 'v1.15.018';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -51199,8 +51200,12 @@ function epListHTML(EP, N) {
       if (!st.ok && !on) return '<small style="opacity:.7">' + st.why + '</small>';
       return '<label><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="rtPickTog(\'' + key + '\')"> ' + (on ? '<b>B' + g0 + '</b>' : '') + '</label>' + (st.warn ? '<br><small>' + st.warn + '</small>' : '');
     };
-    H = [P ? 'Kíséret: ' + P.name : 'Beosztás'].concat(H);
-    const npcRows = live.filter(x => byKey['W:' + x.pid] && F(byKey['W:' + x.pid])).map(x => [cell(x, 'W:' + x.pid)].concat(row(x)));
+    /* v1.15.018: válogatáskor is látszik a Beosztás (melyik konvojé, 🔖 kölcsön) – külön oszlopban a jelölőnégyzet mellett */
+    const asgCol = (key, x) => (x && x.loan ? rtLoanTx(x) + ' ' : '') + asg(key);
+    H = (P ? ['Kíséret: ' + P.name, 'Beosztás'] : ['Beosztás']).concat(H);
+    const npcRows = live
+      .filter(x => byKey['W:' + x.pid] && F(byKey['W:' + x.pid]))
+      .map(x => (P ? [cell(x, 'W:' + x.pid), asgCol('W:' + x.pid, x)] : [cell(x, 'W:' + x.pid)]).concat(row(x)));
     /* v1.15.003: a saját hajó is választható (kész, a kikötőben) */
     const ownCell = r => {
       if (!P) {
@@ -51218,9 +51223,9 @@ function epListHTML(EP, N) {
       return '<label><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="rtPickTog(\'' + r.key + '\')"> ' + (on ? '<b>B' + g0 + '</b>' : '') + '</label>' + warn;
     };
     const ownRows = RR.filter(r => r.own && (P ? r.base === P.port || G[r.key] === g0 : F(r))).map(r =>
-      [ownCell(r), '<b>' + r.id + '</b> ⭐' + (r.nm ? '<br><small>' + r.nm + '</small>' : ''), nm(r.c), r.where + rtMapBtn(r.key, !r.base), r.stTx, r.hp + '%', '–', '–']
+      (P ? [ownCell(r), asgCol(r.key, null)] : [ownCell(r)]).concat([ '<b>' + r.id + '</b> ⭐' + (r.nm ? '<br><small>' + r.nm + '</small>' : ''), nm(r.c), r.where + rtMapBtn(r.key, !r.base), r.stTx, r.hp + '%', '–', '–']
         .concat(+ECO.epFuel ? ['–', '–'] : [])
-        .concat(['–', '–', r.mx + '%', '⭐ saját'])
+        .concat(['–', '–', r.mx + '%', '⭐ saját']))
     );
     body = P ? ownRows.concat(npcRows).sort((a, b) => (/checkbox/.test(b[0]) ? 1 : 0) - (/checkbox/.test(a[0]) ? 1 : 0)) : ownRows.concat(npcRows); // válogatáskor elöl a választhatók
     const opt = (v, t) => '<option value="' + v + '"' + (RT_FLT === v ? ' selected' : '') + '>' + t + ' (' + RR.filter(RT_F[v]).length + ')</option>';
