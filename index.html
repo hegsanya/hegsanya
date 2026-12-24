@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.026</title>
+<title>CEG – Konvoj kísérő kampány v1.15.027</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9145,6 +9145,7 @@ const CFG0 = {
   wxWave: 1,
   seaTex: 1 /* v1.15.024: mélykék, hullámzó tenger a taktikai pályán */,
   seaTexA: 100 /* v1.15.024: a hullámzás erőssége % */,
+  seaGlow: 100 /* v1.15.027: a fehér elemek fénye a mélykék tengeren % */,
   wxCloudM: 0.55,
   wxCloud: 1,
   rainTop: 1,
@@ -10716,7 +10717,8 @@ const SETUP = [
         'seaTex',
         'Hullámzó tenger (0/1; v1.15.024): a taktikai pálya tengere mindig mélykék (a tiszta eget tükrözi), a hullámvonulatokat csak a szín mélyülése és világosodása mutatja (fehér taraj nélkül); viharban szürkésebb, sötétebb és erősebb. Állókép (nem animált), az időjárás váltásakor rajzolódik újra. A rács és a feliratok világosak, a hajók körvonala és irány-nyila fehér (inverz). A hulló eső és a villám marad. Ceruza-témán, fehér (Excel) és tervrajz-témán nincs'
       ],
-      ['seaTexA', 'A hullámzó tenger hullámzásának erőssége % (100 = alap, visszafogott; 0 = sima mélykék; 200 = kétszeres)']
+      ['seaTexA', 'A hullámzó tenger hullámzásának erőssége % (100 = alap, visszafogott; 0 = sima mélykék; 200 = kétszeres)'],
+      ['seaGlow', 'Fények a hullámzó tengeren % (v1.15.027): a hajónyom, a rács, a hullámjelek és a zónarács fénye a mélykéken – a tiszta fehér helyett halvány tengerkék-ezüst, hogy ne vakítson. 100 = alap (visszafogott), kisebb = tompább, nagyobb = fényesebb. A feliratok (M1, D10 …) fehérek maradnak']
     ]
   ],
   [
@@ -22165,7 +22167,7 @@ function drawMark(s, X, Y, ang) {
   g.beginPath();
   g.arc(cx, cy, S * 0.36, 0, 7);
   g.fill();
-  g.strokeStyle = bpC || (SEA_INV ? '#f4f8fc' : '#000'); // v1.15.024: sötét tengeren fehér körvonal és nyíl
+  g.strokeStyle = bpC || (SEA_INV ? SEA_INK : '#000'); // v1.15.024: sötét tengeren fehér körvonal és nyíl
   g.lineWidth = bpC ? 1.8 : 1.5;
   if (bpC && bpD) g.setLineDash([4, 3]);
   g.stroke();
@@ -32445,15 +32447,19 @@ function fxTrails() {
           : pencilSkin() === 'sketch'
           ? q.en || q.t == 'U' ? 'rgba(170,40,35,' : q.t == 'M' ? 'rgba(63,54,46,' : 'rgba(40,70,150,'
           : 'rgba(52,53,59,'
+        : SEA_INV
+        ? 'rgba(185,208,232,' // v1.15.027: a mélykéken halvány kékesfehér hab
         : 'rgba(255,255,255,';
+    const wkA = SEA_INV ? 0.5 * seaGlowK() : 1, // v1.15.027: a hab fénye a mélykéken
+      wkW = SEA_INV ? 0.75 : 1; //                     és vastagsága
     /* v1.14.855: íves mozgásnál a ténylegesen bejárt (íves / hurkos) pálya a nyom */
     if (+CFG.animArc && CFG.anim && s._v && s._v.wk && s._v.wk.length > 2) {
       const w = s._v.wk.concat([[vp.x, vp.y]]).map(p => [O + (p[0] - 0.5) * S, O + (p[1] - 0.5) * S]),
         n = w.length;
       for (let i = 1; i < n; i++) {
         const a = i / n;
-        g.strokeStyle = s.t == 'A' ? 'rgba(20,20,20,' + (0.2 + 0.6 * a) + ')' : WKC(s) + (0.1 + 0.5 * a) + ')';
-        g.lineWidth = 1.5 + 4 * a;
+        g.strokeStyle = s.t == 'A' ? 'rgba(20,20,20,' + (0.2 + 0.6 * a) + ')' : WKC(s) + (0.1 + 0.5 * a) * wkA + ')';
+        g.lineWidth = (1.5 + 4 * a) * wkW;
         g.beginPath();
         g.moveTo(w[i - 1][0], w[i - 1][1]);
         g.lineTo(w[i][0], w[i][1]);
@@ -32470,8 +32476,8 @@ function fxTrails() {
       for (let i = 1; i < n; i++) {
         const a = i / n,
           e = i == n - 1 ? pts[n - 1] : mid(pts[i], pts[i + 1]);
-        g.strokeStyle = s.t == 'A' ? 'rgba(20,20,20,' + (0.2 + 0.6 * a) + ')' : WKC(s) + (0.12 + 0.5 * a) + ')';
-        g.lineWidth = 2 + 4 * a;
+        g.strokeStyle = s.t == 'A' ? 'rgba(20,20,20,' + (0.2 + 0.6 * a) + ')' : WKC(s) + (0.12 + 0.5 * a) * wkA + ')';
+        g.lineWidth = (2 + 4 * a) * wkW;
         g.beginPath();
         g.moveTo(st[0], st[1]);
         g.quadraticCurveTo(pts[i][0], pts[i][1], e[0], e[1]);
@@ -32481,8 +32487,8 @@ function fxTrails() {
     } else
       for (let i = 1; i < pts.length; i++) {
         const a = i / pts.length;
-        g.strokeStyle = s.t == 'A' ? 'rgba(20,20,20,' + (0.2 + 0.6 * a) + ')' : WKC(s) + (0.12 + 0.5 * a) + ')'; // v1.14.487: a sérült repülő fekete füstcsíkot húz
-        g.lineWidth = 2 + 4 * a;
+        g.strokeStyle = s.t == 'A' ? 'rgba(20,20,20,' + (0.2 + 0.6 * a) + ')' : WKC(s) + (0.12 + 0.5 * a) * wkA + ')'; // v1.14.487: a sérült repülő fekete füstcsíkot húz
+        g.lineWidth = (2 + 4 * a) * wkW;
         g.beginPath();
         g.moveTo(pts[i - 1][0], pts[i - 1][1]);
         g.lineTo(pts[i][0], pts[i][1]);
@@ -36143,6 +36149,12 @@ let SEA_INV = false; // a hajók körvonala és irány-nyila fehér (sötét ten
 function seaTexOn() {
   return !!+CFG.seaTex && !CFG.white && !bpOn() && !(typeof pencilSkin === 'function' && pencilSkin());
 }
+/* v1.15.027 (CFG.seaGlow): a fények szorzója a mélykék tengeren, és a hajójelek világos tintája (tiszta fehér helyett szürkéskék) */
+function seaGlowK() {
+  const v = CFG.seaGlow == null || CFG.seaGlow === '' ? 100 : +CFG.seaGlow;
+  return Math.max(0, isNaN(v) ? 100 : v) / 100;
+}
+const SEA_INK = '#c8d4e0';
 function seaTexImg(W, H, wx) {
   const A = CFG.seaTexA == null || CFG.seaTexA === '' ? 100 : +CFG.seaTexA,
     amp0 = Math.max(0, isNaN(A) ? 100 : A) / 100,
@@ -36273,14 +36285,16 @@ function draw() {
         const x = O + (i - 0.5) * S + (((h >> 10) % 9) - 4),
           y = O + (j - 0.5) * S + (((h >> 14) % 9) - 4),
           w = ((h >> 18) % 3) + 4;
-        g.strokeStyle = dk ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,' + (wv2 ? 0.4 + 0.12 * wxv : 0.5) + ')';
+        g.strokeStyle = seaT
+          ? 'rgba(190,212,235,' + 0.17 * seaGlowK() + ')' // v1.15.027: a mélykéken halvány kékes hullámjel
+          : dk ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,' + (wv2 ? 0.4 + 0.12 * wxv : 0.5) + ')';
         g.beginPath();
         g.moveTo(x - w, y);
         g.quadraticCurveTo(x - w / 2, y - 3, x, y);
         g.quadraticCurveTo(x + w / 2, y + 3, x + w, y);
         g.stroke();
         if (wv2 && wxv >= 3 && h % 4 == 0) {
-          g.strokeStyle = dk ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.85)';
+          g.strokeStyle = seaT ? 'rgba(200,220,240,' + 0.3 * seaGlowK() + ')' : dk ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.85)'; // v1.15.027
           g.beginPath();
           g.moveTo(x + w + 2, y - 2);
           g.lineTo(x + w + 5, y - 3);
@@ -36303,7 +36317,7 @@ function draw() {
   try {
     floeDraw(g); // v1.14.892: jégtáblák (csak látvány) – a napszak-fátyol után, éjjel halványabban
   } catch (e) {}
-  g.strokeStyle = seaT ? 'rgba(220,235,250,.34)' : storm ? 'rgba(255,255,255,.2)' : CFG.blue ? 'rgba(255,255,255,.3)' : 'rgba(60,90,110,.25)'; // v1.15.024: jól látható rács a mélykéken
+  g.strokeStyle = seaT ? 'rgba(160,192,228,' + Math.min(0.9, 0.26 * seaGlowK()) + ')' : storm ? 'rgba(255,255,255,.2)' : CFG.blue ? 'rgba(255,255,255,.3)' : 'rgba(60,90,110,.25)'; // v1.15.024: jól látható rács a mélykéken
   g.lineWidth = 1;
   if (PC) {
     /* a rács a pcBoard képben van */
@@ -36334,7 +36348,7 @@ function draw() {
   } // a játékterület szegélye (itt lép be / ki az ellenség)
   if (CFG.zoneGrid) {
     g.save();
-    g.strokeStyle = storm ? 'rgba(255,255,255,.55)' : CFG.blue ? 'rgba(255,255,255,.65)' : 'rgba(30,60,90,.55)';
+    g.strokeStyle = seaT ? 'rgba(170,200,232,' + Math.min(1, 0.3 * seaGlowK()) + ')' : storm ? 'rgba(255,255,255,.55)' : CFG.blue ? 'rgba(255,255,255,.65)' : 'rgba(30,60,90,.55)'; // v1.15.027
     g.lineWidth = 1.6;
     g.beginPath();
     for (let i = 0; i <= N; i += 10) {
@@ -36344,7 +36358,7 @@ function draw() {
       g.lineTo(O + N * S, O + i * S);
     }
     g.stroke();
-    g.fillStyle = storm ? 'rgba(255,255,255,.28)' : CFG.blue ? 'rgba(255,255,255,.22)' : 'rgba(30,60,90,.22)';
+    g.fillStyle = seaT ? 'rgba(170,200,232,' + Math.min(1, 0.16 * seaGlowK()) + ')' : storm ? 'rgba(255,255,255,.28)' : CFG.blue ? 'rgba(255,255,255,.22)' : 'rgba(30,60,90,.22)'; // v1.15.027
     g.font = 'bold ' + Math.round(Math.min(48, S * 2.2)) + 'px sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -36644,7 +36658,7 @@ function draw() {
       g.fillStyle = bpC ? 'rgba(255,213,79,.25)' : '#c62828';
       g.fill();
       g.lineWidth = 1.6;
-      g.strokeStyle = bpC || (SEA_INV ? '#f4f8fc' : '#000'); // v1.15.024
+      g.strokeStyle = bpC || (SEA_INV ? SEA_INK : '#000'); // v1.15.024
       g.stroke();
       g.fillStyle = fc;
     } else if (im) {
@@ -36697,7 +36711,7 @@ function draw() {
       const kk = kkOf(vp.a),
         cx = X + S / 2,
         cy = Y + S / 2;
-      g.strokeStyle = bpC || (SEA_INV ? '#f4f8fc' : '#000'); // v1.15.024: fehér irány-nyíl a mélykéken
+      g.strokeStyle = bpC || (SEA_INV ? SEA_INK : '#000'); // v1.15.024: fehér irány-nyíl a mélykéken
       g.lineWidth = 2;
       g.beginPath();
       g.moveTo(cx, cy);
@@ -37205,6 +37219,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.027 (2026-12-24) – TOMPÍTOTT FÉNYEK a hullámzó tengeren (CFG.seaGlow): hajónyom, rács, hullámjel, zónarács halvány tengerkék-ezüst; a hajójelek körvonala és nyila szürkéskék (#c8d4e0); a feliratok fehérek
 //   v1.15.026 (2026-12-24) – LEVÁLASZTÁS BÁRHONNAN (ECO.rtDetachAny): ⇠ levál minden NPC-konvoj kísérőjénél; a saját hajók hajónként is (⇠), „Mind leválik” gomb
 //   v1.15.025 (2026-12-24) – JAVÍTÁS: az NPC-konvojok listájában „nincs kísérete” állt, ha a konvojt csak csatlakozott saját hajók kísérték (npcTrouble a saját hajókat is nézi)
 //   v1.15.024 (2026-12-24) – HULLÁMZÓ TENGER (CFG.seaTex, seaTexA): mélykék tenger, csak tónusos hullámzás (állókép, gyorsítótárból), világos rács és feliratok, fehér hajó-körvonal és irány-nyíl; eső, villám marad; ceruza / fehér / tervrajz témán nincs
@@ -37646,7 +37661,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.026';
+const VER = 'v1.15.027';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
