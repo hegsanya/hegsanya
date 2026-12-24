@@ -671,6 +671,9 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.017 (2026-12-24) – **Kötelék a Kísérőlistából.**
+  - `ECO.rtTf` (1): tengernagyként a Kísérőlistán a kikötőben kész NPC-kísérőnél és saját hajónál „⚔” gomb jelöli a hajót kötelékbe. A kijelölés egy zöld sávban látszik: a hajók, a kikötő, és hány NPC-hajó lesz kölcsönhajó a keretből. Figyelmeztet, ha a hajók nem egy kikötőben vannak, nincsenek készen, vagy betelt a keret.
+  - „⚔ Kötelék indítása”: a kijelölt NPC-hajókat kölcsönhajóként (🔖) a flottádba veszi, és a Flotta lap kötelék-indításával TF-et alakít. A TF-et az OP térképen kézzel viszed, például egy Izland felé tartó HX elé; ha utoléri, csatlakozhat hozzá.
 - v1.15.016 (2026-12-24) – **Novella: drámaibb pusztulás, egyedi nevek.**
   - `CFG.repDrama` (1): az U-boat elsüllyedése a napszak szerint másképp hangzik:
     - hajnal: „A hajnal nem mentette meg az U42 kimerült legénységét.” / „A felkelő nap első sugarai már csak az olajfoltot világították meg…”;
