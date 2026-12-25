@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.027</title>
+<title>CEG – Konvoj kísérő kampány v1.15.028</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -22921,6 +22921,7 @@ function evGun(s, t, hit, fn) {
     by: s.id,
     tg: t.id,
     hit: !!hit,
+    air: t.t == 'A' ? 1 : 0, // v1.15.028: repülőre leadott lövés (a találat-lap „lelőve” sora)
     m: isM,
     dmg: hit ? evTot(t) - d0 : 0,
     res: hit && isM ? evMRes(t) : '',
@@ -27571,7 +27572,10 @@ function dxCancel() {
 // dxWrap: egy belépési pont becsomagolása: kikapcsolt kézi dobásnál vagy már futó akción belül közvetlenül fut
 /* aaPickJob (v1.14.663, CFG.aaPick): a saját, kézi hajó lövése repülőre – a „hol a repülő?” célkereszthez a dobás-munka kézi dobás nélkül is elindul */
 function aaPickJob(name, args) {
-  if (!(+CFG.aaPick || +CFG.gunPick) || !GUNJOB.test(name) || !sel || aiOn(sel) || !dxMine(sel)) return false;
+  /* v1.15.028: a tengernagyi parancsmódban a parancs alatti saját hajó (cmdAI) aiOn – de ha a játékos maga lő vele (nem az AI lépése),
+     a „hol a repülő?” / „hol a találat?” választó neki is jár */
+  const manCmd = !!sel && !!sel.cmdAI && sel.t == 'E' && !sel.en && !sel.npc && !sel.sup && !aiBusy;
+  if (!(+CFG.aaPick || +CFG.gunPick) || !GUNJOB.test(name) || !sel || (aiOn(sel) && !manCmd) || !dxMine(sel)) return false;
   if (name === 'aaFire') return true;
   const t = name === 'shootMount' ? find((sel.mt && sel.mt[+args[0]]) || sel.tgt) : find(sel.tgt);
   return !!t && (t.t === 'A' || (+CFG.gunPick && !+CFG.gunMark)); /* v1.14.666: hajóra is („hol a találat?”) */
@@ -28465,7 +28469,8 @@ function hcEnd() {
   const G = E.filter(e => e.t === 'gun' && e.by),
     miss = G.filter(e => !e.hit).length + E.filter(e => e.t === 'tpMiss').length + E.filter(e => e.t === 'bNear' && !e.hit).length,
     tp = E.filter(e => e.t === 'tpShot').length,
-    bombs = E.filter(e => e.t === 'bomb').length;
+    bombs = E.filter(e => e.t === 'bomb').length,
+    air = G.filter(e => e.hit && e.air).map(e => e.tg); // v1.15.028: a keretben lelőtt repülők
   /* a külső keretek a belső változásait már nem mutatják */
   HC.st.forEach(o => {
     if (!o) return;
@@ -28483,7 +28488,7 @@ function hcEnd() {
         .filter(x => x.q)
     : [];
   if (items.length || G.length || tp || miss || (f.bv && f.bv.length) || tv.length)
-    HC.q.push({ actor: f.actor, title: f.title, items, shots: G.length, miss, tp, bombs, bv: f.bv || null, tv, turn: typeof turn !== 'undefined' ? turn : 0 });
+    HC.q.push({ actor: f.actor, title: f.title, items, air, shots: G.length, miss, tp, bombs, bv: f.bv || null, tv, turn: typeof turn !== 'undefined' ? turn : 0 });
   if (!HC.st.some(x => x)) hcShow();
 }
 /* hcWrap: egy belépési pont becsomagolása (actor = a kijelölt hajó; kv = a kör vége: nincs szereplő) */
@@ -28643,12 +28648,14 @@ function hcShow() {
       '</div>' +
       (it.before && it.after ? dmgGrid(Object.assign({}, q, { dmg: it.after, st: q.st || it.after.map(() => 0) }), it.before) : '');
   });
+  /* v1.15.028: a lelőtt repülők (eddig a lap „nincs találat”-ot írt, mert a repülő nem kerül a sérülés-pillanatképbe) */
+  (c.air || []).forEach(id => (h += '<div style="margin:3px 0">✈ <b>' + id + '</b> repülő: <b style="color:#2e7d32">lelőve</b></div>'));
   const L = [];
   if (c.shots) L.push('lövés ' + c.shots);
   if (c.tp) L.push('torpedó kilőve ' + c.tp);
   if (c.bombs) L.push('vízibomba ' + c.bombs);
   if (c.miss) L.push('mellé / nem talált ' + c.miss);
-  if (!c.items.length) L.push('nincs találat');
+  if (!c.items.length && !(c.air || []).length) L.push('nincs találat');
   h += '<div style="font-size:12px;opacity:.85;margin-top:4px">' + L.join(' · ') + '</div>';
   h +=
     '<div style="margin-top:8px;display:flex;gap:6px;justify-content:flex-end"><button id="hcAll">Mind OK (' +
@@ -37219,6 +37226,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.028 (2026-12-25) – JAVÍTÁS: a találat-lap a lelőtt repülőt is mutatja („✈ R2 lelőve”, nem „nincs találat”); a parancs alatti (🤖) saját hajó kézi lövésénél is felugrik a célkereszt
 //   v1.15.027 (2026-12-24) – TOMPÍTOTT FÉNYEK a hullámzó tengeren (CFG.seaGlow): hajónyom, rács, hullámjel, zónarács halvány tengerkék-ezüst; a hajójelek körvonala és nyila szürkéskék (#c8d4e0); a feliratok fehérek
 //   v1.15.026 (2026-12-24) – LEVÁLASZTÁS BÁRHONNAN (ECO.rtDetachAny): ⇠ levál minden NPC-konvoj kísérőjénél; a saját hajók hajónként is (⇠), „Mind leválik” gomb
 //   v1.15.025 (2026-12-24) – JAVÍTÁS: az NPC-konvojok listájában „nincs kísérete” állt, ha a konvojt csak csatlakozott saját hajók kísérték (npcTrouble a saját hajókat is nézi)
@@ -37661,7 +37669,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.027';
+const VER = 'v1.15.028';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.028 (2026-12-25) – Javítás: a találat-lap a lelőtt repülőt is mutatja („✈ R2 repülő: lelőve”), nem „nincs találat”-ot. A tengernagyi parancsmódban a parancs alatti (🤖) saját hajóval kézzel leadott lövésnél is felugrik a célkereszt („Hol a repülő?” / „Hol a találat?”).
 - v1.15.027 (2026-12-24) – Tompított fények a hullámzó tengeren (CFG.seaGlow, alap 100): a hajónyom halvány kékesfehér, fele fénnyel és vékonyabban; a rács, a hullámjelek és a 10-es zónarács halvány tengerkék-ezüst; a hajók körvonala és irány-nyila szürkéskék (#c8d4e0). A feliratok fehérek maradnak.
 - v1.15.026 (2026-12-24) – Leválasztás bárhonnan (ECO.rtDetachAny): a „⇠ levál” gomb minden NPC-konvoj kísérőinél megjelenik, nem csak az útvonaladénál (kölcsönhajó lesz, a keretből). A konvojhoz csatlakozott saját hajók hajónként is leválaszthatók (⇠), a „Mind leválik” gomb mindet viszi.
 - v1.15.025 (2026-12-24) – Javítás: az NPC-konvojok listájában „⚠ nincs kísérete” (és a fejlécben „bajban”) állt, ha a konvojt csak csatlakozott saját hajók kísérték. Most a saját hajók is számítanak (épség, üzemanyag).
