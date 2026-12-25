@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.028</title>
+<title>CEG – Konvoj kísérő kampány v1.15.029</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -14353,6 +14353,78 @@ function cnameT(s, k) {
 }
 function cname(f) {
   return (f && f.nm) || D[vcls(f)].n;
+}
+/* ===== LEGJOBB FELSZERELÉS A FELÚJÍTÁSON (v1.15.029, ECO.svcBest) =====
+   bestKit(o, base, rf): az o hajó-rekordra (saját flotta-hajó vagy NPC-kísérő) az időszak legjobb felszerelése.
+     base = az alaposztály (pl. 'T', 'FL'), rf = az átépítési tábla (hely → érték; módosítja).
+     Beállítja: o.rq / o.sq (radar / szonár az év legjobbja), o.hf / o.hq (HF/DF), o.hh / o.hs (korvett-Hedgehog),
+     az rf-ben: G1 = 'hh' (romboló-Hedgehog), G5 (és G4) = 'sq' (Squid). Visszaad: a változások felirata (lista). */
+function bestKit(o, base, rf) {
+  const T = [];
+  let yr = 1939;
+  try {
+    yr = typeof CAMP !== 'undefined' && CAMP.rfYear ? CAMP.rfYear() : new Date(OPG.dateMs()).getUTCFullYear();
+  } catch (e) {}
+  const RF = REFIT[base];
+  /* 1. Hedgehog: a rombolón (átépítés) a G1 löveg helyére; a korvetten / sloopon a löveg marad (külön modul) */
+  if (RF && RF.opt.G1 && RF.opt.G1.includes('hh') && rfYearOk('hh', yr)) {
+    if (rf.G1 !== 'hh') {
+      rf.G1 = 'hh';
+      T.push('Hedgehog (a G1 helyén)');
+    }
+  } else if (D[base] && D[base].hhIdx != null && yr >= (+ECO.hhFrom || 1941) && !o.hh) {
+    o.hh = 1;
+    o.hs = ECO.hhSalvo;
+    T.push('Hedgehog');
+  }
+  /* 2. Squid: a G5, két készletnél a G4 és a G5 löveg helyére (ahol az osztálynak van rá helye) */
+  if (RF && rfYearOk('sq', yr)) {
+    const want = Math.max(0, Math.min(2, +ECO.svcSqN || 1));
+    ['G5', 'G4']
+      .filter(k => RF.opt[k] && RF.opt[k].includes('sq'))
+      .slice(0, want)
+      .forEach(k => {
+        if (rf[k] !== 'sq') {
+          rf[k] = 'sq';
+          T.push('Squid (a ' + k + ' helyén)');
+        }
+      });
+  }
+  /* 3. érzékelők: az átépített osztály szerint */
+  const kc = D[RF ? vcls({ cls: base, rf }) : base] || D[base] || {};
+  let fl = 1;
+  try {
+    fl = CAMP.sensFloor();
+  } catch (e) {}
+  if (kc.rad && (o.rq == null || o.rq > fl)) {
+    o.rq = fl;
+    T.push('radar (' + fl + ')');
+  }
+  if (kc.son && (o.sq == null || o.sq > fl)) {
+    o.sq = fl;
+    T.push('szonár (' + fl + ')');
+  }
+  /* 4. HF/DF: ha az osztálynak van helye és a dátum engedi – a legjobb minőségben */
+  if (kc.hfIdx != null && hfDate('from')) {
+    const hb = +ECO.hfBest || 2;
+    if (!o.hf || o.hq == null || o.hq > hb) {
+      o.hf = 1;
+      o.hq = hb;
+      T.push('HF/DF (' + hb + ')');
+    }
+  }
+  return T;
+}
+/* rfParse: az átépített osztály kulcsából (pl. 'T~G1hh.G5sq') az átépítési tábla – az NPC-kísérő csak az osztálykulcsot tárolja */
+function rfParse(key) {
+  const rf = {},
+    p = String(key || '').split('~')[1];
+  if (p)
+    p.split('.').forEach(z => {
+      const m = /^(G\d|Torp\d|Engine\d)(.+)$/.exec(z);
+      if (m) rf[m[1]] = m[2];
+    });
+  return rf;
 }
 function vcls(f) {
   const b = f.cls,
@@ -29675,8 +29747,24 @@ function step() {
       '.';
   });
   // bérelt kísérők (üres helyek): minden hely külön d25-ös kockával lép be a pálya szélén / ki (a flotta távoli fedezete: bizonytalan segítség); a bérelt hajót is te irányítod
+  /* v1.15.029 (ECO.rentSurf): a bérelt romboló csak felszíni ellenfél ellen jön – akkor lép be, ha német felszíni hadihajó van a pályán,
+     amíg az ott van, nem lép ki (nem ugrál ki-be), és ha már nincs ellenfél, a következő körben kilép */
+  const rSurf = +ECO.rentSurf,
+    surfOn = ships.some(q => q.t == 'E' && q.en);
   rent.forEach((r, k) => {
     if (!(r.obj && ships.includes(r.obj)) && !shipNmFree(ECO.rentCls)) return; // v1.14.809: nincs szabad, élő hajó az osztályból → nincs bérelt
+    if (rSurf) {
+      const on1 = r.obj && ships.includes(r.obj);
+      if (on1 && surfOn) return; // az ellenfél még a pályán: marad (nincs kilépő kocka)
+      if (on1 && !surfOn) {
+        fxAdd('exit', r.obj.x, r.obj.y, 0, r.id + ' kilépett (nem süllyedt el)');
+        ships = ships.filter(q => q !== r.obj);
+        if (sel === r.obj) sel = null;
+        tm += ' ' + r.id + ' (bérelt) kilépett: nincs már felszíni ellenfél a pályán.';
+        return;
+      }
+      if (!surfOn) return; // felszíni ellenfél nélkül nem jön
+    }
     const on = r.obj && ships.includes(r.obj),
       dd = on ? +ECO.rentDie : supDieIn(+ECO.rentDie), // v1.14.820: felszíni ellenségnél kisebb belépő kocka
       kk = on ? dd : dd - supXpB(dd); /* v1.14.570: belépés ≥ (d − bónusz), kilépés = d */
@@ -29705,9 +29793,11 @@ function step() {
         o.x = x;
         o.y = y;
         r.obj = o;
+        /* v1.15.029: tengernagyi parancsmódban (ha a saját hajók parancs alatt állnak) a később belépő bérelt hajó is parancs alá kerül (🤖) */
+        if (+CFG.szOn && ships.some(q => q.cmdAI)) o.cmdAI = 1;
         ships.push(o);
         turnFor(o);
-        return ' ' + o.id + (o.nm ? ' ' + o.nm : '') + ' (bérelt ' + D[o.c].n + ') belépett: ' + addr(x, y) + '.';
+        return ' ' + o.id + (o.nm ? ' ' + o.nm : '') + ' (bérelt ' + D[o.c].n + ') belépett: ' + addr(x, y) + (o.cmdAI ? ' – parancs alatt (🤖)' : '') + '.';
       };
       tm += entGate(r, r.id + ' (bérelt ' + D[ECO.rentCls].n + ')', +CFG.supFree ? 0 : CFG.rentFee | 0, place);
     }
@@ -37226,6 +37316,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.029 (2026-12-25) – LEGJOBB FELSZERELÉS A FELÚJÍTÁSON (ECO.svcBest, svcSqN): radar, szonár, HF/DF, Hedgehog, Squid az időszak legjobbja (saját hajó ingyen, NPC-kísérő is); BÉRELT ROMBOLÓ csak felszíni ellenfél ellen (ECO.rentSurf), parancsmódban parancs alá
 //   v1.15.028 (2026-12-25) – JAVÍTÁS: a találat-lap a lelőtt repülőt is mutatja („✈ R2 lelőve”, nem „nincs találat”); a parancs alatti (🤖) saját hajó kézi lövésénél is felugrik a célkereszt
 //   v1.15.027 (2026-12-24) – TOMPÍTOTT FÉNYEK a hullámzó tengeren (CFG.seaGlow): hajónyom, rács, hullámjel, zónarács halvány tengerkék-ezüst; a hajójelek körvonala és nyila szürkéskék (#c8d4e0); a feliratok fehérek
 //   v1.15.026 (2026-12-24) – LEVÁLASZTÁS BÁRHONNAN (ECO.rtDetachAny): ⇠ levál minden NPC-konvoj kísérőjénél; a saját hajók hajónként is (⇠), „Mind leválik” gomb
@@ -37669,7 +37760,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.028';
+const VER = 'v1.15.029';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -38073,6 +38164,8 @@ const ECO0 = {
   tpDet: 1,
   tpDetDiv: 5,
   svcFree: 1,
+  svcBest: 1 /* v1.15.029: a teljes felújítás az időszak legjobb felszerelését adja */,
+  svcSqN: 1 /* v1.15.029: Squid-készletek száma a felújításon (1 = G5, 2 = G4 + G5) */,
   svcP: 50,
   svcMedP: 5,
   svcTpP: 1,
@@ -38502,6 +38595,7 @@ const ECO0 = {
   repLo: 2,
   repHi: 12,
   rentDie: 25,
+  rentSurf: 1 /* v1.15.029: a bérelt romboló csak felszíni ellenfél ellen (be, ha van; marad, amíg van) */,
   trHist: 1 /* v1.14.809: a Tribal a történelmi elvesztése napján kikerül */,
   rentCls: 'TR', // v1.14.808: Tribal (a T-osztály a játékosé)
   rentMax: 6,
@@ -38657,6 +38751,9 @@ const ECO_L = {
   tpDetDiv: 'TP a felderítésben: ennyi TP = +1 cella hatótáv',
   svcFree:
     'Ingyenes felújítás (0/1; v1.14.570): a szerviz nem kerül EGp-be, de dokkhelyre vár: naponta svcP% + medálonként svcMedP% + TP-nként svcTpP% eséllyel kezdődik',
+  svcBest:
+    'LEGJOBB FELSZERELÉS A FELÚJÍTÁSON (0/1; v1.15.029): a teljes felújítás (szerviz – a saját hajóé ingyen, és az NPC-kísérőé is) végén a hajógyár az időszak legjobbját szereli be: radar és szonár az év legjobb minőségén, HF/DF (ha az osztálynak van helye és a dátum engedi) a legjobb minőségben, Hedgehog (hhFrom / hhYear évtől: a rombolón a G1 löveg helyére, a korvetten / sloopon a löveg marad), Squid (sqYear évtől, ahol az osztálynak van helye: a G5, két készletnél a G4 és a G5 löveg helyére). A felújítás ideje nem változik. A Flotta lapon kért fejlesztés továbbra is EGp-be kerül. 0 = a felújítás csak az állapotot állítja helyre',
+  svcSqN: 'Legjobb felszerelés: Squid-készletek száma a felújításon (1 = a G5 helyére, 2 = a G4 és a G5 helyére)',
   svcP: 'Felújítás: a napi alapesély (%)',
   svcMedP: 'Felújítás: + ennyi % medálonként',
   svcTpP: 'Felújítás: + ennyi % TP-nként',
@@ -39206,6 +39303,7 @@ const ECO_L = {
   repLo: 'Javítás ideje min (nap) [fixed]',
   repHi: 'Javítás ideje max (nap) [fixed]',
   rentDie: 'Bérelt hajó be/ki kocka (a max dobás lépteti be / ki)',
+  rentSurf: 'Bérelt romboló csak felszíni ellenfél ellen (0/1; v1.15.029): csak akkor lép be (a belépő kockával), ha német felszíni hadihajó van a pályán; amíg az ott van, nem lép ki (nem ugrál ki-be), és ha már nincs, a következő körben kilép. Tengernagyi parancsmódban a belépő bérelt hajó parancs alá kerül (🤖). A támogató cirkálókat (supDie) nem érinti. 0 = a régi: bármikor be- és kiléphet a d25-tel',
   trHist: 'Tribal romboló (0/1; v1.14.809): a történelmi elvesztése napján kikerül (pl. Gurkha 1940-04-09, Afridi 1940-05-03 … Athabaskan 1944-04-29), ha a játékban még nem süllyedt el. A csatában elsüllyedt Tribal mindig végleg kikerül; ha nincs élő, szolgáló Tribal, nincs bérelt romboló',
   rentCls: 'Bérelt hajó osztálya (v1.14.808: alap TR = Tribal romboló; nem vásárolható, csak bérelt / támogató)',
   rentMax: 'Max bérelt hajó egyszerre (felső korlát; az OP beállításokban az évenkénti táblázat is korlátoz)',
@@ -41948,6 +42046,24 @@ const CAMP = {
         } else f.age = 100;
         delete f.age0;
         f.st = 'ready';
+        /* v1.15.029 (ECO.svcBest): a hajógyár az időszak legjobb felszerelését szereli be (ingyen) */
+        if (+ECO.svcBest) {
+          try {
+            const cap0 = D[vcls(f)].bomb,
+              rf = Object.assign({}, f.rf || {}),
+              T = bestKit(f, f.cls, rf);
+            if (JSON.stringify(rf) !== JSON.stringify(f.rf || {})) {
+              f.rf = rf;
+              f.qs = null; // a Squid-lőszer a teljes készletre
+              this.normFleet();
+              const k1 = D[vcls(f)];
+              f.b = Math.min(k1.bomb, (f.b || 0) + Math.max(0, k1.bomb - cap0));
+            }
+            if (T.length) this.log.push('[WAC] 🛠 ' + f.id + (f.nm ? ' ' + f.nm : '') + ' a felújításon megkapta az időszak legjobbját: ' + T.join(', ') + '.');
+          } catch (e) {
+            console.warn('svcBest', e);
+          }
+        }
         this.log.push(
           f.id +
             ' szervize kész (' +
@@ -47536,6 +47652,8 @@ const CAMP = {
           'tpDet',
           'tpDetDiv',
           'svcFree',
+          'svcBest',
+          'svcSqN',
           'svcP',
           'svcMedP',
           'svcTpP',
@@ -47795,7 +47913,7 @@ const CAMP = {
         ['thrTele', 'rescueOn', 'rescueSpd', 'shopCnt', 'shopLo', 'shopHi', 'usedOn', 'usedLo', 'usedHi', 'usedDmgX', 'usedMin', 'crewOn', 'crewEgp', 'crewMed', 'wreckDays']
       ],
       ['Küldetések', ['evSkipEGp', 'misP', 'misMax', 'misDays', 'misN', 'misRad', 'misEGp', 'misShips']],
-      ['Bérelt hajók', ['rentDie', 'rentCls', 'rentMax', 'trHist']]
+      ['Bérelt hajók', ['rentDie', 'rentSurf', 'rentCls', 'rentMax', 'trHist']]
     ];
     const used = new Set(ECO_GROUPS.flatMap(g => g[1])),
       rest = Object.keys(ECO_L).filter(k => !used.has(k));
@@ -55740,6 +55858,32 @@ const OPG = (() => {
       }
       /* v1.14.760: a felújítás vége – a felső határ nő, a sérülést a javítás viszi tovább */
       if (x.st === 'ovh' && now >= x.until) {
+        /* v1.15.029 (ECO.svcBest): az NPC-kísérő is az időszak legjobb felszerelésével jön ki a hajógyárból */
+        if (+ECO.svcBest) {
+          try {
+            const base = String(x.c).split('~')[0],
+              rf0 = rfParse(x.c),
+              rf = Object.assign({}, rf0),
+              T = bestKit(x, base, rf);
+            if (JSON.stringify(rf) !== JSON.stringify(rf0)) {
+              const M0 = ((D[x.c] || {}).mod || []).map(m => m[0]),
+                b0 = (D[x.c] || {}).bomb || 0,
+                c1 = vcls({ cls: base, rf }),
+                M1 = (D[c1] || {}).mod || [];
+              /* a sérülés modulnév szerint marad; az új modul ép */
+              x.dmg = M1.map(m => {
+                const i = M0.indexOf(m[0]);
+                return i >= 0 && x.dmg ? x.dmg[i] | 0 : 0;
+              });
+              x.c = c1;
+              x.b0 = (D[c1] || {}).bomb || 0;
+              x.b = Math.min(x.b0, (x.b || 0) + Math.max(0, x.b0 - b0));
+            }
+            if (T.length) epNote(x, 'ovh', 'Felújítás: ' + x.pid + ' megkapta az időszak legjobbját: ' + T.join(', ') + '.');
+          } catch (e) {
+            console.warn('svcBest NPC', e);
+          }
+        }
         x.mx = Math.min(100, (x.mx == null ? 100 : x.mx) + (+ECO.epOvhGain || 30));
         x.st = x.dmg.some(v => v > 0) || x.hp < 100 ? 'repair' : 'ready';
       }
@@ -57451,11 +57595,14 @@ const OPG = (() => {
       const xp = +ECO.npcXp;
       /* v1.14.680: a kopás (a nyilvántartás felső határa, %) az NPC-kísérő állapota a csatában – rozsda a Hajókártyán */
       let mx = e.mx;
-      if (mx == null && EPOOL && e.pid) {
-        const x = EPOOL.L.find(y => y.pid === e.pid);
-        if (x) mx = x.mx;
-      }
-      return { id: npcEscName(e, i), nm: e.nm || '', cls: e.c, b: e.b, fu: e.fu, dmg, npcI: i, med: xp ? e.med | 0 : 0, tp: xp ? e.tp | 0 : 0, age: mx == null ? 100 : mx };
+      const xR = EPOOL && e.pid ? EPOOL.L.find(y => y.pid === e.pid) : null; // v1.15.029: a nyilvántartás (felszerelés)
+      if (mx == null && xR) mx = xR.mx;
+      const o = { id: npcEscName(e, i), nm: e.nm || '', cls: e.c, b: e.b, fu: e.fu, dmg, npcI: i, med: xp ? e.med | 0 : 0, tp: xp ? e.tp | 0 : 0, age: mx == null ? 100 : mx };
+      /* v1.15.029: a felújításon kapott felszerelés (radar / szonár minőség, HF/DF, korvett-Hedgehog) a csatában is megvan */
+      if (xR && xR.c === e.c) ['rq', 'sq', 'hf', 'hq', 'hh', 'hs'].forEach(k => {
+        if (xR[k] != null) o[k] = xR[k];
+      });
+      return o;
     });
   }
   function npcAfter(id, n0, alive, es, sim, mst) {
