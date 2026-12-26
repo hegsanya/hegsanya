@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.029</title>
+<title>CEG – Konvoj kísérő kampány v1.15.030</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9237,6 +9237,8 @@ const CFG0 = {
   uBreakD: 50 /* v1.14.628: az elszakadó ennyi cellán túl kiléphet; v1.14.662: 50 = csak a pálya szélén */,
   zBrkFire: 1 /* v1.14.644: az elszakadó felszíni hajó visszalő a kísérőkre */,
   zLagT: 6 /* v1.14.644 */,
+  zLagClose: 1 /* v1.15.030: a felzárkózó (közeledő) hajó nem „lemaradt” */,
+  zEntNear: 1 /* v1.15.030: a belépés az elfogás oldalán, a konvojhoz legközelebb */,
   zDDPanic: 1 /* v1.14.666: a német romboló csak pánikban lép ki */,
   zNoRe: 1 /* v1.14.645 */,
   zFearDmg: 2 /* v1.14.645 */,
@@ -11339,6 +11341,14 @@ const SETUP = [
       [
         'zLagT',
         'Német felszíni hajó: „lemaradt” (kilép), ha egymás után ennyi körben a konvoj mögött van, 12 cellán túl (v1.14.644; alap 6). 0 = a régi mód: azonnal – a konvoj mögött belépő hajó ugyanabban a körben kilépett'
+      ],
+      [
+        'zLagClose',
+        'Felzárkózó német hajó nem „lemaradt” (0/1; v1.15.030): a lemaradás-számláló (zLagT) csak akkor nő, ha a hajó a konvoj mögött van ÉS nem jött közelebb a konvojhoz (a legközelebbi teherhajóhoz) az előző körhöz képest. Ha közeledik, a számláló nullázódik – a hátulról érkező gyors Hipper / Z-romboló felzárkózhat. 0 = a régi: a mögötte töltött körök számítanak'
+      ],
+      [
+        'zEntNear',
+        'Német felszíni hajó belépése a konvoj közelében (0/1; v1.15.030): az elfogás iránya továbbra is megadja a pálya oldalát, de a hajó azon az oldalon a konvojhoz legközelebbi ponton lép be (±3 cella), nem a sarokban vagy véletlen helyen; átlós iránynál a két oldal közül a konvojhoz közelebbin. 0 = a régi: az oldal véletlen pontja / sarok'
       ],
       [
         'zBrkFire',
@@ -17761,7 +17771,17 @@ function spawnRaider(id) {
         lo = eL(),
         hi = eH(),
         pick = k => (k < 0 ? lo : k > 0 ? hi : R(lo, hi));
-      e = [pick(v[0]), pick(v[1])];
+      const Ms = ships.filter(q => q.t == 'M');
+      if (+CFG.zEntNear && Ms.length) {
+        /* v1.15.030 (CFG.zEntNear): az elfogás oldalán, a konvoj középpontjához legközelebbi ponton (±3 cella) –
+           átlós iránynál (sarok) a két oldal közül a konvojhoz közelebbin; eddig a sarokban / véletlen helyen lépett be */
+        const cx = Math.round(Ms.reduce((a, q) => a + q.x, 0) / Ms.length),
+          cy = Math.round(Ms.reduce((a, q) => a + q.y, 0) / Ms.length),
+          cl = q => Math.max(lo, Math.min(hi, q)),
+          jit = () => R(-3, 3);
+        let side = v[0] && v[1] ? (Math.abs((v[0] < 0 ? lo : hi) - cx) <= Math.abs((v[1] < 0 ? lo : hi) - cy) ? 'x' : 'y') : v[0] ? 'x' : 'y';
+        e = side === 'x' ? [v[0] < 0 ? lo : hi, cl(cy + jit())] : [cl(cx + jit()), v[1] < 0 ? lo : hi];
+      } else e = [pick(v[0]), pick(v[1])];
     }
   } catch (x) {}
   o.rg = CFG.entryRing && M > 0 && !CFG.marginEnemy && !wideOn() ? 1 : 0;
@@ -19857,7 +19877,11 @@ function aiTurnZ(z) {
     hz = z.dmg.reduce((a, b) => a + b, 0) / Lz > (zCautOn(z) ? +CFG.zCautHurt || 0.25 : 0.35) || z.dmg[mi(z, 'Legén')] >= 4,
     /* v1.14.644 (CFG.zLagT): a „lemaradt” csak akkor, ha egymás után ennyi körben mögötte van (a gyors romboló felzárkózhat);
        eddig azonnal – a konvoj mögött belépő Z-hajó ugyanabban a körben ki is lépett */
-    lagN = (z.lagN = behind(z) ? (z.lagN | 0) + 1 : 0),
+    /* v1.15.030 (CFG.zLagClose): a közeledő (felzárkózó) hajó nem „lemaradt” – a számláló csak akkor nő, ha nem jött közelebb */
+    zMd = Math.min(999, ...ships.filter(q => q.t == 'M').map(q => cheb(z, q))),
+    zClose = +CFG.zLagClose && z.lagD != null && zMd < z.lagD,
+    lagN = (z.lagN = behind(z) && !zClose ? (z.lagN | 0) + 1 : 0),
+    _zLd = (z.lagD = zMd),
     lagOut = +CFG.zDDPanic && zDD(z) ? false : +CFG.zLagT ? lagN >= +CFG.zLagT : lagN > 0 /* v1.14.666: a romboló lemaradva nem lép ki */,
     wantOut = hz || lagOut || !!z.brk; // sérülten, lemaradva vagy elszakadva (v1.14.628) a szél felé tart és ott kilép
   if (!z.practice && (canLeave(z) || brkFar(z)) && wantOut) {
@@ -37316,6 +37340,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.030 (2026-12-26) – NÉMET FELSZÍNI HAJÓ: belépés az elfogás oldalán a konvojhoz legközelebb (CFG.zEntNear), a felzárkózó hajó nem „lemaradt” (CFG.zLagClose)
 //   v1.15.029 (2026-12-25) – LEGJOBB FELSZERELÉS A FELÚJÍTÁSON (ECO.svcBest, svcSqN): radar, szonár, HF/DF, Hedgehog, Squid az időszak legjobbja (saját hajó ingyen, NPC-kísérő is); BÉRELT ROMBOLÓ csak felszíni ellenfél ellen (ECO.rentSurf), parancsmódban parancs alá
 //   v1.15.028 (2026-12-25) – JAVÍTÁS: a találat-lap a lelőtt repülőt is mutatja („✈ R2 lelőve”, nem „nincs találat”); a parancs alatti (🤖) saját hajó kézi lövésénél is felugrik a célkereszt
 //   v1.15.027 (2026-12-24) – TOMPÍTOTT FÉNYEK a hullámzó tengeren (CFG.seaGlow): hajónyom, rács, hullámjel, zónarács halvány tengerkék-ezüst; a hajójelek körvonala és nyila szürkéskék (#c8d4e0); a feliratok fehérek
@@ -37760,7 +37785,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.029';
+const VER = 'v1.15.030';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
