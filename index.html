@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.031</title>
+<title>CEG – Konvoj kísérő kampány v1.15.032</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9108,6 +9108,7 @@ const CFG0 = {
   rustSeg: 5,
   diceList: 0,
   jokClamp: 2,
+  radSurf: 1 /* v1.15.032: a radar csak felszíni célt fog, a HF/DF csak felszíni U-boatot */,
   opFlags: 1,
   opFlagC: '#2e7d32',
   opFlagT: '#1565c0',
@@ -11252,6 +11253,10 @@ const SETUP = [
       [
         'diceList',
         'Kanyar-kocka: a szöveges kocka-lista a kártyán is (0/1; v1.14.456; alap 0 – a grafika tetején álló kockák elegendők)'
+      ],
+      [
+        'radSurf',
+        'Radar és szonár szétválasztva (0/1; v1.15.032): a sakktáblás módban a RADAR-joker csak akkor jár, ha van felszíni cél a pályán (felszínen lévő U-boat, német felszíni hajó – a német oldalnak a szövetséges hajók), és a legközelebbi felé mutat, az egész pályán (eddig véletlen irányt adott); a HF/DF csak a felszínen lévő (rádiózó) U-boatot fogja; a SZONÁR változatlanul a legközelebbi U-boat felé mutat, víz alatt és felszínen is. Ha minden U-boat víz alatt van, csak a szonár ad irányt. Hogy ad-e jokert, továbbra is a minőség + időjárás kockája dönti el (fejlesztéssel javul). 0 = a régi: radar véletlen irány, HF/DF a legközelebbi U-boat'
       ],
       [
         'jokClamp',
@@ -13568,18 +13573,22 @@ function turnFor(s) {
         n = Math.max(1, q + W);
       let roll = '–',
         jk = '–';
+      /* v1.15.032 (CFG.radSurf): a radar csak felszíni célt, a HF/DF csak felszíni U-boatot fog – cél nélkül nincs joker-kocka */
+      const rs = +CFG.radSurf,
+        tD = rs && (ra || hf) ? jokTgtDir(s, ra ? radTgt(s) : hfTgt()) : null;
       if (s.st[j] != 0) jk = 'modul kiesett';
       else if (rudder) jk = 'kormány sérült';
+      else if (rs && (ra || hf) && tD == null) jk = ra ? 'nincs felszíni cél' : 'nincs rádiózó U-boat';
       else {
         const r = R(1, n, null, '★ szenzor-joker, ha = 1', null, null, s.id + ': ' + nm + ' joker-kocka (d' + n + ')');
         roll = r + ' (d' + n + ')';
         if (r == 1) {
           if (CFG.diceMode) {
-            const f = ra ? rollDie() : jokerFace(s, jokerDir(s));
+            const f = tD != null ? jokerFace(s, tD) : ra ? rollDie() : jokerFace(s, jokerDir(s));
             s.jokD.push({ f, src: nm });
             jk = '★ kocka: ' + f[2];
           } /* v1.14.423: kanyar-módban a Joker is kanyar-lap (plusz kocka): radar = véletlen lap, szonár / HF-DF = a legközelebbi U-boat felé forduló lap (max 90°) */ else {
-            const d = jokClampDir(s, ra ? R(1, 8) : jokerDir(s), ra);
+            const d = tD != null ? jokClampDir(s, tD, false) : jokClampDir(s, ra ? R(1, 8) : jokerDir(s), ra);
             s.jokers.push({ src: nm, d, used: false });
             jk = '★ ' + AR[d] + d;
           }
@@ -14784,6 +14793,37 @@ function jokClampDir(s, d, rnd) {
   if (t > 4) t -= 8;
   return nd(s.dir + Math.max(-k, Math.min(k, t)));
 }
+/* jokTgtDir (v1.15.032, CFG.radSurf): a legközelebbi, a feltételnek megfelelő cél iránya (1–8) – null, ha nincs ilyen cél */
+function jokTgtDir(s, ok) {
+  let b = null,
+    bd = 1e9;
+  ships.forEach(q => {
+    if (q === s || q.sink || !ok(q)) return;
+    const d = cheb(s, q);
+    if (d < bd) {
+      bd = d;
+      b = q;
+    }
+  });
+  if (!b) return null;
+  const dx = b.x - s.x,
+    dy = b.y - s.y;
+  if (!dx && !dy) return R(1, 8);
+  let bs = -9,
+    bo = 1;
+  for (let d = 1; d <= 8; d++) {
+    const v = DV[d],
+      c = (dx * v[0] + dy * v[1]) / (Math.hypot(v[0], v[1]) * Math.hypot(dx, dy));
+    if (c > bs) {
+      bs = c;
+      bo = d;
+    }
+  }
+  return bo;
+}
+/* a radar célja: a másik fél felszíni hajója (U-boat csak felszínen); a HF/DF célja: felszíni U-boat */
+const radTgt = s => q => (s.en ? (q.t == 'E' || q.t == 'M') && !q.en : (q.t == 'U' && q.dep == 0) || (q.t == 'E' && q.en));
+const hfTgt = () => q => q.t == 'U' && q.dep == 0;
 function jokerDir(s) {
   let b = null,
     bd = 1e9;
@@ -37386,6 +37426,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.032 (2026-12-26) – RADAR ÉS SZONÁR SZÉTVÁLASZTVA (CFG.radSurf): a radar-joker csak felszíni célra (felszíni U-boat, német felszíni hajó; a német oldalnak a szövetséges hajók), a legközelebbi felé; a HF/DF csak felszíni U-boatra; a szonár változatlan
 //   v1.15.031 (2026-12-26) – NÉMET FELSZÍNI HAJÓ: a közeli belépés alapból KI (zEntNear 0); ELŐJEL a belépés előtt (CFG.zWarnT, alap 2 kör): irány, távolság, a legjobb érzékelő szerint (radar / HF/DF / füst)
 //   v1.15.030 (2026-12-26) – NÉMET FELSZÍNI HAJÓ: belépés az elfogás oldalán a konvojhoz legközelebb (CFG.zEntNear), a felzárkózó hajó nem „lemaradt” (CFG.zLagClose)
 //   v1.15.029 (2026-12-25) – LEGJOBB FELSZERELÉS A FELÚJÍTÁSON (ECO.svcBest, svcSqN): radar, szonár, HF/DF, Hedgehog, Squid az időszak legjobbja (saját hajó ingyen, NPC-kísérő is); BÉRELT ROMBOLÓ csak felszíni ellenfél ellen (ECO.rentSurf), parancsmódban parancs alá
@@ -37832,7 +37873,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.031';
+const VER = 'v1.15.032';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
