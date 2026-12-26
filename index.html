@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.034</title>
+<title>CEG – Konvoj kísérő kampány v1.15.035</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9354,6 +9354,10 @@ const CFG0 = {
   uDieTod: 1 /* v1.14.899: az U-boat belépő kockája szürkületben és éjjel kisebb */,
   uDieNightD: 15,
   uNightShal: 50 /* v1.15.034: este / éjjel ennyi % eséllyel 0–1 mélységen lép be */,
+  nightGun: 1 /* v1.15.035: éjjel a felszíni U-boatra csak radar-iránnyal, reflektorral (≤ 2 cella) vagy világítólövedék után */,
+  uHydro: 1 /* v1.15.035: hidrofon-joker a víz alatti U-boatnak (a Legénység modulon) */,
+  uHydroQ: 3 /* v1.15.035: a hidrofon kockája (d3; a Legénység sérülése rontja) */,
+  uMetox: 1 /* v1.15.035: Metox / Naxos radar-figyelmeztető (riadó-kérdés üldözés közben) */,
   todNoon: 1 /* v1.14.896: a taktikai nap déltől délig (középen az éjszaka); az OP-nap nem változik */,
   todTint: 1 /* v1.14.851: a tenger színezése a napszak szerint */,
   todVis: 1 /* v1.14.851: éjszakai látótáv-csökkenés (csak szabad mozgás) */,
@@ -10188,6 +10192,10 @@ const SETUP = [
       ['airTod', 'Repülők és napszak (v1.14.900; minden kampányban, todOn mellett): 1 = csak NAPPAL jönnek (a nap a horizont fölött), d15-tel (airDie) – nem biztos, hogy megjönnek; szürkületben és éjjel nincs új repülő, a pályán lévők besötétedéskor hazaindulnak. 0 = a régi (végig d15)'],
       ['uDieTod', 'U-boat belépés és napszak (v1.14.900; minden kampányban, todOn mellett): 1 = nappal a rendes kocka (d25), este és éjjel (szürkület / éjszaka) legfeljebb uDieNightD (d15) – a kedvező napszakban nagyobb az esély, de nem biztos; a felszíni hadihajó mindig d25. 0 = a régi'],
       ['uDieNightD', 'U-boat belépés (v1.14.900): a kocka este és éjjel (alap 15)'],
+      ['nightGun', 'Éjszakai lövés a felszíni U-boatra (0/1; v1.15.035): este és éjjel (napszak) a kísérő a lőtávján belül csak akkor lőhet a felszínen lévő U-boatra, ha (1) a radarja ebben a körben irányt adott (★), vagy (2) legfeljebb 2 cellára van – REFLEKTOR (kocka nélkül; a fény elárulja: az U-boat torpedózhat rá, riadómerülhet), vagy (3) a célt ebben a körben világítólövedék megvilágította. Különben a lövés VILÁGÍTÓLÖVEDÉK: nem talál, d2-vel (50%) megvilágítja a célt – utána arra a célra ebben a körben minden kísérő lőhet. Az U-boat éjjel nem használja a fedélzeti ágyút. Torpedó, vízibomba nem változik. 0 = a régi'],
+      ['uHydro', 'Hidrofon az U-boatnak (0/1; v1.15.035; sakktáblás mód): a víz alatti (1/8-tól) U-boat a kísérők szonárjához hasonló joker-irányt kaphat – véletlen irány a hajó iránya ±jokClamp-on belül (a játékos dönti el, közelít vagy elszakad vele; az AI a célja szerint). Nem új modul: a Legénységhez kötött (a sérülése rontja a kockát, kiesett Legénységnél nincs); sérült kormánynál nem működik'],
+      ['uHydroQ', 'Hidrofon: a joker-kocka (alap d3; joker, ha = 1; a Legénység sérülése +1 / fok)'],
+      ['uMetox', 'Metox / Naxos (0/1; v1.15.035): ha egy kísérő radarja ebben a körben irányt ad egy ÜLDÖZŐ U-boatra, az U-boat radarbesugárzást érzékelhet: 1942-08-tól Metox d2, 1943-04-től d4 (a centiméteres Type 271-et nem fogja), 1943-10-től Naxos d3 (joker, ha = 1; a Legénység sérülése +1 / fok, kiesett Legénységnél nincs). Érzékeléskor kérdés: „Radarbesugárzást érzékeltünk – riadó?” – igen: az üldözés véget ér (a kör végén merülhet, ha a mélység-kocka engedi). Az AI riadót fúj, ha kísérő van 8 cellán belül'],
       ['uNightShal', 'Éjszakai felszíni belépés (v1.15.034; %, alap 50, 0 = ki): este és éjjel (napszak bekapcsolva) az U-boat ennyi % eséllyel felszínen vagy periszkópmélységen (0–1) lép be, egyébként a szokásos 0..max mélységen – az éjszakai felszíni támadás. Nappal nem változik. Nincs meglepetés-lövés: a kör végén lőhet, ha tud'],
       ['uiRail', 'OLDALSÁV (v1.14.901): 1 = a felső gombsor helyett bal oldali ikonsáv (Főoldal, OP, Csata, Flotta, NPC, Tengely, Küldetések, Összegzés; alul ☰ Menü: mentés, betöltés, új kampány, beállítások, extrák, jelmagyarázat, tutorial, téma, EGp – és ⓘ Súgó); a lap vezérlői jobb felső lebegő pultban; a Taktikai lapon az Irány, Elrendezés, automata kíséret, Ellenség a ⚙ alatt, a Kör léptetése / Összesítés / Csata vége jobbra lent; telefonon alsó fülsor. 0 = a régi felső gombsor'],
       ['uiKeys', 'Oldalsáv (v1.14.901): billentyűk – 1–8 a lapok (a sáv sorrendjében), szóköz = Kör léptetése a Taktikai lapon (beviteli mezőben nem); 0 = ki'],
@@ -13561,6 +13569,34 @@ function turnFor(s) {
   s.sens = [];
   s.jokers = [];
   s.jokD = [];
+  /* v1.15.035 (CFG.uHydro): a víz alatti U-boat hidrofonja – joker-irány a hajó iránya ±jokClamp-on belül (véletlen);
+     nem külön modul: a Legénység sérülése rontja a kockát, kiesett Legénységnél és sérült kormánynál nincs */
+  if (U && CFG.jokerOn && +CFG.uHydro && (s.dep | 0) > 0) {
+    const jc = mi(s, 'Legén'),
+      cd = jc >= 0 ? s.st[jc] | 0 : 0,
+      cmax = jc >= 0 ? D[s.c].mod[jc][1] : 6,
+      n = Math.max(1, (+CFG.uHydroQ || 3) + cd);
+    let roll = '–',
+      jk = '–';
+    if (cd >= cmax) jk = 'Legénység kiesett';
+    else if (rudder) jk = 'kormány sérült';
+    else {
+      const r = R(1, n, null, '★ hidrofon-joker, ha = 1', null, null, s.id + ': Hidrofon joker-kocka (d' + n + ')');
+      roll = r + ' (d' + n + ')';
+      if (r == 1) {
+        if (CFG.diceMode) {
+          const f = rollDie();
+          s.jokD.push({ f, src: 'Hidrofon' });
+          jk = '★ kocka: ' + f[2];
+        } else {
+          const d = jokClampDir(s, R(1, 8), true);
+          s.jokers.push({ src: 'Hidrofon', d, used: false });
+          jk = '★ ' + AR[d] + d;
+        }
+      } else jk = 'nincs';
+    }
+    s.sens.push(['Hidrofon', (+CFG.uHydroQ || 3) + (cd ? ' +' + cd + ' leg.' : ''), cd, roll, jk]);
+  }
   if (!U && CFG.jokerOn) {
     const Wx = +$('wx').value || 0;
     D[s.c].mod.forEach((m, j) => {
@@ -13605,6 +13641,7 @@ function turnFor(s) {
             s.jokers.push({ src: nm, d, used: false });
             jk = '★ ' + AR[d] + d;
           }
+          if (ra && tD != null) metoxPing(s); // v1.15.035: a radar „rávilágít” – az üldöző U-boat Metoxa érzékelheti
         } else jk = 'nincs';
       } /* v1.14.452: irány-kockánál a Joker a hajó iránya ±jokClamp-on belül */
       s.sens.push([nm, q + (W ? ' +' + W + ' idő' : ''), s.st[j], roll, jk]);
@@ -16090,7 +16127,7 @@ function diceAny(s) {
     !d.used &&
     (d.stop ||
       (!(CFG.diceCap > 0 && Math.abs((s.cum || 0) + d.v) > CFG.diceCap) && !(+CFG.diceNo90 && Math.abs(d.v) == 2 && s.idx > 0)));
-  return s.dice.some(ok) || (s.t != 'U' && (s.jokers || []).some(j => !j.used));
+  return s.dice.some(ok) || ((s.t != 'U' || +CFG.uHydro) && (s.jokers || []).some(j => !j.used)); // v1.15.035: a hidrofon-joker
 }
 /* need: ha kanyar-kockánál már nincs használható kocka (pl. csak 90°-os maradt az első lépés után), a hátralévő lépések elvesznek: a mozgás véget ér (v1.14.441) */
 /* ===== ÜLDÖZÉS (v1.15.033, CFG.chaseOn) – a német oldal (felszíni U-boat, német felszíni hajó) =====
@@ -16159,10 +16196,65 @@ function chaseStop() {
   chaseEnd(sel, 'félbehagyta');
   card();
 }
+/* ===== METOX / NAXOS (v1.15.035, CFG.uMetox) – radar-figyelmeztető, az üldözés biztonsági kapcsolója ===== */
+function metoxQ() {
+  let ym = 0;
+  try {
+    const d = new Date(OPG.dateMs());
+    ym = d.getUTCFullYear() * 100 + d.getUTCMonth() + 1;
+  } catch (e) {}
+  if (ym < 194208) return 0; // még nincs
+  return ym < 194304 ? 2 : ym < 194310 ? 4 : 3; // Metox d2 → (Type 271) d4 → Naxos d3
+}
+function metoxPing(by) {
+  if (!+CFG.uMetox) return;
+  /* a radar a legközelebbi felszíni célt fogja – ha az egy üldöző U-boat, az érzékelheti */
+  let u = null,
+    bd = 1e9;
+  ships.forEach(q => {
+    if (q.sink || !radTgt(by)(q)) return;
+    const d = cheb(by, q);
+    if (d < bd) {
+      bd = d;
+      u = q;
+    }
+  });
+  if (!u || u.t != 'U' || !chaseOn(u)) return;
+  const q0 = metoxQ();
+  if (!q0) return;
+  const jc = mi(u, 'Legén'),
+    cd = jc >= 0 ? u.st[jc] | 0 : 0;
+  if (jc >= 0 && cd >= D[u.c].mod[jc][1]) return; // kiesett Legénység
+  const n = q0 + cd,
+    nm = metoxQ() === 3 ? 'Naxos' : 'Metox';
+  if (R(1, n, null, 'érzékeli, ha = 1', null, null, u.id + ': ' + nm + ' (d' + n + ')') != 1) return;
+  if (aiOn(u)) {
+    const near = ships.some(q => q.t == 'E' && !q.en && !q.sink && cheb(q, u) <= 8);
+    if (near) chaseEnd(u, nm + ': radarbesugárzás – riadó');
+    else say(u.id + ' (AI): ' + nm + ' radarbesugárzást jelez, de nincs kísérő a közelben – folytatja az üldözést.');
+  } else {
+    u.mtx = turn;
+    say(u.id + ': 📡 ' + nm + ' – radarbesugárzást érzékeltünk (' + by.id + '). Riadó? (Hajókártya)');
+  }
+}
+function metoxYes() {
+  if (sel) {
+    sel.mtx = null;
+    chaseEnd(sel, 'radarbesugárzás – riadó (a kör végén merülhet, ha a mélység-kocka engedi)');
+  }
+  card();
+}
+function metoxNo() {
+  if (sel) sel.mtx = null;
+  card();
+}
 function chaseUI(s) {
   if (!chaseOk(s) && !s.chase) return '';
   if (s.chase)
     return (
+      (s.mtx === turn
+        ? '<div style="margin-top:6px;border:2px solid #f9a825;border-radius:5px;padding:4px">📡 <b>Radarbesugárzást érzékeltünk – riadó?</b> <button class="go" onclick="metoxYes()">Igen, riadó</button> <button onclick="metoxNo()">Nem, tovább</button></div>'
+        : '') +
       '<div style="margin-top:6px;border:1px solid #c62828;border-radius:5px;padding:4px">🎯 <b>Üldözés</b> ' +
       AR[s.chase.d] +
       s.chase.d +
@@ -16592,7 +16684,7 @@ const DICE_SRC = { b: 'alap kocka', m: 'medál kocka', x: 'szenzor-kocka', j: 'J
 function diceOv(s) {
   if (!+CFG.diceCard || !CFG.diceMode || !s || !s.dice || s.t == 'A' || s.t == 'M' || !s.dice.length) return '';
   const sym = { F: '↑', R1: '↗', R2: '→', L1: '↖', L2: '←', S: '✕' },
-    jk = s.t == 'U' ? [] : s.jokers || [],
+    jk = s.t == 'U' && !+CFG.uHydro ? [] : s.jokers || [], // v1.15.035: a hidrofon-joker
     n = s.dice.length + jk.length,
     wd = n > 9 ? 22 : 26,
     left = Math.max(0, need(s) - s.idx),
@@ -17384,6 +17476,15 @@ function gunAA(g) {
   const m = /-(\d{3})$/.exec(String((g && g[0]) || ''));
   return !m || +m[1] <= (+CFG.aaCalMax || 140);
 }
+/* ===== ÉJSZAKAI LÖVÉS (v1.15.035, CFG.nightGun) ===== */
+const nightNow = () => {
+  try {
+    return +CFG.todOn && todPhase() !== 'day';
+  } catch (e) {
+    return false;
+  }
+};
+const radarDirNow = s => (s.sens || []).some(r => /^Radar/.test(r[0]) && String(r[4]).startsWith('★')); // a radar ebben a körben irányt adott
 function shootCore(s, gi, t, cell) {
   if (chaseSurp(s)) return ''; // v1.15.033: meglepték – ebben a körben nem lő vissza
   if (s.gu[gi] || !(t.dep == null || t.dep == 0)) return '';
@@ -17414,6 +17515,25 @@ function shootCore(s, gi, t, cell) {
       s.gu[gi] = 1;
       gunRec(s, gi, { v: '–', res: 'hullámzás', tg: t.id });
       return s.id + ' ' + D[s.c].gun[gi][0] + ': a hullámzás miatt nem tudott lőni.';
+    }
+  }
+  /* v1.15.035 (CFG.nightGun): éjjel az U-boat nem használja az ágyút; a kísérő a felszíni U-boatra csak radar-iránnyal,
+     reflektorral (≤ 2 cella) vagy megvilágított célra lőhet – különben a lövés világítólövedék (d2: megvilágítja a célt) */
+  if (+CFG.nightGun && nightNow()) {
+    if (s.t == 'U') return s.id + ': éjjel nem használja a fedélzeti ágyút.';
+    if (t.t == 'U' && !s.en && dist <= rg) {
+      if (radarDirNow(s) || t.lit === turn) {
+        /* radar-irány vagy megvilágított cél: lőhet */
+      } else if (dist <= 2) {
+        if (t.lit !== turn) say(s.id + ': 🔦 reflektor ' + t.id + '-ra – a fény elárulja a kísérőt.');
+        t.lit = turn;
+      } else {
+        s.gu[gi] = 1;
+        const ok = R(1, 2, s.id + ' ' + g[0] + ': világítólövedék', 'megvilágítja, ha = 1', s, v => (v == 1 ? 'megvilágítva' : 'nem sikerült')) == 1;
+        if (ok) t.lit = turn;
+        gunRec(s, gi, { v: '✨', res: ok ? 'világítólövedék – megvilágítva' : 'világítólövedék – nem sikerült', tg: t.id });
+        return s.id + ' ' + g[0] + ': ✨ világítólövedék ' + t.id + ' fölé – ' + (ok ? 'megvilágítva, ebben a körben mindenki rálőhet.' : 'nem világította meg.');
+      }
     }
   }
   /* v1.14.787: tisztikar – haladó szinten legénységgel a löveg nem lő; különben a kezelő eltolja a dobás alsó határát (±1 lehetőség) */
@@ -37573,6 +37693,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.035 (2026-12-26) – ÉJSZAKAI LÖVÉS (CFG.nightGun: radar-irány / reflektor ≤ 2 cella / világítólövedék d2), HIDROFON az U-boatnak (CFG.uHydro, uHydroQ), METOX / NAXOS riadó-kérdés üldözés közben (CFG.uMetox) – a Legénység modulon
 //   v1.15.034 (2026-12-26) – ÉJSZAKAI FELSZÍNI BELÉPÉS (CFG.uNightShal, alap 50%): este és éjjel az U-boat nagyobb eséllyel 0–1 mélységen lép be
 //   v1.15.033 (2026-12-26) – ÜLDÖZÉS a német oldalnak (CFG.chaseOn): d6 körig egyenesen, lépésenként d6 (1–5 előre, 6 = 45°), támadásra vége és nem lő vissza; U-boat bármikor merülhet (1 merülés-kocka); AI is; Főoldal: „Játék” → „Lejátszás”
 //   v1.15.032 (2026-12-26) – RADAR ÉS SZONÁR SZÉTVÁLASZTVA (CFG.radSurf): a radar-joker csak felszíni célra (felszíni U-boat, német felszíni hajó; a német oldalnak a szövetséges hajók), a legközelebbi felé; a HF/DF csak felszíni U-boatra; a szonár változatlan
@@ -38022,7 +38143,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.034';
+const VER = 'v1.15.035';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
