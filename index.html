@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.033</title>
+<title>CEG – Konvoj kísérő kampány v1.15.034</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9353,6 +9353,7 @@ const CFG0 = {
   airNightOut: 1 /* v1.14.912: sötétedéskor a repülők nem tűnnek el, hanem a pálya széle felé repülnek (már nem támadnak, lelőhetők); 0 = azonnal eltűnnek */,
   uDieTod: 1 /* v1.14.899: az U-boat belépő kockája szürkületben és éjjel kisebb */,
   uDieNightD: 15,
+  uNightShal: 50 /* v1.15.034: este / éjjel ennyi % eséllyel 0–1 mélységen lép be */,
   todNoon: 1 /* v1.14.896: a taktikai nap déltől délig (középen az éjszaka); az OP-nap nem változik */,
   todTint: 1 /* v1.14.851: a tenger színezése a napszak szerint */,
   todVis: 1 /* v1.14.851: éjszakai látótáv-csökkenés (csak szabad mozgás) */,
@@ -10187,6 +10188,7 @@ const SETUP = [
       ['airTod', 'Repülők és napszak (v1.14.900; minden kampányban, todOn mellett): 1 = csak NAPPAL jönnek (a nap a horizont fölött), d15-tel (airDie) – nem biztos, hogy megjönnek; szürkületben és éjjel nincs új repülő, a pályán lévők besötétedéskor hazaindulnak. 0 = a régi (végig d15)'],
       ['uDieTod', 'U-boat belépés és napszak (v1.14.900; minden kampányban, todOn mellett): 1 = nappal a rendes kocka (d25), este és éjjel (szürkület / éjszaka) legfeljebb uDieNightD (d15) – a kedvező napszakban nagyobb az esély, de nem biztos; a felszíni hadihajó mindig d25. 0 = a régi'],
       ['uDieNightD', 'U-boat belépés (v1.14.900): a kocka este és éjjel (alap 15)'],
+      ['uNightShal', 'Éjszakai felszíni belépés (v1.15.034; %, alap 50, 0 = ki): este és éjjel (napszak bekapcsolva) az U-boat ennyi % eséllyel felszínen vagy periszkópmélységen (0–1) lép be, egyébként a szokásos 0..max mélységen – az éjszakai felszíni támadás. Nappal nem változik. Nincs meglepetés-lövés: a kör végén lőhet, ha tud'],
       ['uiRail', 'OLDALSÁV (v1.14.901): 1 = a felső gombsor helyett bal oldali ikonsáv (Főoldal, OP, Csata, Flotta, NPC, Tengely, Küldetések, Összegzés; alul ☰ Menü: mentés, betöltés, új kampány, beállítások, extrák, jelmagyarázat, tutorial, téma, EGp – és ⓘ Súgó); a lap vezérlői jobb felső lebegő pultban; a Taktikai lapon az Irány, Elrendezés, automata kíséret, Ellenség a ⚙ alatt, a Kör léptetése / Összesítés / Csata vége jobbra lent; telefonon alsó fülsor. 0 = a régi felső gombsor'],
       ['uiKeys', 'Oldalsáv (v1.14.901): billentyűk – 1–8 a lapok (a sáv sorrendjében), szóköz = Kör léptetése a Taktikai lapon (beviteli mezőben nem); 0 = ki'],
       ['todNoon', 'Napszak (v1.14.896): 1 = a taktikai csata DÉLTŐL DÉLIG tart (12:00 → másnap 12:00): délután, alkonyat, középen az egész éjszaka, hajnal, délelőtt – az U-boatok éjszakai támadása nem szakad ketté; az óra éjfél után „(+1)” jelet kap (a napkelte a következő nap dátumával számol); az OP-nap nem változik (az OP-dátum a csata kezdőnapja). 0 = a régi: 00:00 → 24:00'],
@@ -14746,6 +14748,17 @@ function buildVar(key, b, rf) {
   V.hfIdx = mod.findIndex(m => m[0] == 'HF/DF');
   if (V.hfIdx < 0) V.hfIdx = null;
   D[key] = V;
+}
+/* uEntDep (v1.15.034, CFG.uNightShal): az U-boat belépési mélysége – nappal 0..max egyenletesen;
+   este és éjjel (szürkület / éjszaka) uNightShal % eséllyel felszínen vagy periszkópmélységen (0–1) – az éjszakai felszíni támadás */
+function uEntDep() {
+  let night = false;
+  try {
+    night = +CFG.todOn && todPhase() !== 'day';
+  } catch (e) {}
+  const p = Math.max(0, Math.min(100, +CFG.uNightShal || 0));
+  if (night && p > 0 && R(1, 100, null, 'sekély, ha ≤ ' + p, null, null, 'éjszakai belépés: felszín / periszkóp (d100)') <= p) return R(0, Math.min(1, dMax()));
+  return R(0, dMax());
 }
 // uEnterDie: az U-boat belépő kockája (a kampány napról napra változtatja: követés d20, elsüllyesztés után d35 / d45); a kilépő kocka változatlan
 function uEnterDie(id) {
@@ -30998,7 +31011,7 @@ function enter(t) {
       x: R(eL(), eH()),
       y: R(eL(), eH()),
       dir: R(1, 8),
-      dep: R(0, dMax()),
+      dep: uEntDep(), // v1.15.034: este / éjjel nagyobb esély a felszínre / periszkópmélységre
       dmg: D.VIIC.mod.map(() => 0),
       tp: uTp0(),
       tub: [1, 1, 1, 1, 1],
@@ -37560,6 +37573,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.034 (2026-12-26) – ÉJSZAKAI FELSZÍNI BELÉPÉS (CFG.uNightShal, alap 50%): este és éjjel az U-boat nagyobb eséllyel 0–1 mélységen lép be
 //   v1.15.033 (2026-12-26) – ÜLDÖZÉS a német oldalnak (CFG.chaseOn): d6 körig egyenesen, lépésenként d6 (1–5 előre, 6 = 45°), támadásra vége és nem lő vissza; U-boat bármikor merülhet (1 merülés-kocka); AI is; Főoldal: „Játék” → „Lejátszás”
 //   v1.15.032 (2026-12-26) – RADAR ÉS SZONÁR SZÉTVÁLASZTVA (CFG.radSurf): a radar-joker csak felszíni célra (felszíni U-boat, német felszíni hajó; a német oldalnak a szövetséges hajók), a legközelebbi felé; a HF/DF csak felszíni U-boatra; a szonár változatlan
 //   v1.15.031 (2026-12-26) – NÉMET FELSZÍNI HAJÓ: a közeli belépés alapból KI (zEntNear 0); ELŐJEL a belépés előtt (CFG.zWarnT, alap 2 kör): irány, távolság, a legjobb érzékelő szerint (radar / HF/DF / füst)
@@ -38008,7 +38022,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.033';
+const VER = 'v1.15.034';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
