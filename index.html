@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.037</title>
+<title>CEG – Konvoj kísérő kampány v1.15.038</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -37722,6 +37722,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.038 (2026-12-26) – ÚTVONAL-KIKÖTŐ KERET NÉLKÜL (ECO.rtBaseFree): a csak a te útvonaladat kiszolgáló kikötő (Halifax) állománya a tiéd; közös kikötőben (Liverpool) az alapkíséret (ECO.rtBaseN = 5) keret nélkül, a többlet a keretből
 //   v1.15.037 (2026-12-26) – a szenzor-ikonok a medál mellé kerültek (a felső sávba)
 //   v1.15.036 (2026-12-26) – SZENZOR-IKONOK a hajókártya grafikáján (CFG.sensIcon): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon, ha irányt adtak (az iránnyal)
 //   v1.15.035 (2026-12-26) – ÉJSZAKAI LÖVÉS (CFG.nightGun: radar-irány / reflektor ≤ 2 cella / világítólövedék d2), HIDROFON az U-boatnak (CFG.uHydro, uHydroQ), METOX / NAXOS riadó-kérdés üldözés közben (CFG.uMetox) – a Legénység modulon
@@ -38174,7 +38175,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.037';
+const VER = 'v1.15.038';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -38652,6 +38653,8 @@ const ECO0 = {
   rtGrace: 7 /* v1.15.011: türelmi idő (nap) – ennyi nap beosztás nélküli várakozás után a kölcsönhajó visszakerül */,
   rtQDays: 14 /* v1.15.011: a keret újraszámolása (nap) */,
   rtQBuf: 30 /* v1.15.011: a keret igényéhez a kikötői forduló tartaléka (%) */,
+  rtBaseFree: 1 /* v1.15.038: az útvonal saját kikötőjének (csak a te konvojaid indulnak onnan) állománya keret nélkül */,
+  rtBaseN: 5 /* v1.15.038: közös kikötőben (Liverpool) induláshoz ennyi hajó keret nélkül (alapkíséret) */,
   rtQMin: 4 /* v1.15.011: a keret legkisebb értéke */,
   rtEscY: '1939:2,1941:4,1942:6' /* v1.15.011: az évre jellemző kíséret (év:hajó) */,
   rtMap: 1 /* v1.15.008: 🗺 kistérkép a Kísérőlistán a tengeren / úton lévő hajóknál */,
@@ -39260,6 +39263,10 @@ const ECO_L = {
   rtGrace: 'Kölcsönhajó (nap; v1.15.011): ennyi nap beosztás nélküli várakozás után (kikötőben, készen) visszakerül a WAC-hoz (alap 7)',
   rtQDays: 'Útvonal-keret (nap; v1.15.011): ilyen gyakran számolja újra (alap 14)',
   rtQBuf: 'Útvonal-keret (%; v1.15.011): az igényhez a kikötői forduló tartaléka – tankolás, kis javítás, várakozás (alap 30)',
+  rtBaseFree:
+    'ÚTVONAL-KIKÖTŐ KERET NÉLKÜL (0/1; v1.15.038): ha egy kikötőből csak a te útvonalad konvojjai indulnak (pl. Halifax: HX, SC), annak teljes állománya a tiéd – az induláshoz keret nélkül választhatsz belőle, és ezek a hajók nem lesznek 🔖 kölcsönhajók (a konvojjal mennek, a célban a WAC-hoz kerülnek); a keretbe sem számítanak. Közös kikötőben (Liverpool: OG, LR, LM, LS is) marad a keret. 0 = minden kikötőben a keret',
+  rtBaseN:
+    'ALAPKÍSÉRET KÖZÖS KIKÖTŐBEN (db; v1.15.038; alap 5, 0 = nincs): közös kikötőből (Liverpool) egy induláshoz ennyi hajót választhatsz keret nélkül – annyit, amennyit a WAC magától is adna; ezek sem lesznek 🔖 kölcsönhajók. Ami e fölött van, a keretből fogy',
   rtQMin: 'Útvonal-keret (v1.15.011): a legkisebb keret (alap 4)',
   rtEscY: 'Útvonal-keret (v1.15.011): az évre jellemző kíséret konvojonként, év:hajó párok (alap 1939:2,1941:4,1942:6)',
   rtMap:
@@ -48128,6 +48135,8 @@ const CAMP = {
           'rtTf',
           'rtDetach',
           'rtDetachAny',
+          'rtBaseFree',
+          'rtBaseN',
           'rtEdit',
           'rtQDays',
           'rtQBuf',
@@ -51075,6 +51084,7 @@ function rtPickTog(key) {
   let g = rtPlanG(P.code, P.i);
   if (G[key] && G[key] === g) {
     delete G[key];
+    if (CAMP.rk.bf) delete CAMP.rk.bf[key]; // v1.15.038
     if (!Object.values(G).includes(g)) rtPlanSetQ(P.code, P.i, 0); // az utolsó hajóval a terv is törlődik
   } else {
     if (!g) {
@@ -51092,8 +51102,14 @@ function rtPickTog(key) {
     if (rtLoanOn() && key.startsWith('W:')) {
       const EP = OPG.epool(),
         x = EP && EP.L.find(y => 'W:' + y.pid === key);
-      if (x && !x.loan && !G[key] && rtUsed() >= rtQuota()) {
-        rtSay('⚠ A keret betelt (' + rtQuota() + ' hajó) – engedj el egy kölcsönhajót (🔓), vagy válassz a 🔖 hajóid közül.');
+      /* v1.15.038: az útvonal-kikötő hajója (Halifax) és a közös kikötő alapkísérete (rtBaseN) keret nélkül */
+      const own = x && rtOwnPort(x.base),
+        bf = (CAMP.rk.bf = CAMP.rk.bf || {}),
+        nBase = Object.keys(bf).filter(k => bf[k] === g).length,
+        base = x && !x.loan && !own && nBase < Math.max(0, +ECO.rtBaseN || 0);
+      if (base) bf[key] = g;
+      if (x && !x.loan && !own && !base && !G[key] && rtUsed() >= rtQuota()) {
+        rtSay('⚠ A keret betelt (' + rtQuota() + ' hajó) – az alapkíséret (' + (+ECO.rtBaseN || 0) + ' hajó) már megvan; engedj el egy kölcsönhajót (🔓), vagy válassz a 🔖 hajóid közül.');
         return;
       }
     }
@@ -51287,12 +51303,39 @@ function rtQuota() {
 function rtIsLoan(x) {
   return !!(x && !x.dead && x.loan);
 }
-/* rtUsed: a keretből foglalt – kölcsönhajók + beosztott (még ki nem futott) NPC-hajók */
+/* ===== ÚTVONAL-KIKÖTŐ ÉS ALAPKÍSÉRET (v1.15.038, ECO.rtBaseFree, rtBaseN) =====
+   rtOwnPort: ebből a kikötőből csak a te útvonalad konvojjai indulnak (Halifax: HX, SC) – az állománya a tiéd, keret nélkül.
+   rtFreeKey: a kijelölt NPC-hajó keret nélküli-e (útvonal-kikötő, vagy a közös kikötő alapkíséretébe tartozik: CAMP.rk.bf). */
+function rtOwnPort(port) {
+  if (!+ECO.rtBaseFree || !port) return false;
+  try {
+    const R = OPG.routes(),
+      C = rtCodes(),
+      from = Object.keys(R).filter(k => R[k][0] === port);
+    return from.length > 0 && from.every(k => C.includes(k));
+  } catch (e) {
+    return false;
+  }
+}
+function rtFreeKey(key, x) {
+  if (!x) {
+    const EP = OPG.epool();
+    x = EP && EP.L.find(y => 'W:' + y.pid === key);
+  }
+  if (!x) return false;
+  if (rtOwnPort(x.base)) return true;
+  return !!(CAMP.rk && CAMP.rk.bf && CAMP.rk.bf[key]);
+}
+/* rtUsed: a keretből foglalt – kölcsönhajók + beosztott (még ki nem futott) NPC-hajók;
+   v1.15.038: az útvonal-kikötő hajói és a közös kikötő alapkísérete nem számít */
 function rtUsed() {
   const EP = OPG.epool(),
     G = rtGrp();
   if (!EP) return 0;
-  return EP.L.filter(x => !x.dead && (x.loan || G['W:' + x.pid])).length + CAMP.fleet.filter(f => f.loan && !f.lost).length; // v1.15.012: a flottában lévők is
+  return (
+    EP.L.filter(x => !x.dead && (x.loan || G['W:' + x.pid]) && !rtFreeKey('W:' + x.pid, x)).length +
+    CAMP.fleet.filter(f => f.loan && !f.lost).length // v1.15.012: a flottában lévők is
+  );
 }
 /* rtLoanEnd: a kölcsönhajó visszakerül a WAC-hoz */
 function rtLoanEnd(x, why) {
@@ -51602,6 +51645,7 @@ function rtMapBtn(key, moving) {
 function rtFree(key) {
   try {
     if (CAMP.rk && CAMP.rk.grp) delete CAMP.rk.grp[key];
+    if (CAMP.rk && CAMP.rk.bf) delete CAMP.rk.bf[key]; // v1.15.038: az alapkíséret jelölése
   } catch (e) {}
 }
 /* ===== ÁTADÓ JELENTÉS (v1.15.006, ECO.rtHandover) =====
@@ -56054,10 +56098,10 @@ const OPG = (() => {
           delete x.lv;
           delete x.refill;
           /* v1.15.011: KÖLCSÖNHAJÓ – a te útvonaladon fut ki, mostantól a tiéd (a felújításig / a türelmi idő végéig) */
-          if (+ECO.rtLoan) {
+          if (+ECO.rtLoan && !(typeof rtFreeKey === 'function' && rtFreeKey(k, x))) {
             if (!x.loan) x.loan = { d0: UDAY(), via: code };
             x.loanIdle = 0;
-          }
+          } // v1.15.038: az útvonal-kikötő / alapkíséret hajója a konvojjal megy, a célban a WAC-hoz kerül (nem 🔖)
           esc.push({ pid: x.pid, nm: x.nm, med: x.med | 0, tp: x.tp | 0, mx: x.mx, c: x.c, hp: x.hp, dmg: x.dmg.slice(), ko: [], b: x.b, b0: x.b0, fu: x.fu, fu0: x.fu0 });
         }
       });
