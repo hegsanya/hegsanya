@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.030</title>
+<title>CEG – Konvoj kísérő kampány v1.15.031</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9238,7 +9238,8 @@ const CFG0 = {
   zBrkFire: 1 /* v1.14.644: az elszakadó felszíni hajó visszalő a kísérőkre */,
   zLagT: 6 /* v1.14.644 */,
   zLagClose: 1 /* v1.15.030: a felzárkózó (közeledő) hajó nem „lemaradt” */,
-  zEntNear: 1 /* v1.15.030: a belépés az elfogás oldalán, a konvojhoz legközelebb */,
+  zEntNear: 0 /* v1.15.030: a belépés az elfogás oldalán, a konvojhoz legközelebb (v1.15.031 óta alapból KI) */,
+  zWarnT: 2 /* v1.15.031: előjel ennyi körrel a német felszíni hajó belépése előtt */,
   zDDPanic: 1 /* v1.14.666: a német romboló csak pánikban lép ki */,
   zNoRe: 1 /* v1.14.645 */,
   zFearDmg: 2 /* v1.14.645 */,
@@ -11348,7 +11349,11 @@ const SETUP = [
       ],
       [
         'zEntNear',
-        'Német felszíni hajó belépése a konvoj közelében (0/1; v1.15.030): az elfogás iránya továbbra is megadja a pálya oldalát, de a hajó azon az oldalon a konvojhoz legközelebbi ponton lép be (±3 cella), nem a sarokban vagy véletlen helyen; átlós iránynál a két oldal közül a konvojhoz közelebbin. 0 = a régi: az oldal véletlen pontja / sarok'
+        'Német felszíni hajó belépése a konvoj közelében (0/1; v1.15.030; v1.15.031 óta alapból KI – a konvoj mellett felbukkanó Hipper egyesével darálná le a szétszórt kísérőket): az elfogás iránya továbbra is megadja a pálya oldalát, de a hajó azon az oldalon a konvojhoz legközelebbi ponton lép be (±3 cella), nem a sarokban vagy véletlen helyen; átlós iránynál a két oldal közül a konvojhoz közelebbin. 0 = a régi: az oldal véletlen pontja / sarok'
+      ],
+      [
+        'zWarnT',
+        'Előjel a német felszíni hajó belépése előtt (körök; v1.15.031; alap 2, 0 = nincs): ha a belépő kocka sikerül, a hajó nem azonnal, hanem ennyi kör múlva lép be a már kisorsolt ponton – addig a Rádiónaplóban jelzés jön az irányával és a távolságával (radarral: „nagy radarkontakt”, HF/DF-fel: „nagy hajó rádiózik”, egyébként „füst a láthatáron”), hogy a kísérőket arra az oldalra húzhasd'
       ],
       [
         'zBrkFire',
@@ -17756,15 +17761,10 @@ const inward = (x, y) =>
     [eH() - x, 7]
   ].sort((p, q) => p[0] - q[0])[0][1];
 // spawnRaider: ellenséges felszíni hajó belépése a pálya szélén (a korábbi állapotát megtartva)
-function spawnRaider(id) {
-  const r = raid[id] || {},
-    nw = !r.obj,
-    o = r.obj || mkX(id, RAID[id]);
+/* zEntryPos (v1.15.031): a német felszíni hajó belépési pontja (az előjelhez előre kisorsolva) – a spawnRaider régi számítása */
+function zEntryPos() {
   let e = edgeFar(+CFG.entryMinZ);
-  /* v1.14.516 (uTrack): a sérülés a felszíni nyilvántartásból; a belépés az elfogás irányából (a pálya azon széléről) */
   try {
-    if (nw && +ECO.uTrack && CAMP.sf && CAMP.sf[id]) o.dmg = CAMP.sf[id].dmg.slice();
-    if (nw && +ECO.uTrack && CAMP.sf && CAMP.sf[id] && +ECO.sfMedOn) o.med = CAMP.sf[id].med | 0; // v1.14.838: a hadihajó medáljai
     const dI = CAMP.ev && CAMP.ev.sfDir;
     if (dI) {
       const v = DV[dI],
@@ -17773,8 +17773,6 @@ function spawnRaider(id) {
         pick = k => (k < 0 ? lo : k > 0 ? hi : R(lo, hi));
       const Ms = ships.filter(q => q.t == 'M');
       if (+CFG.zEntNear && Ms.length) {
-        /* v1.15.030 (CFG.zEntNear): az elfogás oldalán, a konvoj középpontjához legközelebbi ponton (±3 cella) –
-           átlós iránynál (sarok) a két oldal közül a konvojhoz közelebbin; eddig a sarokban / véletlen helyen lépett be */
         const cx = Math.round(Ms.reduce((a, q) => a + q.x, 0) / Ms.length),
           cy = Math.round(Ms.reduce((a, q) => a + q.y, 0) / Ms.length),
           cl = q => Math.max(lo, Math.min(hi, q)),
@@ -17783,6 +17781,35 @@ function spawnRaider(id) {
         e = side === 'x' ? [v[0] < 0 ? lo : hi, cl(cy + jit())] : [cl(cx + jit()), v[1] < 0 ? lo : hi];
       } else e = [pick(v[0]), pick(v[1])];
     }
+  } catch (x) {}
+  return e;
+}
+/* zWarnTxt (v1.15.031): az előjel szövege – irány és távolság a konvojtól, a legjobb érzékelő szerint */
+function zWarnTxt(id, pos, n) {
+  const Ms = ships.filter(q => q.t == 'M'),
+    cx = Ms.length ? Ms.reduce((a, q) => a + q.x, 0) / Ms.length : pos[0],
+    cy = Ms.length ? Ms.reduce((a, q) => a + q.y, 0) / Ms.length : pos[1],
+    ang = (Math.atan2(pos[0] - cx, -(pos[1] - cy)) * 180) / Math.PI, // 0 = É (fent), az óramutató szerint
+    CMP = ['É', 'ÉK', 'K', 'DK', 'D', 'DNy', 'Ny', 'ÉNy'],
+    dir = CMP[((Math.round(ang / 45) % 8) + 8) % 8],
+    dist = Ms.length ? Math.min(...Ms.map(q => Math.max(Math.abs(q.x - pos[0]), Math.abs(q.y - pos[1])))) : 0,
+    own = ships.filter(q => q.t == 'E' && !q.en && !q.sink),
+    rad = own.some(q => D[q.c] && D[q.c].rad),
+    hf = own.some(q => q.hf);
+  const src = rad ? '📡 nagy radarkontakt' : hf ? '📻 HF/DF: nagy hajó rádiózik' : '👁 füst a láthatáron';
+  return src + ' ' + dir + ' felől, kb. ' + dist + ' cellára a konvojtól – ' + (n > 1 ? n + ' kör múlva' : 'a következő körben') + ' ott lehet (német felszíni hajó?).';
+}
+function spawnRaider(id, pos) {
+  const r = raid[id] || {},
+    nw = !r.obj,
+    o = r.obj || mkX(id, RAID[id]);
+  let e = pos || edgeFar(+CFG.entryMinZ);
+  /* v1.14.516 (uTrack): a sérülés a felszíni nyilvántartásból; a belépés az elfogás irányából (a pálya azon széléről) */
+  try {
+    if (nw && +ECO.uTrack && CAMP.sf && CAMP.sf[id]) o.dmg = CAMP.sf[id].dmg.slice();
+    if (nw && +ECO.uTrack && CAMP.sf && CAMP.sf[id] && +ECO.sfMedOn) o.med = CAMP.sf[id].med | 0; // v1.14.838: a hadihajó medáljai
+    /* az elfogás iránya (CAMP.ev.sfDir) – v1.15.031: zEntryPos; az előjeles belépésnél (pos) a már kisorsolt pont */
+    if (!pos && CAMP.ev && CAMP.ev.sfDir) e = zEntryPos();
   } catch (x) {}
   o.rg = CFG.entryRing && M > 0 && !CFG.marginEnemy && !wideOn() ? 1 : 0;
   o.x = e[0];
@@ -29898,12 +29925,31 @@ function step() {
         }
       } else if (+CFG.zNoRe && raid[id] && raid[id].obj && !raidDead[id]) {
         /* v1.14.645 (CFG.zNoRe): a kilépett (elszakadt) hajó ebbe a csatába nem tér vissza – a nyilvántartásban él tovább */
+      } else if (raid[id] && raid[id].pend != null) {
+        /* v1.15.031 (CFG.zWarnT): az előjelzett hajó a kisorsolt ponton lép be, ha eljött a köre */
+        if (turn >= raid[id].pend) {
+          const o = spawnRaider(id, raid[id].pos);
+          evAdd({ t: 'enter', id, ut: 'Z', n: D[o.c].n });
+          tm += ' ' + id + ' (ellenséges ' + D[o.c].n + ') belépett: ' + addr(o.x, o.y) + '.';
+        }
       } else if (
         R(1, CFG.zDie, null, 'belép, ha = ' + CFG.zDie, null, null, id + ': belépő kocka (d' + CFG.zDie + ')') == CFG.zDie
       ) {
-        const o = spawnRaider(id);
-        evAdd({ t: 'enter', id, ut: 'Z', n: D[o.c].n });
-        tm += ' ' + id + ' (ellenséges ' + D[o.c].n + ') belépett: ' + addr(o.x, o.y) + '.';
+        const wT = Math.max(0, Math.round(+CFG.zWarnT || 0));
+        if (wT > 0) {
+          /* v1.15.031: előjel – a belépési pont most sorsolódik, a hajó wT kör múlva lép be */
+          const pos = zEntryPos();
+          raid[id] = Object.assign(raid[id] || {}, { pend: turn + wT, pos });
+          const w = zWarnTxt(id, pos, wT);
+          tm += ' ' + w;
+          try {
+            rlAdd(w, 'warn'); // a Rádiónaplóba is
+          } catch (x) {}
+        } else {
+          const o = spawnRaider(id);
+          evAdd({ t: 'enter', id, ut: 'Z', n: D[o.c].n });
+          tm += ' ' + id + ' (ellenséges ' + D[o.c].n + ') belépett: ' + addr(o.x, o.y) + '.';
+        }
       }
     });
   // támogatás (R / K csata): a lehetséges támogató hajók a pályán kívül várnak; a belépő / kilépő kocka (d25 = 25) véletlen pályaszélen léptet be vagy ki (bizonytalan: jöhet, maradhat, korán kiléphet, későn is jöhet)
@@ -37340,6 +37386,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.031 (2026-12-26) – NÉMET FELSZÍNI HAJÓ: a közeli belépés alapból KI (zEntNear 0); ELŐJEL a belépés előtt (CFG.zWarnT, alap 2 kör): irány, távolság, a legjobb érzékelő szerint (radar / HF/DF / füst)
 //   v1.15.030 (2026-12-26) – NÉMET FELSZÍNI HAJÓ: belépés az elfogás oldalán a konvojhoz legközelebb (CFG.zEntNear), a felzárkózó hajó nem „lemaradt” (CFG.zLagClose)
 //   v1.15.029 (2026-12-25) – LEGJOBB FELSZERELÉS A FELÚJÍTÁSON (ECO.svcBest, svcSqN): radar, szonár, HF/DF, Hedgehog, Squid az időszak legjobbja (saját hajó ingyen, NPC-kísérő is); BÉRELT ROMBOLÓ csak felszíni ellenfél ellen (ECO.rentSurf), parancsmódban parancs alá
 //   v1.15.028 (2026-12-25) – JAVÍTÁS: a találat-lap a lelőtt repülőt is mutatja („✈ R2 lelőve”, nem „nincs találat”); a parancs alatti (🤖) saját hajó kézi lövésénél is felugrik a célkereszt
@@ -37785,7 +37832,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.030';
+const VER = 'v1.15.031';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
