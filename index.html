@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.036</title>
+<title>CEG – Konvoj kísérő kampány v1.15.037</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -6579,43 +6579,36 @@ function cardBadges(s, k, noStep) {
         s.age +
         '%</span>'
       : '';
-  let h =
-    '<div style="' + pill + ';left:6px"><span title="Medálok">🏅 ' + (s.med | 0) + '</span>' + (ag ? ' ' + ag : '') + '</div>' +
-    offAlBadge(s) /* v1.14.877: riadó-jelző a grafikán */;
-  /* v1.15.036 (CFG.sensIcon): a lépés-négyzet alatt a szenzor-ikonok – ha a szenzor ebben a körben irányt adott (★) */
+  /* v1.15.036 (CFG.sensIcon): a szenzor-ikonok – v1.15.037: a medál mellett, ugyanabban a sávban – ha a szenzor ebben a körben irányt adott (★) */
+  let sI = '';
   try {
     if (+CFG.sensIcon) {
       const IC = { Radar: '📡', Sonar: '🔊', 'HF/DF': '📻', Hidrofon: '🎧' },
         ic = nm => IC[Object.keys(IC).find(k => String(nm).startsWith(k))] || '★',
-        J = (s.sens || []).filter(r => String(r[4]).startsWith('★'));
-      if (J.length) {
-        const used = r => (s.jokers || []).some(j => j.src === r[0] && j.used) || (s.dice || []).some(d => d.src === 'x' && d.sn === r[0] && d.used);
-        h +=
-          '<div style="position:absolute;top:' +
-          (!noStep && stepBoxOn(s) ? 78 : 30) +
-          'px;left:6px;display:flex;flex-direction:column;gap:3px;z-index:3">' +
-          J.map(
-            r =>
-              '<span title="' +
-              r[0] +
-              ': ' +
-              String(r[4]).replace(/"/g, '') +
-              ' (kocka ' +
-              r[3] +
-              ')' +
-              (used(r) ? ' – felhasználva' : '') +
-              '" style="display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:10px;background:rgba(13,43,74,.85);color:#ffe082;font:700 12px/16px sans-serif;border:1px solid #ffe082;' +
-              (used(r) ? 'opacity:.45' : '') +
-              '">' +
-              ic(r[0]) +
-              ' ' +
-              String(r[4]).replace(/^★\s*(kocka:\s*)?/, '') +
-              '</span>'
-          ).join('') +
-          '</div>';
-      }
+        J = (s.sens || []).filter(r => String(r[4]).startsWith('★')),
+        used = r => (s.jokers || []).some(j => j.src === r[0] && j.used) || (s.dice || []).some(d => d.src === 'x' && d.sn === r[0] && d.used);
+      sI = J.map(
+        r =>
+          ' <span title="' +
+          r[0] +
+          ': ' +
+          String(r[4]).replace(/"/g, '') +
+          ' (kocka ' +
+          r[3] +
+          ')' +
+          (used(r) ? ' – felhasználva' : '') +
+          '" style="color:#ffe082;' +
+          (used(r) ? 'opacity:.45' : '') +
+          '">' +
+          ic(r[0]) +
+          String(r[4]).replace(/^★\s*(kocka:\s*)?/, '') +
+          '</span>'
+      ).join('');
     }
   } catch (e) {}
+  let h =
+    '<div style="' + pill + ';left:6px"><span title="Medálok">🏅 ' + (s.med | 0) + '</span>' + (ag ? ' ' + ag : '') + sI + '</div>' +
+    offAlBadge(s) /* v1.14.877: riadó-jelző a grafikán */;
   /* v1.14.481: irány- / kanyar-kockánál a medál alatt egy négyzetben az aktuális lépés (csizma + szám / összes lépés) */
   try {
     if (!noStep && stepBoxOn(s)) {
@@ -11103,7 +11096,7 @@ const SETUP = [
         'Kétoldalas hajókártya: Irányítás | Sérülések (tervrajz, javítás, modul-táblák) – 0 = egyoldalas (v1.14.402)'
       ],
       ['cardBadge', 'Hajókártya: medál-szám (bal felső) és üzemanyag-jelző (jobb felső) a grafikán (0/1; v1.14.402)'],
-      ['sensIcon', 'Hajókártya: szenzor-ikonok a grafikán (0/1; v1.15.036) – a lépés-négyzet alatt egy-egy ikon, ha a szenzor ebben a körben irányt adott (★): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon (U-boat); mellette az irány (vagy a kanyar-kocka lapja), a felhasznált joker halványan. Az egér alatt a részletek'],
+      ['sensIcon', 'Hajókártya: szenzor-ikonok a grafikán (0/1; v1.15.036) – a medál mellett (v1.15.037) egy-egy ikon, ha a szenzor ebben a körben irányt adott (★): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon (U-boat); mellette az irány (vagy a kanyar-kocka lapja), a felhasznált joker halványan. Az egér alatt a részletek'],
       ['sloopImg', 'Black Swan sloop (BS, BB): az új oldalnézeti kép a kártyán és a tervrajz-nézetben (0/1; v1.14.399)'],
       [
         'dmgGrid',
@@ -37729,6 +37722,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.037 (2026-12-26) – a szenzor-ikonok a medál mellé kerültek (a felső sávba)
 //   v1.15.036 (2026-12-26) – SZENZOR-IKONOK a hajókártya grafikáján (CFG.sensIcon): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon, ha irányt adtak (az iránnyal)
 //   v1.15.035 (2026-12-26) – ÉJSZAKAI LÖVÉS (CFG.nightGun: radar-irány / reflektor ≤ 2 cella / világítólövedék d2), HIDROFON az U-boatnak (CFG.uHydro, uHydroQ), METOX / NAXOS riadó-kérdés üldözés közben (CFG.uMetox) – a Legénység modulon
 //   v1.15.034 (2026-12-26) – ÉJSZAKAI FELSZÍNI BELÉPÉS (CFG.uNightShal, alap 50%): este és éjjel az U-boat nagyobb eséllyel 0–1 mélységen lép be
@@ -38180,7 +38174,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.036';
+const VER = 'v1.15.037';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
