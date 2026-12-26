@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.032</title>
+<title>CEG – Konvoj kísérő kampány v1.15.033</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3846,7 +3846,7 @@ html[data-theme="white"]:not([data-skin]) body.uiRail #uiRail .rl.on, html[data-
 <div id="vHOME" style="display:none">
 <div class="hm-top"><h1>CEG</h1><div class="hm-sub">Convoy Escort Group Commander</div><div class="hm-sub2">Konvoj kísérő kampány</div><div class="hm-ver"><span id="hver"></span> · <span id="hm_st"></span></div></div>
 <div class="hm-in">
-<button class="hm-go" onclick="showView('OP')"><span>▶ Játék<small>az OP térkép: a kampány folytatása</small></span></button>
+<button class="hm-go" onclick="showView('OP')"><span>▶ Lejátszás<small>az OP térkép: a kampány folytatása</small></span></button>
 <div class="hm-grid">
 <button class="hm-b" onclick="CAMP.newCamp()"><span class="ic">🆕</span><span>Új kampány<small>újrakezdés az elejéről</small></span></button>
 <button class="hm-b" onclick="document.getElementById('imp').click()"><span class="ic">📂</span><span>Betöltés<small>mentett fájlból (.json)</small></span></button>
@@ -9091,6 +9091,7 @@ const CFG0 = {
   uReNear: 1,
   uNoReturn: 1 /* v1.14.935: a csatából kilépett U-boat feladta – ebben a csatában nem jön vissza */,
   uEndRun: 1 /* v1.14.935: elérhetetlen konvojnál nem lép ki: felszínen, a pálya szélén próbál a konvoj elé jutni */,
+  chaseOn: 1 /* v1.15.033: üldözés a német oldalnak (d6 kör egyenesen) */,
   uFull: 1 /* v1.14.936: U-boat FULL speed a felszínen (kérésre megkapja; büntetés: csak 1 merülés-kocka) */,
   uEndRunW: 4 /* v1.14.935: a kerülő U-boat elfogási céljának súlyszorzója */,
   bdLogFar: 2 /* v1.14.935: a vízibomba-kiértékelés a naplóban csak ennyi cellán belüli U-boatra (a távoli nem találhat) */,
@@ -10491,6 +10492,10 @@ const SETUP = [
         'Kötött mozgás, AI: elérhetetlen konvoj (0/1; v1.14.311): ha az U-boat aiB2GiveN egymást követő körben sem került legalább aiB2GiveD cellával közelebb a legközelebbi teherhajóhoz (és nincs lőtávolságban), feladja és a pályaszélen kilép (a kilépő kocka dönt)'
       ],
       ['aiB2GiveN', 'Elérhetetlen konvoj: ennyi kör javulás nélkül adja fel (alap 8)'],
+      [
+        'chaseOn',
+        'ÜLDÖZÉS a német oldalnak (0/1; v1.15.033; a sakktáblás módhoz): a felszínen lévő U-boat és a német felszíni hajó üldözést indíthat – d6 körig tartja az indításkori irányt teljes sebességgel, irány-kocka nélkül; lépésenként d6: 1–5 előre, 6 = 45° bármerre (kissé elviheti a helyes iránytól). Támadásra (lövés, közeli vízibomba, torpedó, légitámadás) véget ér, és abban a körben a hajó nem lő vissza (meglepték). Ha letelt, újra dönteni kell. Az U-boat bármikor félbehagyhatja és merülhet – üldözés közben csak 1 merülés-kockát kap (ez az egyenes irány ára). A kísérők szabálya nem változik. Az AI is így üldöz (az U-boat a konvoj elé kerüléskor, a felszíni hajó, ha messze van a céljától és arra néz). 0 = a régi FULL speed'
+      ],
       [
         'uFull',
         'U-boat FULL speed (0/1; v1.14.936): a felszínen lévő U-boat kérésre (dobás nélkül) FULL speedet kap – a következő körtől mindig a legnagyobb sebességgel halad (VIIC: 2), de büntetésből csak 1 merülés-kockát kap. Ha lemerül (mélység > 0) vagy kikapcsolja, a FULL speed megszűnik, és visszakapja az összes merülés-kockát. Az AI a konvoj elé kerüléskor (uEndRun) kéri. A kapcsoló az U-boat kártyáján a fullSpdBtn-től függetlenül látszik'
@@ -13500,7 +13505,13 @@ function turnFor(s) {
         ? Math.max(0, bb - Math.min(s.idx | 0, 1))
         : Math.min(mxb, bb + (s.dep > 0 ? +CFG.schRech || 0 : +CFG.subRech || 0));
   } /* légperiszkóppal 1/8-on nem fogy, hanem töltődik */
-  if (U && s.full && (s.dep > 0 || !+CFG.uFull)) {
+  /* v1.15.033 (chaseOn): az üldözés körei fogynak; letelt / lemerült → vége (újra dönteni kell) */
+  if (s.chase) {
+    if (s.chase.k0 < turn) s.chase.n--;
+    if (s.chase.n <= 0) chaseEnd(s, 'letelt – új döntés kell');
+    else if (U && s.dep > 0) chaseEnd(s, 'lemerült');
+  }
+  if (U && s.full && !s.chase && (s.dep > 0 || !+CFG.uFull)) {
     s.full = false; // v1.14.936: lemerült – vége a FULL speednek, visszajár az összes merülés-kocka
     say(s.id + ': lemerült – a FULL speed megszűnt.');
   }
@@ -15515,6 +15526,10 @@ function fatFx(tp, k0) {
 function fire(b) {
   const s = sel;
   if ((s && s.done) || uLock(s) || uGate(s)) return;
+  if (chaseSurp(s)) {
+    say(s.id + ': meglepték – ebben a körben nem lőhet.'); // v1.15.033
+    return;
+  }
   if (s && s.t == 'U' && s.dep == 0 && wxTpBan()) {
     say(s.id + ': az erős hullámzás miatt a felszínen nem torpedózhat (előbb merüljön 1/8-ra).');
     return;
@@ -16065,6 +16080,92 @@ function diceAny(s) {
   return s.dice.some(ok) || (s.t != 'U' && (s.jokers || []).some(j => !j.used));
 }
 /* need: ha kanyar-kockánál már nincs használható kocka (pl. csak 90°-os maradt az első lépés után), a hátralévő lépések elvesznek: a mozgás véget ér (v1.14.441) */
+/* ===== ÜLDÖZÉS (v1.15.033, CFG.chaseOn) – a német oldal (felszíni U-boat, német felszíni hajó) =====
+   s.chase = { n: hátralévő körök, d: a tartott irány, k0: az indítás köre }; s.surp = a kör, amelyben meglepték (nem lőhet). */
+let CHASE_RUN = false; // az üldöző lépések futnak (a kézi irány-gombok ilyenkor tiltva)
+const chaseOk = s => !!(+CFG.chaseOn && s && ((s.t == 'U' && (s.dep | 0) === 0) || (s.t == 'E' && s.en)));
+const chaseOn = s => !!(+CFG.chaseOn && s && s.chase && s.chase.n > 0);
+const chaseSurp = s => !!(+CFG.chaseOn && s && s.surp === turn);
+function chaseStart(s) {
+  if (!chaseOk(s) || s.chase) return;
+  const n = R(1, 6, null, 'ennyi körig tart', null, null, s.id + ': üldözés hossza (d6 kör)');
+  s.chase = { n, d: s.dir, k0: turn };
+  s.full = true; // teljes sebesség (az U-boatnak csak 1 merülés-kocka)
+  say(s.id + ': 🎯 üldözés ' + AR[s.dir] + s.dir + ' irányba, ' + n + ' körig (lépésenként d6: 1–5 előre, 6 = 45°).');
+}
+function chaseEnd(s, why) {
+  if (!s || !s.chase) return;
+  s.chase = null;
+  s.full = false;
+  say(s.id + ': az üldözés véget ért' + (why ? ' (' + why + ')' : '') + '.');
+}
+/* chaseMoves: az üldöző hajó lépései (vakon): lépésenként d6 – 1–5 a tartott irány, 6 = ±45° */
+function chaseMoves(s) {
+  if (!chaseOn(s)) return;
+  const keep = sel;
+  sel = s;
+  CHASE_RUN = true;
+  try {
+    let g = 0;
+    while (!s.done && s.idx < need(s) && g++ < 12) {
+      const i0 = s.idx,
+        r = R(1, 6, null, '1–5 előre, 6 = 45°', null, null, s.id + ': üldözés irány-kocka (d6)'),
+        d = r < 6 ? s.chase.d : nd(s.chase.d + (R(0, 1) ? 1 : -1));
+      ch(s.idx, d);
+      if (s.idx === i0) break; // foglalt cella / pályaszél: nincs több lépés
+    }
+  } finally {
+    CHASE_RUN = false;
+  }
+  if (keep && keep !== s && ships.includes(keep)) sel = keep;
+}
+/* chaseHitEv: az eseményből (lövés, közeli bomba, torpedó, légitámadás) – a megtámadott üldöző hajó üldözése véget ér, meglepték */
+function chaseHitEv(o) {
+  if (!+CFG.chaseOn || !o) return;
+  const ids = o.t === 'gun' ? [o.tg] : o.t === 'bNear' || o.t === 'uHit' ? [o.u] : o.t === 'tpMiss' || o.t === 'air' ? [o.ship] : [];
+  ids.forEach(id => {
+    const q = ships.find(x => x.id === id);
+    if (q && q.chase) {
+      chaseEnd(q, 'támadás érte – meglepték, ebben a körben nem lő vissza');
+      q.surp = turn;
+    }
+  });
+}
+/* a kézi gombok (Hajókártya) */
+function chaseGo1() {
+  if (sel && chaseOk(sel)) chaseStart(sel);
+  card();
+  draw();
+}
+function chaseGo() {
+  if (sel) chaseMoves(sel);
+  draw();
+  card();
+}
+function chaseStop() {
+  chaseEnd(sel, 'félbehagyta');
+  card();
+}
+function chaseUI(s) {
+  if (!chaseOk(s) && !s.chase) return '';
+  if (s.chase)
+    return (
+      '<div style="margin-top:6px;border:1px solid #c62828;border-radius:5px;padding:4px">🎯 <b>Üldözés</b> ' +
+      AR[s.chase.d] +
+      s.chase.d +
+      ' irányba – még ' +
+      s.chase.n +
+      ' kör' +
+      (!s.done && s.idx < need(s) ? ' <button class="go" onclick="chaseGo()">▶ Üldöző lépések</button>' : '') +
+      ' <button onclick="chaseStop()" title="Félbehagyja (az U-boat utána merülhet)">Üldözés vége</button></div>'
+    );
+  return (
+    '<div style="margin-top:6px"><button onclick="chaseGo1()" title="d6 körig a mostani irányt tartja teljes sebességgel; lépésenként d6: 1–5 előre, 6 = 45°">🎯 Üldözés indítása (d6 kör, ' +
+    AR[s.dir] +
+    s.dir +
+    ')</button></div>'
+  );
+}
 const need = s => {
   const n = needBase(s);
   return Array.isArray(s.dice) && s.idx < n && !diceAny(s) ? s.idx : n;
@@ -16613,6 +16714,10 @@ function diceUI(s) {
 }
 // chd: egy kocka felhasználása a soron következő lépésre (a STOP kocka: a lépés kimarad)
 function chd(k) {
+  if (sel && chaseOn(sel) && !CHASE_RUN) {
+    say(sel.id + ': üldözés közben a lépések automatikusak (▶ Üldöző lépések) – vagy hagyd félbe.');
+    return;
+  }
   const s = sel;
   if (!s || s.done || !s.dice || s.t == 'A') return;
   const d = s.dice[k];
@@ -16688,6 +16793,10 @@ function ownBusy(s, nx, ny, d, m) {
 // ch: a soron következő lépés végrehajtása a választott irányba (pályaszélen csak fordul; azonos mezőn ütközésvizsgálat).
 function ch(i, d) {
   const s = sel;
+  if (s && chaseOn(s) && !CHASE_RUN) {
+    say(s.id + ': üldözés közben a lépések automatikusak (▶ Üldöző lépések) – vagy hagyd félbe.');
+    return;
+  }
   if (s && s.t == 'U' && !s.done && s.dep == 0 && dieOut(s) && !uLock(s)) {
     say(
       s.id +
@@ -17263,6 +17372,7 @@ function gunAA(g) {
   return !m || +m[1] <= (+CFG.aaCalMax || 140);
 }
 function shootCore(s, gi, t, cell) {
+  if (chaseSurp(s)) return ''; // v1.15.033: meglepték – ebben a körben nem lő vissza
   if (s.gu[gi] || !(t.dep == null || t.dep == 0)) return '';
   if (t.t == 'U' && !s.en) rplAtk(s.id, t); // v1.14.845: lövés az U-boatra = támadás
   if (t.t == 'A' && !gunAA(D[s.c].gun[gi])) return '';
@@ -19997,7 +20107,8 @@ function aiTurnZ(z) {
         (R(0, 100) / 100 - 0.5) * CFG.aiNoise * 0.5;
     if (!best || sc > best.sc) best = { sc, seq, f };
   }
-  if (best)
+  if (chaseOn(z)) chaseMoves(z); // v1.15.033: üldözés közben vakon halad
+  else if (best)
     for (const s of best.seq) {
       if (s.k != null) chd(s.k);
       else if (s.f) ch(z.idx, z.dir);
@@ -20081,6 +20192,14 @@ function aiTurnZ(z) {
     leaveMap(z, 'AI: ' + (z.brk ? 'elszakad' : hz ? 'sérült' : 'lemaradt'));
     return;
   }
+  /* v1.15.033 (chaseOn): ha messze van a céljától és arra néz, üldözést indít (a következő körtől) */
+  if (+CFG.chaseOn && !z.chase && !wantOut && !z.brk && goal && ships.includes(goal)) {
+    const rgM = Math.max(0, ...mounts(z.c).map(M => Math.min(D[z.c].gun[M.idx[0]][1], CFG.calCap))),
+      td = jokTgtDir(z, q => q === goal);
+    let off = td == null ? 9 : Math.abs(td - z.dir);
+    off = Math.min(off, 8 - off);
+    if (cheb(z, goal) > rgM + 2 && off <= 1) chaseStart(z);
+  }
   fin();
 }
 // aiTurnU: az AI-val vezérelt U-boat köre: mélység-választás és lépések (a legjobb pontszámú kombináció), javítás, torpedózás, majd a kör lezárása (itt dől el a bombák hatása)
@@ -20163,14 +20282,21 @@ function aiTurnU(u) {
     return;
   }
   const info = [];
-  if (best.d !== u.dep && !u.dch) {
-    dep(best.d);
-    info.push('mélység ' + best.d);
-  }
-  for (const s of best.seq) {
-    if (s.k != null) chd(s.k);
-    else if (s.f) ch(u.idx, u.dir);
-    else ch(u.idx, s.d);
+  /* v1.15.033 (chaseOn): üldözés közben vakon halad; ha az AI merülne, félbehagyja */
+  if (chaseOn(u) && (best.d === u.dep || u.dch)) {
+    chaseMoves(u);
+    info.push('üldöz (' + u.chase.n + ' kör)');
+  } else {
+    if (chaseOn(u)) chaseEnd(u, 'merül');
+    if (best.d !== u.dep && !u.dch) {
+      dep(best.d);
+      info.push('mélység ' + best.d);
+    }
+    for (const s of best.seq) {
+      if (s.k != null) chd(s.k);
+      else if (s.f) ch(u.idx, u.dir);
+      else ch(u.idx, s.d);
+    }
   }
   const alive = uPost(u);
   let fi = -1;
@@ -20226,7 +20352,10 @@ function aiTurnU(u) {
     }
   }
   /* v1.14.936 (uFull): a konvoj elé kerülő AI U-boat a felszínen FULL speedet kér; ha már nem kerül, vagy lemerült, kikapcsolja */
-  if (+CFG.uFull) {
+  if (+CFG.chaseOn) {
+    /* v1.15.033: a konvoj elé kerülő AI U-boat üldözést indít (a következő körtől d6 körig egyenesen) */
+    if (u.endRun && !u.brk && u.dep == 0 && !u.chase && ships.includes(u)) chaseStart(u);
+  } else if (+CFG.uFull) {
     const want = !!(u.endRun && !u.brk && u.dep == 0); // v1.14.938: elszakadva nem kerül, nem kér FULL speedet
     if (want && !u.full) say(u.id + ' (AI): FULL speed – a konvoj elé kerül (csak 1 merülés-kocka).');
     u.full = want;
@@ -20870,6 +20999,7 @@ function zLeaveNow(z) {
   return t;
 }
 function aiTorpZ(z) {
+  if (chaseSurp(z)) return; // v1.15.033: meglepték
   const zh = !!(CFG.zHard && z.en);
   if (z.tp == null || z.tp < 1 || (z.tub || []).filter(Boolean).length < (zh ? Math.max(1, +CFG.zTpTub || 1) : 3)) return;
   let best = null; // zHard: már 1 betöltött csőnél is lő
@@ -23059,6 +23189,9 @@ let EVL = [],
   EVFULL = false,
   EVK1 = 0; /* EVK1: a step() torpedó-2. szakaszában 1 → az esemény a következő kör számát kapja */
 function evAdd(o) {
+  try {
+    chaseHitEv(o); // v1.15.033: az üldözés megszakítása támadásra
+  } catch (e) {}
   if (!+CFG.evLog) return;
   o.k = (typeof turn !== 'undefined' ? turn : 0) + (EVK1 && !o.nk1 ? 1 : 0);
   delete o.nk1; /* nk1: azonnal (say) naplózott esemény – marad a mostani kör */
@@ -32052,12 +32185,13 @@ function card() {
         ? '<!--kesz-->'
         : '<div style="margin-top:6px"><button class="go" onclick="finChk()">Kész</button></div>'; /* kStick: csak a felső (ragadós) KÉSZ marad */
     /* v1.14.768 (CFG.fullSpdBtn): a FULL speed kapcsoló alapból rejtve */
-    if (s.t != 'A' && (+CFG.fullSpdBtn || (s.t == 'U' && +CFG.uFull && (s.dep == 0 || s.full))))
+    if (chaseOk(s) || s.chase) h += chaseUI(s); // v1.15.033
+    if (s.t != 'A' && !(+CFG.chaseOn && (s.t == 'U' || s.en)) && (+CFG.fullSpdBtn || (s.t == 'U' && +CFG.uFull && (s.dep == 0 || s.full))))
       h +=
         '<br><label><input type="checkbox" ' +
         (s.full ? 'checked ' : '') +
         'onchange="fs(this.checked)"> FULL speed (következő körtől)</label>';
-    else if (s.full && !+CFG.fullSpdBtn && s.t != 'U') s.full = false; // rejtett kapcsolónál nincs FULL speed (az U-boatnak az uFull szól)
+    else if (s.full && !s.chase && !+CFG.fullSpdBtn && s.t != 'U') s.full = false; // rejtett kapcsolónál nincs FULL speed (az U-boatnak az uFull szól)
   }
   if (+CFG.cardWrap)
     h +=
@@ -37426,6 +37560,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.033 (2026-12-26) – ÜLDÖZÉS a német oldalnak (CFG.chaseOn): d6 körig egyenesen, lépésenként d6 (1–5 előre, 6 = 45°), támadásra vége és nem lő vissza; U-boat bármikor merülhet (1 merülés-kocka); AI is; Főoldal: „Játék” → „Lejátszás”
 //   v1.15.032 (2026-12-26) – RADAR ÉS SZONÁR SZÉTVÁLASZTVA (CFG.radSurf): a radar-joker csak felszíni célra (felszíni U-boat, német felszíni hajó; a német oldalnak a szövetséges hajók), a legközelebbi felé; a HF/DF csak felszíni U-boatra; a szonár változatlan
 //   v1.15.031 (2026-12-26) – NÉMET FELSZÍNI HAJÓ: a közeli belépés alapból KI (zEntNear 0); ELŐJEL a belépés előtt (CFG.zWarnT, alap 2 kör): irány, távolság, a legjobb érzékelő szerint (radar / HF/DF / füst)
 //   v1.15.030 (2026-12-26) – NÉMET FELSZÍNI HAJÓ: belépés az elfogás oldalán a konvojhoz legközelebb (CFG.zEntNear), a felzárkózó hajó nem „lemaradt” (CFG.zLagClose)
@@ -37873,7 +38008,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.032';
+const VER = 'v1.15.033';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
