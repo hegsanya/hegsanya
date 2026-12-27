@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.038</title>
+<title>CEG – Konvoj kísérő kampány v1.15.039</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -26135,8 +26135,9 @@ function rptOff(E) {
     sunk = [...new Set(fates.filter(x => x.f == 'elsüllyed').map(x => x.id).concat(sunkLater))],
     /* v1.14.991 (repSurf): az ágyútűzben megállt / sérült teherhajó is */
     gunM = +CFG.repSurf ? E.gun.filter(g => g.hit && /^M/.test(g.tg)) : [],
-    stop = [...new Set(fates.filter(x => x.f == 'megáll').map(x => x.id).concat(gunM.filter(g => /megáll/.test(g.res)).map(g => g.tg), +CFG.repSurf ? E.sunk.filter(x => /^M/.test(x.id) && x.kind == 'megállt').map(x => x.id) : []))].filter(id => !sunk.includes(id)),
-    hurtM = [...new Set(mHits.map(h => h.ship).concat(gunM.map(g => g.tg)))].filter(id => !sunk.includes(id) && !stop.includes(id)),
+    airM = (E.airB || []).filter(a => a.dmg && a.ship && /^M/.test(a.ship) && !/elsüllyed/.test(a.res || '')), // v1.15.039: bombatalálat teherhajón
+    stop = [...new Set(fates.filter(x => x.f == 'megáll').map(x => x.id).concat(gunM.filter(g => /megáll/.test(g.res)).map(g => g.tg), airM.filter(a => /megáll/.test(a.res || '')).map(a => a.ship), +CFG.repSurf ? E.sunk.filter(x => /^M/.test(x.id) && x.kind == 'megállt').map(x => x.id) : []))].filter(id => !sunk.includes(id)),
+    hurtM = [...new Set(mHits.map(h => h.ship).concat(gunM.map(g => g.tg), airM.map(a => a.ship)))].filter(id => !sunk.includes(id) && !stop.includes(id)),
     tonsOf = id => Math.max(0, ...mHits.filter(h => h.ship === id).map(h => h.tons || 0), ...E.gun.filter(g => g.tg === id).map(g => g.tons || 0), (typeof find === 'function' && find(id) && find(id).tons) || 0, ((typeof KL !== 'undefined' && KL.find(x => x.id === id)) || {}).tons || 0),
     tons = sunk.reduce((a, id) => a + tonsOf(id), 0),
     /* bombák */
@@ -26348,6 +26349,18 @@ function rptOff(E) {
   /* v1.14.991: az ellenséges hadihajók sorsa */
   if (Z.length)
     B.push({ li: Z.map(z => zName(z) + ': ' + (E.zDead[z] ? 'elsüllyesztve' + (E.zDead[z].killer ? ' (' + E.zDead[z].killer + ')' : '') : E.uExit[z] != null ? 'elszakadt' + (E.uHits.some(h => h.u === z) || E.gun.some(g => g.tg === z && g.hit) ? ', megrongálva' : '') : 'a harctéren maradt')) });
+  /* v1.15.039: a sérült (nem elveszett) kísérőhajók – légitámadás, torpedó, ágyútűz */
+  {
+    const eH = [
+      ...new Set(
+        (E.airB || [])
+          .filter(a => a.dmg && a.ship && !/^M/.test(a.ship))
+          .map(a => a.ship)
+          .concat((E.tHits || []).filter(h => h.ship && !/^M/.test(h.ship)).map(h => h.ship), (E.gun || []).filter(g => g.hit && g.tg && ESC.some(q => q.id === g.tg)).map(g => g.tg))
+      )
+    ].filter(id => !ESC.some(q => q.id === id && q._lost));
+    if (eH.length) B.push({ li: ['Sérült kísérőhajó: ' + eH.map(id => (ESC.find(q => q.id === id) ? shipNm(ESC.find(q => q.id === id)) : id)).join(', ')] });
+  }
   /* v1.14.987: az elveszett kísérőhajó(k) */
   const lostE = ESC.filter(q => q._lost);
   if (lostE.length) B.push({ li: lostE.map(q => 'Elveszett kísérőhajó: ' + shipNm(q) + ' – ' + (/\d+\/\d+/.test(q.why || '') ? 'megsemmisült (' + q.why + ')' : q.why || 'elsüllyedt') + (q.by ? ' (' + (typeof q.by == 'string' ? q.by : q.by.id || '') + ')' : '')) });
@@ -26393,7 +26406,12 @@ function rptOff(E) {
     );
   else if (sunk.length) V.push('A támadás ' + (sunk.length > 1 ? 'kisebb' : 'egyetlen hajó') + ' veszteséget okozott; a kötelék rendje megmaradt.');
   else if (U.length) V.push('A kíséret sikeresen elhárította a támadást: kereskedelmi hajó nem veszett el.');
-  else V.push('A nap ellenséges támadás nélkül telt.');
+  else if (Z.length) V.push('A kíséret elhárította a felszíni támadást: kereskedelmi hajó nem veszett el.'); // v1.15.039
+  else if ((E.airIn || []).length || (E.airB || []).length) {
+    /* v1.15.039: a légitámadás nem „támadás nélküli nap” */
+    const nDn = (E.airB || []).filter(a => a.down).length + (E.airDn || []).length;
+    V.push('A légitámadást a kíséret és a konvoj légvédelme elhárította: kereskedelmi hajó nem veszett el' + (nDn ? ', ' + taleNum(nDn, false, true) + ' ellenséges gép lezuhant' : '') + '.');
+  } else V.push('A nap ellenséges támadás nélkül telt.');
   if (act.length) {
     /* v1.14.987: a „korai időszak” hajója az időben elsőként bombázó (nem a legtöbbet dobó) */
     const first = q => Math.min(...Object.keys(E.bombs[q.id] || {}).map(Number), 1e9),
@@ -37722,6 +37740,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.039 (2026-12-27) – HIVATALOS JELENTÉS: a légitámadásban sérült teherhajó a „Sérült, de úszóképes” sorba; „Sérült kísérőhajó” sor; az értékelés légi- / felszíni támadásnál nem „támadás nélkül telt”
 //   v1.15.038 (2026-12-26) – ÚTVONAL-KIKÖTŐ KERET NÉLKÜL (ECO.rtBaseFree): a csak a te útvonaladat kiszolgáló kikötő (Halifax) állománya a tiéd; közös kikötőben (Liverpool) az alapkíséret (ECO.rtBaseN = 5) keret nélkül, a többlet a keretből
 //   v1.15.037 (2026-12-26) – a szenzor-ikonok a medál mellé kerültek (a felső sávba)
 //   v1.15.036 (2026-12-26) – SZENZOR-IKONOK a hajókártya grafikáján (CFG.sensIcon): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon, ha irányt adtak (az iránnyal)
@@ -38175,7 +38194,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.038';
+const VER = 'v1.15.039';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.

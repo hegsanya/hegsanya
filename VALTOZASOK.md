@@ -671,6 +671,7 @@ v1.14.417 (2026-11-09) – a napfény és a csillogás (W0–W1) a TELJES taktik
 v1.14.416 (2026-11-09) – a belső felhők kisebbek (3–6 cella) és szintenként sötétednek / szaporodnak: W2 fehér, W3 szürke, W4 sötét, összefüggő tömbökben (csoportok); a pályát nem borítják el
 ```
 
+- v1.15.039 (2026-12-27) – Hivatalos jelentés: a légitámadásban sérült teherhajó a „Sérült, de úszóképes” sorba kerül; új „Sérült kísérőhajó” sor (légitámadás, torpedó, ágyútűz); az értékelés légitámadásnál „A légitámadást a kíséret és a konvoj légvédelme elhárította … N gép lezuhant”, felszíni támadásnál „elhárította a felszíni támadást” – nem „támadás nélkül telt”.
 - v1.15.038 (2026-12-26) – Útvonal-kikötő keret nélkül (ECO.rtBaseFree): ha egy kikötőből csak a te útvonalad konvojjai indulnak (Halifax: HX, SC), annak állománya a tiéd – keret nélkül választhatsz belőle, és nem lesznek 🔖 kölcsönhajók (a célban a WAC-hoz kerülnek). Közös kikötőben (Liverpool) az alapkíséret (ECO.rtBaseN = 5 hajó / indulás) keret nélkül, a többlet a keretből fogy.
 - v1.15.037 (2026-12-26) – A szenzor-ikonok a medál mellé, a grafika felső sávjába kerültek (🏅 0 📡↙6 📻↙6 🔊↙6).
 - v1.15.036 (2026-12-26) – Szenzor-ikonok a Hajókártya grafikáján (CFG.sensIcon): a lépés-négyzet alatt 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon, ha ebben a körben irányt adott – mellette az irány (kanyar-kockánál a lap), a felhasznált halványan; az egér alatt a kocka.
