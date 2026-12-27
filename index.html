@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.039</title>
+<title>CEG – Konvoj kísérő kampány v1.15.040</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9386,6 +9386,7 @@ const CFG0 = {
   uHydro: 1 /* v1.15.035: hidrofon-joker a víz alatti U-boatnak (a Legénység modulon) */,
   uHydroQ: 3 /* v1.15.035: a hidrofon kockája (d3; a Legénység sérülése rontja) */,
   uMetox: 1 /* v1.15.035: Metox / Naxos radar-figyelmeztető (riadó-kérdés üldözés közben) */,
+  crewSens: 1 /* v1.15.040: a Legénység sérülése rontja a szenzor-kockát (2 pontonként +1), mindkét oldalon */,
   todNoon: 1 /* v1.14.896: a taktikai nap déltől délig (középen az éjszaka); az OP-nap nem változik */,
   todTint: 1 /* v1.14.851: a tenger színezése a napszak szerint */,
   todVis: 1 /* v1.14.851: éjszakai látótáv-csökkenés (csak szabad mozgás) */,
@@ -10222,6 +10223,7 @@ const SETUP = [
       ['uDieNightD', 'U-boat belépés (v1.14.900): a kocka este és éjjel (alap 15)'],
       ['nightGun', 'Éjszakai lövés a felszíni U-boatra (0/1; v1.15.035): este és éjjel (napszak) a kísérő a lőtávján belül csak akkor lőhet a felszínen lévő U-boatra, ha (1) a radarja ebben a körben irányt adott (★), vagy (2) legfeljebb 2 cellára van – REFLEKTOR (kocka nélkül; a fény elárulja: az U-boat torpedózhat rá, riadómerülhet), vagy (3) a célt ebben a körben világítólövedék megvilágította. Különben a lövés VILÁGÍTÓLÖVEDÉK: nem talál, d2-vel (50%) megvilágítja a célt – utána arra a célra ebben a körben minden kísérő lőhet. Az U-boat éjjel nem használja a fedélzeti ágyút. Torpedó, vízibomba nem változik. 0 = a régi'],
       ['uHydro', 'Hidrofon az U-boatnak (0/1; v1.15.035; sakktáblás mód): a víz alatti (1/8-tól) U-boat a kísérők szonárjához hasonló joker-irányt kaphat – véletlen irány a hajó iránya ±jokClamp-on belül (a játékos dönti el, közelít vagy elszakad vele; az AI a célja szerint). Nem új modul: a Legénységhez kötött (a sérülése rontja a kockát, kiesett Legénységnél nincs); sérült kormánynál nem működik'],
+      ['crewSens', 'Legénység és szenzorok (0/1; v1.15.040): a Legénység sérülése mindkét oldalon rontja a szenzor-joker kockáját – 2 sérülési pontonként +1 lap (1: nincs hatás, 2–3: +1, 4–5: +2), kiesett Legénységnél nincs joker. Kísérő: radar, szonár, HF/DF; U-boat: hidrofon, Metox / Naxos. A szenzormodulok külön maradnak (a modul sérülése az adott szenzort viszi el). 0 = a kísérőnél nincs hatás, az U-boatnál pontonként +1 (a v1.15.035 szabálya)'],
       ['uHydroQ', 'Hidrofon: a joker-kocka (alap d3; joker, ha = 1; a Legénység sérülése +1 / fok)'],
       ['uMetox', 'Metox / Naxos (0/1; v1.15.035): ha egy kísérő radarja ebben a körben irányt ad egy ÜLDÖZŐ U-boatra, az U-boat radarbesugárzást érzékelhet: 1942-08-tól Metox d2, 1943-04-től d4 (a centiméteres Type 271-et nem fogja), 1943-10-től Naxos d3 (joker, ha = 1; a Legénység sérülése +1 / fok, kiesett Legénységnél nincs). Érzékeléskor kérdés: „Radarbesugárzást érzékeltünk – riadó?” – igen: az üldözés véget ér (a kör végén merülhet, ha a mélység-kocka engedi). Az AI riadót fúj, ha kísérő van 8 cellán belül'],
       ['uNightShal', 'Éjszakai felszíni belépés (v1.15.034; %, alap 50, 0 = ki): este és éjjel (napszak bekapcsolva) az U-boat ennyi % eséllyel felszínen vagy periszkópmélységen (0–1) lép be, egyébként a szokásos 0..max mélységen – az éjszakai felszíni támadás. Nappal nem változik. Nincs meglepetés-lövés: a kör végén lőhet, ha tud'],
@@ -13602,9 +13604,9 @@ function turnFor(s) {
      nem külön modul: a Legénység sérülése rontja a kockát, kiesett Legénységnél és sérült kormánynál nincs */
   if (U && CFG.jokerOn && +CFG.uHydro && (s.dep | 0) > 0) {
     const jc = mi(s, 'Legén'),
-      cd = jc >= 0 ? s.st[jc] | 0 : 0,
+      cd = jc >= 0 ? (s.dmg || [])[jc] | 0 : 0, // v1.15.040: a sérülés a dmg-ben (az st a kiesés jele)
       cmax = jc >= 0 ? D[s.c].mod[jc][1] : 6,
-      n = Math.max(1, (+CFG.uHydroQ || 3) + cd);
+      n = Math.max(1, (+CFG.uHydroQ || 3) + (+CFG.crewSens ? Math.floor(cd / 2) : cd)); // v1.15.040: 2 pontonként +1
     let roll = '–',
       jk = '–';
     if (cd >= cmax) jk = 'Legénység kiesett';
@@ -13647,8 +13649,12 @@ function turnFor(s) {
             ? s.sq
             : D[s.c].son;
       if (!q) return;
+      /* v1.15.040 (CFG.crewSens): a Legénység sérülése 2 pontonként +1 a kockán; kiesett Legénységnél nincs joker */
       const W = hf ? (+CFG.hfWx ? Wx : 0) : Wx,
-        n = Math.max(1, q + W);
+        cjE = +CFG.crewSens ? mi(s, 'Legén') : -1,
+        cdE = cjE >= 0 ? (s.dmg || [])[cjE] | 0 : 0,
+        cOutE = cjE >= 0 && cdE >= D[s.c].mod[cjE][1],
+        n = Math.max(1, q + W + Math.floor(cdE / 2));
       let roll = '–',
         jk = '–';
       /* v1.15.032 (CFG.radSurf): a radar csak felszíni célt, a HF/DF csak felszíni U-boatot fog – cél nélkül nincs joker-kocka */
@@ -13656,6 +13662,7 @@ function turnFor(s) {
         tD = rs && (ra || hf) ? jokTgtDir(s, ra ? radTgt(s) : hfTgt()) : null;
       if (s.st[j] != 0) jk = 'modul kiesett';
       else if (rudder) jk = 'kormány sérült';
+      else if (cOutE) jk = 'Legénység kiesett'; // v1.15.040
       else if (rs && (ra || hf) && tD == null) jk = ra ? 'nincs felszíni cél' : 'nincs rádiózó U-boat';
       else {
         const r = R(1, n, null, '★ szenzor-joker, ha = 1', null, null, s.id + ': ' + nm + ' joker-kocka (d' + n + ')');
@@ -16252,9 +16259,9 @@ function metoxPing(by) {
   const q0 = metoxQ();
   if (!q0) return;
   const jc = mi(u, 'Legén'),
-    cd = jc >= 0 ? u.st[jc] | 0 : 0;
+    cd = jc >= 0 ? (u.dmg || [])[jc] | 0 : 0; // v1.15.040: a sérülés a dmg-ben
   if (jc >= 0 && cd >= D[u.c].mod[jc][1]) return; // kiesett Legénység
-  const n = q0 + cd,
+  const n = q0 + (+CFG.crewSens ? Math.floor(cd / 2) : cd), // v1.15.040: 2 pontonként +1
     nm = metoxQ() === 3 ? 'Naxos' : 'Metox';
   if (R(1, n, null, 'érzékeli, ha = 1', null, null, u.id + ': ' + nm + ' (d' + n + ')') != 1) return;
   if (aiOn(u)) {
@@ -37740,6 +37747,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.040 (2026-12-27) – LEGÉNYSÉG ÉS SZENZOROK (CFG.crewSens): 2 sérülési pontonként +1 a szenzor-kockán, mindkét oldalon; FLOTTA: az Útvonal fülön beosztott saját hajó „🗂 Beosztva: ON118 – MA indul”, fejlesztés / átépítés / javítás / felújítás addig tiltva
 //   v1.15.039 (2026-12-27) – HIVATALOS JELENTÉS: a légitámadásban sérült teherhajó a „Sérült, de úszóképes” sorba; „Sérült kísérőhajó” sor; az értékelés légi- / felszíni támadásnál nem „támadás nélkül telt”
 //   v1.15.038 (2026-12-26) – ÚTVONAL-KIKÖTŐ KERET NÉLKÜL (ECO.rtBaseFree): a csak a te útvonaladat kiszolgáló kikötő (Halifax) állománya a tiéd; közös kikötőben (Liverpool) az alapkíséret (ECO.rtBaseN = 5) keret nélkül, a többlet a keretből
 //   v1.15.037 (2026-12-26) – a szenzor-ikonok a medál mellé kerültek (a felső sávba)
@@ -38194,7 +38202,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.039';
+const VER = 'v1.15.040';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -42641,6 +42649,7 @@ const CAMP = {
     const f = this.get(id),
       P = f && PORTS_T[f.loc];
     if (!f || !P || !P.upg || f.st !== 'ready') return;
+    if (typeof rtAsgBlock === 'function' && rtAsgBlock(f)) return; // v1.15.040: beosztva egy induló konvojhoz
     list = list.filter(w => f.off[w] && !(w === 'hhi' && f.hh) && !(w === 'hfi' && f.hf));
     const cost = list.reduce((a, w) => a + (w === 'hfi' ? +ECO.hfFitCost : w === 'hhi' ? +ECO.hhFitCost : +ECO.upgCost), 0);
     if (!list.length || cost > this.egp) return;
@@ -43024,6 +43033,7 @@ const CAMP = {
     const f = this.get(id),
       P = f && PORTS_T[f.loc];
     if (!f || !REFIT[f.cls] || !P || !P.upg || f.st !== 'ready') return;
+    if (typeof rtAsgBlock === 'function' && rtAsgBlock(f)) return; // v1.15.040
     if (this.rfYear() < ECO.refitYear) return;
     const c = this.rfCalc(f);
     if (!c.n || !c.ok || c.cost > this.egp) return;
@@ -47481,11 +47491,12 @@ const CAMP = {
     });
     O.push({ k: 'tf', t: '⚔ Kötelékbe', ok: rd && !this.worn(f), why: rd ? 'elhasználódott' : 'nem kész' });
     if (+ECO.lendOn && +ECO.npcOn && !f.npcE) O.push({ k: 'lend', t: '📤 Bérbe a következő NPC-konvojhoz', ok: rd, why: 'nem kész' });
+    const asg = typeof rtAsgTx === 'function' ? rtAsgTx(f) : ''; // v1.15.040: beosztva egy induló konvojhoz
     O.push({
       k: 'rep',
       t: '🔧 Javítás (ingyenes)',
-      ok: !!fp.rep && rd && dsum > 0,
-      why: !fp.rep ? 'itt nincs javítóműhely' : dsum <= 0 ? 'nincs sérülés' : 'nem kész'
+      ok: !!fp.rep && rd && dsum > 0 && !asg,
+      why: asg ? asg.replace('🗂 ', '') + ' (Útvonal fül)' : !fp.rep ? 'itt nincs javítóműhely' : dsum <= 0 ? 'nincs sérülés' : 'nem kész'
     });
     if (ECO.ageOn) {
       const free = +ECO.svcFree,
@@ -47493,8 +47504,8 @@ const CAMP = {
       O.push({
         k: 'svc',
         t: free ? '🛠 Felújítás (ingyenes, dokkra vár)' : '🛠 Szerviz (' + cost + ' EGp, ' + this.svcDaysOf(f) + ' nap)',
-        ok: !!fp.rep && rd && age < this.ageMx(f) && (free || this.egp >= cost),
-        why: !fp.rep ? 'itt nincs dokk' : age >= this.ageMx(f) ? 'nincs mit felújítani' : !free && this.egp < cost ? 'kevés az EGp' : 'nem kész'
+        ok: !!fp.rep && rd && age < this.ageMx(f) && (free || this.egp >= cost) && !asg,
+        why: asg ? asg.replace('🗂 ', '') + ' (Útvonal fül)' : !fp.rep ? 'itt nincs dokk' : age >= this.ageMx(f) ? 'nincs mit felújítani' : !free && this.egp < cost ? 'kevés az EGp' : 'nem kész'
       });
     }
     return O;
@@ -47594,6 +47605,7 @@ const CAMP = {
       '</select>' +
       (f.st === 'repair' ? '<br><small>' + stx(f) + '</small>' : '') +
       (f.svcQ ? '<br><small>dokkhelyre vár</small>' : '') +
+      (typeof rtAsgTx === 'function' && rtAsgTx(f) ? '<br><small style="color:#e65100;font-weight:700">' + rtAsgTx(f) + '</small>' : '') + // v1.15.040
       (f.st === 'ready' && this.idleTx(f) ? '<br><small>' + this.idleTx(f) + '</small>' : '') +
       /* v1.14.890 (ECO.lendTog): bérbe állított hajónál az „🔗 Együtt” jelölés és a következő konvoj becsült indulása */
       (cur === 'lend' && f.lend && +ECO.lendTog
@@ -50932,6 +50944,31 @@ function rtPlan() {
 function rtPlanG(code, i) {
   const A = rtPlan()[code];
   return (A && A[i]) | 0;
+}
+/* rtAsgOf (v1.15.040): a saját hajó beosztása az Útvonal fülön – { nm: konvoj, d: hány nap múlva indul } vagy null */
+function rtAsgOf(f) {
+  try {
+    if (!f || !rtOn()) return null;
+    const g = (CAMP.rk.grp || {})['F:' + f.id];
+    if (!g) return null;
+    const P = rtPlanFind(g);
+    if (!P) return null;
+    const D0 = OPG.schedPlan(+ECO.rtPlan || 21).find(y => y.code === P.code && y.i === P.i);
+    return { nm: D0 ? D0.name : P.code, d: D0 ? D0.inDays : null };
+  } catch (e) {
+    return null;
+  }
+}
+const rtAsgTx = f => {
+  const a = rtAsgOf(f);
+  return a ? '🗂 Beosztva: ' + a.nm + (a.d == null ? '' : a.d <= 0 ? ' – MA indul' : ' – ' + a.d + ' nap múlva indul') : '';
+};
+/* rtAsgBlock: a beosztott hajó nem mehet fejlesztésre / átépítésre / felújításra / javításra – előbb ki kell venni a kíséretből */
+function rtAsgBlock(f) {
+  const t = rtAsgTx(f);
+  if (!t) return false;
+  rtSay('⚠ ' + f.id + ' ' + t.replace('🗂 ', '') + ' – előbb vedd ki a kíséretből az Útvonal fülön.');
+  return true;
 }
 /* rtPlanFind: hol van beosztva a csoport – { code, i } vagy null */
 function rtPlanFind(g) {
