@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.041</title>
+<title>CEG – Konvoj kísérő kampány v1.15.042</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9175,6 +9175,7 @@ const CFG0 = {
   seaTex: 1 /* v1.15.024: mélykék, hullámzó tenger a taktikai pályán */,
   seaTexA: 100 /* v1.15.024: a hullámzás erőssége % */,
   seaGlow: 100 /* v1.15.027: a fehér elemek fénye a mélykék tengeren % */,
+  moonOn: 1 /* v1.15.042: holdfény-csík éjjel (holdfázis, felhőzet) + a sziluett-szabály */,
   wxCloudM: 0.55,
   wxCloud: 1,
   rainTop: 1,
@@ -10767,6 +10768,7 @@ const SETUP = [
         'Hullámzó tenger (0/1; v1.15.024): a taktikai pálya tengere mindig mélykék (a tiszta eget tükrözi), a hullámvonulatokat csak a szín mélyülése és világosodása mutatja (fehér taraj nélkül); viharban szürkésebb, sötétebb és erősebb. Állókép (nem animált), az időjárás váltásakor rajzolódik újra. A rács és a feliratok világosak, a hajók körvonala és irány-nyila fehér (inverz). A hulló eső és a villám marad. Ceruza-témán, fehér (Excel) és tervrajz-témán nincs'
       ],
       ['seaTexA', 'A hullámzó tenger hullámzásának erőssége % (100 = alap, visszafogott; 0 = sima mélykék; 200 = kétszeres)'],
+      ['moonOn', 'HOLDFÉNY (0/1; v1.15.042): éjjel a hullámzó tengeren a hold felől ezüstös holdfény-csík fut át a pályán (állókép, csillogással). Erőssége a holdfázistól (a csata dátuma szerint; újholdkor nincs) és a felhőzettől függ (W3: halványabb, W4: nincs); a hold óránként keletről nyugatra halad, a csík vele vándorol. SZABÁLY – sziluett: a csíkban álló felszíni U-boatra a kísérők éjjel radar-irány és világítólövedék nélkül is lőhetnek (látják); a csíkban álló teherhajó / kísérő ellen az U-boat torpedója könnyebben talál (a TDC-kocka 1-gyel kisebb). A csík a táblán látszik (mindenki mindent lát) – a kísérő kerülheti, az U-boat a sötét oldalról közelíthet'],
       ['seaGlow', 'Fények a hullámzó tengeren % (v1.15.027): a hajónyom, a rács, a hullámjelek és a zónarács fénye a mélykéken – a tiszta fehér helyett halvány tengerkék-ezüst, hogy ne vakítson. 100 = alap (visszafogott), kisebb = tompább, nagyobb = fényesebb. A feliratok (M1, D10 …) fehérek maradnak']
     ]
   ],
@@ -15501,7 +15503,7 @@ function seg(tp, k0) {
           : t.t == 'M'
             ? R(
                 1,
-                CFG.tmBase + (par ? 3 : (df % 2) + 1),
+                CFG.tmBase + (par ? 3 : (df % 2) + 1) - (tp.o && tp.o.t == 'U' && moonLit(t) ? 1 : 0), // v1.15.042: holdfény-sziluett
                 'Torpedó ' + addr(x, y) + ' → ' + t.id + ' (TDC)',
                 'találat, ha < ' + CFG.tmHit,
                 tp.o,
@@ -15513,6 +15515,7 @@ function seg(tp, k0) {
                   2,
                   CFG.twBase * Math.max(1, t.spd || 1) +
                     (par ? CFG.twPar : df % 2) -
+                    (tp.o && tp.o.t == 'U' && moonLit(t) ? 1 : 0) - // v1.15.042: holdfény-sziluett
                     /* v1.14.787: tisztikar – a kísérő torpedósa: +1 → 1:(N − 1), −1 → 1:(N + 1) */
                     (tp.o && typeof offShift === 'function' && offMine(tp.o) ? offShift(offWpnM(tp.o, /^Torp/)) : 0)
                 ),
@@ -17558,7 +17561,7 @@ function shootCore(s, gi, t, cell) {
   if (+CFG.nightGun && nightNow()) {
     if (s.t == 'U') return s.id + ': éjjel nem használja a fedélzeti ágyút.';
     if (t.t == 'U' && !s.en && dist <= rg) {
-      if (radarDirNow(s) || t.lit === turn) {
+      if (radarDirNow(s) || t.lit === turn || moonLit(t)) { // v1.15.042: a holdfény-csíkban sziluettként látszik
         /* radar-irány vagy megvilágított cél: lőhet */
       } else if (dist <= 2) {
         if (t.lit !== turn) say(s.id + ': 🔦 reflektor ' + t.id + '-ra – a fény elárulja a kísérőt.');
@@ -36700,6 +36703,80 @@ function seaGlowK() {
   return Math.max(0, isNaN(v) ? 100 : v) / 100;
 }
 const SEA_INK = '#c8d4e0';
+/* ===== HOLDFÉNY (v1.15.042, CFG.moonOn) =====
+   moonNow(): { k: fényerő 0–1 (holdfázis × felhőzet), xf: a hold vízszintes helye a pálya szélességének arányában } vagy null.
+   moonCx / moonHw: a csík közepe és fél-szélessége cellában, a sor szerint (fent keskeny, lefelé szélesedik, kissé a közép felé dől).
+   moonLit(q): a hajó a csíkban áll-e (sziluett). */
+function moonNow() {
+  try {
+    if (!+CFG.moonOn || !seaTexOn() || !nightNow()) return null;
+    const ms = typeof OPG !== 'undefined' && OPG.dateMs ? OPG.dateMs() : Date.now(),
+      age = ((((ms - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588) + 29.530588) % 29.530588,
+      ill = (1 - Math.cos((2 * Math.PI * age) / 29.530588)) / 2,
+      wx = Math.min(4, Math.max(0, +$('wx').value || 0)),
+      k = ill * [1, 1, 0.75, 0.35, 0][wx];
+    if (k < 0.12) return null; // újhold / borult ég
+    const h18 = (((todHour() - 18) % 24) + 24) % 24,
+      xf = 0.85 - 0.7 * Math.min(1, h18 / 12); // este keleten (jobbra), hajnalban nyugaton (balra)
+    return { k: Math.round(k * 10) / 10, xf: Math.round(xf * 20) / 20 };
+  } catch (e) {
+    return null;
+  }
+}
+const moonCx = (mo, y, N) => N * (mo.xf + (0.5 - mo.xf) * 0.35 * ((y - 0.5) / N)) + 0.5;
+const moonHw = (y, N) => N * (0.02 + 0.075 * ((y - 0.5) / N));
+function moonLit(q) {
+  const mo = moonNow();
+  if (!mo || !q) return false;
+  return Math.abs(q.x - moonCx(mo, q.y, N)) <= moonHw(q.y, N) * 0.8; // N: a pálya mérete (globális)
+}
+const MOON_TEX = { key: '', c: null };
+function moonLayer(W, H, O, S, N, mo) {
+  const key = [W, H, O, S, N, mo.k, mo.xf].join(':');
+  if (MOON_TEX.key === key && MOON_TEX.c) return MOON_TEX.c;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d'),
+    k = mo.k,
+    px = y => O + (moonCx(mo, y, N) - 0.5) * S; // a csík közepe képpontban
+  let seed = 99;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  /* 1. halvány derengés a csík mentén */
+  for (let yy = O; yy < O + N * S; yy += 2) {
+    const y = (yy - O) / S + 0.5,
+      cx = px(y),
+      bw = moonHw(y, N) * S * 1.4,
+      t = (yy - O) / (N * S),
+      gr = g.createLinearGradient(cx - bw, 0, cx + bw, 0);
+    gr.addColorStop(0, 'rgba(170,200,215,0)');
+    gr.addColorStop(0.5, 'rgba(170,200,215,' + 0.11 * k * (1 - t * 0.4) + ')');
+    gr.addColorStop(1, 'rgba(170,200,215,0)');
+    g.fillStyle = gr;
+    g.fillRect(cx - bw, yy, bw * 2, 2);
+  }
+  /* 2. csillogás: rövid vízszintes fényvonalak, a csík közepén sűrűbben */
+  const n = Math.round(30 * N * k);
+  g.lineWidth = 0.8;
+  for (let i = 0; i < n; i++) {
+    const t = Math.pow(rnd(), 0.8),
+      y = t * N + 0.5,
+      cx = px(y),
+      bw = moonHw(y, N) * S * 1.3,
+      off = ((rnd() + rnd() + rnd() - 1.5) / 1.5) * bw,
+      L = 2 + rnd() * (4 + t * 6),
+      a = (0.25 + rnd() * 0.5) * k * (1 - Math.abs(off) / bw);
+    if (a <= 0.02) continue;
+    g.strokeStyle = 'rgba(215,232,240,' + a + ')';
+    g.beginPath();
+    g.moveTo(cx + off - L / 2, O + t * N * S);
+    g.lineTo(cx + off + L / 2, O + t * N * S);
+    g.stroke();
+  }
+  MOON_TEX.key = key;
+  MOON_TEX.c = c;
+  return c;
+}
 function seaTexImg(W, H, wx) {
   const A = CFG.seaTexA == null || CFG.seaTexA === '' ? 100 : +CFG.seaTexA,
     amp0 = Math.max(0, isNaN(A) ? 100 : A) / 100,
@@ -36858,6 +36935,11 @@ function draw() {
   } /* v1.14.321: szárazföld az OP térképről */
   try {
     todTint(g, O, O, N * S, N * S); // v1.14.851: napszak – éjjel sötétkék, szürkületben narancs fátyol a tengeren
+    /* v1.15.042 (CFG.moonOn): a holdfény-csík a fátyol fölött */
+    try {
+      const mo = moonNow();
+      if (mo) g.drawImage(moonLayer(cv.width, cv.height, O, S, N, mo), 0, 0);
+    } catch (e) {}
   } catch (e) {}
   try {
     floeDraw(g); // v1.14.892: jégtáblák (csak látvány) – a napszak-fátyol után, éjjel halványabban
@@ -37764,6 +37846,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.042 (2026-12-28) – HOLDFÉNY (CFG.moonOn): éjjel holdfény-csík a hullámzó tengeren (holdfázis, felhőzet, a hold óránként vándorol); sziluett: a csíkban álló felszíni U-boatra éjjel is lőhetnek, a csíkban álló hajó ellen az U-boat torpedója könnyebben talál
 //   v1.15.041 (2026-12-27) – HIVATALOS JELENTÉS: a megtorpedózott / elsüllyesztett kísérőhajó a 2. pontban és a torpedózó U-boat a veszteségeknél; a fő teher a legtöbb bombát dobó hajóé (egyenlőségnél közös); nagy veszteségnél „részleges eredmény”; „Admiral 4×5″” osztálynév
 //   v1.15.040 (2026-12-27) – LEGÉNYSÉG ÉS SZENZOROK (CFG.crewSens): 2 sérülési pontonként +1 a szenzor-kockán, mindkét oldalon; FLOTTA: az Útvonal fülön beosztott saját hajó „🗂 Beosztva: ON118 – MA indul”, fejlesztés / átépítés / javítás / felújítás addig tiltva
 //   v1.15.039 (2026-12-27) – HIVATALOS JELENTÉS: a légitámadásban sérült teherhajó a „Sérült, de úszóképes” sorba; „Sérült kísérőhajó” sor; az értékelés légi- / felszíni támadásnál nem „támadás nélkül telt”
@@ -38220,7 +38303,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.041';
+const VER = 'v1.15.042';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
