@@ -38,6 +38,8 @@ A Rang-kampány egy réteg a szintek fölött: nem az irányítást, hanem a fej
 | Altengernagy (Vice-Admiral) | **két útvonal egyszerre** – az Útvonal lapon a második is választható [[rkTwoRoutes]] |
 | Tengernagy (Admiral) | minden konvoj, minden útvonal [[rkAllRoutes]] |
 
+Tengernagyként **nincs saját konvoj** (nincs konvoj-négyzet és cél-X az OP lapon): az útvonalad minden konvoja a tiéd, a kíséreteket az Útvonal lapon osztod be [[rkAdmNoCv]]. Az előléptetéskor már kifutott saját konvoj még célba ér.
+
 A csatát továbbra is vezényelheted: a medál a hajóé, a tiéd a rangpont, és medálonként −1 nap – a keret új hajói korábban állnak szolgálatba.
 
 ## Flotta
