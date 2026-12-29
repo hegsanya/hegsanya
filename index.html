@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.045</title>
+<title>CEG – Konvoj kísérő kampány v1.15.046</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7310,8 +7310,39 @@ function dcIcon(g, t, x, y, col) {
     g.moveTo(-7, -3);
     g.lineTo(-7, 3);
     g.stroke();
+  } else if (t == 'batt') {
+    // akkumulátor: elem + és − jellel
+    P();
+    g.rect(-6, -3.5, 11, 7);
+    g.stroke();
+    P();
+    g.rect(5, -1.5, 1.8, 3);
+    g.fill();
+    P();
+    g.moveTo(-4, 0);
+    g.lineTo(-1, 0);
+    g.moveTo(-2.5, -1.5);
+    g.lineTo(-2.5, 1.5);
+    g.moveTo(1, 0);
+    g.lineTo(3.5, 0);
+    g.stroke();
+  } else if (t == 'down' || t == 'up') {
+    // merülés / emelkedés: hullámvonal + nyíl lefelé / felfelé
+    const d = t == 'down' ? 1 : -1;
+    P();
+    g.moveTo(-6, -d * 4.5);
+    g.quadraticCurveTo(-3, -d * 6.5, 0, -d * 4.5);
+    g.quadraticCurveTo(3, -d * 2.5, 6, -d * 4.5);
+    g.stroke();
+    P();
+    g.moveTo(0, -d * 2);
+    g.lineTo(0, d * 5.5);
+    g.moveTo(-2.8, d * 2.8);
+    g.lineTo(0, d * 5.8);
+    g.lineTo(2.8, d * 2.8);
+    g.stroke();
   } else {
-    // egyéb (akkumulátor stb.): kis doboz
+    // egyéb: kis doboz
     P();
     g.rect(-5, -3.5, 10, 7);
     g.stroke();
@@ -7338,12 +7369,18 @@ function dcKind(n) {
     ? 'aa'
     : /Torp/.test(n)
     ? 'torp'
+    : /Akku/.test(n)
+    ? 'batt'
+    : /Merülés/.test(n)
+    ? 'down'
+    : /Emelked/.test(n)
+    ? 'up'
     : /^G|^T\d|^1\d\d/.test(n)
     ? 'shell'
     : 'box';
 }
 function dcShort(n) {
-  if (/^(Legénység|Kormány|Radar|Sonar)$/.test(n)) return '';
+  if (/^(Legénység|Kormány|Radar|Sonar|Akkumulátor|Merülés|Emelkedés|Diesel)$/.test(n)) return '';
   return n
     .replace(/^Engine/, 'Gép')
     .replace(/^AA(\d)-AA(\d)$/, 'AA$1-$2')
@@ -7381,10 +7418,12 @@ function dcLayout(s) {
   const fb = [];
   for (let x = x0 + L * 0.3; x < x0 + L * 0.7; x++) fb.push(B(x) - T(x));
   fb.sort((a, z) => a - z);
-  const Dp = Math.max(8, Math.round(fb[fb.length >> 1] * (k.big ? 0.62 : 1.0)));
+  const sub = s.t == 'U'; // v1.15.046: tengeralattjáró – a rajz csak a felszínen kiálló rész (fedélzet, torony)
+  const Dp = Math.max(8, Math.round(fb[fb.length >> 1] * (sub ? 2.6 : k.big ? 0.62 : 1.0)));
   const ss = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)),
     keel = x => {
       const u = (x - x0) / L;
+      if (sub) return Dp * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.02) / 0.93)))), 0.55);
       return Dp * Math.min(ss((u - 0.015) / 0.11), 1 - 0.55 * ss((u - 0.8) / 0.17));
     },
     KL = x => B(x) + keel(x),
@@ -7405,9 +7444,9 @@ function dcLayout(s) {
     return { i, name: m[0], n, d: out ? n : d, out, x0: (mpPos(cls, k, m[0], i)[0][0] / 519) * DC_BASE };
   });
   const lowRx = /Engine|Diesel|Akku|Kormány|Sonar|^DP|Hedgehog|Squid/,
-    deck = mods.filter(o => /Torp/.test(o.name)),
-    up = mods.filter(o => !/Torp/.test(o.name) && !lowRx.test(o.name)),
-    lo = mods.filter(o => lowRx.test(o.name));
+    deck = sub ? [] : mods.filter(o => /Torp/.test(o.name)),
+    up = sub ? [] : mods.filter(o => !/Torp/.test(o.name) && !lowRx.test(o.name)),
+    lo = sub ? mods.slice() : mods.filter(o => lowRx.test(o.name));
   /* doboz-méret a nagy nézethez (ikon + négyzetek); ha egy sor nem fér el, kisebb négyzetekkel újra */
   let SQ = 6;
   const GP = 1.5,
@@ -7600,7 +7639,7 @@ function dcDraw(Lo, f, full) {
 }
 /* dcPlan(s): a kártyára kerülő kicsi nézet; kattintásra a nagy nézet (dcBig). '' → ki van kapcsolva / nem rajzolható (marad a régi tervrajz) */
 function dcPlan(s) {
-  if (!+CFG.dcView || !s || !s.dmg || !D[s.c] || /[MAU]/.test(s.t)) return '';
+  if (!+CFG.dcView || !s || !s.dmg || !D[s.c] || /[MA]/.test(s.t)) return '';
   const u = sideFor(s.c) || artFor(s.c, s.id);
   if (!u) return '';
   const pk = String(s.c).split('~')[0];
@@ -38445,6 +38484,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.046 (2026-12-29) – KÁRMENTÉS a U-boatokon is: szivar alakú nyomásálló test a vízvonal alatt; ikonok: akkumulátor, merülés, emelkedés
 //   v1.15.045 (2026-12-29) – KÁRMENTÉS: valós arányok + víz alatti test; kicsi nézet (rekesz-színek) a kártyán, nagy nézet kattintásra (dcLayout, dcDraw, dcBig)
 //   v1.15.044 (2026-12-29) – KÁRMENTÉS: a hajó rajza a nyújtott test fölött valós méretben; a terv váltja a kontúr-tervrajzot a Sérülések lapon
 //   v1.15.043 (2026-12-29) – HAJÓKÁRTYA: kármentési terv a Sérülések lapon (dcPlan, dcProfMake, dcIcon; CFG.dcView)
@@ -38905,7 +38945,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.045';
+const VER = 'v1.15.046';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
