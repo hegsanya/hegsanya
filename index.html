@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.050</title>
+<title>CEG – Konvoj kísérő kampány v1.15.051</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9834,6 +9834,8 @@ const CFG0 = {
   dcView: 1 /* v1.15.043: kármentési terv a Sérülések lapon */,
   fltPlus: 1 /* v1.15.049: Flotta-egyesítés 1. lépés */,
   fltConv: 1 /* v1.15.050: Flotta-egyesítés 2. lépés – Konvojok tengeren */,
+  fltDep: 1 /* v1.15.051: Flotta-egyesítés 3. lépés – Indulások és kíséret */,
+  fltDepOpen: 0,
   fltConvOpen: 1,
   fltAheadOpen: 0,
   aaMerchFly: 1,
@@ -11740,6 +11742,10 @@ const SETUP = [
       ['cardBadge', 'Hajókártya: medál-szám (bal felső) és üzemanyag-jelző (jobb felső) a grafikán (0/1; v1.14.402)'],
       ['sensIcon', 'Hajókártya: szenzor-ikonok a grafikán (0/1; v1.15.036) – a medál mellett (v1.15.037) egy-egy ikon, ha a szenzor ebben a körben irányt adott (★): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon (U-boat); mellette az irány (vagy a kanyar-kocka lapja), a felhasznált joker halványan. Az egér alatt a részletek'],
       ['sloopImg', 'Black Swan sloop (BS, BB): az új oldalnézeti kép a kártyán és a tervrajz-nézetben (0/1; v1.14.399)'],
+      [
+        'fltDep',
+        'Flotta-egyesítés, 3. lépés (0/1; v1.15.051): a Flotta lapon „🗂 Indulások és kíséret” – az Útvonal lap tervezője (indulások, Kíséret ▶, 🤖 Javaslat) és Kísérőlistája (válogatás, beosztás, keret, kölcsönhajók) egy lenyitható részben; válogatás közben nyitva marad, a gombok után a Flotta lap rajzolódik újra. Az Útvonal lap továbbra is megvan'
+      ],
       [
         'fltConv',
         'Flotta-egyesítés, 2. lépés (0/1; v1.15.050): a Flotta lapon „🚢 Konvojok tengeren” – a rád bízott útvonal(ak) tengeren lévő konvojai: hátralévő út, kísérők száma az előíráshoz, a hátralévő úton előre látható forró zóna cellák, kísérőnként épség / vízibomba / üzemanyag. ⚠ Kísérő kell: kevés kísérő (éves előírás + forró zóna többlet, ECO.cvHotPer), vízibomba a készlet felénél kevesebb, üzemanyag már csak a célig elég. ↗ Elvonható: több kísérő, mint ami kell, és nincs más baj. A saját hajó innen is leválasztható (⇠)'
@@ -38496,6 +38502,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.051 (2026-12-29) – FLOTTA-EGYESÍTÉS 3: Indulások és kíséret a Flotta lapon (CAMP.depHTML; rtRefresh a Flotta lapon; CFG.fltDep)
 //   v1.15.050 (2026-12-29) – FLOTTA-EGYESÍTÉS 2: Konvojok tengeren (OPG.cvWatch, cvAhead, CAMP.convHTML; CFG.fltConv, ECO.cvHotPer)
 //   v1.15.049 (2026-12-29) – FLOTTA-EGYESÍTÉS 1: érkező kísérők (aheadHTML, OPG.epAhead), saját hajó állapota és adatai az Útvonal listában (ownX, bombTx), NPC-konvoj hátralévő napjai (CFG.fltPlus)
 //   v1.15.048 (2026-12-29) – RANG: tengernagyként nincs saját konvoj (ECO.rkAdmNoCv; rkCvWhy)
@@ -38961,7 +38968,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.050';
+const VER = 'v1.15.051';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -48471,6 +48478,38 @@ const CAMP = {
     saveCfg();
     this.fleetView();
   },
+  /* depHTML (v1.15.051, CFG.fltDep): az Útvonal lap tervezője és Kísérőlistája a Flotta lapon – indulások (Kíséret ▶, 🤖 Javaslat),
+     válogatás, beosztás, keret. Ugyanazok a függvények rajzolják, mint az Útvonal lapon (rtListHTML, epListHTML); a gombok utáni
+     újrarajzolás (rtRefresh) a Flotta lapon ezt a lapot rajzolja újra. Válogatás közben a rész nyitva marad. */
+  depHTML() {
+    if (!+CFG.fltDep || ECO.side === 'X' || !(typeof rtEditOn === 'function' && rtEditOn())) return '';
+    let N = [],
+      EP = null,
+      b = '';
+    try {
+      N = OPG.npc();
+      EP = OPG.epool();
+    } catch (e) {}
+    try {
+      const nC = rtClean(); // a gazda nélküli foglalások (mint az Útvonal lapon)
+      if (nC) this.log.push('[WAC] Rendrakás: ' + nC + ' hajó beosztása megszűnt (nem tartozott tervezett vagy úton lévő konvojhoz) – ismét szabad.');
+      b += rtListHTML(EP, N);
+      if (EP && +ECO.ePool && +ECO.epList) b += epListHTML(EP, N);
+    } catch (e) {
+      b += '<p>Hiba a tervező rajzolásakor: ' + e.message + '</p>';
+    }
+    /* az Útvonal lap régi tartalma kiürül – ne legyen kétszer ugyanaz az azonosító (pl. a válogatás sávja) */
+    try {
+      if ($('vRT')) $('vRT').innerHTML = '';
+    } catch (e) {}
+    const open = RT_PICK || +CFG.fltDepOpen;
+    return (
+      '<details id="fltDep" style="border:2px solid #1e88e5;border-radius:6px;padding:4px 8px;margin:6px 0"' + (open ? ' open' : '') + ' ontoggle="CFG.fltDepOpen=this.open?1:0;saveCfg()">' +
+      '<summary><b>🗂 Indulások és kíséret</b> – tervezés, válogatás, beosztás (mint az Útvonal lapon)' + (RT_PICK ? ' · <b style="color:#1e88e5">válogatás: ' + RT_PICK.name + '</b>' : '') + '</summary>' +
+      b +
+      '</details>'
+    );
+  },
   /* convHTML (v1.15.050, CFG.fltConv): a rád bízott útvonal(ak) tengeren lévő konvojai – kísérők, forró zónák, ⚠ / ↗ jelölők, leválasztás */
   convHTML() {
     if (!+CFG.fltConv || ECO.side === 'X' || !(typeof rtOn === 'function' && rtOn())) return '';
@@ -48566,11 +48605,14 @@ const CAMP = {
     h += this.wacHtml(); /* v1.14.557: a WAC parancsai (2-es szint) */
     try {
       h += this.convHTML(); /* v1.15.050: a tengeren lévő konvojok (⚠ / ↗) */
+      h += this.depHTML(); /* v1.15.051: indulások és kíséret (az Útvonal lap tervezője) */
       h += this.aheadHTML(); /* v1.15.049: érkező kísérők (keret), mint a Tengely lapon a kiképzés alatti U-boatok */
     } catch (e) {}
     try {
       if (typeof rtEditOn === 'function' && rtEditOn())
-        h += '<p style="border:2px solid #1e88e5;border-radius:6px;padding:6px">🧭 Konvojok és kíséret-válogatás (a saját és a 🔖 kölcsönhajóid is): <button onclick="rtView()">🗂 Útvonal</button></p>'; // v1.15.023
+        h += +CFG.fltDep
+          ? '' // v1.15.051: a tervező itt van, lent („🗂 Indulások és kíséret”)
+          : '<p style="border:2px solid #1e88e5;border-radius:6px;padding:6px">🧭 Konvojok és kíséret-válogatás (a saját és a 🔖 kölcsönhajóid is): <button onclick="rtView()">🗂 Útvonal</button></p>'; // v1.15.023
       if (typeof rtLoanFleetHTML === 'function') h += rtLoanFleetHTML(); // v1.15.012: a flottában lévő kölcsönhajók
     } catch (e) {}
     h += TB(
@@ -51607,6 +51649,7 @@ function rtEditOn() {
 /* rtRefresh: az rt-gombok utáni újrarajzolás – az éppen nyitott lapot (Útvonal vagy NPC) rajzolja újra */
 function rtRefresh() {
   const v = document.body.dataset.view;
+  if (v === 'FLT' && +CFG.fltDep && rtEditOn()) return CAMP.fleetView(); // v1.15.051: a tervező a Flotta lapon is
   if (rtEditOn() && v === 'RT') rtView();
   else if (v === 'NPC' || !rtEditOn()) npcView();
   /* más lapról (pl. az OP térkép ⇠ levál gombja) nem ugrunk el – az a lap maga rajzol újra */
