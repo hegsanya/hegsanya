@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.052</title>
+<title>CEG – Konvoj kísérő kampány v1.15.053</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9836,6 +9836,7 @@ const CFG0 = {
   fltConv: 1 /* v1.15.050: Flotta-egyesítés 2. lépés – Konvojok tengeren */,
   fltDep: 1 /* v1.15.051: Flotta-egyesítés 3. lépés – Indulások és kíséret */,
   fltStaff: 1 /* v1.15.052: Flotta-egyesítés 4. lépés – Létszám */,
+  fltOnly: 1 /* v1.15.053: Flotta-egyesítés 5. lépés – az NPC és az Útvonal fül rejtve tengernagyként */,
   fltStaffOpen: 1,
   fltDepOpen: 0,
   fltConvOpen: 1,
@@ -11744,6 +11745,10 @@ const SETUP = [
       ['cardBadge', 'Hajókártya: medál-szám (bal felső) és üzemanyag-jelző (jobb felső) a grafikán (0/1; v1.14.402)'],
       ['sensIcon', 'Hajókártya: szenzor-ikonok a grafikán (0/1; v1.15.036) – a medál mellett (v1.15.037) egy-egy ikon, ha a szenzor ebben a körben irányt adott (★): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon (U-boat); mellette az irány (vagy a kanyar-kocka lapja), a felhasznált joker halványan. Az egér alatt a részletek'],
       ['sloopImg', 'Black Swan sloop (BS, BB): az új oldalnézeti kép a kártyán és a tervrajz-nézetben (0/1; v1.14.399)'],
+      [
+        'fltOnly',
+        'Flotta-egyesítés, 5. lépés (0/1; v1.15.053): tengernagyként (rád bízott útvonallal) az NPC és az Útvonal fül eltűnik a menüből és az oldalsávról – minden a Flotta lapon (🚢 Konvojok tengeren, 🗂 Indulások és kíséret, 📊 Létszám, 🛳 Érkező kísérők). Csak akkor, ha az fltConv, fltDep és fltStaff is be van kapcsolva. A lapok a Flotta lap alján lévő gombokkal továbbra is megnyithatók; az OP térkép és az ottani leválasztás marad'
+      ],
       [
         'fltStaff',
         'Flotta-egyesítés, 4. lépés (0/1; v1.15.052): a Flotta lapon „📊 Létszám” – az útvonal kikötőiben a szabad kísérők ma, +3, +7, +14 és +21 nap múlva: kész (ott kész, addig elkészül, vagy egy oda tartó konvojjal beér) mínusz igény (az addig induló konvojok beosztott, vagy átlagos kísérete). Piros = hiány, narancs = szűkös, zöld = többlet; a fejlécben az NPC-kísérők száma (tengeren / kikötőben), a saját hajók és a WA terv'
@@ -38508,6 +38513,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.053 (2026-12-29) – FLOTTA-EGYESÍTÉS 5: az NPC és az Útvonal fül rejtve tengernagyként (CFG.fltOnly); a Flotta lap alján gombok a régi lapokhoz
 //   v1.15.052 (2026-12-29) – FLOTTA-EGYESÍTÉS 4: Létszám kikötőnként ma és +3/+7/+14/+21 nap (CAMP.staffHTML; CFG.fltStaff, ECO.stfMaint)
 //   v1.15.051 (2026-12-29) – FLOTTA-EGYESÍTÉS 3: Indulások és kíséret a Flotta lapon (CAMP.depHTML; rtRefresh a Flotta lapon; CFG.fltDep)
 //   v1.15.050 (2026-12-29) – FLOTTA-EGYESÍTÉS 2: Konvojok tengeren (OPG.cvWatch, cvAhead, CAMP.convHTML; CFG.fltConv, ECO.cvHotPer)
@@ -38975,7 +38981,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.052';
+const VER = 'v1.15.053';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -48712,6 +48718,9 @@ const CAMP = {
       h += this.convHTML(); /* v1.15.050: a tengeren lévő konvojok (⚠ / ↗) */
       h += this.depHTML(); /* v1.15.051: indulások és kíséret (az Útvonal lap tervezője) */
       h += this.staffHTML(); /* v1.15.052: létszám kikötőnként, ma és a következő napokban */
+      /* v1.15.053 (fltOnly): a rejtett régi lapok gombról elérhetők */
+      if (+CFG.fltOnly && typeof rtEditOn === 'function' && rtEditOn())
+        h += '<p><small>A régi lapok (a menüből elrejtve): <button onclick="npcView()">👥 NPC</button> <button onclick="rtView()">🗂 Útvonal</button></small></p>';
       h += this.aheadHTML(); /* v1.15.049: érkező kísérők (keret), mint a Tengely lapon a kiképzés alatti U-boatok */
     } catch (e) {}
     try {
@@ -50600,7 +50609,11 @@ function navApply(v) {
     if (nf) nf.style.display = ECO.side === 'X' && !CAMP.mission ? 'none' : '';
     /* v1.15.023 (ECO.rtEdit): az Útvonal fül csak akkor, ha van rád bízott útvonal */
     const nr = document.getElementById('nRT');
-    if (nr) nr.style.display = typeof rtEditOn === 'function' && rtEditOn() ? '' : 'none';
+    /* v1.15.053 (CFG.fltOnly): tengernagyként minden a Flotta lapon – az Útvonal és az NPC fül elrejthető (a lapok kódból / gombról elérhetők maradnak) */
+    const fo = +CFG.fltOnly && +CFG.fltDep && +CFG.fltConv && +CFG.fltStaff && typeof rtEditOn === 'function' && rtEditOn();
+    if (nr) nr.style.display = typeof rtEditOn === 'function' && rtEditOn() && !fo ? '' : 'none';
+    const nn = document.getElementById('nNPC');
+    if (nn) nn.style.display = fo ? 'none' : '';
   } catch (e) {} /* v1.14.605: Axis oldalon a Tengely lap neve */ /* v1.14.594: a Napi jelentés (opRep) mellett nincs cetlis megjelenítés – egymás alatti sávok */
   /* v1.14.592: Napi jelentés – opRep = 0: mindig nyitva, sor nélkül; különben a megjegyzett állapot */
   try {
