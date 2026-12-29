@@ -34,9 +34,9 @@ A Rang-kampány egy réteg a szintek fölött: nem az irányítást, hanem a fej
 ### Tengernagyi rangok
 | Rang | Felelősség |
 |---|---|
-| Ellentengernagy (Rear-Admiral) | a saját konvojaid |
-| Altengernagy (Vice-Admiral) | + a(z) {E:rkAdmRoute} útvonal NPC-konvojai [[rkAdmRoute]] |
-| Tengernagy (Admiral) | minden konvoj |
+| Ellentengernagy (Rear-Admiral) | a saját konvojaid + egy kijelölt útvonal NPC-konvojai (alap {E:rkAdmRoute}) [[rkRoute1]] |
+| Altengernagy (Vice-Admiral) | **két útvonal egyszerre** – az Útvonal lapon a második is választható [[rkTwoRoutes]] |
+| Tengernagy (Admiral) | minden konvoj, minden útvonal [[rkAllRoutes]] |
 
 A csatát továbbra is vezényelheted: a medál a hajóé, a tiéd a rangpont, és medálonként −1 nap – a keret új hajói korábban állnak szolgálatba.
 
