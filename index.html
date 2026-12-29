@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.049</title>
+<title>CEG – Konvoj kísérő kampány v1.15.050</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9833,6 +9833,8 @@ const CFG0 = {
   dmgGrid: 1,
   dcView: 1 /* v1.15.043: kármentési terv a Sérülések lapon */,
   fltPlus: 1 /* v1.15.049: Flotta-egyesítés 1. lépés */,
+  fltConv: 1 /* v1.15.050: Flotta-egyesítés 2. lépés – Konvojok tengeren */,
+  fltConvOpen: 1,
   fltAheadOpen: 0,
   aaMerchFly: 1,
   battleRep: 1,
@@ -11738,6 +11740,10 @@ const SETUP = [
       ['cardBadge', 'Hajókártya: medál-szám (bal felső) és üzemanyag-jelző (jobb felső) a grafikán (0/1; v1.14.402)'],
       ['sensIcon', 'Hajókártya: szenzor-ikonok a grafikán (0/1; v1.15.036) – a medál mellett (v1.15.037) egy-egy ikon, ha a szenzor ebben a körben irányt adott (★): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon (U-boat); mellette az irány (vagy a kanyar-kocka lapja), a felhasznált joker halványan. Az egér alatt a részletek'],
       ['sloopImg', 'Black Swan sloop (BS, BB): az új oldalnézeti kép a kártyán és a tervrajz-nézetben (0/1; v1.14.399)'],
+      [
+        'fltConv',
+        'Flotta-egyesítés, 2. lépés (0/1; v1.15.050): a Flotta lapon „🚢 Konvojok tengeren” – a rád bízott útvonal(ak) tengeren lévő konvojai: hátralévő út, kísérők száma az előíráshoz, a hátralévő úton előre látható forró zóna cellák, kísérőnként épség / vízibomba / üzemanyag. ⚠ Kísérő kell: kevés kísérő (éves előírás + forró zóna többlet, ECO.cvHotPer), vízibomba a készlet felénél kevesebb, üzemanyag már csak a célig elég. ↗ Elvonható: több kísérő, mint ami kell, és nincs más baj. A saját hajó innen is leválasztható (⇠)'
+      ],
       [
         'fltPlus',
         'Flotta-egyesítés, 1. lépés (0/1; v1.15.049): a Flotta lapon „🛳 Érkező kísérők” (a WAC-tól kiutalt saját hajók és a keretből 30 napon belül érkező NPC-kísérők, mint a Tengely lapon a kiképzés alatti U-boatok); az NPC-konvojban lévő hajónál hány nap van még hátra; az Útvonal lap Kísérőlistájában a saját hajó egyértelmű állapota (✅ kész – kikötő · 🚢 úton: konvoj → cél, még N nap · 🔧 javítás · 🛠 fejlesztés / szerviz) és valódi adatai (sérülés, vízibomba, üzemanyag és hatótáv, medál, TP)'
@@ -38490,6 +38496,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.050 (2026-12-29) – FLOTTA-EGYESÍTÉS 2: Konvojok tengeren (OPG.cvWatch, cvAhead, CAMP.convHTML; CFG.fltConv, ECO.cvHotPer)
 //   v1.15.049 (2026-12-29) – FLOTTA-EGYESÍTÉS 1: érkező kísérők (aheadHTML, OPG.epAhead), saját hajó állapota és adatai az Útvonal listában (ownX, bombTx), NPC-konvoj hátralévő napjai (CFG.fltPlus)
 //   v1.15.048 (2026-12-29) – RANG: tengernagyként nincs saját konvoj (ECO.rkAdmNoCv; rkCvWhy)
 //   v1.15.047 (2026-12-29) – RANG: az Altengernagy két útvonalért felel (rkRoute2, ECO.rkTwoRoutes); a Tengernagy minden útvonalért (ECO.rkAllRoutes)
@@ -38954,7 +38961,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.049';
+const VER = 'v1.15.050';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -39649,6 +39656,7 @@ const ECO0 = {
   rkMoveNeed: 1, // 0/1: a Kommodortól felfelé nincs befagyasztás, helyette a ponthatár nő
   rkLossCp: 25, // ennyi elvesztett rakománypont = +1 a ponthatárhoz (átlagos teherhajó ≈ 25 → +1)
   rkRouteArr: 0.2, // az útvonal NPC-konvojainak célba ért teherhajóiként ennyi rangpont (0 = nincs)
+  cvHotPer: 4, // v1.15.050: a Flotta lap konvoj-figyelője – ennyi előre látható forró zóna cellánként +1 kísérő kell (legfeljebb +2)
   rkAdmNoCv: 1, // v1.15.048: 0/1 – Kommodor fölött (tengernagyként) nincs saját konvoj (zászló, cél-X); a már kifutott még célba ér
   rkTwoRoutes: 1, // v1.15.047: 0/1 – az altengernagy két útvonalért felel egyszerre
   rkAllRoutes: 1, // v1.15.047: 0/1 – a tengernagy útvonal-tervezője minden útvonalat mutat (a felelősség eddig is minden konvoj)
@@ -40335,6 +40343,7 @@ const ECO_L = {
   rkMoveNeed: 'Rang-kampány – MOZGÓ PONTHATÁR (0/1; v1.14.998): a Kommodortól felfelé nincs befagyasztás; helyette a felelősségi körödben elvesztett teherhajók rakománya (rkLossCp pontonként +1) a mostani rang ponthatárát emeli. Az előléptetéskor a többlet nullázódik. 0 = a régi befagyasztás',
   rkLossCp: 'Rang-kampány (v1.14.998): ennyi elvesztett rakománypont emeli 1-gyel a ponthatárt (alap 25 – egy átlagos teherhajó ≈ +1, egy nagy +1,6, egy kicsi +0,4)',
   rkRouteArr: 'Rang-kampány (v1.14.998): a rád bízott útvonal NPC-konvojainak célba ért teherhajóiként ennyi rangpont (alap 0,2 → 40 hajós konvoj = 8 pont; a tört rész gyűlik). A saját konvoj továbbra is rkArrive',
+  cvHotPer: 'Flotta lap, Konvojok tengeren (v1.15.050): a konvoj hátralévő útján ennyi forró zóna cellánként +1 kísérő kell az éves előíráson felül (legfeljebb +2; alap 4)',
   rkAdmNoCv: 'Rang-kampány (0/1; v1.15.048): tengernagyi rangokon (Kommodor fölött) nincs saját konvoj – nincs konvoj-négyzet és cél-X az OP lapon; az útvonalad minden konvoja a tiéd (Útvonal lap). Az előléptetéskor már kifutott saját konvoj még célba ér. 0 = a régi: saját konvoj tengernagyként is',
   rkTwoRoutes: 'Rang-kampány (0/1; v1.15.047): az Altengernagy két útvonalért felel egyszerre – az Útvonal lapon a második útvonal is választható (alap: az első, a főtől eltérő terület). A felelősség (veszteség, célba érési pont) és a tervező mindkettőre',
   rkAllRoutes: 'Rang-kampány (0/1; v1.15.047): a Tengernagy minden útvonalért felel – az Útvonal lap és a tervező minden terület konvojait mutatja (a felelősség eddig is minden konvoj volt)',
@@ -48462,6 +48471,51 @@ const CAMP = {
     saveCfg();
     this.fleetView();
   },
+  /* convHTML (v1.15.050, CFG.fltConv): a rád bízott útvonal(ak) tengeren lévő konvojai – kísérők, forró zónák, ⚠ / ↗ jelölők, leválasztás */
+  convHTML() {
+    if (!+CFG.fltConv || ECO.side === 'X' || !(typeof rtOn === 'function' && rtOn())) return '';
+    let L = [];
+    try {
+      L = OPG.cvWatch();
+    } catch (e) {
+      return '';
+    }
+    const nW = L.filter(x => x.why.length).length,
+      nS = L.filter(x => x.spare).length;
+    /* egy kísérő röviden: azonosító, épség, bomba, üzemanyag (a gond pirossal); a saját hajó ⭐ és leválasztható (⇠) */
+    const escTx = (x, e) => {
+      const bLow = e.b0 && e.b < e.b0 / 2,
+        fLow = x.lowF.includes(e.id),
+        t =
+          (e.own ? '⭐' : '') +
+          '<b>' + e.id + '</b> <small>' + e.hp + '% · ' +
+          (bLow ? '<b style="color:#e53935">💣' + e.b + '</b>' : '💣' + e.b) + ' · ' +
+          (fLow ? '<b style="color:#e53935">⛽' + this.fuelCells(e.fu) + '</b>' : '⛽' + this.fuelCells(e.fu)) + '</small>';
+      return t + (e.own ? ' <button style="padding:0 4px" title="' + e.id + ' leválik: saját kötelék (TF) a konvoj cellájában" onclick="OPG.npcDetach(\'' + x.id + "',['" + e.id + "']);CAMP.fleetView()\">⇠</button>" : '');
+    };
+    const rows = L.sort((a, b) => b.why.length - a.why.length || (a.left | 0) - (b.left | 0)).map(x => [
+      '<b>' + x.code + '</b><br><small>' + x.from + ' → ' + x.to + ' · ' + x.cell + ' · ' + x.m + ' teherhajó</small>',
+      x.left == null ? '–' : x.left + ' nap',
+      x.all.length + ' / ' + x.need,
+      x.hot ? '<b style="color:#e65100">' + x.hot + ' cella</b>' : '–',
+      x.all.map(e => escTx(x, e)).join('<br>') || '<i>nincs kísérete</i>',
+      (x.sos ? '<b style="color:#fff;background:#e53935;padding:0 3px">📡 VÉSZJELZÉS</b><br>' : '') +
+        (x.why.length
+          ? '<b style="color:#e53935">⚠ Kísérő kell</b><br><small>' + x.why.join('<br>') + '</small>'
+          : x.spare
+            ? '<b style="color:#2e7d32">↗ Elvonható: ' + x.spare + '</b><br><small>nincs forró zóna előtte, a többi kísérő elég</small>'
+            : '<span style="color:#2e7d32">✓ rendben</span>')
+    ]);
+    return (
+      '<details style="border:1px solid #1e88e5;border-radius:6px;padding:4px 8px;margin:6px 0"' + (+CFG.fltConvOpen ? ' open' : '') + ' ontoggle="CFG.fltConvOpen=this.open?1:0;saveCfg()">' +
+      '<summary><b>🚢 Konvojok tengeren</b> – ' + L.length + ' konvoj az útvonalaidon' + (nW ? ' · <b style="color:#e53935">⚠ ' + nW + ' kísérőt kér</b>' : '') + (nS ? ' · <b style="color:#2e7d32">↗ ' + nS + '-ről elvonható</b>' : '') + '</summary>' +
+      (L.length
+        ? TB(['Konvoj', 'Hátra', 'Kísérő / kell', 'Forró zóna előtte', 'Kísérők (épség · 💣 bomba · ⛽ cella)', 'Jelölő'], rows)
+        : '<p>Most nincs tengeren konvoj az útvonalaidon.</p>') +
+      '<p><small>⚠ ha: kevesebb kísérő, mint az éves előírás (forró zóna ' + (+ECO.cvHotPer || 4) + ' cellánként +1, legfeljebb +2) · bármelyik kísérőnek a készlet felénél kevesebb vízibombája van · az üzemanyag már csak a célig elég (csatában többet fogyaszt – le kell választani). ↗ ha több a kísérő a kelleténél, és nincs más baj. A ⭐ saját hajó itt is leválasztható (⇠), az OP lapon is.</small></p>' +
+      '</details>'
+    );
+  },
   /* aheadHTML (v1.15.049, CFG.fltPlus): a hamarosan szolgálatba álló kísérők – a saját (a WAC-tól kiutalt) és a keretből érkező NPC-kísérők
      a következő 30 napban (a darabszám a terv szerinti; az osztály és a kikötő érkezéskor véletlen), és a szolgálatban lévő osztályok várakozó hajói */
   aheadHTML() {
@@ -48511,6 +48565,7 @@ const CAMP = {
     } catch (e) {}
     h += this.wacHtml(); /* v1.14.557: a WAC parancsai (2-es szint) */
     try {
+      h += this.convHTML(); /* v1.15.050: a tengeren lévő konvojok (⚠ / ↗) */
       h += this.aheadHTML(); /* v1.15.049: érkező kísérők (keret), mint a Tengely lapon a kiképzés alatti U-boatok */
     } catch (e) {}
     try {
@@ -58116,6 +58171,68 @@ const OPG = (() => {
     if (all.some(e => e.fu <= (+CFG.fuelReserve || 0))) return 'üzemanyag-hiány';
     return '';
   }
+  /* ===== cvWatch (v1.15.050, CFG.fltConv): a rád bízott útvonal(ak) tengeren lévő konvojai a Flotta laphoz =====
+     Konvojonként: hátralévő út, kísérők (NPC + saját), a hátralévő úton előre látható forró zóna cellák, és a jelölők:
+     ⚠ Kísérő kell – kevesebb kísérő, mint az éves előírás (+ a forró zónák miatti többlet: ECO.cvHotPer cellánként +1, legfeljebb +2);
+                      vízibomba a készlet felénél kevesebb; üzemanyag már csak a célig elég (csatában többet fogyaszt → le kell választani)
+     ↗ Elvonható – több kísérő, mint ami kell, és nincs más baj. */
+  function cvAhead(u) {
+    /* a hátralévő út a célkikötőig (a távolságtérkép lejtőjén) – a forró zóna (H / u) cellák száma rajta */
+    const [tr, tc] = parse(PORTS[u.to]),
+      [fr, fc] = parse(PORTS[u.from]),
+      M = seaMap(tr, tc, fr, fc),
+      Z = zEff();
+    let r = u.r,
+      c = u.c,
+      hot = 0,
+      guard = 0;
+    while (M[r] && M[r][c] > 0 && guard++ < 80) {
+      let nx = null;
+      for (let dr = -1; dr <= 1 && !nx; dr++)
+        for (let dc = -1; dc <= 1; dc++) {
+          const rr = r + dr,
+            cc = c + dc;
+          if ((dr || dc) && M[rr] && M[rr][cc] >= 0 && M[rr][cc] === M[r][c] - 1) {
+            nx = [rr, cc];
+            break;
+          }
+        }
+      if (!nx) break;
+      [r, c] = nx;
+      if (Z[r] && (Z[r][c] === 'H' || Z[r][c] === 'u')) hot++;
+    }
+    return hot;
+  }
+  function cvWatch() {
+    let codes = [];
+    try {
+      codes = typeof rtCodes === 'function' && rtOn() ? rtCodes() : [];
+    } catch (e) {}
+    const inCodes = cd => codes.some(r => String(cd).replace(/[^A-Z]/g, '').replace(/N$/, '') === r || String(cd).startsWith(r));
+    const need0 = CAMP.rkCvMinNow ? CAMP.rkCvMinNow() : 3,
+      per = Math.max(1, +ECO.cvHotPer || 4);
+    return NPC.filter(u => !u.done && u.m > 0 && (!codes.length || inCodes(u.code))).map(u => {
+      const left = npcLeft(u),
+        hot = cvAhead(u),
+        need = need0 + Math.min(2, Math.floor(hot / per)),
+        esc = (u.esc || []).map(e => ({ id: e.pid, nm: e.nm || '', c: e.c, hp: e.hp | 0, b: e.b | 0, b0: e.b0 | 0, fu: e.fu | 0, own: 0 })),
+        mine = npcMine(u)
+          .filter(f => !f.lost)
+          .map(f => {
+            const k = D[vcls(f)] || {};
+            return { id: f.id, nm: f.nm || '', c: vcls(f), hp: fHp(f), b: f.b | 0, b0: k.bomb | 0, fu: f.fu | 0, own: 1 };
+          }),
+        all = mine.concat(esc),
+        why = [];
+      if (all.length < need) why.push('kevés kísérő: ' + all.length + ' / ' + need + (need > need0 ? ' (előírás ' + need0 + ' + forró zóna)' : ' (éves előírás)'));
+      const lowB = all.filter(e => e.b0 && e.b < e.b0 / 2);
+      if (lowB.length) why.push('vízibomba < fél: ' + lowB.map(e => e.id).join(', '));
+      const lowF = left == null ? [] : all.filter(e => CAMP.fuelCells(e.fu) < left + 2);
+      if (lowF.length) why.push('⛽ csak a célig: ' + lowF.map(e => e.id).join(', ') + ' – csatában többet fogyaszt');
+      const spare = !why.length && hot === 0 ? Math.max(0, all.length - need) : 0;
+      return { id: u.id, code: u.code, from: u.from, to: u.to, cell: addr(u.r, u.c), m: u.m, left, hot, need, all, why, spare, lowF: lowF.map(e => e.id), sos: !!u.sos };
+    });
+  }
   /* npcFight: gyors eredmény-számítás egy eseménynél (t: U = tengeralattjáró, H = repülő, R = felszíni, K = kombinált) */
   function npcFight(u, t) {
     const UT_ = +ECO.uTrack && u.utIds && u.utIds.length ? u.utIds : null; /* v1.14.513: a nyilvántartás falkája */
@@ -66495,6 +66612,7 @@ const OPG = (() => {
     schedNext: port => schedNext(port) /* v1.14.931 */,
     cvSchedPick: code => cvSchedPick(code) /* v1.14.932 */,
     epAhead: d => epAhead(d) /* v1.15.049 */,
+    cvWatch: () => cvWatch() /* v1.15.050 */,
     npcLeftOf: id => {
       const u = NPC.find(x => x.id === id);
       return u ? npcLeft(u) : null;
