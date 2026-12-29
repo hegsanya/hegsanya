@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.043</title>
+<title>CEG – Konvoj kísérő kampány v1.15.044</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7140,6 +7140,7 @@ function dcProfMake(cls, artUrl) {
       load(HULLMASK[mcls], mk => {
         const { H, A } = pix(mk, DC_W);
         DCPROF[cls] = colWalk((x, y) => A[(y * DC_W + x) * 4 + 3] > 128 && A[(y * DC_W + x) * 4] > 200, H, ih, Math.max(3, Math.round(H * 0.03)));
+        DCPROF[cls].im = art;
       });
       return;
     }
@@ -7157,6 +7158,7 @@ function dcProfMake(cls, artUrl) {
       row[y] = best > DC_W * 0.55;
     }
     DCPROF[cls] = colWalk(op, H, H, 0, row);
+    DCPROF[cls].im = art;
   });
 }
 /* dcProfSmooth: a fedélzetvonal simítása (a fedélzeti szerelvények ne tegyék fogazottá) */
@@ -7183,7 +7185,7 @@ function dcProfSmooth(T, B, ih) {
       }
       return s / n;
     });
-  return { T: sm(med(T, 9), 4), B: sm(med(B, 3), 2), ih };
+  return { T: sm(med(T, 16), 4), B: sm(med(B, 3), 2), ih };
 }
 /* dcIcon: egyszínű, vonalas modul-ikonok (kb. 12 px) */
 function dcIcon(g, t, x, y, col) {
@@ -7391,10 +7393,13 @@ function dcPlan(s) {
     minT = Math.min(minT, T0[x]);
     maxB = Math.max(maxB, B0[x]);
   }
-  /* függőleges nyújtás: a test legmagasabb része kb. 74 px legyen */
-  const ys = Math.max(1, Math.min(8, 96 / Math.max(1, maxB - minT))),
-    PADT = 20,
-    CH = Math.round(PADT + (maxB - minT) * ys + 6),
+  /* v1.15.044: csak a hajótest nyúlik (a legmagasabb része kb. 110 px), a felépítmény (a hajó rajza) valós méretben ül a fedélzeten;
+     PADT: annyi hely felül, hogy a legmagasabb árboc is elférjen */
+  const ys = Math.max(1, Math.min(8, 110 / Math.max(1, maxB - minT)));
+  let PADT = 16;
+  for (let x = x0; x <= x1; x++) PADT = Math.max(PADT, T0[x] - (T0[x] - minT) * ys + 2);
+  PADT = Math.round(PADT);
+  const CH = Math.round(PADT + (maxB - minT) * ys + 6),
     L = x1 - x0;
   const T = x => PADT + (T0[x] - minT) * ys,
     B = x => PADT + (B0[x] - minT) * ys;
@@ -7436,6 +7441,15 @@ function dcPlan(s) {
       const lim = i == arr.length - 1 ? hi0(arr[i]) : arr[i + 1].x - need(i + 1);
       arr[i].x = Math.min(arr[i].x, lim);
     }
+    // ha így sem fér el: arányos összenyomás a határok közé (kis átfedés, de a testen belül)
+    const n = arr.length;
+    if (n > 1 && arr[0].x < lo0(arr[0])) {
+      const a = arr[0].x,
+        z = arr[n - 1].x,
+        A0 = lo0(arr[0]),
+        Z0 = hi0(arr[n - 1]);
+      arr.forEach(o => (o.x = A0 + ((o.x - a) / Math.max(1, z - a)) * (Z0 - A0)));
+    }
   };
   /* a felső szint csak a kétszintes szakaszon lehet; ami nem fér el, az alsó sorba kerül (a tat felől kezdve) */
   let u0 = -1,
@@ -7465,10 +7479,10 @@ function dcPlan(s) {
     for (let i = up.length - 1; i >= 0; i--) if (up[i].x < u0 || up[i].x > u1) lo.push(up.splice(i, 1)[0]);
     const wSum = arr => arr.reduce((t, o) => t + o.g.w + 4, 0);
     up.sort((a, z) => a.x - z.x);
-    while (up.length && wSum(up) > u1 - u0) lo.push(up.pop());
+    while (up.length && wSum(up) + 8 > u1 - u0) lo.push(up.pop());
     spread(up, u0, u1);
     spread(lo, v0, v1);
-    return wSum(lo) <= v1 - v0 + 4;
+    return wSum(lo) + 8 <= v1 - v0;
   };
   for (SQ = 5; SQ >= 3; SQ -= 0.5) if (layout()) break; // ha nem fér el: kisebb négyzetek
   spread(deck);
@@ -7481,6 +7495,21 @@ function dcPlan(s) {
   // papír-alap és a hajótest
   g.fillStyle = '#ecebe4';
   g.fillRect(0, 0, DC_W, CH);
+  /* a hajó rajza halványan, oszloponként: a fedélzet fölötti rész valós méretben, a nyújtott fedélzetvonalhoz tolva */
+  if (pr.im && pr.im.naturalWidth) {
+    const im = pr.im,
+      kx = im.naturalWidth / DC_W,
+      ky = im.naturalHeight / pr.ih;
+    g.save();
+    g.globalAlpha = 0.42;
+    for (let x = 0; x < DC_W; x++) {
+      const q = cx(x),
+        top = T0[q]; // e fölötti rész a felépítmény
+      if (top <= 0) continue;
+      g.drawImage(im, x * kx, 0, kx, top * ky, x, T(q) - top, 1, top);
+    }
+    g.restore();
+  }
   g.beginPath();
   g.moveTo(x0, T(x0));
   for (let x = x0; x <= x1; x++) g.lineTo(x, T(x));
@@ -11616,7 +11645,7 @@ const SETUP = [
       ['sloopImg', 'Black Swan sloop (BS, BB): az új oldalnézeti kép a kártyán és a tervrajz-nézetben (0/1; v1.14.399)'],
       [
         'dcView',
-        'Hajókártya, Sérülések lap: kármentési terv – a hajótest rekeszekre osztva (felső szint: lőszer, radar, legénység; alsó: gépek, kormány, szonár, vízibomba; torpedó a fedélzeten); egy négyzet = egy modulpont, piros = sérült, sötét + piros keret = kiesett. A test alakja a rozsda-maszkból, ha nincs, a hajó rajzából (0/1; v1.15.043)'
+        'Hajókártya, Sérülések lap: kármentési terv a kontúros tervrajz helyett (0 = a régi tervrajz; v1.15.044) – a hajótest rekeszekre osztva (felső szint: lőszer, radar, legénység; alsó: gépek, kormány, szonár, vízibomba; torpedó a fedélzeten); egy négyzet = egy modulpont, piros = sérült, sötét + piros keret = kiesett. A test alakja a rozsda-maszkból, ha nincs, a hajó rajzából (0/1; v1.15.043)'
       ],
       [
         'dmgGrid',
@@ -33000,7 +33029,7 @@ function card() {
       c.innerHTML =
         hHead +
         cardTabs(side, s, k) +
-        (side === 2 ? offHTML(s.id) : side ? (pc ? '<div style="margin:2px 0">' + pc + '</div>' : '') + dcPlan(s) + dmgGrid(s) + hR + hMods : h);
+        (side === 2 ? offHTML(s.id) : side ? (pc ? '<div style="margin:2px 0">' + pc + '</div>' : '') + (dcPlan(s) || dmgGrid(s)) + hR + hMods : h);
     } else c.innerHTML = hHead + h + hR + hMods;
     if (pkKeep) {
       const sl = pickSlotFor(pkKeep);
@@ -38362,6 +38391,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.044 (2026-12-29) – KÁRMENTÉS: a hajó rajza a nyújtott test fölött valós méretben; a terv váltja a kontúr-tervrajzot a Sérülések lapon
 //   v1.15.043 (2026-12-29) – HAJÓKÁRTYA: kármentési terv a Sérülések lapon (dcPlan, dcProfMake, dcIcon; CFG.dcView)
 //   v1.15.042 (2026-12-28) – HOLDFÉNY (CFG.moonOn): éjjel holdfény-csík a hullámzó tengeren (holdfázis, felhőzet, a hold óránként vándorol); sziluett: a csíkban álló felszíni U-boatra éjjel is lőhetnek, a csíkban álló hajó ellen az U-boat torpedója könnyebben talál
 //   v1.15.041 (2026-12-27) – HIVATALOS JELENTÉS: a megtorpedózott / elsüllyesztett kísérőhajó a 2. pontban és a torpedózó U-boat a veszteségeknél; a fő teher a legtöbb bombát dobó hajóé (egyenlőségnél közös); nagy veszteségnél „részleges eredmény”; „Admiral 4×5″” osztálynév
@@ -38820,7 +38850,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.043';
+const VER = 'v1.15.044';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
