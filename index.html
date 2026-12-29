@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.042</title>
+<title>CEG – Konvoj kísérő kampány v1.15.043</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7062,6 +7062,517 @@ function sootPic(s, pic) {
     '<span style="position:relative;display:flow-root;' + (mw ? 'max-width:' + mw[1] + 'px' : '') + '">' + m[0] + ov + '</span>'
   );
 }
+/* ===== KÁRMENTÉSI TERV (v1.15.043, CFG.dcView) =====
+   A hajókártya Sérülések lapján, a tervrajz fölött: a hajótest oldalnézete rekeszekre osztva.
+   – A test alakja: a rozsdához használt maszkból (HULLMASK); ha nincs, a hajó rajzából (a hajó hosszán végigfutó sáv).
+   – A test függőlegesen nyújtva (a kis kártyán is elférjen két szint), a belső tér elöl-hátul elvékonyodik.
+   – Felső szint: lőszerraktárak, légvédelem, radar, HF/DF, legénység; alsó szint: gépek, kormány, szonár, vízibombák…
+     Ahol a test alacsony (pl. tatfedélzet), ott egy szint van. A torpedók kint, a fedélzeten.
+   – Egy négyzet = egy modulpont: piros = sérült pont, sötét + piros keret = kiesett modul. */
+const DCPROF = {}; // osztály → 'wait' | 'err' | {T, B, ih} (a test felső / alsó széle 520 px szélességen, a kép magassága)
+const DCPLAN = {}; // kulcs (osztály + sérülés-állapot) → dataURL
+const DC_W = 520;
+/* dcProfMake: a hajótest körvonalának kiszámítása (aszinkron: kép-betöltés); kész → a kártya újrarajzolása */
+function dcProfMake(cls, artUrl) {
+  DCPROF[cls] = 'wait';
+  const done = () => {
+    try {
+      card();
+    } catch (e) {}
+  };
+  const load = (src, cb) => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        cb(im);
+      } catch (e) {
+        console.error('[dcView]', e);
+        DCPROF[cls] = 'err';
+      }
+      done();
+    };
+    im.onerror = () => {
+      DCPROF[cls] = 'err';
+    };
+    im.src = src;
+  };
+  // a kép pixelei DC_W szélességre méretezve
+  const pix = (im, W) => {
+    const H = Math.max(1, Math.round((im.naturalHeight * W) / im.naturalWidth)),
+      c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d');
+    g.drawImage(im, 0, 0, W, H);
+    return { H, A: g.getImageData(0, 0, W, H).data };
+  };
+  /* colWalk: oszloponként a legalsó ponttól felfelé, amíg a test tart (gt sornyi rés – pl. hajóablak – még belefér) */
+  const colWalk = (on, H, ih, gt, rowOk) => {
+    const T = [],
+      B = [],
+      f = ih / H;
+    for (let x = 0; x < DC_W; x++) {
+      let z = -1;
+      for (let y = H - 1; y >= 0; y--)
+        if (on(x, y)) {
+          z = y;
+          break;
+        }
+      let a = z,
+        gap = 0;
+      if (z >= 0)
+        for (let y = z; y >= 0; y--) {
+          if (on(x, y) && (!rowOk || rowOk[y])) {
+            a = y;
+            gap = 0;
+          } else if (++gap > gt) break;
+        }
+      T.push(a < 0 ? -1 : a * f);
+      B.push(z < 0 ? -1 : z * f);
+    }
+    return dcProfSmooth(T, B, ih);
+  };
+  const mcls = rustPixCls('', cls);
+  load(artUrl, art => {
+    const ih = Math.round((art.naturalHeight * DC_W) / art.naturalWidth);
+    if (mcls) {
+      /* 1) van maszk: a fehér (hajótest) pontok; a szórt fedélzeti foltokat a medián-simítás kiveszi */
+      load(HULLMASK[mcls], mk => {
+        const { H, A } = pix(mk, DC_W);
+        DCPROF[cls] = colWalk((x, y) => A[(y * DC_W + x) * 4 + 3] > 128 && A[(y * DC_W + x) * 4] > 200, H, ih, Math.max(3, Math.round(H * 0.03)));
+      });
+      return;
+    }
+    /* 2) nincs maszk: a hajó rajzából – „testsor” az a képsor, ahol a leghosszabb összefüggő szakasz a hossz 55%-ánál hosszabb */
+    const { H, A } = pix(art, DC_W),
+      op = (x, y) => A[(y * DC_W + x) * 4 + 3] > 100,
+      row = [];
+    for (let y = 0; y < H; y++) {
+      let best = 0,
+        run = 0;
+      for (let x = 0; x < DC_W; x++) {
+        run = op(x, y) ? run + 1 : 0;
+        if (run > best) best = run;
+      }
+      row[y] = best > DC_W * 0.55;
+    }
+    DCPROF[cls] = colWalk(op, H, H, 0, row);
+  });
+}
+/* dcProfSmooth: a fedélzetvonal simítása (a fedélzeti szerelvények ne tegyék fogazottá) */
+function dcProfSmooth(T, B, ih) {
+  const med = (arr, r) =>
+    arr.map((v, x) => {
+      if (v < 0) return v;
+      const w = [];
+      for (let i = -r; i <= r; i++) if (arr[x + i] >= 0) w.push(arr[x + i]);
+      w.sort((p, q) => p - q);
+      return w[w.length >> 1];
+    });
+  const sm = (arr, r) =>
+    arr.map((v, x) => {
+      if (v < 0) return v;
+      let s = 0,
+        n = 0;
+      for (let i = -r; i <= r; i++) {
+        const w = arr[x + i];
+        if (w >= 0) {
+          s += w;
+          n++;
+        }
+      }
+      return s / n;
+    });
+  return { T: sm(med(T, 9), 4), B: sm(med(B, 3), 2), ih };
+}
+/* dcIcon: egyszínű, vonalas modul-ikonok (kb. 12 px) */
+function dcIcon(g, t, x, y, col) {
+  g.save();
+  g.translate(x, y);
+  g.scale(0.8, 0.8);
+  g.strokeStyle = col;
+  g.fillStyle = col;
+  g.lineWidth = 1.3;
+  const P = () => g.beginPath();
+  if (t == 'gear') {
+    // gép: fogaskerék
+    P();
+    for (let i = 0; i < 16; i++) {
+      const r = i % 2 ? 6.5 : 4.8,
+        a = (i * Math.PI) / 8;
+      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.closePath();
+    g.stroke();
+    P();
+    g.arc(0, 0, 1.8, 0, 7);
+    g.stroke();
+  } else if (t == 'wheel') {
+    // kormány: kormánykerék
+    P();
+    g.arc(0, 0, 5, 0, 7);
+    g.stroke();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 4;
+      P();
+      g.moveTo(Math.cos(a) * 7, Math.sin(a) * 7);
+      g.lineTo(-Math.cos(a) * 7, -Math.sin(a) * 7);
+      g.stroke();
+    }
+  } else if (t == 'shell') {
+    // lőszerraktár: lövedék
+    P();
+    g.moveTo(-6, 2.5);
+    g.lineTo(2, 2.5);
+    g.quadraticCurveTo(7, 2.5, 7, 0);
+    g.quadraticCurveTo(7, -2.5, 2, -2.5);
+    g.lineTo(-6, -2.5);
+    g.closePath();
+    g.stroke();
+    P();
+    g.moveTo(-3.5, -2.5);
+    g.lineTo(-3.5, 2.5);
+    g.stroke();
+  } else if (t == 'aa') {
+    // légvédelem: lövedék + kis repülő
+    g.restore();
+    dcIcon(g, 'shell', x, y + 2, col);
+    g.save();
+    g.translate(x, y);
+    g.scale(0.8, 0.8);
+    g.strokeStyle = col;
+    g.lineWidth = 1.3;
+    P();
+    g.moveTo(-4, -4.5);
+    g.lineTo(4, -4.5);
+    g.moveTo(0, -7);
+    g.lineTo(0, -2.5);
+    g.moveTo(-1.8, -6.5);
+    g.lineTo(1.8, -6.5);
+    g.stroke();
+  } else if (t == 'radar') {
+    // radar, HF/DF: antenna
+    P();
+    g.moveTo(0, 6);
+    g.lineTo(0, -1);
+    g.moveTo(-3, 6);
+    g.lineTo(3, 6);
+    g.stroke();
+    P();
+    g.arc(0, -1, 5.5, Math.PI * 1.05, Math.PI * 1.95);
+    g.stroke();
+  } else if (t == 'crew') {
+    // legénység: kis ember alak (fej, törzs, karok, lábak)
+    P();
+    g.arc(0, -4.5, 2, 0, 7);
+    g.fill();
+    P();
+    g.moveTo(0, -2.3);
+    g.lineTo(0, 2.5);
+    g.moveTo(-4, -0.8);
+    g.lineTo(4, -0.8);
+    g.moveTo(0, 2.5);
+    g.lineTo(-3, 7);
+    g.moveTo(0, 2.5);
+    g.lineTo(3, 7);
+    g.stroke();
+  } else if (t == 'sonar') {
+    // szonár: hanghullám-ívek
+    for (let r = 2; r <= 7; r += 2.5) {
+      P();
+      g.arc(-4, 0, r, -0.8, 0.8);
+      g.stroke();
+    }
+  } else if (t == 'dp') {
+    // vízibomba: hordó
+    P();
+    g.rect(-4, -5, 8, 10);
+    g.stroke();
+    P();
+    g.moveTo(-4, -1.7);
+    g.lineTo(4, -1.7);
+    g.moveTo(-4, 1.7);
+    g.lineTo(4, 1.7);
+    g.stroke();
+  } else if (t == 'hh') {
+    // Hedgehog / Squid: kis rács
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        P();
+        g.arc(i * 3.5, j * 3.5, 1.1, 0, 7);
+        g.fill();
+      }
+  } else if (t == 'torp') {
+    // torpedó
+    P();
+    g.ellipse(0, 0, 7, 2.2, 0, 0, 7);
+    g.stroke();
+    P();
+    g.moveTo(-7, -3);
+    g.lineTo(-7, 3);
+    g.stroke();
+  } else {
+    // egyéb (akkumulátor stb.): kis doboz
+    P();
+    g.rect(-5, -3.5, 10, 7);
+    g.stroke();
+  }
+  g.restore();
+}
+/* dcKind / dcShort: a modul ikonja és rövid sorszáma (a teljes név az egér alatt) */
+function dcKind(n) {
+  return /Engine|Diesel/.test(n)
+    ? 'gear'
+    : /Kormány/.test(n)
+    ? 'wheel'
+    : /Radar|HF/.test(n)
+    ? 'radar'
+    : /Legén/.test(n)
+    ? 'crew'
+    : /Sonar|Szonár/.test(n)
+    ? 'sonar'
+    : /^DP/.test(n)
+    ? 'dp'
+    : /Hedgehog|Squid/.test(n)
+    ? 'hh'
+    : /^AA/.test(n)
+    ? 'aa'
+    : /Torp/.test(n)
+    ? 'torp'
+    : /^G|^T\d|^1\d\d/.test(n)
+    ? 'shell'
+    : 'box';
+}
+function dcShort(n) {
+  if (/^(Legénység|Kormány|Radar|Sonar)$/.test(n)) return '';
+  return n
+    .replace(/^Engine/, 'Gép')
+    .replace(/^AA(\d)-AA(\d)$/, 'AA$1-$2')
+    .replace(/^105-/, '105/')
+    .replace(/^Hedgehog.*/, 'HH')
+    .replace(/^Torp$/, '');
+}
+/* dcPlan(s): a kármentési terv HTML-je (kép); '' ha ki van kapcsolva vagy nem rajzolható */
+function dcPlan(s) {
+  if (!+CFG.dcView || !s || !s.dmg || !D[s.c] || s.t == 'M' || s.t == 'A') return '';
+  const k = D[s.c],
+    cls = k.base || s.c,
+    u = sideFor(s.c) || artFor(s.c, s.id);
+  if (!u) return '';
+  const pk = String(s.c).split('~')[0];
+  const pr = DCPROF[pk];
+  if (pr == null) dcProfMake(pk, u);
+  if (!pr || pr === 'wait' || pr === 'err') return '';
+  /* a modulok állapota (pont, sérülés, kiesett) – ez a gyorsítótár kulcsa is */
+  const mods = k.mod.map((m, i) => {
+    const n = Math.max(1, +m[1] || 1),
+      d = Math.max(0, Math.min(n, Math.round(+s.dmg[i] || 0))),
+      out = d >= n || (s.st && +s.st[i] !== 0);
+    return { i, name: m[0], n, d: out ? n : d, out };
+  });
+  const key = pk + '|' + mods.map(o => o.d + (o.out ? 'x' : '')).join(',');
+  const tip = mods
+    .filter(o => o.d)
+    .map(o => o.name + ' ' + o.d + '/' + o.n + (o.out ? ' (kiesett)' : ''))
+    .join(' · ');
+  const img = u => '<img src="' + u + '" style="width:100%;max-width:520px;display:block;margin:2px 0 4px" title="Kármentési terv – ' + (tip || 'nincs sérülés') + '">';
+  if (DCPLAN[key]) return img(DCPLAN[key]);
+  /* ---------- rajz ---------- */
+  MPH = mpH('<img src="' + u + '"');
+  const { T: T0, B: B0 } = pr;
+  let x0 = 0,
+    x1 = DC_W - 1;
+  while (x0 < x1 && (T0[x0] < 0 || B0[x0] - T0[x0] < 2)) x0++;
+  while (x1 > x0 && (T0[x1] < 0 || B0[x1] - T0[x1] < 2)) x1--;
+  if (x1 - x0 < 50) return '';
+  let minT = 1e9,
+    maxB = 0;
+  for (let x = x0; x <= x1; x++) {
+    minT = Math.min(minT, T0[x]);
+    maxB = Math.max(maxB, B0[x]);
+  }
+  /* függőleges nyújtás: a test legmagasabb része kb. 74 px legyen */
+  const ys = Math.max(1, Math.min(8, 96 / Math.max(1, maxB - minT))),
+    PADT = 20,
+    CH = Math.round(PADT + (maxB - minT) * ys + 6),
+    L = x1 - x0;
+  const T = x => PADT + (T0[x] - minT) * ys,
+    B = x => PADT + (B0[x] - minT) * ys;
+  const ss = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)),
+    taper = x => {
+      const v = (x - x0) / L;
+      return Math.max(1 - ss(v / 0.13), 1 - ss((1 - v) / 0.1));
+    },
+    inT = x => T(x) + 3,
+    inB = x => B(x) - 3 - taper(x) * (B(x) - T(x)) * 0.5,
+    two = x => inB(x) - inT(x) > 38, // magas résznél két szint
+    midY = x => (inT(x) + inB(x)) / 2,
+    cx = x => Math.max(x0, Math.min(x1, Math.round(x)));
+  /* a modulok szintekre osztása (a torpedó kint marad) */
+  const lowRx = /Engine|Diesel|Akku|Kormány|Sonar|^DP|Hedgehog|Squid/;
+  mods.forEach(o => (o.x = o.x0 = (mpPos(cls, k, o.name, o.i)[0][0] / 519) * DC_W));
+  const deck = mods.filter(o => /Torp/.test(o.name)),
+    up = [],
+    lo = [];
+  mods.filter(o => !/Torp/.test(o.name)).forEach(o => (lowRx.test(o.name) || !two(cx(o.x)) ? lo : up).push(o));
+  /* doboz-méret: ikon + négyzetek (6-nál több pont: két sor), alatta a sorszám */
+  let SQ = 5;
+  const GP = 1;
+  const geo = o => {
+    const rows = o.n > 6 ? 2 : 1,
+      cols = Math.ceil(o.n / rows);
+    return { rows, cols, gw: cols * (SQ + GP) - GP, gh: rows * (SQ + GP) - GP, w: 13 + cols * (SQ + GP) };
+  };
+  /* széthúzás, hogy ne fedjék egymást (a test hosszán belül) */
+  const spread = (arr, a0 = x0, a1 = x1) => {
+    arr.sort((a, z) => a.x - z.x);
+    const need = i => (arr[i].g.w + arr[i - 1].g.w) / 2 + 4,
+      lo0 = o => a0 + o.g.w / 2 + 4,
+      hi0 = o => a1 - o.g.w / 2 - 4;
+    arr.forEach(o => (o.x = Math.max(lo0(o), Math.min(hi0(o), o.x))));
+    for (let i = 1; i < arr.length; i++) arr[i].x = Math.max(arr[i].x, arr[i - 1].x + need(i)); // előre: jobbra tolás
+    for (let i = arr.length - 1; i >= 0; i--) {
+      // hátra: ami kilógott, balra vissza
+      const lim = i == arr.length - 1 ? hi0(arr[i]) : arr[i + 1].x - need(i + 1);
+      arr[i].x = Math.min(arr[i].x, lim);
+    }
+  };
+  /* a felső szint csak a kétszintes szakaszon lehet; ami nem fér el, az alsó sorba kerül (a tat felől kezdve) */
+  let u0 = -1,
+    u1 = -1;
+  for (let x = x0, a = -1; x <= x1 + 1; x++) {
+    const ok = x <= x1 && two(x) && taper(x) < 0.5;
+    if (ok && a < 0) a = x;
+    if (!ok && a >= 0) {
+      if (x - a > u1 - u0) (u0 = a), (u1 = x - 1);
+      a = -1;
+    }
+  }
+  /* az alsó sor a belső tér elég magas részén (az elvékonyodó orr- és tatcsúcs kimarad) */
+  let v0 = x0,
+    v1 = x1;
+  while (v0 < x1 && (taper(v0) > 0.6 || inB(v0) - inT(v0) < 16)) v0++;
+  while (v1 > v0 && (taper(v1) > 0.6 || inB(v1) - inT(v1) < 16)) v1--;
+  const UP0 = up.slice(),
+    LO0 = lo.slice();
+  const layout = () => {
+    /* egy elrendezési kísérlet az adott négyzet-mérettel; igaz, ha az alsó sor elfér */
+    up.length = 0;
+    lo.length = 0;
+    UP0.forEach(o => up.push(o));
+    LO0.forEach(o => lo.push(o));
+    [...up, ...lo, ...deck].forEach(o => (o.x = o.x0, o.g = geo(o)));
+    for (let i = up.length - 1; i >= 0; i--) if (up[i].x < u0 || up[i].x > u1) lo.push(up.splice(i, 1)[0]);
+    const wSum = arr => arr.reduce((t, o) => t + o.g.w + 4, 0);
+    up.sort((a, z) => a.x - z.x);
+    while (up.length && wSum(up) > u1 - u0) lo.push(up.pop());
+    spread(up, u0, u1);
+    spread(lo, v0, v1);
+    return wSum(lo) <= v1 - v0 + 4;
+  };
+  for (SQ = 5; SQ >= 3; SQ -= 0.5) if (layout()) break; // ha nem fér el: kisebb négyzetek
+  spread(deck);
+  const R = 2,
+    c = document.createElement('canvas');
+  c.width = DC_W * R;
+  c.height = CH * R;
+  const g = c.getContext('2d');
+  g.scale(R, R);
+  // papír-alap és a hajótest
+  g.fillStyle = '#ecebe4';
+  g.fillRect(0, 0, DC_W, CH);
+  g.beginPath();
+  g.moveTo(x0, T(x0));
+  for (let x = x0; x <= x1; x++) g.lineTo(x, T(x));
+  for (let x = x1; x >= x0; x--) g.lineTo(x, B(x));
+  g.closePath();
+  g.fillStyle = '#fbfaf6';
+  g.fill();
+  g.strokeStyle = '#3c3a36';
+  g.lineWidth = 1.4;
+  g.stroke();
+  // belső tér: felső és alsó határ, szintválasztó (szaggatott)
+  g.strokeStyle = '#6d6a63';
+  g.lineWidth = 0.9;
+  [inT, inB].forEach(f => {
+    g.beginPath();
+    for (let x = x0 + 2; x <= x1 - 2; x++) g[x == x0 + 2 ? 'moveTo' : 'lineTo'](x, f(x));
+    g.stroke();
+  });
+  g.setLineDash([3, 2]);
+  g.beginPath();
+  let on = false;
+  for (let x = x0 + 2; x <= x1 - 2; x++) {
+    if (two(x) && taper(x) < 0.5) {
+      g[on ? 'lineTo' : 'moveTo'](x, midY(x));
+      on = true;
+    } else on = false;
+  }
+  g.stroke();
+  g.setLineDash([]);
+  // válaszfalak: két szomszédos modul között félúton
+  g.strokeStyle = '#8a867d';
+  const walls = (arr, yA, yB) => {
+    for (let i = 1; i < arr.length; i++) {
+      const x = cx((arr[i - 1].x + arr[i].x) / 2);
+      g.beginPath();
+      g.moveTo(x, yA(x));
+      g.lineTo(x, yB(x));
+      g.stroke();
+    }
+  };
+  walls(up, inT, x => (two(x) ? midY(x) : inB(x)));
+  walls(lo, x => (two(x) ? midY(x) : inT(x)), inB);
+  // egy modul: ikon + négyzetek, alatta a sorszám
+  const box = (o, cy, faded) => {
+    const G = o.g,
+      X = o.x - G.w / 2,
+      col = faded && !o.d ? 'rgba(60,58,54,.5)' : '#3c3a36';
+    dcIcon(g, dcKind(o.name), X + 5, cy, col);
+    const gx = X + 12,
+      gy = cy - G.gh / 2;
+    for (let i = 0; i < o.n; i++) {
+      const qx = gx + (i % G.cols) * (SQ + GP),
+        qy = gy + Math.floor(i / G.cols) * (SQ + GP);
+      g.fillStyle = o.out ? '#3b2a24' : i < o.d ? '#b5473a' : '#fff';
+      g.fillRect(qx, qy, SQ, SQ);
+      g.strokeStyle = col;
+      g.lineWidth = 0.7;
+      g.strokeRect(qx + 0.35, qy + 0.35, SQ - 0.7, SQ - 0.7);
+    }
+    if (o.out) {
+      g.strokeStyle = '#c0281c';
+      g.lineWidth = 1.6;
+      g.strokeRect(gx - 2, gy - 2, G.gw + 4, G.gh + 4);
+    }
+    const lab = dcShort(o.name);
+    if (lab) {
+      g.font = '7.5px sans-serif';
+      g.fillStyle = col;
+      g.textAlign = 'center';
+      g.fillText(lab, o.x, cy + Math.max(G.gh / 2, 5) + 7.5);
+    }
+  };
+  /* függőleges hely: a felső szinten a fedélzet alá, az alsón a szintválasztó alá igazítva (a sorszám alatta fér el) */
+  const span = (o, f, agg) => {
+    let v = agg == 'max' ? -1e9 : 0,
+      n = 0;
+    for (let x = cx(o.x - o.g.w / 2); x <= cx(o.x + o.g.w / 2); x++) {
+      const y = f(x);
+      if (agg == 'max') v = Math.max(v, y);
+      else (v += y), n++;
+    }
+    return agg == 'max' ? v : v / Math.max(1, n);
+  };
+  up.forEach(o => box(o, span(o, inT, 'max') + 5 + o.g.gh / 2, false));
+  lo.forEach(o => {
+    const x = cx(o.x);
+    box(o, two(x) && taper(x) < 0.5 ? span(o, midY, 'max') + 5 + o.g.gh / 2 : span(o, midY, 'avg') - 4, false);
+  });
+  deck.forEach(o => box(o, T(cx(o.x)) - 13, true));
+  DCPLAN[key] = c.toDataURL('image/png');
+  return img(DCPLAN[key]);
+}
 /* dmgGrid(s, cmp) – cmp (v1.14.632, találat-lap): a korábbi sérülés-tömb; ilyenkor az új sérülés narancs, a régi piros */
 function dmgGrid(s, cmp) {
   if ((!+CFG.dmgGrid && !cmp) || !s || !s.dmg || !s.st || !D[s.c] || s.t == 'M' || s.t == 'A') return '';
@@ -9198,6 +9709,7 @@ const CFG0 = {
   sensIcon: 1 /* v1.15.036: szenzor-ikonok a hajókártya grafikáján, ha irányt adtak */,
   sloopImg: 1,
   dmgGrid: 1,
+  dcView: 1 /* v1.15.043: kármentési terv a Sérülések lapon */,
   aaMerchFly: 1,
   battleRep: 1,
   repStory: 1 /* v1.14.941: elbeszélő (regényes) csata-jelentés a tárgyilagos helyett */,
@@ -11102,6 +11614,10 @@ const SETUP = [
       ['cardBadge', 'Hajókártya: medál-szám (bal felső) és üzemanyag-jelző (jobb felső) a grafikán (0/1; v1.14.402)'],
       ['sensIcon', 'Hajókártya: szenzor-ikonok a grafikán (0/1; v1.15.036) – a medál mellett (v1.15.037) egy-egy ikon, ha a szenzor ebben a körben irányt adott (★): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon (U-boat); mellette az irány (vagy a kanyar-kocka lapja), a felhasznált joker halványan. Az egér alatt a részletek'],
       ['sloopImg', 'Black Swan sloop (BS, BB): az új oldalnézeti kép a kártyán és a tervrajz-nézetben (0/1; v1.14.399)'],
+      [
+        'dcView',
+        'Hajókártya, Sérülések lap: kármentési terv – a hajótest rekeszekre osztva (felső szint: lőszer, radar, legénység; alsó: gépek, kormány, szonár, vízibomba; torpedó a fedélzeten); egy négyzet = egy modulpont, piros = sérült, sötét + piros keret = kiesett. A test alakja a rozsda-maszkból, ha nincs, a hajó rajzából (0/1; v1.15.043)'
+      ],
       [
         'dmgGrid',
         'Hajókártya: tervrajz-nézet – a hajó körvonala kék alapon, a modulok rácsa; a nem működő (Stand ≠ 0) modul piros (0/1; v1.14.396)'
@@ -32484,7 +33000,7 @@ function card() {
       c.innerHTML =
         hHead +
         cardTabs(side, s, k) +
-        (side === 2 ? offHTML(s.id) : side ? (pc ? '<div style="margin:2px 0">' + pc + '</div>' : '') + dmgGrid(s) + hR + hMods : h);
+        (side === 2 ? offHTML(s.id) : side ? (pc ? '<div style="margin:2px 0">' + pc + '</div>' : '') + dcPlan(s) + dmgGrid(s) + hR + hMods : h);
     } else c.innerHTML = hHead + h + hR + hMods;
     if (pkKeep) {
       const sl = pickSlotFor(pkKeep);
@@ -37846,6 +38362,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.043 (2026-12-29) – HAJÓKÁRTYA: kármentési terv a Sérülések lapon (dcPlan, dcProfMake, dcIcon; CFG.dcView)
 //   v1.15.042 (2026-12-28) – HOLDFÉNY (CFG.moonOn): éjjel holdfény-csík a hullámzó tengeren (holdfázis, felhőzet, a hold óránként vándorol); sziluett: a csíkban álló felszíni U-boatra éjjel is lőhetnek, a csíkban álló hajó ellen az U-boat torpedója könnyebben talál
 //   v1.15.041 (2026-12-27) – HIVATALOS JELENTÉS: a megtorpedózott / elsüllyesztett kísérőhajó a 2. pontban és a torpedózó U-boat a veszteségeknél; a fő teher a legtöbb bombát dobó hajóé (egyenlőségnél közös); nagy veszteségnél „részleges eredmény”; „Admiral 4×5″” osztálynév
 //   v1.15.040 (2026-12-27) – LEGÉNYSÉG ÉS SZENZOROK (CFG.crewSens): 2 sérülési pontonként +1 a szenzor-kockán, mindkét oldalon; FLOTTA: az Útvonal fülön beosztott saját hajó „🗂 Beosztva: ON118 – MA indul”, fejlesztés / átépítés / javítás / felújítás addig tiltva
@@ -38303,7 +38820,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.042';
+const VER = 'v1.15.043';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
