@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.059</title>
+<title>CEG – Konvoj kísérő kampány v1.15.060</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9867,6 +9867,7 @@ const CFG0 = {
   dcUFull: 1 /* v1.15.054: U-boat kármentési terve a vízibomba-szőnyeg teljes rajzán */,
   rptCredit: 1 /* v1.15.055: a hivatalos jelentés megnevezi a süllyesztőt és a végzetes találatot adót */,
   rptTF: 1 /* v1.15.058: kötelék (TF) csatájának jelentése – nincs konvoj, nincs teherhajó */,
+  rptUGun: 1 /* v1.15.060: a jelentés a felszínen lévő U-boatra leadott ágyútüzet is leírja */,
   epSortOn: 1 /* v1.15.056: a Kísérőlista oszlopai rendezhetők */,
   fltPlus: 1 /* v1.15.049: Flotta-egyesítés 1. lépés */,
   fltConv: 1 /* v1.15.050: Flotta-egyesítés 2. lépés – Konvojok tengeren */,
@@ -11784,6 +11785,10 @@ const SETUP = [
       [
         'epSortOn',
         'Kísérőlista – rendezés (0/1; v1.15.056): a Kísérőlista (Flotta lap „Indulások és kíséret”, NPC és Útvonal lap) oszlopfejlécére kattintva a sorok rendeződnek – szám szerint (épség %, bomba, üzemanyag, medál, TP…) vagy betűrendben; kattintásonként növekvő → csökkenő → eredeti. A választás megmarad, újrarajzolás után is'
+      ],
+      [
+        'rptUGun',
+        'Hivatalos jelentés – ágyútűz U-boatra (0/1; v1.15.060): a „Saját erők tevékenysége” részben kísérőnként: „A D5 a felszínen kapta el az U109 tengeralattjárót, és ágyútűz alá vette: öt lövés, két találat (fedélzeti löveg, merülőrendszer).”'
       ],
       [
         'rptTF',
@@ -27083,6 +27088,23 @@ function rptOff(E) {
       tgO = [...new Set(onOwn.map(g => g.tg))];
     if (tgO.length) B.push({ p: 'Az ellenséges tűz ' + taleNum(onOwn.length, false, true) + ' találatot ért el a kíséret hajóin (' + j(tgO.map(t => t + ': ' + onOwn.filter(g => g.tg === t).length)) + ').' });
   }
+  /* v1.15.060 (CFG.rptUGun): ágyútűz a felszínen lévő U-boatra – kísérőnként: lövések, találatok, a sérült modulok */
+  if (+CFG.rptUGun && U.length) {
+    const ug = E.gun.filter(g => U.includes(g.tg)),
+      byG = [...new Set(ug.map(g => g.by))];
+    byG.forEach(b => {
+      const G = ug.filter(g => g.by === b),
+        H = G.filter(g => g.hit),
+        tg = [...new Set(G.map(g => g.tg))],
+        mods = [...new Set(E.uHits.filter(h => h.w === 'gun' && h.by === b).map(h => (MN[h.mod] || String(h.mod).toLowerCase()).replace(/^(a|az) /, '')))],
+        q = ESC.find(x => x.id === b) || { id: b };
+      B.push({
+        p:
+          stArt(b).replace(/^a/, 'A') + ' ' + shipNm(q) + ' a felszínen kapta el ' + j(tg.map(t => stArt(t) + ' ' + t)) + ' tengeralattjárót, és ágyútűz alá vette: ' +
+          taleNum(G.length, false, true) + ' lövés, ' + (H.length ? taleNum(H.length, false, true) + ' találat' + (mods.length ? ' (' + j(mods) + ')' : '') : 'találat nélkül') + '.'
+      });
+    });
+  }
   const act = ESC.filter(q => used(q) > 0).sort((a, b) => used(b) - used(a));
   if (act.length) {
     const P = act.map((q, i) => {
@@ -38700,6 +38722,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.060 (2026-12-30) – JELENTÉS: ágyútűz a felszínen lévő U-boatra (CFG.rptUGun)
 //   v1.15.059 (2026-12-30) – ÖSSZEGZÉS: NPC-konvojok is az Utak táblában (npcArcAdd, CAMP.npcArc; ECO.npcArc, CFG.sumCv); rendezhető
 //   v1.15.058 (2026-12-30) – JELENTÉS: kötelék (TF) csatája, torpedó nélküli U-boat nem „támad” (CFG.rptTF)
 //   v1.15.057 (2026-12-30) – ERŐSÍTÉS: NPC-kísérő küldése a tengeren lévő konvojhoz és leválasztása (OPG.relCand / relSend / relTick / escHome; ECO.relOn, relPlus)
@@ -39174,7 +39197,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.059';
+const VER = 'v1.15.060';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
