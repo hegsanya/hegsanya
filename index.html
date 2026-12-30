@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.054</title>
+<title>CEG – Konvoj kísérő kampány v1.15.055</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9865,6 +9865,7 @@ const CFG0 = {
   dmgGrid: 1,
   dcView: 1 /* v1.15.043: kármentési terv a Sérülések lapon */,
   dcUFull: 1 /* v1.15.054: U-boat kármentési terve a vízibomba-szőnyeg teljes rajzán */,
+  rptCredit: 1 /* v1.15.055: a hivatalos jelentés megnevezi a süllyesztőt és a végzetes találatot adót */,
   fltPlus: 1 /* v1.15.049: Flotta-egyesítés 1. lépés */,
   fltConv: 1 /* v1.15.050: Flotta-egyesítés 2. lépés – Konvojok tengeren */,
   fltDep: 1 /* v1.15.051: Flotta-egyesítés 3. lépés – Indulások és kíséret */,
@@ -11778,6 +11779,10 @@ const SETUP = [
       ['cardBadge', 'Hajókártya: medál-szám (bal felső) és üzemanyag-jelző (jobb felső) a grafikán (0/1; v1.14.402)'],
       ['sensIcon', 'Hajókártya: szenzor-ikonok a grafikán (0/1; v1.15.036) – a medál mellett (v1.15.037) egy-egy ikon, ha a szenzor ebben a körben irányt adott (★): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon (U-boat); mellette az irány (vagy a kanyar-kocka lapja), a felhasznált joker halványan. Az egér alatt a részletek'],
       ['sloopImg', 'Black Swan sloop (BS, BB): az új oldalnézeti kép a kártyán és a tervrajz-nézetben (0/1; v1.14.399)'],
+      [
+        'rptCredit',
+        'Hivatalos jelentés – érdemek (0/1; v1.15.055): megnevezi, ki süllyesztette el a tengeralattjárót (az összefoglalóban, a veszteségeknél és az értékelésben), és ki adta a kormány / dízel 6/6-os találatot (a U-boat hazafelé jó eséllyel elvész, medál jár); az ellenséges tevékenységnél külön a ténylegesen támadó (torpedót lőtt vagy sérült) és a csak jelen lévő U-boatok'
+      ],
       [
         'dcUFull',
         'Kármentési terv, U-boat (0/1; v1.15.054): a vízibomba-szőnyeg teljes oldalnézeti U-boat rajzán (rajta a víz alatti test, csavar, kormány) – nincs hozzárajzolt szivar; a modulok a nyomásálló testben, a felszíni vízvonal a test felső harmadánál. 0 = a v1.15.046-os hozzárajzolt test'
@@ -22960,7 +22965,8 @@ function aiTurnE(e) {
     );
     e.detSeen = tg.id;
   } else if (e.detSeen) {
-    say(e.id + ' (AI): az U-boat (' + e.detSeen + ') kikerült az érzékelési körből (' + npcDet() + ' cella).');
+    /* v1.15.055: ha közben elsüllyedt (nincs a pályán), nincs „kikerült” üzenet – a kontaktus csendben törlődik */
+    if (ships.some(q => q.id === e.detSeen && !q.sunk)) say(e.id + ' (AI): az U-boat (' + e.detSeen + ') kikerült az érzékelési körből (' + npcDet() + ' cella).');
     e.detSeen = null;
   }
   // hallgatózás: kontaktus nélkül (nem üldöz), a zónája közelében kevesebb lépés = jobb passzív hallás
@@ -26832,6 +26838,17 @@ function rptOff(E) {
     clsOf = q => String((D[String(q.c || '').split('~')[0]] || {}).n || 'kísérő').replace(/_/g, ' ').replace(/(\d)x(\d)/g, '$1×$2'), // v1.15.041: „Admiral 4×5″”
     nmOf2 = q => (q.nm ? String(q.nm).replace(/\s*\([^)]*\)\s*$/, '') : ''),
     shipNm = q => (nmOf2(q) ? 'HMS ' + nmOf2(q).replace(/^HMS\s+/, '') + ' (' + q.id + ')' : q.id),
+    /* v1.15.055 (CFG.rptCredit): a kísérő neve azonosítóból (a jelentés a süllyesztőt és a végzetes találatot adót megnevezi) */
+    escNm = id => {
+      const q = (typeof ships !== 'undefined' && ships.find(x => x.id === id)) || { id };
+      return shipNm(q);
+    },
+    /* névelővel: „a HMS Dauphin (W35)”, „az S4” – cap = nagy kezdőbetű */
+    escArt = (id, cap) => {
+      const n = escNm(id),
+        a = /^HMS /.test(n) ? 'a' : stArt(id);
+      return (cap ? a.replace(/^a/, 'A') : a) + ' ' + n;
+    },
     MN0 = { Legénység: 'a legénység', Akkumulátor: 'az akkumulátor', Emelkedés: 'az emelkedési rendszer', Diesel: 'a dízelmotor', Merülés: 'a merülőrendszer', Kormány: 'a kormányszerkezet', Torp: 'a torpedócsövek', G1: 'a fedélzeti löveg' },
     MN = new Proxy(MN0, { get: (o, k) => o[k] || (/^G\d/.test(String(k)) ? 'a fedélzeti löveg' : undefined) }); // v1.14.969: G1-1 = löveg
   let ESC = [];
@@ -26891,11 +26908,28 @@ function rptOff(E) {
   });
   B.push({
     p:
-      (U.length ? 'Az ellenség ' + (U.length > 1 ? 'legalább ' + taleNum(U.length, false, true) + ' tengeralattjáróval' : 'egy tengeralattjáróval') + ' támadta a köteléket. ' : Z.length ? '' : 'Ellenséges tengeralattjáró nem támadta a köteléket. ') +
+      (U.length
+        ? (() => {
+            /* v1.15.055 (CFG.rptCredit): hány U-boat volt jelen, és ebből hány keveredett ténylegesen harcba */
+            const nA = U.filter(u => (E.shots && E.shots[u]) || E.uHits.some(h => h.u === u) || E.uDead[u]).length;
+            if (+CFG.rptCredit && U.length > 1 && nA && nA < U.length)
+              return taleNum(U.length, false, true).replace(/^./, c => c.toUpperCase()) + ' tengeralattjáró gyűlt a konvoj köré, közülük ' + taleNum(nA, false, true) + ' támadott. ';
+            return 'Az ellenség ' + (U.length > 1 ? 'legalább ' + taleNum(U.length, false, true) + ' tengeralattjáróval' : 'egy tengeralattjáróval') + ' támadta a köteléket. ';
+          })() : Z.length ? '' : 'Ellenséges tengeralattjáró nem támadta a köteléket. ') +
       (Z.length ? (U.length ? 'Mellettük ' : 'Az ellenség ') + taleNum(Z.length, false, true) + ' felszíni hadihajóval (' + j(Z.map(zName)) + ') ' + (U.length ? 'is támadott. ' : 'támadta a köteléket. ') : '') +
       (sunk.length ? 'A harc során ' + taleNum(sunk.length, false, true) + ' kereskedelmi hajó elsüllyedt' + (stop.length ? ', ' + taleNum(stop.length, false, true) + ' további hajó olyan súlyos sérülést szenvedett, hogy lemaradt a konvojtól' : '') + '.' : stop.length ? taleNum(stop.length, true, true) + ' hajó megsérült és lemaradt; elsüllyedés nem volt.' : 'Kereskedelmi hajó nem veszett el.')
   });
-  if (uD.length) B.push({ p: 'Az ellenséges tengeralattjárók közül ' + j(uD) + ' elsüllyesztése megerősítést nyert.' });
+  if (uD.length)
+    B.push({
+      p:
+        'Az ellenséges tengeralattjárók közül ' + j(uD) + ' elsüllyesztése megerősítést nyert.' +
+        (+CFG.rptCredit
+          ? uD
+              .filter(u => E.uDead[u].killer)
+              .map(u => ' ' + stArt(u).replace(/^a/, 'A') + ' ' + u + ' ' + escArt(E.uDead[u].killer) + ' bombái nyomán süllyedt el.')
+              .join('')
+          : '')
+    });
   else if (uH.length) B.push({ p: 'Az ellenséges tengeralattjárók közül ' + j(uH) + (uH.length > 1 ? ' súlyos sérüléseket szenvedtek. Elsüllyesztésüket' : ' súlyos sérüléseket szenvedett. Elsüllyesztését') + ' azonban nem sikerült megerősíteni.' });
   /* 2. az ellenség */
   if (U.length) {
@@ -26907,7 +26941,16 @@ function rptOff(E) {
         (dirs.length ? 'Az első tengeralattjáró-észlelések a konvojhoz képest ' + j([...new Set(dirs.map(d => ({ elöl: 'előtte', hátul: 'mögötte', jobbra: 'a jobb oldalán', balra: 'a bal oldalán', 'jobbra elöl': 'jobbra előtte', 'balra elöl': 'balra előtte', 'jobbra hátul': 'jobbra mögötte', 'balra hátul': 'balra mögötte' })[d] || d))].slice(0, 3)) + ' történtek. ' : '') + // v1.14.965: a belépés iránya természetes szóval
         (det.length ? stArt(det[0]).replace(/^a/, 'A') + ' ' + det[0] + ' ' + (det.filter(x => x === det[0]).length > 1 ? 'több alkalommal észlelt ellenséges kontaktot' : 'észlelte elsőként az ellenséget') + ', és üldözésbe kezdett.' : '')
     });
-    B.push({ p: 'A támadásban ' + j(U.map(u => u + ' (' + uCmdr(u) + ')')) + ' vett részt.' });
+    {
+      /* v1.15.055 (CFG.rptCredit): a ténylegesen harcba keveredett (torpedót lőtt, vagy sérülést szenvedett) és a csak jelen lévő U-boatok külön */
+      const act = U.filter(u => !+CFG.rptCredit || (E.shots && E.shots[u]) || E.uHits.some(h => h.u === u) || E.uDead[u]),
+        idle = U.filter(u => !act.includes(u));
+      B.push({
+        p:
+          'A támadásban ' + j(act.map(u => u + ' (' + uCmdr(u) + ')')) + ' vett részt.' +
+          (idle.length ? ' A konvoj körül ' + (idle.length > 1 ? 'volt még ' + j(idle) + ', de nem jutottak támadáshoz.' : 'volt még ' + idle[0] + ', de nem jutott támadáshoz.') : '')
+      });
+    }
     const L = [];
     U.forEach(u => {
       const my = mHits.filter(h => h.u === u),
@@ -27091,7 +27134,7 @@ function rptOff(E) {
         const last = {};
         E.uHits.filter(h => h.u === u).forEach(h => (last[h.mod] = h));
         const dead = Object.values(last).filter(h => h.cur >= h.max).map(h => (MN[h.mod] || h.mod).replace(/^(a|az) /, ''));
-        return u + ': ' + (E.uDead[u] ? 'elsüllyesztve (megerősítve).' : dead.length ? 'súlyosan megrongálódott, ' + j(dead) + ' üzemképtelen.' : last && Object.keys(last).length ? 'megrongálódott.' : E.uExit[u] != null ? 'elhagyta a harcmezőt.' : ((mHits.some(h => h.u === u) || (E.tHits || []).some(h => h.u === u)) ? 'támadást hajtott végre' : 'jelen volt') + ', sérülést nem szenvedett.');
+        return u + ': ' + (E.uDead[u] ? 'elsüllyesztve (megerősítve)' + (+CFG.rptCredit && E.uDead[u].killer ? ' – ' + escArt(E.uDead[u].killer) + ' érdeme.' : '.') : dead.length ? 'súlyosan megrongálódott, ' + j(dead) + ' üzemképtelen.' : last && Object.keys(last).length ? 'megrongálódott.' : E.uExit[u] != null ? 'elhagyta a harcmezőt.' : ((mHits.some(h => h.u === u) || (E.tHits || []).some(h => h.u === u)) ? 'támadást hajtott végre' : 'jelen volt') + ', sérülést nem szenvedett.');
       })
     });
   if (!uD.length && U.length) B.push({ p: 'Ellenséges tengeralattjáró elsüllyesztése nem került megerősítésre.' });
@@ -27170,11 +27213,25 @@ function rptOff(E) {
     const jB = ESC.filter(q => E.join.ships.includes(q.id)).reduce((a, q) => a + used(q), 0);
     if (nBomb && jB / nBomb >= 0.6) V.push('A támogatócsoport csatlakozása döntőnek bizonyult: a felhasznált mélységi bombák ' + Math.round((jB / nBomb) * 100) + '%-át a ' + E.join.tf.join(' és ') + ' hajói dobták. Az eredeti, ' + taleNum(ESC.length - E.join.ships.length, false, true) + ' hajós kíséret egyedül nem tudta volna megvédeni a köteléket.');
   }
+  /* v1.15.055 (CFG.rptCredit): a megerősített süllyesztés a süllyesztő nevével */
+  if (+CFG.rptCredit)
+    uD.forEach(u => {
+      if (E.uDead[u].killer) V.push('Különösen jelentős eredmény: ' + escArt(E.uDead[u].killer) + ' elsüllyesztette ' + stArt(u) + ' ' + u + ' tengeralattjárót.');
+    });
   uH.forEach(u => {
     const last = {};
     E.uHits.filter(h => h.u === u).forEach(h => (last[h.mod] = h));
     const dead = Object.values(last).filter(h => h.cur >= h.max).map(h => (MN[h.mod] || h.mod).replace(/^(a|az) /, ''));
     if (dead.length) V.push('Különösen jelentős eredmény ' + stArt(u) + ' ' + u + ' elleni támadás: üzemképtelenné vált ' + j(dead.map(x => (MN[Object.keys(MN).find(k => MN[k].replace(/^(a|az) /, '') === x)] || x))) + '.');
+    /* v1.15.055: a kormány / dízel 6/6-os találat – a tengeralattjáró hazafelé 50% eséllyel elvész; ki adta (medál) */
+    if (+CFG.rptCredit) {
+      const fat = Object.values(last).filter(h => h.cur >= h.max && /^(Kormány|Diesel)/.test(h.mod) && h.by);
+      if (fat.length)
+        V.push(
+          j([...new Set(fat.map(h => h.by))].map((b, i) => escArt(b, !i))) + ' találata (' + j(fat.map(h => (MN[h.mod] || h.mod).replace(/^(a|az) /, '') + ' ' + h.cur + '/' + h.max)) + ') miatt ' + stArt(u) + ' ' + u +
+            ' a hazaúton jó eséllyel elvész; a találatért medál jár.'
+        );
+    }
   });
   /* v1.14.996: a hadihajó, amelyre senki sem lőtt, de sok találatot ért el */
   Z.forEach(z => {
@@ -38550,6 +38607,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.055 (2026-12-30) – JELENTÉS: süllyesztő és 6/6-os találat megnevezése, támadó / csak jelen lévő U-boatok külön (CFG.rptCredit); elavult „kikerült” üzenet süllyedt U-boatra kiszűrve
 //   v1.15.054 (2026-12-30) – KÁRMENTÉS U-boat: a vízibomba-szőnyeg teljes rajza (UIMG_FULL; dcSrc; CFG.dcUFull)
 //   v1.15.053 (2026-12-29) – FLOTTA-EGYESÍTÉS 5: az NPC és az Útvonal fül rejtve tengernagyként (CFG.fltOnly); a Flotta lap alján gombok a régi lapokhoz
 //   v1.15.052 (2026-12-29) – FLOTTA-EGYESÍTÉS 4: Létszám kikötőnként ma és +3/+7/+14/+21 nap (CAMP.staffHTML; CFG.fltStaff, ECO.stfMaint)
@@ -39019,7 +39077,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.054';
+const VER = 'v1.15.055';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
