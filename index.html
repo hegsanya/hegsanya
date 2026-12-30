@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.053</title>
+<title>CEG – Konvoj kísérő kampány v1.15.054</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -7154,6 +7154,26 @@ function dcProfMake(cls, artUrl) {
       }
       row[y] = best > DC_W * 0.55;
     }
+    if (/\|F$/.test(cls)) {
+      /* v1.15.054: teljes U-boat rajz – a test belseje részben áttetsző (vonalas rajz), ezért nem oszlop-séta:
+         felül az első „testsor”-beli pont (a torony kimarad), alul az utolsó látható pont (a gerinc) */
+      const T = [],
+        B = [],
+        vis = (x, y) => A[(y * DC_W + x) * 4 + 3] > 20;
+      for (let x = 0; x < DC_W; x++) {
+        let a = -1,
+          z = -1;
+        for (let y = 0; y < H; y++) {
+          if (a < 0 && row[y] && op(x, y)) a = y;
+          if (vis(x, y)) z = y;
+        }
+        T.push(a);
+        B.push(a < 0 ? -1 : z);
+      }
+      DCPROF[cls] = dcProfSmooth(T, B, H);
+      DCPROF[cls].im = art;
+      return;
+    }
     DCPROF[cls] = colWalk(op, H, H, 0, row);
     DCPROF[cls].im = art;
   });
@@ -7401,8 +7421,10 @@ const DC_BASE = 1040;
 function dcLayout(s) {
   const k = D[s.c],
     cls = k.base || s.c,
-    pk = String(s.c).split('~')[0],
-    pr = DCPROF[pk];
+    SRC = dcSrc(s),
+    pk = SRC.pk,
+    pr = DCPROF[pk],
+    fullImg = SRC.full; // v1.15.054: a rajzon a teljes test (U-boat) – nincs hozzárajzolt víz alatti rész
   if (!pr || pr === 'wait' || pr === 'err' || !pr.im) return null;
   const Z = DC_BASE / DC_W,
     T = x => pr.T[Math.max(0, Math.min(DC_W - 1, Math.round(x / Z)))] * Z,
@@ -7419,7 +7441,7 @@ function dcLayout(s) {
   for (let x = x0 + L * 0.3; x < x0 + L * 0.7; x++) fb.push(B(x) - T(x));
   fb.sort((a, z) => a - z);
   const sub = s.t == 'U'; // v1.15.046: tengeralattjáró – a rajz csak a felszínen kiálló rész (fedélzet, torony)
-  const Dp = Math.max(8, Math.round(fb[fb.length >> 1] * (sub ? 2.6 : k.big ? 0.62 : 1.0)));
+  const Dp = fullImg ? 0 : Math.max(8, Math.round(fb[fb.length >> 1] * (sub ? 2.6 : k.big ? 0.62 : 1.0)));
   const ss = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)),
     keel = x => {
       const u = (x - x0) / L;
@@ -7432,9 +7454,11 @@ function dcLayout(s) {
       return Math.max(1 - ss(u / 0.12), 1 - ss((1 - u) / 0.09));
     },
     inT = x => T(x) + 3,
-    inB = x => Math.max(B(x) + 2, KL(x) - 3 - taper(x) * keel(x) * 0.6);
+    inB = x => (fullImg ? B(x) - 3 - taper(x) * (B(x) - T(x)) * 0.35 : Math.max(B(x) + 2, KL(x) - 3 - taper(x) * keel(x) * 0.6)),
+    /* vízvonal: a vízvonal-rajzoknál a rajz alja; a teljes U-boat rajzon a felszíni vízvonal a test felső harmadánál */
+    WL = fullImg ? x => T(x) + 0.32 * (B(x) - T(x)) : B;
   let wl = 0;
-  for (let x = x0; x <= x1; x++) wl = Math.max(wl, B(x));
+  for (let x = x0; x <= x1; x++) wl = Math.max(wl, WL(x));
   /* a modulok állapota */
   MPH = mpH('<img src="' + (sideFor(s.c) || artFor(s.c, s.id)) + '"');
   const mods = k.mod.map((m, i) => {
@@ -7475,7 +7499,7 @@ function dcLayout(s) {
   };
   const rows = [
     { m: up, a0: x0 + L * 0.06, a1: x1 - L * 0.05, yT: inT, yB: B },
-    { m: lo, a0: x0 + L * 0.1, a1: x1 - L * 0.08, yT: B, yB: inB }
+    { m: lo, a0: x0 + L * 0.1, a1: x1 - L * 0.08, yT: sub ? inT : B, yB: inB } // U-boat: minden a nyomásálló testben (fedélzettől a gerincig)
   ];
   for (SQ = 6; SQ >= 3.5; SQ -= 0.5) {
     mods.forEach(o => (o.g = geo(o)));
@@ -7490,7 +7514,7 @@ function dcLayout(s) {
       o.row = r;
     })
   );
-  return { pr, x0, x1, L, Dp, T, B, KL, inT, inB, wl, mods, up, lo, deck, rows, SQ, GP, H: Math.round(Math.max(pr.ih * Z, wl + Dp) + 8) };
+  return { pr, x0, x1, L, Dp, T, B, KL, inT, inB, wl, WL, fullImg, mods, up, lo, deck, rows, SQ, GP, H: Math.round(Math.max(pr.ih * Z, wl + Dp) + 8) };
 }
 /* dcDraw(Lo, f, full): a terv rajza f méretaránnyal (f = cél-szélesség / 1040); full = nagy nézet (négyzetek, feliratok) */
 function dcDraw(Lo, f, full) {
@@ -7502,7 +7526,7 @@ function dcDraw(Lo, f, full) {
   c.height = H * R;
   const g = c.getContext('2d');
   g.scale(R * f, R * f);
-  const { x0, x1, L, T, B, KL, inT, inB, wl, Dp } = Lo;
+  const { x0, x1, L, T, B, KL, inT, inB, wl, Dp, WL, fullImg } = Lo;
   // papír, víz a vízvonal alatt, a hajó rajza valós méretben
   g.fillStyle = '#ecebe4';
   g.fillRect(0, 0, DC_BASE, Lo.H);
@@ -7520,7 +7544,7 @@ function dcDraw(Lo, f, full) {
     g.closePath();
   };
   path(T, KL, x0, x1);
-  g.fillStyle = 'rgba(251,250,246,.93)';
+  g.fillStyle = fullImg ? 'rgba(251,250,246,.55)' : 'rgba(251,250,246,.93)'; // v1.15.054: a teljes U-boat rajz átlátszik
   g.fill();
   // rekeszek kitöltése a sérülés szerint (mindkét nézetben; a nagyban halványabban, mert ott négyzetek is vannak)
   Lo.rows.forEach(r =>
@@ -7545,10 +7569,11 @@ function dcDraw(Lo, f, full) {
   g.lineWidth = full ? 1.2 : 2;
   g.setLineDash([6, 3]);
   g.beginPath();
-  for (let x = x0; x <= x1; x++) g[x == x0 ? 'moveTo' : 'lineTo'](x, B(x));
+  for (let x = x0; x <= x1; x++) g[x == x0 ? 'moveTo' : 'lineTo'](x, WL(x));
   g.stroke();
   g.setLineDash([]);
-  // kormánylapát és hajócsavar
+  // kormánylapát és hajócsavar (a teljes U-boat rajzon rajta vannak – nem kell)
+  if (!fullImg) {
   const xs = x1 - L * 0.035,
     ks = KL(x1 - L * 0.06);
   g.strokeStyle = '#3c3a36';
@@ -7565,6 +7590,7 @@ function dcDraw(Lo, f, full) {
   g.moveTo(xs - 14, ks - 5);
   g.lineTo(x1 - L * 0.25, KL(x1 - L * 0.25) - 4);
   g.stroke();
+  }
   // belső tér határai és a válaszfalak
   g.strokeStyle = '#6d6a63';
   g.lineWidth = full ? 0.9 : 1.4;
@@ -7637,12 +7663,18 @@ function dcDraw(Lo, f, full) {
   Lo.deck.forEach(o => box(o, T(Math.round(o.x)) - (full ? 12 : 8), true));
   return c.toDataURL('image/png');
 }
+/* dcSrc (v1.15.054): a terv rajza és profil-kulcsa. U-boatnál (CFG.dcUFull) a vízibomba-szőnyeg teljes oldalnézete (UIMG_FULL) –
+   azon a víz alatti test is rajta van, nem kell hozzárajzolni; a kulcs '…|F', hogy a régi profiltól külön legyen */
+function dcSrc(s) {
+  const pk = String(s.c).split('~')[0];
+  if (s.t == 'U' && +CFG.dcUFull && typeof UIMG_FULL !== 'undefined' && UIMG_FULL) return { pk: pk + '|F', u: UIMG_FULL, full: true };
+  return { pk, u: sideFor(s.c) || artFor(s.c, s.id), full: false };
+}
 /* dcPlan(s): a kártyára kerülő kicsi nézet; kattintásra a nagy nézet (dcBig). '' → ki van kapcsolva / nem rajzolható (marad a régi tervrajz) */
 function dcPlan(s) {
   if (!+CFG.dcView || !s || !s.dmg || !D[s.c] || /[MA]/.test(s.t)) return '';
-  const u = sideFor(s.c) || artFor(s.c, s.id);
+  const { pk, u } = dcSrc(s);
   if (!u) return '';
-  const pk = String(s.c).split('~')[0];
   if (DCPROF[pk] == null) dcProfMake(pk, u);
   const Lo = dcLayout(s);
   if (!Lo) return '';
@@ -9832,6 +9864,7 @@ const CFG0 = {
   sloopImg: 1,
   dmgGrid: 1,
   dcView: 1 /* v1.15.043: kármentési terv a Sérülések lapon */,
+  dcUFull: 1 /* v1.15.054: U-boat kármentési terve a vízibomba-szőnyeg teljes rajzán */,
   fltPlus: 1 /* v1.15.049: Flotta-egyesítés 1. lépés */,
   fltConv: 1 /* v1.15.050: Flotta-egyesítés 2. lépés – Konvojok tengeren */,
   fltDep: 1 /* v1.15.051: Flotta-egyesítés 3. lépés – Indulások és kíséret */,
@@ -11745,6 +11778,10 @@ const SETUP = [
       ['cardBadge', 'Hajókártya: medál-szám (bal felső) és üzemanyag-jelző (jobb felső) a grafikán (0/1; v1.14.402)'],
       ['sensIcon', 'Hajókártya: szenzor-ikonok a grafikán (0/1; v1.15.036) – a medál mellett (v1.15.037) egy-egy ikon, ha a szenzor ebben a körben irányt adott (★): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon (U-boat); mellette az irány (vagy a kanyar-kocka lapja), a felhasznált joker halványan. Az egér alatt a részletek'],
       ['sloopImg', 'Black Swan sloop (BS, BB): az új oldalnézeti kép a kártyán és a tervrajz-nézetben (0/1; v1.14.399)'],
+      [
+        'dcUFull',
+        'Kármentési terv, U-boat (0/1; v1.15.054): a vízibomba-szőnyeg teljes oldalnézeti U-boat rajzán (rajta a víz alatti test, csavar, kormány) – nincs hozzárajzolt szivar; a modulok a nyomásálló testben, a felszíni vízvonal a test felső harmadánál. 0 = a v1.15.046-os hozzárajzolt test'
+      ],
       [
         'fltOnly',
         'Flotta-egyesítés, 5. lépés (0/1; v1.15.053): tengernagyként (rád bízott útvonallal) az NPC és az Útvonal fül eltűnik a menüből és az oldalsávról – minden a Flotta lapon (🚢 Konvojok tengeren, 🗂 Indulások és kíséret, 📊 Létszám, 🛳 Érkező kísérők). Csak akkor, ha az fltConv, fltDep és fltStaff is be van kapcsolva. A lapok a Flotta lap alján lévő gombokkal továbbra is megnyithatók; az OP térkép és az ottani leválasztás marad'
@@ -38513,6 +38550,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.054 (2026-12-30) – KÁRMENTÉS U-boat: a vízibomba-szőnyeg teljes rajza (UIMG_FULL; dcSrc; CFG.dcUFull)
 //   v1.15.053 (2026-12-29) – FLOTTA-EGYESÍTÉS 5: az NPC és az Útvonal fül rejtve tengernagyként (CFG.fltOnly); a Flotta lap alján gombok a régi lapokhoz
 //   v1.15.052 (2026-12-29) – FLOTTA-EGYESÍTÉS 4: Létszám kikötőnként ma és +3/+7/+14/+21 nap (CAMP.staffHTML; CFG.fltStaff, ECO.stfMaint)
 //   v1.15.051 (2026-12-29) – FLOTTA-EGYESÍTÉS 3: Indulások és kíséret a Flotta lapon (CAMP.depHTML; rtRefresh a Flotta lapon; CFG.fltDep)
@@ -38981,7 +39019,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.053';
+const VER = 'v1.15.054';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
