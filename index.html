@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.055</title>
+<title>CEG – Konvoj kísérő kampány v1.15.056</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9866,6 +9866,7 @@ const CFG0 = {
   dcView: 1 /* v1.15.043: kármentési terv a Sérülések lapon */,
   dcUFull: 1 /* v1.15.054: U-boat kármentési terve a vízibomba-szőnyeg teljes rajzán */,
   rptCredit: 1 /* v1.15.055: a hivatalos jelentés megnevezi a süllyesztőt és a végzetes találatot adót */,
+  epSortOn: 1 /* v1.15.056: a Kísérőlista oszlopai rendezhetők */,
   fltPlus: 1 /* v1.15.049: Flotta-egyesítés 1. lépés */,
   fltConv: 1 /* v1.15.050: Flotta-egyesítés 2. lépés – Konvojok tengeren */,
   fltDep: 1 /* v1.15.051: Flotta-egyesítés 3. lépés – Indulások és kíséret */,
@@ -11779,6 +11780,10 @@ const SETUP = [
       ['cardBadge', 'Hajókártya: medál-szám (bal felső) és üzemanyag-jelző (jobb felső) a grafikán (0/1; v1.14.402)'],
       ['sensIcon', 'Hajókártya: szenzor-ikonok a grafikán (0/1; v1.15.036) – a medál mellett (v1.15.037) egy-egy ikon, ha a szenzor ebben a körben irányt adott (★): 📡 radar, 🔊 szonár, 📻 HF/DF, 🎧 hidrofon (U-boat); mellette az irány (vagy a kanyar-kocka lapja), a felhasznált joker halványan. Az egér alatt a részletek'],
       ['sloopImg', 'Black Swan sloop (BS, BB): az új oldalnézeti kép a kártyán és a tervrajz-nézetben (0/1; v1.14.399)'],
+      [
+        'epSortOn',
+        'Kísérőlista – rendezés (0/1; v1.15.056): a Kísérőlista (Flotta lap „Indulások és kíséret”, NPC és Útvonal lap) oszlopfejlécére kattintva a sorok rendeződnek – szám szerint (épség %, bomba, üzemanyag, medál, TP…) vagy betűrendben; kattintásonként növekvő → csökkenő → eredeti. A választás megmarad, újrarajzolás után is'
+      ],
       [
         'rptCredit',
         'Hivatalos jelentés – érdemek (0/1; v1.15.055): megnevezi, ki süllyesztette el a tengeralattjárót (az összefoglalóban, a veszteségeknél és az értékelésben), és ki adta a kormány / dízel 6/6-os találatot (a U-boat hazafelé jó eséllyel elvész, medál jár); az ellenséges tevékenységnél külön a ténylegesen támadó (torpedót lőtt vagy sérült) és a csak jelen lévő U-boatok'
@@ -32395,6 +32400,62 @@ const GT0 = r =>
     )
     .join('') +
   '</table>'; // ágyú-táblázat: a „Külön cél” a második sorban (nem tolja ki a kártyát)
+/* ===== RENDEZHETŐ TÁBLÁZAT (v1.15.056, CFG.epSortOn) =====
+   A „srt” osztályú táblázat oszlopfejlécére kattintva a sorok rendeződnek (szám szerint, ha a cella számmal kezdődik – pl. „75%”,
+   „40 / 70”, „4140/7500” –, különben betűrendben). Kattintásonként: növekvő → csökkenő → eredeti sorrend. A választás a CFG-ben
+   megmarad (CFG.srt_<név>), és újrarajzolás után is érvényes (MutationObserver). A fejléc-sornál rövidebb sorok (pl. kikötő-elválasztók)
+   rendezéskor elrejtődnek. */
+function srtKey(td) {
+  const t = (td ? td.textContent : '').trim(),
+    m = /^[^0-9\-–]*(-?\d+(?:[.,]\d+)?)/.exec(t.replace(/\s+/g, ' '));
+  return m && /^\D{0,3}\d/.test(t) ? [0, parseFloat(m[1].replace(',', '.'))] : [1, t.toLowerCase()];
+}
+function srtApply(tb) {
+  const nm = tb.dataset.srt,
+    st = String(CFG['srt_' + nm] || ''),
+    [ci, dir] = st ? st.split(':').map(Number) : [-1, 0],
+    rows = [...tb.rows].slice(1),
+    nH = tb.rows[0] ? tb.rows[0].cells.length : 0;
+  rows.forEach((r, i) => r.dataset.o == null && (r.dataset.o = i));
+  [...tb.rows[0].cells].forEach((th, i) => {
+    th.style.cursor = 'pointer';
+    th.title = 'Rendezés: kattints';
+    th.dataset.ar = i === ci ? (dir > 0 ? ' ▲' : ' ▼') : '';
+    const base = th.dataset.lbl != null ? th.dataset.lbl : (th.dataset.lbl = th.innerHTML);
+    th.innerHTML = base + (i === ci ? '<small>' + (dir > 0 ? ' ▲' : ' ▼') + '</small>' : '');
+  });
+  const data = rows.filter(r => r.cells.length === nH),
+    other = rows.filter(r => r.cells.length !== nH);
+  other.forEach(r => (r.style.display = ci >= 0 ? 'none' : ''));
+  const sorted =
+    ci < 0
+      ? rows.slice().sort((a, b) => a.dataset.o - b.dataset.o)
+      : data.slice().sort((a, b) => {
+          const x = srtKey(a.cells[ci]),
+            y = srtKey(b.cells[ci]);
+          const c = x[0] - y[0] || (x[0] ? String(x[1]).localeCompare(String(y[1]), 'hu') : x[1] - y[1]);
+          return c * dir || a.dataset.o - b.dataset.o;
+        }).concat(other);
+  const body = tb.tBodies[0] || tb;
+  sorted.forEach(r => body.appendChild(r));
+  tb.dataset.done = st || '-';
+}
+document.addEventListener('click', ev => {
+  const th = ev.target.closest && ev.target.closest('table.srt th');
+  if (!th) return;
+  const tb = th.closest('table'),
+    i = [...th.parentNode.cells].indexOf(th),
+    k = 'srt_' + tb.dataset.srt,
+    [ci, dir] = String(CFG[k] || '').split(':').map(Number);
+  CFG[k] = ci !== i ? i + ':1' : dir > 0 ? i + ':-1' : '';
+  try {
+    saveCfg();
+  } catch (e) {}
+  srtApply(tb);
+});
+try {
+  new MutationObserver(() => document.querySelectorAll('table.srt').forEach(tb => tb.dataset.done == null && srtApply(tb))).observe(document.documentElement, { childList: true, subtree: true });
+} catch (e) {}
 const TB = (h, r, bg) =>
   '<table class="m"><tr>' +
   h.map(x => '<th>' + x + '</th>').join('') +
@@ -38607,6 +38668,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.056 (2026-12-30) – Kísérőlista rendezhető oszlopok (srtApply; CFG.epSortOn); útvonal-keret azonnali újraszámolása útvonal-változáskor (ECO.rtQRoute)
 //   v1.15.055 (2026-12-30) – JELENTÉS: süllyesztő és 6/6-os találat megnevezése, támadó / csak jelen lévő U-boatok külön (CFG.rptCredit); elavult „kikerült” üzenet süllyedt U-boatra kiszűrve
 //   v1.15.054 (2026-12-30) – KÁRMENTÉS U-boat: a vízibomba-szőnyeg teljes rajza (UIMG_FULL; dcSrc; CFG.dcUFull)
 //   v1.15.053 (2026-12-29) – FLOTTA-EGYESÍTÉS 5: az NPC és az Útvonal fül rejtve tengernagyként (CFG.fltOnly); a Flotta lap alján gombok a régi lapokhoz
@@ -39077,7 +39139,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.055';
+const VER = 'v1.15.056';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -39554,6 +39616,7 @@ const ECO0 = {
   rtDue: 7 /* v1.15.013: a keret túllépésekor ennyi nap a visszaadásra */,
   rtGrace: 7 /* v1.15.011: türelmi idő (nap) – ennyi nap beosztás nélküli várakozás után a kölcsönhajó visszakerül */,
   rtQDays: 14 /* v1.15.011: a keret újraszámolása (nap) */,
+  rtQRoute: 1 /* v1.15.056: útvonal-változáskor a keret azonnal újraszámolódik */,
   rtQBuf: 30 /* v1.15.011: a keret igényéhez a kikötői forduló tartaléka (%) */,
   rtBaseFree: 1 /* v1.15.038: az útvonal saját kikötőjének (csak a te konvojaid indulnak onnan) állománya keret nélkül */,
   rtBaseN: 5 /* v1.15.038: közös kikötőben (Liverpool) induláshoz ennyi hajó keret nélkül (alapkíséret) */,
@@ -40169,6 +40232,7 @@ const ECO_L = {
   rtDue: 'Útvonal-keret (nap; v1.15.013): ha a foglalt hajók száma a keret fölé kerül (a keret csökkent), ennyi napod van a különbözet visszaadására (🔓 / ↩); utána a WAC választ – előbb a kikötőben álló, beosztás nélküli kölcsönhajókat (a legkopottabbat), a konvojjal úton lévőt nem (alap 7)',
   rtGrace: 'Kölcsönhajó (nap; v1.15.011): ennyi nap beosztás nélküli várakozás után (kikötőben, készen) visszakerül a WAC-hoz (alap 7)',
   rtQDays: 'Útvonal-keret (nap; v1.15.011): ilyen gyakran számolja újra (alap 14)',
+  rtQRoute: 'Útvonal-keret (0/1; v1.15.056): ha a rád bízott útvonalak megváltoznak (előléptetés – pl. Altengernagyként a második útvonal –, útvonalváltás), a keret azonnal újraszámolódik, nem vár a következő 14 napos frissítésig',
   rtQBuf: 'Útvonal-keret (%; v1.15.011): az igényhez a kikötői forduló tartaléka – tankolás, kis javítás, várakozás (alap 30)',
   rtBaseFree:
     'ÚTVONAL-KIKÖTŐ KERET NÉLKÜL (0/1; v1.15.038): ha egy kikötőből csak a te útvonalad konvojjai indulnak (pl. Halifax: HX, SC), annak teljes állománya a tiéd – az induláshoz keret nélkül választhatsz belőle, és ezek a hajók nem lesznek 🔖 kölcsönhajók (a konvojjal mennek, a célban a WAC-hoz kerülnek); a keretbe sem számítanak. Közös kikötőben (Liverpool: OG, LR, LM, LS is) marad a keret. 0 = minden kikötőben a keret',
@@ -49317,6 +49381,7 @@ const CAMP = {
           'rtBaseN',
           'rtEdit',
           'rtQDays',
+          'rtQRoute',
           'rtQBuf',
           'rtQMin',
           'rtEscY',
@@ -52534,7 +52599,22 @@ function rtQuotaCalc() {
 }
 /* rtQuota: a mentett keret (rtQDays naponta frissül; az első híváskor kiszámolja) */
 function rtQuota() {
-  if (!CAMP.rk.q) CAMP.rk.q = { n: rtQuotaCalc().n, d: OPG.uDay() };
+  if (!CAMP.rk.q) CAMP.rk.q = { n: rtQuotaCalc().n, d: OPG.uDay(), k: rtCodes().join(',') };
+  /* v1.15.056 (ECO.rtQRoute): ha a rád bízott útvonalak megváltoztak (előléptetés, második útvonal, útvonalváltás), a keret azonnal újraszámolódik –
+     nem vár a következő rtQDays napos frissítésig */
+  const k = rtCodes().join(',');
+  if (+ECO.rtQRoute && CAMP.rk.q.k !== k) {
+    const old = CAMP.rk.q.n,
+      c = rtQuotaCalc();
+    CAMP.rk.q = { n: c.n, d: OPG.uDay(), k };
+    if (old != null && c.n !== old) {
+      const tx = '[WAC] Az útvonalaid változtak – az útvonal-keret ' + old + ' → ' + c.n + ' hajó (úton ' + c.mine + ' konvoj × ' + c.esc + ' kísérő).';
+      CAMP.log.push(tx);
+      try {
+        rtSay(tx.replace('[WAC] ', '📋 '));
+      } catch (e) {}
+    }
+  }
   return CAMP.rk.q.n;
 }
 /* rtMine: a kölcsönhajó / beosztott-e (az NPC-rekord) */
@@ -52618,6 +52698,7 @@ function rtLoanDay() {
       /* javítás / karbantartás / átvezénylés: nem számít bele */
     });
   /* a keret frissítése */
+  rtQuota(); // v1.15.056: útvonal-változáskor azonnali újraszámolás
   const q = (CAMP.rk.q = CAMP.rk.q || { n: rtQuotaCalc().n, d: OPG.uDay() });
   if (OPG.uDay() - q.d >= (+ECO.rtQDays || 14)) {
     const c = rtQuotaCalc(),
@@ -53410,7 +53491,8 @@ function epListHTML(EP, N) {
     plan.map(([y, n]) => (y === new Date(OPG.dateMs()).getUTCFullYear() ? '<b>' + y + ': ' + n + '</b>' : y + ': ' + n)).join(' · ') +
     '. A terv az év végi létszám; év közben havonta nő (ma: ' + OPG.waPoolNow() + '). Ha a létszám a terv alatt van, új (vadonatúj) kísérők jönnek, és a hiányzó kísérőt átvezényelt hajó pótolja – de csak a terv erejéig; a veszteség az állományból jön, ha nincs elég, a konvoj kevesebb kísérővel indul. Terv felett a kikötőben álló hajókat visszavezénylik.</small></p>' +
     fltH +
-    TB(H, body || live.map(row)) +
+    (+CFG.epSortOn ? '<p><small>↕ Az oszlopfejlécre kattintva rendezhető (újabb kattintás: fordított sorrend; a harmadik visszaállítja).</small></p>' : '') +
+    TB(H, body || live.map(row)).replace('<table class="m">', +CFG.epSortOn ? '<table class="m srt" data-srt="ep">' : '<table class="m">') +
     '</details>' +
     (gone.length
       ? '<details><summary>Elveszett és kivont kísérők (' +
