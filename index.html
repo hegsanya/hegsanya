@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.058</title>
+<title>CEG – Konvoj kísérő kampány v1.15.059</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -38700,6 +38700,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.059 (2026-12-30) – ÖSSZEGZÉS: NPC-konvojok is az Utak táblában (npcArcAdd, CAMP.npcArc; ECO.npcArc, CFG.sumCv); rendezhető
 //   v1.15.058 (2026-12-30) – JELENTÉS: kötelék (TF) csatája, torpedó nélküli U-boat nem „támad” (CFG.rptTF)
 //   v1.15.057 (2026-12-30) – ERŐSÍTÉS: NPC-kísérő küldése a tengeren lévő konvojhoz és leválasztása (OPG.relCand / relSend / relTick / escHome; ECO.relOn, relPlus)
 //   v1.15.056 (2026-12-30) – Kísérőlista rendezhető oszlopok (srtApply; CFG.epSortOn); útvonal-keret azonnali újraszámolása útvonal-változáskor (ECO.rtQRoute)
@@ -39173,7 +39174,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.058';
+const VER = 'v1.15.059';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -39870,6 +39871,7 @@ const ECO0 = {
   rkLossCp: 25, // ennyi elvesztett rakománypont = +1 a ponthatárhoz (átlagos teherhajó ≈ 25 → +1)
   rkRouteArr: 0.2, // az útvonal NPC-konvojainak célba ért teherhajóiként ennyi rangpont (0 = nincs)
   stfMaint: 4, // v1.15.052: Létszám – a konvojjal beérkező kísérő ennyi nap karbantartás után számít késznek
+  npcArc: 1, // v1.15.059: a lezárt NPC-konvojok gyűjtése az Összegzéshez
   relOn: 1, // v1.15.057: erősítés küldése a tengeren lévő konvojhoz, NPC-kísérő leválasztása (Flotta lap, Konvojok tengeren)
   relPlus: 1, // v1.15.057: az erősítés kiérkezése: a konvoj mostani helyéig + ennyi nap (a konvoj közben halad)
   cvHotPer: 4, // v1.15.050: a Flotta lap konvoj-figyelője – ennyi előre látható forró zóna cellánként +1 kísérő kell (legfeljebb +2)
@@ -40561,6 +40563,7 @@ const ECO_L = {
   rkLossCp: 'Rang-kampány (v1.14.998): ennyi elvesztett rakománypont emeli 1-gyel a ponthatárt (alap 25 – egy átlagos teherhajó ≈ +1, egy nagy +1,6, egy kicsi +0,4)',
   rkRouteArr: 'Rang-kampány (v1.14.998): a rád bízott útvonal NPC-konvojainak célba ért teherhajóiként ennyi rangpont (alap 0,2 → 40 hajós konvoj = 8 pont; a tört rész gyűlik). A saját konvoj továbbra is rkArrive',
   stfMaint: 'Flotta lap, Létszám (v1.15.052): a konvojjal beérkező NPC-kísérő ennyi nap (karbantartás) után számít késznek a kikötőben (alap 4)',
+  npcArc: 'Összegzés (0/1; v1.15.059): a lezárt NPC-konvojok is gyűlnek (kód, útvonal, napok, indult / célba ért / elveszett teherhajó, elveszett kísérők, összecsapások; ⭐ = a rád bízott útvonalé, az útvonal-pont is); az Összegzés „Utak” táblájában választható: csak a saját utak / + a rád bízott útvonal / + minden NPC-konvoj, a tengeren lévők is (úton). A tábla rendezhető',
   relOn: 'Erősítés (0/1; v1.15.057): a Flotta lap „Konvojok tengeren” részén ➕ Erősítés – a kikötőkben kész NPC-kísérők közül választhatsz, kiérkezési nappal (csak az, amelyik a konvoj célba érése előtt utoléri); a kiérkező hajó a kíséretbe lép (ha 6 fölé nőne, a legrosszabb állapotú kísérő hazaindul). Az NPC-kísérő is leválasztható (⇠🏠): a legközelebbi kikötőbe indul. Az útvonal-kikötőből keret nélkül, máshonnan a 🔖 keretbe számít',
   relPlus: 'Erősítés (nap; v1.15.057): a kiérkezés a konvoj mostani helyéig számolt út + ennyi nap (mert a konvoj közben halad; alap 1)',
   cvHotPer: 'Flotta lap, Konvojok tengeren (v1.15.050): a konvoj hátralévő útján ennyi forró zóna cellánként +1 kísérő kell az éves előíráson felül (legfeljebb +2; alap 4)',
@@ -41497,6 +41500,7 @@ const CAMP = {
     this.tfRetro = 1;
     this.log = [];
     this.lostShips = [];
+    this.npcArc = []; // v1.15.059
     this.reps = [];
     this.paidSup = null;
     this.cnt = { D: +ECO.startD1 && !this.mission ? 1 : 2, S: 1, C: 1, CL: 1, CA: 1 };
@@ -50135,8 +50139,71 @@ const CAMP = {
         ['Elveszett kísérők', this.lostShips.length]
       ]
     );
+    /* v1.15.059 (ECO.npcArc): a lezárt és a tengeren lévő NPC-konvojok is (⭐ = a rád bízott útvonalé); szűrő: saját / útvonal / minden */
+    const npcRows = [];
+    const flt = String(CFG.sumCv || 'all');
+    if (+ECO.npcArc && flt !== 'own') {
+      (this.npcArc || [])
+        .filter(a => flt === 'all' || a.mine)
+        .forEach(a =>
+          npcRows.push({
+            d0: a.d0,
+            r: [
+              (a.mine ? '⭐ ' : '') + a.code + ' <small>(NPC)</small>',
+              a.from + ' → ' + a.to,
+              (a.d0 != null ? a.d0 : '?') + '–' + (a.d1 != null ? a.d1 : '?'),
+              a.n,
+              a.arr,
+              a.lost,
+              '–',
+              a.esc && a.esc.length ? a.esc.join(', ') : '–',
+              a.mine && +ECO.rkRouteArr ? String(Math.round(a.arr * ECO.rkRouteArr * 10) / 10).replace('.', ',') : '–',
+              '–',
+              a.bt || 0,
+              '–',
+              '–',
+              '–'
+            ]
+          })
+        );
+      try {
+        const C = typeof rtCodes === 'function' && rtOn() ? rtCodes() : [];
+        OPG.npc()
+          .filter(u => !u.done)
+          .forEach(u => {
+            const mine = C.some(r => String(u.code).replace(/[^A-Z]/g, '').replace(/N$/, '') === r || String(u.code).startsWith(r));
+            if (flt !== 'all' && !mine) return;
+            npcRows.push({
+              d0: u.d0,
+              r: [
+                (mine ? '⭐ ' : '') + u.code + ' <small>(NPC, úton)</small>',
+                u.from + ' → ' + u.to,
+                (u.d0 != null ? u.d0 : '?') + '–',
+                u.m0 | 0,
+                '…',
+                Math.max(0, (u.m0 | 0) - (u.m | 0)),
+                '–',
+                (u.escLost || []).map(e => e.nid || e.pid).join(', ') || '–',
+                '–',
+                '–',
+                u.nF | 0,
+                '–',
+                '–',
+                '–'
+              ]
+            });
+          });
+      } catch (e) {}
+    }
     h +=
       '<h3>Utak</h3>' +
+      (+ECO.npcArc
+        ? '<p><small>Mutasd: ' +
+          [['own', 'csak a saját utak'], ['route', '+ a rád bízott útvonal NPC-konvojai (⭐)'], ['all', '+ minden NPC-konvoj']]
+            .map(([k, t]) => '<label><input type="radio" name="sumCv" ' + (flt === k ? 'checked' : '') + ' onchange="CFG.sumCv=\'' + k + '\';saveCfg();CAMP.summary()"> ' + t + '</label>')
+            .join(' · ') +
+          ' – az NPC-konvojok a v1.15.059 óta gyűlnek; az oszlopfejlécre kattintva rendezhető.</small></p>'
+        : '') +
       TB(
         [
           'Konvoj',
@@ -50193,7 +50260,12 @@ const CAMP = {
                 x.zSunk == null ? '-' : x.zSunk
               ]
         )
-      );
+          /* v1.15.059: a saját utak és az NPC-konvojok együtt, indulási nap szerint; rendezhető (srt) */
+          .map((r, i) => ({ d0: V[i].d0, r }))
+          .concat(npcRows)
+          .sort((a, b) => (a.d0 | 0) - (b.d0 | 0))
+          .map(o => o.r)
+      ).replace('<table class="m">', +CFG.epSortOn ? '<table class="m srt" data-srt="sum">' : '<table class="m">');
     if (cur)
       h +=
         '<p>Folyamatban: ' +
@@ -50292,6 +50364,7 @@ const CAMP = {
         log: this.log,
         fleet: this.fleet,
         lostShips: this.lostShips,
+        npcArc: this.npcArc || [] /* v1.15.059: a lezárt NPC-konvojok az Összegzéshez */,
         reps: this.reps || [],
         rep: this.rep || [],
         ord: this.ord || [],
@@ -58592,6 +58665,32 @@ const OPG = (() => {
     if (all.some(e => e.fu <= (+CFG.fuelReserve || 0))) return 'üzemanyag-hiány';
     return '';
   }
+  /* npcArcAdd (v1.15.059, ECO.npcArc): a lezárt NPC-konvoj rövid adatai a kampány-összegzéshez (CAMP.npcArc, legfeljebb 600) –
+     kód, útvonal, napok, indult / célba ért / elveszett teherhajó, elveszett kísérők, összecsapások, és hogy a te útvonaladé volt-e */
+  function npcArcAdd(u, how) {
+    if (!+ECO.npcArc || !u) return;
+    let mine = false;
+    try {
+      const C = typeof rtCodes === 'function' && rtOn() ? rtCodes() : [];
+      mine = C.some(r => String(u.code).replace(/[^A-Z]/g, '').replace(/N$/, '') === r || String(u.code).startsWith(r));
+    } catch (e) {}
+    const A = (CAMP.npcArc = CAMP.npcArc || []);
+    A.push({
+      code: u.code,
+      from: u.from,
+      to: u.to,
+      d0: u.d0,
+      d1: day,
+      n: u.m0 | 0,
+      arr: how === 'arr' ? u.m | 0 : 0,
+      lost: Math.max(0, (u.m0 | 0) - (how === 'arr' ? u.m | 0 : 0)),
+      esc: (u.escLost || []).map(e => e.nid || e.pid),
+      bt: u.nF | 0,
+      mine: mine ? 1 : 0,
+      how
+    });
+    if (A.length > 600) A.splice(0, A.length - 600);
+  }
   /* ===== ERŐSÍTÉS A TENGEREN LÉVŐ KONVOJHOZ (v1.15.057, ECO.relOn) =====
      relCand(nid): a kikötőkben kész NPC-kísérők, amelyeket a konvojhoz lehet küldeni – a kiérkezés napjai (a mostani helyéig + relPlus nap),
                    és hogy az üzemanyag elég-e az odaútra + a konvoj hátralévő útjára (+2 cella tartalék).
@@ -58750,6 +58849,7 @@ const OPG = (() => {
   }
   /* npcFight: gyors eredmény-számítás egy eseménynél (t: U = tengeralattjáró, H = repülő, R = felszíni, K = kombinált) */
   function npcFight(u, t) {
+    u.nF = (u.nF | 0) + 1; // v1.15.059: az Összegzés „Csata” oszlopához
     const UT_ = +ECO.uTrack && u.utIds && u.utIds.length ? u.utIds : null; /* v1.14.513: a nyilvántartás falkája */
     const has = k => t == 'K' || t.indexOf(k) >= 0; /* v1.14.516: összetett típus (UH, UR …) */
     const base =
@@ -59084,6 +59184,7 @@ const OPG = (() => {
         try {
           CAMP.rkRouteArr(u.code, u.m); // v1.14.998: az útvonal célba ért teherhajói → tört rangpont
         } catch (e) {}
+        npcArcAdd(u, 'arr'); // v1.15.059: az Összegzés „Utak” táblájához
         NPC.splice(i, 1);
         continue;
       }
