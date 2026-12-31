@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.061</title>
+<title>CEG – Konvoj kísérő kampány v1.15.062</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8167,10 +8167,13 @@ function wovHtml(s, h) {
           ? ''
           : (rest.includes('<!--kesz-->') ? '<!--kesz-->' : '') +
             ((rest.match(/<div style="margin-top:6px"><button class="go" onclick="finChk\(\)">Kész<\/button><\/div>/) || [''])[0]);
-      if (!inner) return head + keep;
+      /* v1.15.062: a „📻 Parancs” rész a Menü zárt állapotában is látszik (a jelölő-sáv alatt) – a kísérőket gyorsan kell terelni */
+      const ordB = g === 'menu' ? '' : (rest.match(/<!--ord-->[\s\S]*?<!--\/ord-->/) || [''])[0];
+      if (!inner) return head + ordB + keep;
       return (
         keep +
         head +
+        ordB +
         '<div class="wov" style="position:relative;border:1px solid var(--ln);border-radius:6px;padding:4px 6px;margin-top:2px;box-sizing:border-box">' +
         '<button onclick="wovTog(null)" title="Bezár" style="position:absolute;top:2px;right:2px;padding:0 6px;z-index:2">✕</button>' +
         inner +
@@ -10479,6 +10482,9 @@ const CFG0 = {
   cmdHand: 1 /* v1.14.816: a megállt / elsüllyedt Commodore helyett a legközelebbi haladó teherhajó (a zónák vele mennek) */,
   tpAnim: 1 /* v1.14.679: torpedó-animáció a találat-lapon */,
   dmgSmoke: 1 /* v1.15.061: a sérült hajó füstöl a torpedó-animációban és a „Hol a találat?” képen */,
+  ordOn: 1 /* v1.15.062: Parancs-rész a kísérő hajókártyáján – Üldözés / Felzárkózás / Keresés / Alap */,
+  ordT: 5 /* v1.15.062: az üldözési parancs alap-hossza (kör) – parancsonként átírható */,
+  ordRk: 6 /* v1.15.062: rang-kampányban ettől a rangtól (6 = Kommodor) */,
   cardDmgPct: 1 /* v1.14.678: sérülés % a Hajókártyán */,
   dcAnim: 1 /* v1.14.672: vízibomba-szőnyeg a találat-lapon */,
   aaPick: 1 /* v1.14.663: légvédelmi lövés célkereszttel („hol a repülő?”) */,
@@ -11787,6 +11793,12 @@ const SETUP = [
         'epSortOn',
         'Kísérőlista – rendezés (0/1; v1.15.056): a Kísérőlista (Flotta lap „Indulások és kíséret”, NPC és Útvonal lap) oszlopfejlécére kattintva a sorok rendeződnek – szám szerint (épség %, bomba, üzemanyag, medál, TP…) vagy betűrendben; kattintásonként növekvő → csökkenő → eredeti. A választás megmarad, újrarajzolás után is'
       ],
+      [
+        'ordOn',
+        'PARANCS A KÍSÉRŐKNEK (0/1; v1.15.062): a hajókártyán önálló „📻 Parancs” rész az NPC-kísérőknek és a parancs alá tett (🤖) saját hajóknak. 🎯 ÜLDÖZÉS: a kijelölt ismert U-boatra megy (gyorsgomb vagy kattintás a pályán) a megadott körig, zónától, póráztól, felelősségtől függetlenül; ha a cél eltűnik a közös képből, az utolsó ismert helyére tart; a cél elsüllyedése vagy az idő lejárta után magától felzárkózik. ↩ FELZÁRKÓZÁS: azonnal vissza a pozíció-zónájába, útközben csak önvédelemből (npcClose) harcol. 🔍 KERESÉS: kutatási terület a pályán (a tengerhez kötött; a régi Zónaközép). ⚪ ALAP: a szokásos AI. A ComCon a parancs alatti hajót nem hívja vissza – a parancsot te adod. Amíg egy hajó távol van (üldöz, keres, felzárkózik), a HELYÉT a többiek felosztják: az üres állást a gyűrűn (A B C E H G F D) hozzá legközelebbi állás(ok) kísérője kapja meg, a harci zónája ezzel kibővül; visszaérkezéskor minden visszaáll. A parancsok a Rádiónaplóba kerülnek. Rang-kampányban ordRk rangtól (alap Kommodor), szabad csatában mindig. 0 = a régi „Parancs” sor a Zóna-részen (Zónaközép, tengernagyi rangtól)'
+      ],
+      ['ordT', 'Parancs (v1.15.062): az üldözési parancs alap-hossza, kör – a hajókártyán parancsonként átírható'],
+      ['ordRk', 'Parancs (v1.15.062): rang-kampányban ettől a rangtól adhatsz parancsot (0 = Korvetthadnagy … 6 = Kommodor, 7 = Ellentengernagy)'],
       [
         'dmgSmoke',
         'Sérült hajó füstje (0/1; v1.15.061): a torpedó-animációban és az ágyúlövés „🎯 Hol a találat?” képén a már sérült hajó enyhén füstöl – minél nagyobb a sérülés aránya (teherhajónál a rakomány-sebzés, kísérőnél a modul-sérülés), annál több füstgomoly'
@@ -13906,6 +13918,10 @@ function zBoxRe(ch) {
     ZONE0[z] = r.cz.slice();
     ZPOS[z] = r.pos;
   });
+  if (+CFG.ordOn && Object.keys(ZSHR).length) {
+    Object.keys(ZSHR).forEach(z => delete ZSHR[z]); // v1.15.062: az új dobozokból osztjuk fel újra
+    ordReshare();
+  }
 }
 /* zBoxCard: a hajókártya sora – méretek és középpont (csak zBox módban, kiosztott álláson) */
 function zBoxCard(s) {
@@ -14039,6 +14055,8 @@ function reset() {
   RPEV = []; // v1.14.986
   ADMCMD_DONE = 0; // v1.14.971
   SZPICK = null;
+  ORDPICK = null; // v1.15.062
+  Object.keys(ZSHR).forEach(z => delete ZSHR[z]);
   RPL = {}; // v1.14.845: elhárított U-boat – új csata
   CMD_LAST = null; // v1.14.816: új csata – a Commodore helye újra
   LANDC.box = null;
@@ -22652,7 +22670,7 @@ function surfResp(e, x, y) {
 }
 function respOk2(e, x, y) {
   const cm = cmd(),
-    inZ_ = o => !!(o.zid && ZONE[o.zid] && inZ(ZONE[o.zid], x - cm.x, y - cm.y));
+    inZ_ = o => !!(o.zid && ZONE[o.zid] && inZ(ZONE[o.zid], x - cm.x, y - cm.y) && !(+CFG.ordOn && o.ord)); // v1.15.062: a parancs alatti (üldöző / felzárkózó) nem felel a zónájáért
   /* v1.14.819 (CFG.zSurf): a német felszíni hadihajó az egész konvojt lövi – a hozzá legközelebbi aiResp (legalább 2) kísérő megy rá, zónától függetlenül */
   if (+CFG.zSurf && surfAt(x, y)) return surfResp(e, x, y);
   if (!inZ_(e)) return false;
@@ -22696,7 +22714,7 @@ function respOk(e, x, y) {
    A játékos hajójánál a Rang-kampányban −zEmpPen rangpont; az AI-kísérőnél csak jelentés. Kísérőnként és körönként egyszer. */
 function zEmptyChk(u) {
   if (!+CFG.zEmpOn || !u || u.t != 'U') return;
-  const E = ships.filter(o => o.t == 'E' && !o.en && !o.sup && o.zid && !o.sunk && ZONE[o.zid]);
+  const E = ships.filter(o => o.t == 'E' && !o.en && !o.sup && o.zid && !o.sunk && ZONE[o.zid] && !(+CFG.ordOn && ordAway(o))); // v1.15.062: a parancsra távol lévő helyét a többiek vették át
   if (E.length <= (+CFG.aiFew || 3)) return;
   const cm = cmd();
   E.forEach(e => {
@@ -22728,7 +22746,7 @@ function rclTurn() {
     });
     return;
   }
-  const E = ships.filter(e => rclWho(e) && !e.sz), // v1.14.971: a kutatási zónában (parancsmód) lévőt a ComCon nem hívja vissza
+  const E = ships.filter(e => rclWho(e) && !e.sz && !e.ord), // v1.15.062: a parancs alattit sem; v1.14.971: a kutatási zónában (parancsmód) lévőt a ComCon nem hívja vissza
     out = E.filter(e => rclOut(e) > 0);
   E.forEach(e => {
     const d = rclOut(e);
@@ -22866,6 +22884,12 @@ function aiTurnE(e) {
     td = d;
     tg = u;
   });
+  /* v1.15.062 (CFG.ordOn): a parancs – üldözésnél a kijelölt cél (ha a közös képben ismert), felzárkózásnál csak önvédelem */
+  const oAI = ordAI(e);
+  if (oAI && oAI.u && oAI.known) {
+    tg = oAI.u;
+    td = cheb(e, oAI.u);
+  }
   const zdE = zd(e.x, e.y),
     near = tg && td <= CFG.npcClose,
     resp = tg && +CFG.aiResp > 0 && respOk(e, tg.x, tg.y),
@@ -22878,7 +22902,7 @@ function aiTurnE(e) {
     surfGo = !!(tg && +CFG.zSurf && tg.t == 'E' && tg.en && surfResp(e, tg.x, tg.y)),
     /* v1.14.850 (CFG.aiDetX): a kiterjesztett észlelési körben lévő, előre (a konvoj és a kísérő előtt) lévő cél */
     extGo = !!(tg && aiDetXOk(e, tg, td)),
-    chase =
+    chase = oAI && oAI.u ? !!oAI.known : oAI && oAI.rj ? !!near : // v1.15.062: a parancs dönt
       surfGo ||
       ((!e.rcl || near || inCZ) && tg && (td <= npcDet() || resp || inMine(tg) || extGo) && ((e.chaseN || 0) < CFG.npcChase || zLate()) && (leashOk || extGo)); // v1.14.852: a kiterjesztett üldözésnek nincs póráza // v1.14.769: felzárkózási parancs alatt nem üldöz; v1.14.802: a saját zónában lévőt mindig; v1.14.804: a késői szakaszban nincs üldözési korlát
   e.chT = chase ? tg.id : null; // v1.14.804: kit üldöz (egy U-boat – egy kísérő)
@@ -22956,7 +22980,12 @@ function aiTurnE(e) {
     if (chase) e.aiWhy += ' – felzárkózás közben (' + (near ? 'önvédelem' : 'a saját harci zónájában') + ')';
     else e.aiWhy = '⚑ felzárkózási parancs: vissza a zónába (' + rclOut(e) + ' cella)';
   }
+  /* v1.15.062: üldözési parancs, de a cél most nem ismert – az utolsó ismert helye felé; felzárkózási parancs – vissza a helyére */
+  if (oAI && oAI.u && !oAI.known) hunt = oAI.p;
+  if (oAI && oAI.rj && !chase) hunt = null;
   if (hunt) e.aiWhy = 'vadászat: ' + hunt.id + ' utolsó ismert helye ' + addr(hunt.x, hunt.y) + ' (' + hunt.age + ' köre)';
+  if (oAI && oAI.u) e.aiWhy = '📻 üldözési parancs (' + e.ord.el + '/' + e.ord.T + ' kör): ' + (oAI.known ? 'üldözi ' + oAI.u.id + '-t, ' + td + ' cella' : oAI.u.id + ' utolsó ismert helye felé ' + addr(hunt.x, hunt.y));
+  else if (oAI && oAI.rj) e.aiWhy = chase ? '📻 felzárkózás közben önvédelem (' + tg.id + ')' : '📻 felzárkózási parancs: vissza a helyére (' + ordHome(e) + ' cella)';
   e.det = null;
   e.detZ = false;
   if (tg && td <= npcDet()) {
@@ -30311,6 +30340,8 @@ function szSet(s, x, y) {
   };
   /* a zóna-doboz (ZLET) betűjét szándékosan NEM másoljuk: a doboz-szerkesztő a konvojhoz igazítaná a zónát */
   s.cmdAI = 1; // a parancs alatti hajó NPC-módban hajtja végre
+  s.ord = null; // v1.15.062: a keresés felülírja az előző parancsot
+  s.rcl = false;
   szApply(s);
   const msg = (typeof CMN === 'function' ? 'ComEsc' : 'Parancsnok') + ' → ' + s.id + ': új kutatási terület – ' + addr(x, y) + '. Keress ott, amíg vissza nem hívlak!';
   try {
@@ -30320,15 +30351,18 @@ function szSet(s, x, y) {
     alogAdd(s.id + ': kutatási zóna – középpont ' + x + ',' + y + ' (parancsmód).');
   } catch (e) {}
   say(s.id + ' új kutatási zónát kapott; a hajó NPC-módban odamegy és ott keres, amíg vissza nem hívod.');
+  if (+CFG.ordOn) ordShareSay(); // v1.15.062: a helyét a többiek felosztják
 }
 /* szRecall: vissza az őrjárat-zónára (a konvojhoz kötött) */
-function szRecall(s) {
+function szRecall(s, quiet) {
   if (!s || !s.sz) return;
   delete ZONE[s.zid];
   delete ZPOS[s.zid];
   s.zid = s.szOld;
   delete s.sz;
   delete s.szOld;
+  if (quiet) return; // v1.15.062: a Parancs-rész hívja (a saját üzenetével)
+  if (+CFG.ordOn) return ordRejoin(s); // v1.15.062: a „vissza” = felzárkózási parancs
   try {
     rlAdd('ComEsc → ' + s.id + ': vissza a helyedre a konvojhoz!', 'rc', 'E');
   } catch (e) {}
@@ -30339,8 +30373,9 @@ function szRecall(s) {
 }
 /* szPick: a „Zónaközép” gomb – a következő pályakattintás a célcella */
 function szPick() {
-  if (!szCan(sel) || !szAllowed()) return;
+  if (!szCan(sel) || !szOk()) return;
   SZPICK = SZPICK === sel ? null : sel;
+  ORDPICK = null; // v1.15.062
   say(SZPICK ? 'Kattints a pályán a ' + sel.id + ' új zónaközepére.' : 'Zónaközép kijelölése megszakítva.');
   card();
 }
@@ -30363,6 +30398,254 @@ function szCard(s) {
       (!s.npc && !s.sup ? ' ' + b(s.cmdAI ? '🤖 parancs alatt (kézi irányítás)' : '🕹 kézi (parancs alá)', 'sel.cmdAI=sel.cmdAI?0:1;card()', 'a saját hajó NPC-módban hajtja végre a parancsot, vagy te irányítod kézzel') : '') +
       (s.sz ? ' <small>kutatási zóna: ' + addr(s.sz.x, s.sz.y) + '</small>' : '')
   ];
+}
+/* ===== PARANCS A KÍSÉRŐKNEK (v1.15.062, CFG.ordOn) =====
+   A felhasználó terve: az elcsatangolt NPC-kísérőket terelni tudja. A hajókártyán önálló „📻 Parancs” rész (a Zóna-részről kikerült a régi sor):
+     🎯 Üldözés   – a kijelölt (a közös képben ismert) U-boat / német hadihajó, s.ord.T körig; zóna, póráz, felelősség, üldözési korlát nélkül.
+                    Ha a cél kikerül a közös képből, az utolsó ismert helye felé tart. Vége: elsüllyedt / eltűnt / lejárt → magától Felzárkózás.
+     ↩ Felzárkózás – vissza a pozíció-zónába; útközben csak önvédelem (npcClose). A zónába érve a parancs teljesült → Alap.
+     🔍 Keresés    – a régi „Zónaközép”: tengerhez kötött kutatási terület (szSet / s.sz), amíg mást nem parancsolsz.
+     ⚪ Alap       – a szokásos AI.
+   A ComCon a parancs alatti hajót nem hívja vissza (rclTurn), és az „elhagyott zóna” sem az övé – a parancsot te adod.
+   FELOSZTÁS (ordReshare): amíg egy hajó távol van (üldöz, keres, felzárkózik), az ÁLLÁSÁT a maradók kapják meg: az üres betűt a gyűrűn
+   (ZL_RING) hozzá legközelebbi elfoglalt állás(ok) kísérője – a harci zónája a sajátja és az átvett állás(ok) befoglaló téglalapja.
+   Az eredeti harci zónát a ZSHR őrzi; minden újraosztás előtt visszaáll. A pozíció-zóna (ahol nyugalomban cirkál) nem változik.
+   Tárolás: s.ord = { k: 'chase' | 'rejoin', u, T, el, x, y } (a keresés a meglévő s.sz). */
+let ORDPICK = null, // az üldözési célt a pályán kijelölő hajó (a következő pályakattintás a cél)
+  ORDN = null; // a kártyán beírt üldözési kör-szám (null = CFG.ordT)
+const ZSHR = {}; // zóna-azonosító → az eredeti harci zóna (a felosztás előtt)
+/* ordAllowed: adhatsz-e most parancsot (kapcsoló + rang: rang-kampányban ordRk rangtól, szabad csatában mindig) */
+function ordAllowed() {
+  if (!+CFG.ordOn) return false;
+  try {
+    if (typeof CAMP !== 'undefined' && CAMP.battle && CAMP.rkOn && CAMP.rkOn()) return (CAMP.rk.lv | 0) >= (CFG.ordRk == null ? 6 : +CFG.ordRk);
+  } catch (e) {}
+  return true;
+}
+/* szOk: a kutatási zóna (Zónaközép) engedélye – az új Parancs-résznél az ordAllowed, különben a régi tengernagyi szabály */
+const szOk = () => (+CFG.ordOn ? ordAllowed() : szAllowed());
+/* ordCan: kaphat-e parancsot a hajó (NPC-kísérő, vagy parancs alá tett saját hajó; zónája van) */
+const ordCan = s => szCan(s) && !s.sup && (s.npc || !!s.cmdAI);
+/* ordLet: a hajó állásának betűje (A–H) – kutatási zónában az eredeti zónáé */
+const ordLet = s => ZLET[s.szOld || s.zid] || null;
+/* ordAway: távol van-e a helyéről parancsra (üldöz, keres, felzárkózik) – ilyenkor a helyét a többiek felosztják */
+const ordAway = s => !!s && !s.sunk && (!!s.sz || !!(s.ord && (s.ord.k === 'chase' || s.ord.k === 'rejoin')));
+/* ordBox: téglalapok befoglaló téglalapja (helyi [a1, b1, a2, b2]) */
+const ordBox = R_ => [
+  Math.min(...R_.map(r => Math.min(r[0], r[2]))),
+  Math.min(...R_.map(r => Math.min(r[1], r[3]))),
+  Math.max(...R_.map(r => Math.max(r[0], r[2]))),
+  Math.max(...R_.map(r => Math.max(r[1], r[3])))
+];
+/* ordLetRect: egy állás harci zónája (zóna-doboz módban a doboz, különben a rács szerinti) */
+function ordLetRect(ch) {
+  try {
+    return +CFG.zBox ? zBoxRect(ch).cz : zLayRect(ch);
+  } catch (e) {
+    return null;
+  }
+}
+/* ordReshare: a távollévők állásainak felosztása a maradók között (és visszaállítás, ha már senki sincs távol).
+   Visszaadja a felosztás szövegét (ki kinek a helyét vette át), vagy ''-t. */
+function ordReshare() {
+  /* 1) minden korábbi bővítés vissza */
+  Object.keys(ZSHR).forEach(z => {
+    if (ZONE[z]) ZONE[z] = ZSHR[z];
+    delete ZSHR[z];
+  });
+  if (!+CFG.ordOn || typeof ships === 'undefined') return '';
+  const E = ships.filter(q => q.t == 'E' && !q.en && !q.sunk && !q.sup && ordLet(q)),
+    away = E.filter(ordAway),
+    stay = E.filter(q => !ordAway(q) && q.zid && ZONE[q.zid]);
+  if (!away.length || !stay.length) return '';
+  const occ = stay.map(ordLet),
+    N_ = ZL_RING.length,
+    rd = (a, b) => {
+      const d = Math.abs(ZL_RING.indexOf(a) - ZL_RING.indexOf(b));
+      return Math.min(d, N_ - d);
+    };
+  const txt = [];
+  away.forEach(a => {
+    const ch = ordLet(a);
+    if (!ch || occ.includes(ch)) return; // az állás másé is (nem üres)
+    const best = Math.min(...occ.map(o => rd(ch, o))),
+      heirs = stay.filter(q => rd(ch, ordLet(q)) === best); // egyenlő távolságnál mindkét szomszéd (közös terület)
+    const r = ordLetRect(ch);
+    if (!r) return;
+    heirs.forEach(q => {
+      if (!ZSHR[q.zid]) ZSHR[q.zid] = ZONE[q.zid].slice();
+      ZONE[q.zid] = ordBox([ZONE[q.zid], r]);
+    });
+    txt.push(a.id + ' (' + ch + ') helyét ' + heirs.map(q => q.id).join(' és ') + ' veszi át');
+  });
+  return txt.join('; ');
+}
+/* ordHome: a hajó távolsága (cella) a POZÍCIÓ-zónájától (ahol nyugalomban cirkál; ha nincs, a harci zónától) – a felzárkózás célja */
+function ordHome(s) {
+  const z = s && s.zid && ((+CFG.zPos && ZPOS[s.zid]) || ZONE[s.zid]);
+  if (!z) return 0;
+  const cm = cmd(),
+    [p, q] = loc(s.x - cm.x, s.y - cm.y),
+    ca = (z[0] + z[2]) / 2,
+    cb = (z[1] + z[3]) / 2;
+  return Math.max(0, Math.ceil(Math.max(Math.abs(p - ca) - Math.abs(z[2] - z[0]) / 2, Math.abs(q - cb) - Math.abs(z[3] - z[1]) / 2)));
+}
+/* ordSay: a parancs a naplóba, a Rádiónaplóba és a játékosnak */
+function ordSay(s, radio, log) {
+  try {
+    rlAdd('ComEsc → ' + s.id + ': ' + radio, 'rc', 'E');
+  } catch (e) {}
+  try {
+    alogAdd(s.id + ': ' + log + ' (parancs).');
+  } catch (e) {}
+}
+/* ordShareSay: a felosztás eredménye (ha változott) */
+function ordShareSay() {
+  const t = ordReshare();
+  if (t) {
+    say('📻 Felosztás: ' + t + '.');
+    try {
+      rlAdd('ComEsc: ' + t, 'rc', 'E');
+    } catch (e) {}
+  }
+}
+/* ordChase: üldözési parancs a „u” célra, T körig */
+function ordChase(s, u, T) {
+  if (!ordAllowed() || !ordCan(s) || !u) return;
+  if (s.sz) szRecall(s, 1); // a kutatási zóna helyett üldöz
+  T = Math.max(1, Math.min(30, Math.round(+T || +CFG.ordT || 5)));
+  s.ord = { k: 'chase', u: u.id, T, el: 0, x: u.x, y: u.y };
+  s.rcl = false; // a ComCon visszahívása érvénytelen – a parancsot te adod
+  s.chaseN = 0;
+  ordSay(s, 'üldözd a(z) ' + u.id + '-t, ' + T + ' körig!', 'üldözési parancs – ' + u.id + ', ' + T + ' kör');
+  say('📻 ' + s.id + ': üldözi a(z) ' + u.id + '-t ' + T + ' körig, utána felzárkózik.');
+  ordShareSay();
+}
+/* ordRejoin: felzárkózási parancs (a kutatási zónából is) */
+function ordRejoin(s, why) {
+  if (!s) return;
+  if (s.sz) szRecall(s, 1);
+  s.ord = ordHome(s) ? { k: 'rejoin' } : null; // a helyén van: nincs mit felzárkózni
+  s.rcl = false;
+  s.chaseN = 0;
+  ordSay(s, 'vissza a helyedre, zárkózz fel!' + (why ? ' (' + why + ')' : ''), 'felzárkózási parancs' + (why ? ' – ' + why : ''));
+  say('📻 ' + s.id + ': felzárkózik a helyére' + (why ? ' (' + why + ')' : '') + '.');
+  ordShareSay();
+}
+/* ordClear: a parancs törlése – a szokásos AI */
+function ordClear(s) {
+  if (!s) return;
+  if (s.sz) szRecall(s, 1);
+  s.ord = null;
+  ordSay(s, 'parancs visszavonva, a szokásos rend szerint!', 'parancs visszavonva');
+  say('📻 ' + s.id + ': a szokásos rend szerint dolgozik.');
+  ordReshare();
+}
+/* ordTick: minden kör elején – az üldözés ideje fogy, a cél elsüllyedése / eltűnése vagy a lejárat után felzárkózás; a felzárkózó a zónájába érve kész */
+function ordTick() {
+  if (!+CFG.ordOn) return;
+  let ch = false;
+  ships
+    .filter(s => s.ord && s.t == 'E' && !s.sunk)
+    .forEach(s => {
+      const o = s.ord;
+      if (o.k === 'chase') {
+        const u = find(o.u);
+        o.el++;
+        if (!u || u.sunk || u.sink) return ordRejoin(s, o.u + (u ? ' elsüllyedt' : ' eltűnt'));
+        if (o.el >= o.T) return ordRejoin(s, 'lejárt az üldözés (' + o.T + ' kör)');
+      } else if (o.k === 'rejoin' && !ordHome(s)) {
+        s.ord = null;
+        ch = true;
+        say('📻 ' + s.id + ': a helyén van – a felzárkózási parancs teljesült.');
+        try {
+          rlAdd(s.id + ': a helyemen vagyok', 'rc');
+        } catch (e) {}
+      }
+    });
+  if (ch) ordShareSay();
+}
+/* ordAI: az aiTurnE-nek – üldözési parancsnál a cél ({ u, known, p: az utolsó ismert hely }), felzárkózásnál { rj: true }, különben null */
+function ordAI(e) {
+  if (!+CFG.ordOn || !e || !e.ord) return null;
+  if (e.ord.k === 'rejoin') return { rj: true };
+  if (e.ord.k !== 'chase') return null;
+  const u = find(e.ord.u);
+  if (!u || u.sunk) return null;
+  const known = aiK(e, u);
+  if (known) {
+    e.ord.x = u.x;
+    e.ord.y = u.y;
+  }
+  const m = typeof FOGM !== 'undefined' && FOGM[u.id];
+  return { u, known, p: known ? null : m ? { x: m.x, y: m.y, id: u.id, age: turn - m.turn } : { x: e.ord.x, y: e.ord.y, id: u.id, age: 0 } };
+}
+/* ordFoes: a hajó által (a közös képben) ismert ellenségek, távolság szerint – az üldözés gyorsgombjai */
+function ordFoes(s) {
+  return ships
+    .filter(q => (q.t == 'U' || (q.t == 'E' && q.en)) && !q.sunk && !q.sink && aiK(s, q))
+    .sort((a, b) => cheb(s, a) - cheb(s, b));
+}
+/* ordPick: a „🖱 a pályán” gomb – a következő pályakattintás az üldözés célja */
+function ordPick() {
+  if (!ordCan(sel) || !ordAllowed()) return;
+  ORDPICK = ORDPICK === sel ? null : sel;
+  SZPICK = null;
+  say(ORDPICK ? 'Kattints a pályán a ' + sel.id + ' üldözési céljára (ismert U-boat / német hadihajó).' : 'Célkijelölés megszakítva.');
+  card();
+}
+/* ordClick: a pályakattintás kezelése célkijelölés közben (cv.onclick) – a cellán vagy 1 cellán belül lévő ismert ellenség */
+function ordClick(x, y) {
+  if (!ORDPICK) return false;
+  const s = ORDPICK;
+  ORDPICK = null;
+  const p = { x, y },
+    u = ordFoes(s).filter(q => cheb(q, p) <= 1).sort((a, b) => cheb(a, p) - cheb(b, p))[0];
+  if (!u) say('Ott nincs ismert U-boat / német hadihajó – a célkijelölés megszakadt.');
+  else ordChase(s, u, ORDN);
+  return true;
+}
+/* ordUI: a hajókártya „📻 Parancs” része */
+function ordUI(s) {
+  if (!+CFG.ordOn || !s || s.t != 'E' || s.en || s.sup || !szCan(s) || !ordAllowed()) return '';
+  if (!(s.npc || szOk())) return '';
+  const b = (t, f, ti, on) =>
+    '<button style="padding:0 6px;line-height:20px' + (on ? ';outline:2px solid #1565c0' : '') + '" title="' + ti + '" onclick="' + f + '">' + t + '</button>';
+  const own = !s.npc;
+  let h = '<div style="margin-top:6px;border:1px solid #1565c0;border-radius:6px;padding:4px 6px;background:rgba(21,101,192,.10)">📻 <b>Parancs</b>';
+  /* a saját hajó: kézi / parancs alatt */
+  if (own)
+    h += ' ' + b(s.cmdAI ? '🤖 parancs alatt' : '🕹 kézi', 'sel.cmdAI=sel.cmdAI?0:1;if(!sel.cmdAI){sel.ord=null;if(sel.sz)szRecall(sel,1);ordReshare()}card();draw()', 'a saját hajó NPC-módban hajtja végre a parancsot, vagy te irányítod kézzel');
+  if (!ordCan(s)) return h + ' <small>– kézi irányítás: parancsot a parancs alá tett hajó kap.</small></div>';
+  /* állapot */
+  const o = s.ord,
+    st = s.sz
+      ? '🔍 Keresés: ' + addr(s.sz.x, s.sz.y)
+      : o && o.k === 'chase'
+        ? '🎯 Üldözés: ' + o.u + ' · ' + o.el + '/' + o.T + ' kör'
+        : o && o.k === 'rejoin'
+          ? '↩ Felzárkózás (' + ordHome(s) + ' cella a helyétől)'
+          : '⚪ Alap (a szokásos AI)';
+  h += ' · <b>' + st + '</b>';
+  /* üldözés: gyorsgombok + pályakattintás + kör */
+  const F = ordFoes(s).slice(0, 4),
+    n = ORDN == null ? +CFG.ordT || 5 : ORDN;
+  h +=
+    '<br>🎯 Üldözés: ' +
+    (F.length ? F.map(u => b(u.id + ' · ' + cheb(s, u), 'ordChase(sel,find(\'' + u.id + '\'),ORDN)', u.id + ' üldözése ' + n + ' körig (' + cheb(s, u) + ' cella)', o && o.k === 'chase' && o.u === u.id)).join(' ') : '<small>nincs ismert ellenség</small>') +
+    ' ' + b(ORDPICK === s ? '🖱 kattints a pályán… (mégse)' : '🖱 a pályán', 'ordPick()', 'a következő pályakattintás a cél (ismert U-boat / német hadihajó)') +
+    ' <input type="number" min="1" max="30" style="width:40px" value="' + n + '" title="az üldözés hossza (kör)" onchange="ORDN=Math.max(1,Math.min(30,+this.value||5))"> kör';
+  h +=
+    '<br>' +
+    b('↩ Felzárkózás', 'ordRejoin(sel);draw();card()', 'azonnal vissza a pozíció-zónájába; útközben csak önvédelemből harcol', o && o.k === 'rejoin') + ' ' +
+    b(SZPICK === s ? '🔍 kattints a pályán… (mégse)' : '🔍 Keresés', 'szPick()', 'kutatási terület: kattints a pályán a középpontra – a tengerhez kötött, ott keres, amíg mást nem parancsolsz', !!s.sz) + ' ' +
+    b('⚪ Alap', 'ordClear(sel);draw();card()', 'a parancs törlése – a szokásos AI (zóna, felelősség, ComCon)', !o && !s.sz);
+  /* a felosztás: ki kinek a helyét vette át */
+  if (ordAway(s)) {
+    const heirs = ships.filter(q => q !== s && ZSHR[q.zid]).map(q => q.id);
+    h += '<br><small>A helyét átvette: ' + (heirs.length ? heirs.join(', ') : '– (nincs, aki átvegye)') + '.</small>';
+  } else if (ZSHR[s.zid]) h += '<br><small>Kibővült harci zóna: átvett állás(ok) a távol lévő kísérő(k) helyett.</small>';
+  return h + '</div>';
 }
 /* admCmdStart (CFG.admCmd): tengernagyi rangon a csata elején a saját hajók közül csak a zászlóshajó (az első) kézi, a többi parancs alá kerül */
 function admCmdStart() {
@@ -30915,6 +31198,11 @@ function step() {
   try {
     rkTurn(); // v1.14.723: Rang-kampány – a jelzés (újabb NPC-átvétel)
   } catch (e) {}
+  try {
+    ordTick(); // v1.15.062: a kísérők parancsai (üldözés ideje, felzárkózás)
+  } catch (e) {
+    console.error('[ord]', e);
+  }
   try {
     rclTurn(); // v1.14.769: felzárkózási parancs
   } catch (e) {
@@ -32887,7 +33175,7 @@ function card() {
     ]);
   }
   /* v1.14.971: tengernagyi parancsmód – Zónaközép / Vissza a helyedre */
-  if (E) {
+  if (E && !+CFG.ordOn) {
     const sr = szCard(s);
     if (sr) info.push(sr);
   }
@@ -33310,6 +33598,10 @@ function card() {
         (s.full ? 'checked ' : '') +
         'onchange="fs(this.checked)"> FULL speed (következő körtől)</label>';
     else if (s.full && !s.chase && !+CFG.fullSpdBtn && s.t != 'U') s.full = false; // rejtett kapcsolónál nincs FULL speed (az U-boatnak az uFull szól)
+  }
+  {
+    const ou = ordUI(s); // v1.15.062: 📻 Parancs (Üldözés / Felzárkózás / Keresés / Alap) – a jelölők a wovHtml-nek (a Menü zárva is látszik)
+    if (ou) h += '<!--ord-->' + ou + '<!--/ord-->';
   }
   if (+CFG.cardWrap)
     h +=
@@ -38623,6 +38915,12 @@ cv.onclick = e => {
     return;
   }
   const [x, y] = cellAt(e);
+  if (ordClick(x, y)) {
+    // v1.15.062: üldözési cél kijelölése
+    draw();
+    card();
+    return;
+  }
   if (szClick(x, y)) {
     // v1.14.971: Zónaközép kijelölése
     draw();
@@ -38757,6 +39055,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.062 (2026-12-31) – PARANCS A KÍSÉRŐKNEK (CFG.ordOn, ordT, ordRk): a hajókártyán „📻 Parancs” rész – Üldözés (cél + kör) / Felzárkózás / Keresés / Alap; a távollévő helyét a többiek felosztják (ordReshare, ZSHR); a ComCon nem hívja vissza; Kommodortól; a régi Zóna-sor kikerült
 //   v1.15.061 (2026-12-31) – NPC-konvoj átrendezhető a csata elején (cvRelayout); sérült hajó füstje a torpedó-animációban és a „Hol a találat?” képen (dmgSmoke, dmgFrac; CFG.dmgSmoke)
 //   v1.15.060 (2026-12-30) – JELENTÉS: ágyútűz a felszínen lévő U-boatra (CFG.rptUGun)
 //   v1.15.059 (2026-12-30) – ÖSSZEGZÉS: NPC-konvojok is az Utak táblában (npcArcAdd, CAMP.npcArc; ECO.npcArc, CFG.sumCv); rendezhető
@@ -39233,7 +39532,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.061';
+const VER = 'v1.15.062';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
