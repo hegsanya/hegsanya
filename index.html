@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.065</title>
+<title>CEG – Konvoj kísérő kampány v1.15.066</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -24996,6 +24996,9 @@ function rptParse() {
         const a = (/(?:lelőtte|eltalálta): (R\d+)/.exec(t) || /\b(R\d+)\b/.exec(t) || [])[1];
         if (a && !E.airDn.some(x => x.air === a)) E.airDn.push({ k: k, air: a, by: /lezuhant/.test(t) ? null : byOf(t), crash: /lezuhant/.test(t) ? 1 : 0 });
       }
+      /* v1.15.066: a kísérő lövegének találata („W92 G1-120 → R6 (táv. 4, dobás 4) TALÁLAT: a repülő lelőve.”) – eddig kimaradt a lelőttek közül */
+      if ((z = /^([A-Z]+\d+[A-Z]*) \S+ → (R\d+) \(táv[^)]*\) TALÁLAT: a repülő lelőve/.exec(t)) && !E.airDn.some(x => x.air === z[2]))
+        E.airDn.push({ k: k, air: z[2], by: z[1], crash: 0 });
       if ((z = /^🎲 ([A-Z]+\d+[A-Z]*) \S+(?: \(légvédelem\))? → (R\d+) \(táv/.exec(t)) && !/^M/.test(z[1])) {
         const f = (E.airFire[z[1]] = E.airFire[z[1]] || { k: k, n: 0 });
         f.n++;
@@ -27069,9 +27072,19 @@ function rptOff(E) {
       (U.length
         ? (() => {
             /* v1.15.055 (CFG.rptCredit): hány U-boat volt jelen, és ebből hány keveredett ténylegesen harcba */
-            const nA = U.filter(u => (E.shots && E.shots[u]) || E.uHits.some(h => h.u === u) || E.uDead[u]).length;
-            if (+CFG.rptCredit && U.length > 1 && nA && nA < U.length)
-              return taleNum(U.length, false, true).replace(/^./, c => c.toUpperCase()) + ' tengeralattjáró gyűlt a konvoj köré, közülük ' + taleNum(nA, false, true) + ' támadott. ';
+            const nA = U.filter(u => (E.shots && E.shots[u]) || E.uHits.some(h => h.u === u) || E.uDead[u]).length,
+              nS = U.filter(u => E.shots && E.shots[u]).length; // v1.15.066: támadott = torpedót lőtt
+            if (+CFG.rptCredit && U.length > 1 && nA && nA < U.length) {
+              const Uc = taleNum(U.length, false, true).replace(/^./, c => c.toUpperCase()) + ' tengeralattjáró gyűlt a konvoj köré';
+              if (nS === nA) return Uc + ', közülük ' + taleNum(nA, false, true) + ' támadott. ';
+              /* v1.15.066: aki sérült, de nem lőtt – a kíséret harcba kényszerítette, mielőtt torpedót lőhetett volna */
+              return (
+                Uc +
+                (nS ? ', közülük ' + taleNum(nS, false, true) + ' támadott; további ' : '; ') +
+                taleNum(nA - nS, false, true) +
+                ' tengeralattjárót a kíséret harcba kényszerített, mielőtt torpedót lőhetett volna. '
+              );
+            }
             if (tfB) {
               /* v1.15.058: a kötelék került harcba – a torpedó nélküli U-boat nem „támadott” */
               const nT = U.filter(noTp);
@@ -27110,11 +27123,19 @@ function rptOff(E) {
     {
       /* v1.15.055 (CFG.rptCredit): a ténylegesen harcba keveredett (torpedót lőtt, vagy sérülést szenvedett) és a csak jelen lévő U-boatok külön */
       const nT = U.filter(noTp), // v1.15.058: torpedó nélkül – nem támadhatott
-        act = U.filter(u => !nT.includes(u) && (!+CFG.rptCredit || (E.shots && E.shots[u]) || E.uHits.some(h => h.u === u) || E.uDead[u])),
-        idle = U.filter(u => !act.includes(u) && !nT.includes(u));
+        act0 = U.filter(u => !nT.includes(u) && (!+CFG.rptCredit || (E.shots && E.shots[u]) || E.uHits.some(h => h.u === u) || E.uDead[u])),
+        /* v1.15.066: aki sérült / elsüllyedt, de egy torpedót sem lőtt, nem „vett részt a támadásban” – a kíséret elkapta előbb */
+        caught = +CFG.rptCredit ? act0.filter(u => !(E.shots && E.shots[u])) : [],
+        act = act0.filter(u => !caught.includes(u)),
+        idle = U.filter(u => !act0.includes(u) && !nT.includes(u));
       B.push({
         p:
           (act.length ? 'A támadásban ' + j(act.map(u => u + ' (' + uCmdr(u) + ')')) + ' vett részt.' : '') +
+          (caught.length
+            ? (act.length ? ' ' : '') +
+              j(caught.map(u => u + ' (' + uCmdr(u) + ')')) +
+              ' a konvoj közelébe jutott, de a kíséret elkapta, mielőtt torpedót lőhetett volna.'
+            : '') +
           (nT.length
             ? (act.length ? ' ' : '') +
               j(nT.map(u => u + ' (' + uCmdr(u) + ')')) + (nT.length > 1 ? ' torpedókészlete már elfogyott (hazafelé tartottak) – támadni nem tudtak, a ' : ' torpedókészlete már elfogyott (hazafelé tartott) – támadni nem tudott, a ') +
@@ -39188,6 +39209,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.066 (2026-12-31) – jelentés: a kísérő lövegével lelőtt repülő is a lelőttek közé kerül; „támadott” csak a torpedót lőtt U-boat – a többi „harcba kényszerítve, mielőtt torpedót lőhetett volna”
 //   v1.15.065 (2026-12-31) – VÉSZHELYZET (CFG.uEmSurf): Emelkedés 6/6 víz alatt nem azonnal végzetes – halad: negatív joker (0..mélység), nem halad: vészemelkedés egyszer (utána nincs merülés), csata vége: uEmEnd; javítási bónusz feljebb (uEmRepU/S); akku-keret sakktábla módban is (subAll, subMaxC 35); uFixPool alapból ki
 //   v1.15.064 (2026-12-31) – a Parancs-rész becsukható (alapból zárva, egy sor); a felső kísérő-lista jelöli a parancsot (ordMark: 🎯 ↩ 🔍 ⇄); a Menü gomb ☰
 //   v1.15.063 (2026-12-31) – Parancs: a távollévő helye miatt a többiek zónái ELTOLÓDNAK (a kisebb létszám elrendezése, legkisebb elmozdulás; méret marad) a bővítés helyett
@@ -39668,7 +39690,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.065';
+const VER = 'v1.15.066';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
