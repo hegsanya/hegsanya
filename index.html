@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.060</title>
+<title>CEG – Konvoj kísérő kampány v1.15.061</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -10478,6 +10478,7 @@ const CFG0 = {
   permT: 5 /* v1.14.817: az engedély ennyi körig tart (találatonként egy kör vissza) */,
   cmdHand: 1 /* v1.14.816: a megállt / elsüllyedt Commodore helyett a legközelebbi haladó teherhajó (a zónák vele mennek) */,
   tpAnim: 1 /* v1.14.679: torpedó-animáció a találat-lapon */,
+  dmgSmoke: 1 /* v1.15.061: a sérült hajó füstöl a torpedó-animációban és a „Hol a találat?” képen */,
   cardDmgPct: 1 /* v1.14.678: sérülés % a Hajókártyán */,
   dcAnim: 1 /* v1.14.672: vízibomba-szőnyeg a találat-lapon */,
   aaPick: 1 /* v1.14.663: légvédelmi lövés célkereszttel („hol a repülő?”) */,
@@ -11785,6 +11786,10 @@ const SETUP = [
       [
         'epSortOn',
         'Kísérőlista – rendezés (0/1; v1.15.056): a Kísérőlista (Flotta lap „Indulások és kíséret”, NPC és Útvonal lap) oszlopfejlécére kattintva a sorok rendeződnek – szám szerint (épség %, bomba, üzemanyag, medál, TP…) vagy betűrendben; kattintásonként növekvő → csökkenő → eredeti. A választás megmarad, újrarajzolás után is'
+      ],
+      [
+        'dmgSmoke',
+        'Sérült hajó füstje (0/1; v1.15.061): a torpedó-animációban és az ágyúlövés „🎯 Hol a találat?” képén a már sérült hajó enyhén füstöl – minél nagyobb a sérülés aránya (teherhajónál a rakomány-sebzés, kísérőnél a modul-sérülés), annál több füstgomoly'
       ],
       [
         'rptUGun',
@@ -13647,7 +13652,9 @@ function cvXY(i, P) {
 // cvRelayout: a csata legelején (még senki nem lépett) átrendezi a konvojt a választó szerint; a kísérők a Commodore elmozdulásával együtt tolódnak. Igaz, ha megtörtént
 function cvRelayout() {
   const ms = ships.filter(s => s.t == 'M');
-  if (!ms.length || turn > 0 || ships.some(q => q.t == 'E' && !q.en && ((q.idx | 0) > 0 || q.done))) {
+  /* v1.15.061: az NPC-kísérők a csata elején (0. kör) már elfoglalják az állásukat (idx > 0, done) – ez nem számít „lépésnek”,
+     különben az NPC-konvoj soha nem volt átrendezhető; a kísérők az átrendezéssel együtt mozdulnak */
+  if (!ms.length || turn > 0 || ships.some(q => q.t == 'E' && !q.en && !(q.npc && turn === 0) && ((q.idx | 0) > 0 || q.done))) {
     say('A konvoj már csak a csata legelején rendezhető át (amíg senki nem lépett). Új csata / Új pálya kell.');
     return false;
   }
@@ -29351,6 +29358,7 @@ function gunPickUI(p, j, box) {
     '<div style="position:relative;width:100%;height:110px;border-radius:6px;overflow:hidden;background:#3a4a57' +
     (img ? ' url(' + img + ') center/contain no-repeat' : '') + '">' +
     (img ? '' : '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:42px;opacity:.5">🚢</div>') +
+    (t ? dmgSmoke(dmgFrac(t), 45) : '') + // v1.15.061: a sérült célhajó enyhén füstöl
     '<div style="position:absolute;inset:0;display:flex">' + cells + '</div></div>' +
     '<div id="aapickR" style="min-height:18px;font-weight:bold;margin:6px 0 4px"></div>' +
     '<button id="aapickA" style="font-size:12px">Auto (a gép dob)</button>';
@@ -29807,7 +29815,7 @@ function hcEnd() {
   /* v1.14.679 (tpAnim): a keret torpedó-eseményei (találat / mellé) – a célhajó a pályáról vagy a pillanatképből (ha közben elsüllyedt) */
   const tv = +CFG.tpAnim
     ? E.filter(e => e.t === 'tpHit' || e.t === 'tpMiss')
-        .map(e => ({ hit: e.t === 'tpHit', by: e.o, q: find(e.ship) || (f.snap[e.ship] && f.snap[e.ship].o) || null, id: e.ship, res: e.res || '', p: e.p, pw: e.pw }))
+        .map(e => ({ hit: e.t === 'tpHit', by: e.o, q: find(e.ship) || (f.snap[e.ship] && f.snap[e.ship].o) || null, id: e.ship, res: e.res || '', p: e.p, pw: e.pw, dmg: e.dmg | 0 }))
         .filter(x => x.q)
     : [];
   if (items.length || G.length || tp || miss || (f.bv && f.bv.length) || tv.length)
@@ -29894,6 +29902,32 @@ function dcCarpet(g) {
 /* tpScene (v1.14.679): torpedó-jelenet – a célhajó képe; a torpedó nyoma balról a hajó közepe felé fut (1,2 s),
    találatnál a hajó közepén, a vízvonalon nagy lángoszlop (lángnyelvek, füst, vízcsóva), mellé lövésnél a nyom a hajó előtt elhalad.
    k: a jelenet sorszáma a lapon – a jelenetek egymás után indulnak */
+/* dmgSmoke (v1.15.061, CFG.dmgSmoke): enyhe füst a sérült hajó képén (torpedó-animáció, „Hol a találat?”) – a sűrűsége a sérülés arányától függ.
+   fr: 0..1 (a sérülés aránya); a füst a kép közepe táján száll fel */
+function dmgSmoke(fr, bottomPct) {
+  if (!+CFG.dmgSmoke || !(fr > 0)) return '';
+  const n = fr > 0.6 ? 4 : fr > 0.3 ? 3 : 2,
+    b = bottomPct == null ? 40 : bottomPct;
+  let h = '<style>@keyframes dmSm{0%{transform:translate(0,0) scale(.6);opacity:0}25%{opacity:.75}100%{transform:translate(16px,-50px) scale(1.8);opacity:0}}</style>';
+  for (let i = 0; i < n; i++)
+    h +=
+      '<div style="position:absolute;left:' + (42 + i * 6) + '%;bottom:' + b + '%;width:26px;height:26px;border-radius:50%;pointer-events:none;' +
+      'background:radial-gradient(circle,rgba(55,55,55,.85),rgba(100,100,100,.4) 60%,transparent 72%);filter:blur(1px);' +
+      'animation:dmSm ' + (2.2 + i * 0.35).toFixed(2) + 's ease-out ' + (i * 0.55).toFixed(2) + 's infinite"></div>';
+  return h;
+}
+/* dmgFrac (v1.15.061): a hajó sérülésének aránya (0..1) – teherhajónál a rakomány-sebzés / rakomány, kísérőnél a modul-sérülés / összes pont */
+function dmgFrac(q, minus) {
+  try {
+    const tot = Math.max(0, evTot(q) - (minus | 0));
+    if (q.t == 'M') return q.cp ? Math.min(1, tot / q.cp) : tot > 0 ? 0.3 : 0;
+    const k = D[q.c];
+    const mx = k ? k.mod.reduce((a, m) => a + (+m[1] || 0), 0) : 0;
+    return mx ? Math.min(1, tot / mx) : tot > 0 ? 0.3 : 0;
+  } catch (e) {
+    return 0;
+  }
+}
 function tpScene(t, k) {
   const q = t.q,
     d0 = ((k | 0) * 1.4).toFixed(2),
@@ -29934,6 +29968,7 @@ function tpScene(t, k) {
     '<div style="position:absolute;left:0;top:' + (WL + 5) + '%;height:3px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85));border-radius:2px;--tw:' +
     (t.hit ? '50%' : '100%') + ';animation:tpRun 1.15s linear ' + d0 + 's both"></div>' +
     flame +
+    dmgSmoke(dmgFrac(q, t.hit ? t.dmg : 0), 100 - WL + 22) + // v1.15.061: a korábbi sérülés füstje
     '</div></div>'
   );
 }
@@ -38722,6 +38757,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.061 (2026-12-31) – NPC-konvoj átrendezhető a csata elején (cvRelayout); sérült hajó füstje a torpedó-animációban és a „Hol a találat?” képen (dmgSmoke, dmgFrac; CFG.dmgSmoke)
 //   v1.15.060 (2026-12-30) – JELENTÉS: ágyútűz a felszínen lévő U-boatra (CFG.rptUGun)
 //   v1.15.059 (2026-12-30) – ÖSSZEGZÉS: NPC-konvojok is az Utak táblában (npcArcAdd, CAMP.npcArc; ECO.npcArc, CFG.sumCv); rendezhető
 //   v1.15.058 (2026-12-30) – JELENTÉS: kötelék (TF) csatája, torpedó nélküli U-boat nem „támad” (CFG.rptTF)
@@ -39197,7 +39233,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.060';
+const VER = 'v1.15.061';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
