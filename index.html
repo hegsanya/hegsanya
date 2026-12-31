@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.063</title>
+<title>CEG – Konvoj kísérő kampány v1.15.064</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -8225,9 +8225,10 @@ function menuChip(s) {
   if (!wovOn() || !+CFG.wpnMenu || !s) return '';
   const on = WOV[s.id] === 'menu';
   return (
-    '<span onclick="wovTog(\'menu\')" title="Szenzorok, AI hatókör, Részletek, Irány-gombok és a többi" style="cursor:pointer;display:inline-block;float:right;margin:2px 0;padding:1px 10px;border:2px solid ' +
+    /* v1.15.064: szöveg helyett ☰ (keskeny – a jelölő-sávban marad, nem csúszik le) */
+    '<span onclick="wovTog(\'menu\')" title="Menü: szenzorok, AI hatókör, Részletek, Irány-gombok és a többi" style="cursor:pointer;display:inline-block;float:right;margin:2px 0;padding:0 6px;line-height:22px;border:2px solid ' +
     (on ? '#4a8' : '#b7791f') +
-    ';border-radius:4px;font-weight:bold">Menü</span>'
+    ';border-radius:4px;font-weight:bold">☰</span>'
   );
 }
 function chipHtml(s, k) {
@@ -30184,6 +30185,7 @@ function lst() {
       (mv && !q.done && !q.rep && q.t == 'E' && repList(q).length && !aiOn(q)
         ? ' <span style="color:#d32f2f" title="sérült modul: javíthatsz">⚠</span>'
         : '') +
+      ordMark(q) + // v1.15.064: parancs alatti kísérő (🎯 üldöz / ↩ felzárkózik / 🔍 keres)
       '</button>'
     );
   };
@@ -30626,6 +30628,21 @@ function ordClick(x, y) {
   else ordChase(s, u, ORDN);
   return true;
 }
+/* ordMark (v1.15.064): a felső kísérő-lista jelölése – a parancs alatti hajó ikonja (a cím a parancs) */
+function ordMark(q) {
+  if (!+CFG.ordOn || !q || q.t != 'E' || q.en) return '';
+  const o = q.ord,
+    m = q.sz
+      ? ['🔍', 'keres: ' + addr(q.sz.x, q.sz.y)]
+      : o && o.k === 'chase'
+        ? ['🎯', 'üldözi a(z) ' + o.u + '-t (' + o.el + '/' + o.T + ' kör)']
+        : o && o.k === 'rejoin'
+          ? ['↩', 'felzárkózik a helyére']
+          : q.ordAt
+            ? ['⇄', 'eltolva a(z) ' + q.ordAt + ' állásba']
+            : null;
+  return m ? ' <span title="📻 Parancs: ' + m[1] + '">' + m[0] + '</span>' : '';
+}
 /* ordUI: a hajókártya „📻 Parancs” része */
 function ordUI(s) {
   if (!+CFG.ordOn || !s || s.t != 'E' || s.en || s.sup || !szCan(s) || !ordAllowed()) return '';
@@ -30633,11 +30650,12 @@ function ordUI(s) {
   const b = (t, f, ti, on) =>
     '<button style="padding:0 6px;line-height:20px' + (on ? ';outline:2px solid #1565c0' : '') + '" title="' + ti + '" onclick="' + f + '">' + t + '</button>';
   const own = !s.npc;
-  let h = '<div style="margin-top:6px;border:1px solid #1565c0;border-radius:6px;padding:4px 6px;background:rgba(21,101,192,.10)">📻 <b>Parancs</b>';
+  /* v1.15.064: becsukható – zárva csak egy sor (📻 Parancs · állapot); a nyitottság megmarad (data-k = ord, cardOpenRestore) */
+  let h = '<details class="mods" data-k="ord" style="margin-top:6px;border:1px solid #1565c0;border-radius:6px;padding:2px 6px;background:rgba(21,101,192,.10)"><summary>📻 <b>Parancs</b>';
   /* a saját hajó: kézi / parancs alatt */
   if (own)
-    h += ' ' + b(s.cmdAI ? '🤖 parancs alatt' : '🕹 kézi', 'sel.cmdAI=sel.cmdAI?0:1;if(!sel.cmdAI){sel.ord=null;if(sel.sz)szRecall(sel,1);ordReshare()}card();draw()', 'a saját hajó NPC-módban hajtja végre a parancsot, vagy te irányítod kézzel');
-  if (!ordCan(s)) return h + ' <small>– kézi irányítás: parancsot a parancs alá tett hajó kap.</small></div>';
+    h += ' ' + b(s.cmdAI ? '🤖 parancs alatt' : '🕹 kézi', 'event.preventDefault();sel.cmdAI=sel.cmdAI?0:1;if(!sel.cmdAI){sel.ord=null;if(sel.sz)szRecall(sel,1);ordReshare()}card();draw()', 'a saját hajó NPC-módban hajtja végre a parancsot, vagy te irányítod kézzel');
+  if (!ordCan(s)) return h + ' · <small>kézi</small></summary><small>Kézi irányítás: parancsot a parancs alá tett hajó kap.</small></details>';
   /* állapot */
   const o = s.ord,
     st = s.sz
@@ -30647,7 +30665,7 @@ function ordUI(s) {
         : o && o.k === 'rejoin'
           ? '↩ Felzárkózás (' + ordHome(s) + ' cella a helyétől)'
           : '⚪ Alap (a szokásos AI)';
-  h += ' · <b>' + st + '</b>';
+  h += ' · <b>' + st + '</b></summary>';
   /* üldözés: gyorsgombok + pályakattintás + kör */
   const F = ordFoes(s).slice(0, 4),
     n = ORDN == null ? +CFG.ordT || 5 : ORDN;
@@ -30666,7 +30684,7 @@ function ordUI(s) {
     const sh = ships.filter(q => q !== s && q.ordAt).map(q => q.id + ' → ' + q.ordAt);
     h += '<br><small>Amíg távol van, a többiek eltolódtak: ' + (sh.length ? sh.join(', ') : '– (nem kellett)') + '.</small>';
   } else if (s.ordAt) h += '<br><small>Eltolva a(z) ' + s.ordAt + ' állásba (' + ordLet(s) + ' helyett), amíg a távol lévő kísérő vissza nem tér.</small>';
-  return h + '</div>';
+  return h + '</details>';
 }
 /* admCmdStart (CFG.admCmd): tengernagyi rangon a csata elején a saját hajók közül csak a zászlóshajó (az első) kézi, a többi parancs alá kerül */
 function admCmdStart() {
@@ -39076,6 +39094,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.064 (2026-12-31) – a Parancs-rész becsukható (alapból zárva, egy sor); a felső kísérő-lista jelöli a parancsot (ordMark: 🎯 ↩ 🔍 ⇄); a Menü gomb ☰
 //   v1.15.063 (2026-12-31) – Parancs: a távollévő helye miatt a többiek zónái ELTOLÓDNAK (a kisebb létszám elrendezése, legkisebb elmozdulás; méret marad) a bővítés helyett
 //   v1.15.062 (2026-12-31) – PARANCS A KÍSÉRŐKNEK (CFG.ordOn, ordT, ordRk): a hajókártyán „📻 Parancs” rész – Üldözés (cél + kör) / Felzárkózás / Keresés / Alap; a távollévő helyét a többiek felosztják (ordReshare, ZSHR); a ComCon nem hívja vissza; Kommodortól; a régi Zóna-sor kikerült
 //   v1.15.061 (2026-12-31) – NPC-konvoj átrendezhető a csata elején (cvRelayout); sérült hajó füstje a torpedó-animációban és a „Hol a találat?” képen (dmgSmoke, dmgFrac; CFG.dmgSmoke)
@@ -39554,7 +39573,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.063';
+const VER = 'v1.15.064';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
