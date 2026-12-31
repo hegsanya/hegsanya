@@ -3,16 +3,22 @@
 ## U-boat
 
 ### Mélység
-- A mélység 0 (felszín) és 8 között van; sekély cellában kevesebb [[shOn]]. Felszínen gyors, ágyúval is lőhet; víz alatt lassú, és az akkumulátorból él (összesen {C:subMax} cella, a felszínen körönként +{C:subRech} töltődik) [[subBat]].
+- A mélység 0 (felszín) és 8 között van; sekély cellában kevesebb [[shOn]]. Felszínen gyors, ágyúval is lőhet; víz alatt lassú, és az akkumulátorból él: szabad mozgásban összesen {C:subMax} cella, sakktábla módban {C:subMaxC} víz alatti lépés [[subAll]]; a felszínen körönként +{C:subRech} töltődik [[subBat]]. Kimerült akkuval víz alatt nem léphet, fel kell jönnie.
 - Belépéskor a mélysége véletlen 0 és {C:uEntDep} között [[uEntDep]].
 - A sérült **Merülés** modullal (6/6) nem mehet mélyebbre, a sérült **Emelkedés** modullal nem jöhet feljebb.
 - Az AI-U-boat felszínre csak 1/8-ról jön (előbb körülnéz a periszkóppal) [[aiPeri]]; ismert kísérő közelében nem jön fel [[aiNoSurfK]]. Ha {C:aiSafe} cellán belül nincs kísérő, felszínre emelkedhet és ágyúzhat [[aiSafe]].
 - A kapcsolattartás miatt a felszín felé is törekszik, ha a közelben nincs kísérő [[uShSurf]] – lásd a Taktikai csata fejezetet.
 
 ### Sérülés és javítás
-- Az U-boat csak két módon pusztul el a csatában: **Legénység 6/6**, vagy **Emelkedés 6/6 a víz alatt**. A többi modul mind lehet 6/6 – a U-boatok legendásan szívósak voltak.
+- Az U-boat a csatában a **Legénység 6/6**-tal pusztul el, vagy ha az **Emelkedés 6/6 a víz alatt**, és a vészhelyzetből nincs kiút. A többi modul mind lehet 6/6 – a U-boatok legendásan szívósak voltak.
+- **Vészhelyzet – Emelkedés 6/6 a víz alatt** [[uEmSurf]]:
+  - Ha a hajó **halad** (van akku-töltés, és az akku modul ma működik): minden kör elején **negatív joker** – az új mélység véletlen 0 és a mostani mélység között, és ezt kötelező végrehajtani. Feljebb a javítás könnyebb, de a vízibombák is jobban találnak.
+  - Ha **nem halad**: a helyzet **vészemelkedést** ad (csatánként egyszer) – azonnal a felszínre jön, és a csata végéig nem merülhet le. Ha már elhasználta, elveszett.
+  - Ha az Emelkedést 5/6-ra javítja, a vészhelyzet megszűnik. Lemerülhet, de 6/6-tal a következő körben újra felfelé dobja a joker.
+  - **Javítás feljebb:** az Emelkedés javítása +{C:uEmRepU}%, ha a mélység kisebb a sérülésnél, a felszínen +{C:uEmRepS}% [[uEmRepU]].
+  - **A csata végén:** ha halad, feljön és sérülten hazaindul; ha nem, vészemelkedés vagy pusztulás.
 - **Kényszerű emelkedés:** ha az Emelkedés 5/6, körönként {E:uForceUp}% eséllyel egy szinttel feljebb kerül, akármit akar a kapitány (abban a körben nem választhat mélységet) [[uForceUp]].
-- **Javítókészlet (a legénység fáradása):** a víz alatt csatánként {E:uFixBase} + medálonként {E:uFixMed} **sikeres** javítás (a sikertelen kísérlet nem fogy). Ha elfogy, csak a felszínen javíthat, ahol körönként 1 visszajön a csata eleji keretig. Másnap újra teljes. Az ágyút (G1) víz alatt nem lehet javítani [[uFixPool]].
+- **Javítókészlet (a legénység fáradása; alapból ki):** a víz alatt csatánként {E:uFixBase} + medálonként {E:uFixMed} **sikeres** javítás (a sikertelen kísérlet nem fogy). Ha elfogy, csak a felszínen javíthat, ahol körönként 1 visszajön a csata eleji keretig. Másnap újra teljes. Az ágyút (G1) víz alatt nem lehet javítani [[uFixPool]].
 - Az AI javítási sorrendje: Legénység → Emelkedés → Merülés → Akkumulátor → Kormány → Diesel → Torp (az ágyú csak a felszínen).
 
 ### Torpedók és támadás
