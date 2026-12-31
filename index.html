@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.066</title>
+<title>CEG – Konvoj kísérő kampány v1.15.067</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -10488,6 +10488,7 @@ const CFG0 = {
   cmdHand: 1 /* v1.14.816: a megállt / elsüllyedt Commodore helyett a legközelebbi haladó teherhajó (a zónák vele mennek) */,
   tpAnim: 1 /* v1.14.679: torpedó-animáció a találat-lapon */,
   dmgSmoke: 1 /* v1.15.061: a sérült hajó füstöl a torpedó-animációban és a „Hol a találat?” képen */,
+  fltAll: 1 /* v1.15.067: a Flotta tetején a teljes kísérőlista (minden lista minden oszlopa és hajója) */,
   ordOn: 1 /* v1.15.062: Parancs-rész a kísérő hajókártyáján – Üldözés / Felzárkózás / Keresés / Alap */,
   ordT: 5 /* v1.15.062: az üldözési parancs alap-hossza (kör) – parancsonként átírható */,
   ordRk: 6 /* v1.15.062: rang-kampányban ettől a rangtól (6 = Kommodor) */,
@@ -11806,6 +11807,10 @@ const SETUP = [
       [
         'epSortOn',
         'Kísérőlista – rendezés (0/1; v1.15.056): a Kísérőlista (Flotta lap „Indulások és kíséret”, NPC és Útvonal lap) oszlopfejlécére kattintva a sorok rendeződnek – szám szerint (épség %, bomba, üzemanyag, medál, TP…) vagy betűrendben; kattintásonként növekvő → csökkenő → eredeti. A választás megmarad, újrarajzolás után is'
+      ],
+      [
+        'fltAll',
+        'TELJES KÍSÉRŐLISTA (0/1; v1.15.067): a Flotta lap tetején egy (becsukható) tábla az összes kísérővel – a saját hajók a „Hajók” tábla celláival (Feladat választó, műveletek is), az NPC-kísérők a Kísérőlista celláival, egységes oszlopokkal (Tulaj, Hely, Feladat / beosztás, Állapot, Épség, Sérülés, Sérült modulok, Medál · TP · pályafutás, Kor / kopás, Üzemanyag, Hatótáv, Vízibomba, Radar / Szonár / HF-DF, Eredet, Műveletek); szűrhető és rendezhető. A beosztás akkor is látszik, ha a hajó csoportban van, de nincs hozzá tervezett indulás'
       ],
       [
         'ordOn',
@@ -39209,6 +39214,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.067 (2026-12-31) – TELJES KÍSÉRŐLISTA a Flotta tetején (CFG.fltAll; CAMP.bigHTML, epListHTML rowsOnly, OWNC); beosztás tervezett indulás nélküli csoportnál is (rtAsgKey, rtAsgTx2)
 //   v1.15.066 (2026-12-31) – jelentés: a kísérő lövegével lelőtt repülő is a lelőttek közé kerül; „támadott” csak a torpedót lőtt U-boat – a többi „harcba kényszerítve, mielőtt torpedót lőhetett volna”
 //   v1.15.065 (2026-12-31) – VÉSZHELYZET (CFG.uEmSurf): Emelkedés 6/6 víz alatt nem azonnal végzetes – halad: negatív joker (0..mélység), nem halad: vészemelkedés egyszer (utána nincs merülés), csata vége: uEmEnd; javítási bónusz feljebb (uEmRepU/S); akku-keret sakktábla módban is (subAll, subMaxC 35); uFixPool alapból ki
 //   v1.15.064 (2026-12-31) – a Parancs-rész becsukható (alapból zárva, egy sor); a felső kísérő-lista jelöli a parancsot (ordMark: 🎯 ↩ 🔍 ⇄); a Menü gomb ☰
@@ -39690,7 +39696,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.066';
+const VER = 'v1.15.067';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -49162,7 +49168,7 @@ const CAMP = {
       '</select>' +
       (f.st === 'repair' ? '<br><small>' + stx(f) + '</small>' : '') +
       (f.svcQ ? '<br><small>dokkhelyre vár</small>' : '') +
-      (typeof rtAsgTx === 'function' && rtAsgTx(f) ? '<br><small style="color:#e65100;font-weight:700">' + rtAsgTx(f) + '</small>' : '') + // v1.15.040
+      (typeof rtAsgOf === 'function' && rtAsgOf(f) ? '<br><small style="color:#e65100;font-weight:700">' + rtAsgTx2(rtAsgOf(f)) + '</small>' : '') + // v1.15.040; v1.15.067: tervezett indulás nélküli csoport is
       (f.st === 'ready' && this.idleTx(f) ? '<br><small>' + this.idleTx(f) + '</small>' : '') +
       /* v1.14.890 (ECO.lendTog): bérbe állított hajónál az „🔗 Együtt” jelölés és a következő konvoj becsült indulása */
       (cur === 'lend' && f.lend && +ECO.lendTog
@@ -49315,6 +49321,79 @@ const CAMP = {
   /* depHTML (v1.15.051, CFG.fltDep): az Útvonal lap tervezője és Kísérőlistája a Flotta lapon – indulások (Kíséret ▶, 🤖 Javaslat),
      válogatás, beosztás, keret. Ugyanazok a függvények rajzolják, mint az Útvonal lapon (rtListHTML, epListHTML); a gombok utáni
      újrarajzolás (rtRefresh) a Flotta lapon ezt a lapot rajzolja újra. Válogatás közben a rész nyitva marad. */
+  /* ===== TELJES KÍSÉRŐLISTA (v1.15.067, CFG.fltAll) =====
+     A felhasználó kérése: egy hatalmas lista, amely az összes lista összes oszlopát és összes hajóját tartalmazza:
+     a saját hajók („Hajók” tábla – ugyanazok a cellák, a Feladat választóval és a műveletekkel együtt) és az összes élő NPC-kísérő
+     (a Kísérőlista sora), egységes oszlopokkal; ami az egyik fajtánál nincs, ott „–”. Rendezhető (data-srt="big"), szűrhető.
+     fl: a saját hajók (a „Hajók” tábla sorrendjében), OWNC: azok cellái, stx: az állapot-szöveg */
+  bigHTML(fl, OWNC, stx) {
+    if (!+CFG.fltAll || ECO.side === 'X') return '';
+    let EP = null,
+      N = [];
+    try {
+      EP = OPG.epool();
+      N = OPG.npc();
+    } catch (e) {}
+    const NPC = EP && +ECO.ePool ? epListHTML(EP, N, { rowsOnly: true }) : { H: [], rows: [] },
+      fuelOn = +ECO.epFuel,
+      loanPid = new Set(fl.filter(f => f.loan).map(f => f.loan.pid)), // a 🔖 kölcsönhajó ne szerepeljen kétszer
+      dash = '–',
+      modTx = (c, dmg) => {
+        const k = D[c];
+        if (!k || !dmg) return dash;
+        const L = dmg.map((v, i) => (v > 0 && k.mod[i] ? k.mod[i][0] + ' ' + v + '/' + k.mod[i][1] : '')).filter(Boolean);
+        return L.length ? L.join(', ') : 'ép';
+      },
+      asg = key => (typeof rtAsgKey === 'function' ? rtAsgTx2(rtAsgKey(key)) : '');
+    const H = [
+      'Kísérő', 'Osztály', 'Tulaj', 'Hely', 'Feladat / beosztás', 'Állapot', 'Épség', 'Sérülés (összes)', 'Sérült modulok',
+      'Medál · TP · pályafutás', 'Kor / kopás', 'Üzemanyag', 'Hatótáv', 'Vízibomba', 'Radar / Szonár / HF-DF', 'Eredet', 'Műveletek'
+    ];
+    const R = [],
+      tag = []; // a szűrőhöz: own / npc, port / sea, asg
+    /* a saját hajók – a „Hajók” tábla cellái */
+    fl.forEach((f, i) => {
+      const c = OWNC[i] || [],
+        a = asg('F:' + f.id),
+        dsum = f.dmg.reduce((x, y) => x + y, 0);
+      R.push([
+        '⭐ ' + c[0], c[1], f.loan ? '🔖 kölcsön (' + f.loan.pid + ')' : '⭐ saját', c[2],
+        c[3] + (a && !/Beosztva/.test(c[3]) ? '<br><small style="color:#e65100;font-weight:700">' + a + '</small>' : ''),
+        stx(f), Math.max(0, 100 - Math.round((dsum / Math.max(1, D[vcls(f)].mod.reduce((x, m) => x + (+m[1] || 0), 0))) * 100)) + '%',
+        c[5], modTx(vcls(f), f.dmg), c[4], c[6], c[7], dash, c[8], c[9], f.loan ? 'WA-kölcsön' : 'saját', c[10]
+      ]);
+      tag.push({ own: 1, port: this.inPort(f), asg: !!a || f.loc === 'convoy' || String(f.loc).startsWith('npc:') });
+    });
+    /* az NPC-kísérők – a Kísérőlista cellái (fuelOn: + Üzemanyag, Hatótáv) */
+    NPC.rows.forEach(({ x, c }) => {
+      if (loanPid.has(x.pid)) return;
+      const o = fuelOn ? 2 : 0,
+        a = asg('W:' + x.pid),
+        dsum = (x.dmg || []).reduce((p, q) => p + (q | 0), 0);
+      R.push([
+        c[0], c[1], 'NPC (WA)', c[2], a || (x.st === 'sea' && x.conv ? '🚢 konvojban' : dash), c[3], c[4], dsum, c[5],
+        c[7 + o] + ' · ' + c[8 + o] + ' TP', c[9 + o], fuelOn ? c[7] : dash, fuelOn ? c[8] : dash, c[6], dash, c[10 + o], dash
+      ]);
+      tag.push({ own: 0, port: x.st !== 'sea', asg: !!a || x.st === 'sea' });
+    });
+    /* szűrő (a sor elrejtése CSS-sel – a rendezés megmarad) */
+    const F = CFG.fltAllF || 'all',
+      ok = t => F === 'all' || (F === 'own' ? t.own : F === 'npc' ? !t.own : F === 'port' ? t.port : F === 'sea' ? !t.port : F === 'asg' ? t.asg : F === 'free' ? !t.asg : true),
+      opt = (v, t) => '<option value="' + v + '"' + (F === v ? ' selected' : '') + '>' + t + ' (' + tag.filter(z => (v === 'all' ? 1 : v === 'own' ? z.own : v === 'npc' ? !z.own : v === 'port' ? z.port : v === 'sea' ? !z.port : v === 'asg' ? z.asg : !z.asg)).length + ')</option>';
+    const rows = R.filter((r, i) => ok(tag[i]));
+    let t = TB(H, rows);
+    if (+CFG.epSortOn) t = t.replace('<table class="m">', '<table class="m srt" data-srt="big">');
+    return (
+      '<details style="border:2px solid #455a64;border-radius:6px;padding:4px 8px;margin:6px 0"' + (+CFG.fltAllOpen ? ' open' : '') +
+      ' ontoggle="CFG.fltAllOpen=this.open?1:0;saveCfg()"><summary><b>📋 Teljes kísérőlista</b> – ' + R.length + ' hajó (' +
+      tag.filter(z => z.own).length + ' saját, ' + tag.filter(z => !z.own).length + ' NPC)</summary>' +
+      '<p>Szűrő: <select onchange="CFG.fltAllF=this.value;saveCfg();CAMP.fleetView()">' +
+      opt('all', 'mind') + opt('own', '⭐ saját') + opt('npc', 'NPC') + opt('port', 'kikötőben') + opt('sea', 'tengeren') + opt('asg', 'beosztva / konvojban') + opt('free', 'szabad') +
+      '</select> <small>– minden lista minden oszlopa egy táblában; ami az egyik fajtánál nincs, ott „–”. ' +
+      (+CFG.epSortOn ? 'Az oszlopfejlécre kattintva rendezhető.' : '') + '</small></p>' +
+      '<div style="overflow-x:auto">' + t + '</div></details>'
+    );
+  },
   depHTML() {
     if (!+CFG.fltDep || ECO.side === 'X' || !(typeof rtEditOn === 'function' && rtEditOn())) return '';
     let N = [],
@@ -49464,6 +49543,8 @@ const CAMP = {
       clsBombYear(new Date(OPG.dateMs()).getUTCFullYear()); // v1.14.741: a sloopok vízibombája az évhez (betöltés után is)
     } catch (e) {}
     h += this.rkHTML(); /* v1.14.722: Rang-kampány – rang, rangpont */
+    h += '<!--BIGLIST-->'; // v1.15.067: a teljes kísérőlista helye (a végén töltjük ki, amikor a saját tábla sorai már megvannak)
+    let OWNC = []; // v1.15.067: a „Hajók” tábla sorai (a teljes lista ugyanezeket a cellákat mutatja)
     try {
       if (ECO.side !== 'X') h += OPG.npcStatHTML(); /* v1.14.730: az úton lévő NPC-konvojok és hogy honnan indulhat még */
     } catch (e) {}
@@ -49562,7 +49643,7 @@ const CAMP = {
           'Radar / Szonár' + (hfDate('from') || this.fleet.some(f => f.hf) ? ' / HF-DF' : ''),
           'Műveletek'
         ]),
-        fl.map(f => {
+        (OWNC = fl.map(f => {
           const fp = PORTS_T[f.loc] || {},
             here = this.inPort(f),
             k = D[vcls(f)],
@@ -49685,7 +49766,7 @@ const CAMP = {
             f.rq + ' / ' + f.sq + (k.hfIdx != null && (f.hf || hfDate('from')) ? ' / ' + (f.hf ? f.hq : '–') : ''),
             ops.join(' ') || '–'
           ];
-        }),
+        })),
         CFG.fleetCol ? fl.map(f => this.locBg(f.loc)) : null
       ); // sorszín: Hely szerint (fleetCol)
     h += this.shipPanel();
@@ -49790,6 +49871,11 @@ const CAMP = {
     /* fltKeep (v1.14.226): ha a Flotta lap már nyitva van, az újrarajzolás megtartja a görgetést */
     const fltOpen = $('vFLT').style.display !== 'none' && $('vFLT').innerHTML !== '',
       fltY = window.scrollY;
+    try {
+      h = h.replace('<!--BIGLIST-->', this.bigHTML(fl, OWNC, stx)); // v1.15.067
+    } catch (e) {
+      h = h.replace('<!--BIGLIST-->', '<p>Hiba a teljes kísérőlistában: ' + e.message + '</p>');
+    }
     $('vFLT').innerHTML = h;
     showView('FLT');
     if (CFG.fltKeep && fltOpen) window.scrollTo(0, fltY);
@@ -52849,22 +52935,30 @@ function rtPlanG(code, i) {
 }
 /* rtAsgOf (v1.15.040): a saját hajó beosztása az Útvonal fülön – { nm: konvoj, d: hány nap múlva indul } vagy null */
 function rtAsgOf(f) {
+  return f ? rtAsgKey('F:' + f.id) : null;
+}
+/* rtAsgKey (v1.15.067): bármely hajó (F:saját / W:NPC) beosztása – { nm, d, g } vagy null;
+   ha van csoportja, de nincs hozzá tervezett indulás, { nm: null, g } (ez eddig láthatatlan maradt) */
+function rtAsgKey(key) {
   try {
-    if (!f || !rtOn()) return null;
-    const g = (CAMP.rk.grp || {})['F:' + f.id];
+    if (!rtOn()) return null;
+    const g = (CAMP.rk.grp || {})[key];
     if (!g) return null;
     const P = rtPlanFind(g);
-    if (!P) return null;
+    if (!P) return { nm: null, d: null, g };
     const D0 = OPG.schedPlan(+ECO.rtPlan || 21).find(y => y.code === P.code && y.i === P.i);
-    return { nm: D0 ? D0.name : P.code, d: D0 ? D0.inDays : null };
+    return { nm: D0 ? D0.name : P.code, d: D0 ? D0.inDays : null, g };
   } catch (e) {
     return null;
   }
 }
 const rtAsgTx = f => {
   const a = rtAsgOf(f);
-  return a ? '🗂 Beosztva: ' + a.nm + (a.d == null ? '' : a.d <= 0 ? ' – MA indul' : ' – ' + a.d + ' nap múlva indul') : '';
+  return a && a.nm ? rtAsgTx2(a) : ''; // csak a tervezett indulás (ez tiltja a javítást / fejlesztést – a tervezett indulás nélküli csoport nem)
 };
+/* rtAsgTx2 (v1.15.067): a beosztás szövege (csoport tervezett indulás nélkül is) */
+const rtAsgTx2 = a =>
+  !a ? '' : a.nm ? '🗂 Beosztva: ' + a.nm + (a.d == null ? '' : a.d <= 0 ? ' – MA indul' : ' – ' + a.d + ' nap múlva indul') : '🗂 Csoportban (' + a.g + '), tervezett indulás nélkül';
 /* rtAsgBlock: a beosztott hajó nem mehet fejlesztésre / átépítésre / felújításra / javításra – előbb ki kell venni a kíséretből */
 function rtAsgBlock(f) {
   const t = rtAsgTx(f);
@@ -53912,7 +54006,7 @@ function epFuelCols(x) {
   }
   return [CAMP.fuelHTML(fu, mx), rng];
 }
-function epListHTML(EP, N) {
+function epListHTML(EP, N, opt) {
   const ST = { ready: 'kész', sea: 'konvojjal', repair: 'javítás', ovh: 'felújítás', maint: 'karbantartás', transit: 'úton a kikötőbe', lost: 'elsüllyedt', retired: 'kivonva' };
   const nm = c => clsName(c); /* v1.14.652: az átépített változat olvasható néven */
   /* hol van: kikötő, vagy a konvoj kódja és cellája */
@@ -53981,6 +54075,7 @@ function epListHTML(EP, N) {
     .concat(['Medál', 'TP', 'Kopás (felső határ)', 'Eredet']);
   let live = EP.L.filter(x => !x.dead);
   const gone = EP.L.filter(x => x.dead);
+  if (opt && opt.rowsOnly) return { H, rows: live.map(x => ({ x, c: row(x) })) }; // v1.15.067: a teljes kísérőlistához (CAMP.bigHTML)
   /* v1.15.002: tengernagyként egy lista – csoport-oszlop (B1 …), szűrő, és a saját hajók is (⭐) */
   let body = null,
     fltH = '';
