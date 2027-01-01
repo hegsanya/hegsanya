@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.076</title>
+<title>CEG – Konvoj kísérő kampány v1.15.077</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -39319,6 +39319,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.077 (2027-01-01) – JAVÍTÁS: az NPC-konvoj tervezett útja (npcPlan) rögzített út mellett nem húz a kötelező cellák (npcVia) felé – az ON-konvojok S12-es kitérője csak a rajzon volt
 //   v1.15.076 (2027-01-01) – OP CELLA-INFÓ (CFG.opCellInfo; cellItems, cellPop, cellJump); a Kísérőlistában az erősítés / leválás helyesen, becsült mostani cellával (epBack fromCell, shipCell tFc)
 //   v1.15.075 (2027-01-01) – NPC-konvojok lista: a kísérő üzemanyaga tankkal és cellában, színezve (npcFuTx, ECO.npcFuCells)
 //   v1.15.074 (2027-01-01) – a Halifax–Liverpool út a felhasználó pontosítása szerint (… F15-G15-H15-I14-J13-K12-L11-M10-N9-O8-P8 …); leválási pontok P8,Q8,R8,S8
@@ -39810,7 +39811,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.076';
+const VER = 'v1.15.077';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -65202,8 +65203,10 @@ const OPG = (() => {
     let r = u.r,
       c = u.c,
       viaOk = !!u.viaOk;
-    const V = npcViaOf(u),
-      PT = npcPathOf(u),
+    /* v1.15.077: mint az npcStep-ben (v1.15.074) – rögzített út (npcPath) mellett a kötelező átmenő cellák (npcVia) nem számítanak;
+       eddig az előnézet az O8–O11 felé (S12-n át) rajzolta az ON-konvojok útját, holott a konvoj a rögzített úton ment */
+    const PT = npcPathOf(u),
+      V = PT ? null : npcViaOf(u),
       P = PT && PT.length > 1 ? PT.map(x => parse(x)) : null;
     for (let k = 0; k < 90 && !(r === tr && c === tc); k++) {
       let nx = null;
@@ -68236,6 +68239,7 @@ const OPG = (() => {
     epAhead: d => epAhead(d) /* v1.15.049 */,
     ikLen: (a, b) => ikLen(a, b) /* v1.15.070 */,
     cellPop: (r, c) => cellPop(r, c) /* v1.15.076 */,
+    npcPlanTx: id => { const u = NPC.find(x => x.id === id || x.code === id); return u ? npcPlan(u).map(p => addr(p[0], p[1])).join('-') : null; } /* v1.15.077: teszthez */,
     cellItems: (r, c) => cellItems(r, c) /* v1.15.076 */,
     cvWatch: () => cvWatch() /* v1.15.050 */,
     relCand: n => relCand(n) /* v1.15.057 */,
