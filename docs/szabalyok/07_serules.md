@@ -2,7 +2,7 @@
 
 ## Modulok és sérülés
 - Minden hajó modulokból áll (motor, kormány, löveg, szonár, radar, vízibomba, legénység …). A sérülés modulonként 0-tól a modul maximumáig (pl. 6/6) nő.
-- **Körönkénti állapot:** a sérült modul minden körben dob (0 … sérülés); csak 0-nál működik aznap. A teljesen sérült (6/6) modul kiesett.
+- **Körönkénti állapot** [[stNew]]: a sérült modul minden körben dob 1 … élettartam (6); ha a dobás ≤ a sérülés, aznap kiesik. A kiesés esélye tehát sérülés / 6: 1/6 → 17%, 3/6 → 50%, 5/6 → 83%. (A régi számítás, stNew = 0: 0 … sérülés, csak 0-nál működik – 1/6 → 50%.) A teljesen sérült (6/6) modul kiesett.
 - A teherhajó sérülése rakomány-pontban számít; ha elfogy, elsüllyed. A megállt teherhajó a csata után lemaradhat: a stragDie dobás dönti el a sorsát.
 
 ## Javítás a tengeren

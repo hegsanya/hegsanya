@@ -11,7 +11,7 @@ A taktikai csatában háromféleképpen irányíthatod a hajókat. Az első kett
 ## Sebesség (mindhárom módban)
 - A kör sebessége a hajó legnagyobb sebességéig **véletlen** (1 … max). A kiesett motor eggyel csökkenti a legnagyobb sebességet; a hajó, amelyik nem tud mozogni, nem kap sem irányt, sem kockát.
 - Ha az üzemanyag a tartalék alá fogy ({C:fuelReserve}), a hajó nem halad [[fuelReserve]].
-- A modulok állapota körönként dől el: a sérült modul a sérüléséig dob (0 … sérülés), és csak 0-nál működik aznap. A kiesett kormánnyal a hajó nem fordul.
+- A modulok állapota körönként dől el: a sérült modul sérülés / 6 eséllyel esik ki aznap (lásd: Sérülés és javítás). A kiesett kormánnyal a hajó nem fordul.
 
 ## Irány-kocka
 - Minden lépéshez **3 irány** jön: az 1. lépésnél a mostani iránytól ±1 (45°), a 2.-nál ±2, a 3.-nál ±3 lépésnyire. Ezek közül választasz lépésenként.
