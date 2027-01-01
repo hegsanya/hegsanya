@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.072</title>
+<title>CEG – Konvoj kísérő kampány v1.15.073</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -39317,6 +39317,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.073 (2027-01-01) – Halifax–Liverpool rögzített út R9 helyett R8-on (Reykjavík szomszédja); leválási pontok P7,P8,Q8,R8,S8
 //   v1.15.072 (2027-01-01) – tankolás: kijelölt leválási cellák (ECO.ikPts P7,P8,Q8,R9,S8); régi mentésnél a Halifax–Liverpool rögzített út pótlása az npcPath-ban
 //   v1.15.071 (2027-01-01) – JAVÍTÁS: az AI-kísérő irány-büntetése körben mérve (dDif, CFG.aiDirWrap) – eddig jobbra-előre sodródtak a zónájukból
 //   v1.15.070 (2027-01-01) – TANKOLÁS IZLANDON (ECO.ikRef, ikRes, ikNear, ikRefD): ikRefuel (NPC-kísérő levál, Reykjavíkban feltölt, ikRejoin → relSend vissza a konvojhoz), a tervező figyelmeztet (rtPickState, OPG.ikLen), a saját hajónak javaslat (cvWatch)
@@ -39804,7 +39805,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.072';
+const VER = 'v1.15.073';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -40307,7 +40308,7 @@ const ECO0 = {
   ikRes: 3 /* v1.15.070: csata-tartalék (cella) a hátralévő út fölött */,
   ikNear: 6 /* v1.15.070: Reykjavíktól ennyi cellán belül válhat le tankolni */,
   ikRefD: 1 /* v1.15.070: a tankolás ideje (nap) Reykjavíkban, utána visszaindul */,
-  ikPts: 'P7,P8,Q8,R9,S8' /* v1.15.072: kijelölt leválási cellák (a Halifax–Liverpool úton, Reykjavík közelében) */,
+  ikPts: 'P7,P8,Q8,R8,S8' /* v1.15.072: kijelölt leválási cellák (a Halifax–Liverpool úton, Reykjavík közelében) */,
   ePortShare: 'Liverpool:60,Halifax:20,Gibraltár:15,Reykjavík:5',
   midUntil: '',
   midCol: 'M',
@@ -40335,7 +40336,7 @@ const ECO0 = {
   noBattle: 'X12,X13,W11,V12',
   sfHomeAtk: 1,
   npcPath:
-    'Liverpool-Gibraltár:W12-V11-U11-T12-T13-T14-T15-T16-T17-U18-V18-W18;Halifax-Liverpool:D15-E14-F14-G15-H14-I13-J12-K11-L10-M9-N9-O9-P8-Q8-R9-S8-T9-U10-V11-W12',
+    'Liverpool-Gibraltár:W12-V11-U11-T12-T13-T14-T15-T16-T17-U18-V18-W18;Halifax-Liverpool:D15-E14-F14-G15-H14-I13-J12-K11-L10-M9-N9-O9-P8-Q8-R8-S8-T9-U10-V11-W12',
   seaRepP: 50,
   tfSupport: 1,
   tfSupDie: 25,
@@ -40882,7 +40883,7 @@ const ECO_L = {
   ikRes: 'Tankolás (v1.15.070): csata-tartalék, cella – ennyivel több üzemanyag kell a hátralévő útnál, különben Izlandon tankol',
   ikNear: 'Tankolás (v1.15.070): Reykjavíktól legfeljebb ennyi cellán belül válik le tankolni',
   ikRefD: 'Tankolás (v1.15.070): ennyi nap Reykjavíkban (feltöltés), utána visszaindul a konvojhoz',
-  ikPts: 'Tankolás (v1.15.072): kijelölt leválási cellák, vesszővel (alap P7,P8,Q8,R9,S8 – Reykjavík R7 mellett). Ha a konvoj rögzített útja érint ilyet, a tankolni induló kísérő csak ott válik le (az elsőn, amelyet a konvoj elér); üres = a régi szabály (a legközelebbi pont)',
+  ikPts: 'Tankolás (v1.15.072): kijelölt leválási cellák, vesszővel (alap P7,P8,Q8,R8,S8 – Reykjavík R7 mellett; v1.15.073: R9 helyett R8). Ha a konvoj rögzített útja érint ilyet, a tankolni induló kísérő csak ott válik le (az elsőn, amelyet a konvoj elér); üres = a régi szabály (a legközelebbi pont)',
   ePortShare: 'Az új WA-kísérők elosztása a kikötők között (kikötő:arány, vesszővel)',
   epMix: 'Az NPC-kísérők osztály-aránya (osztály:súly, vesszővel; v1.14.740): a tipikus kísérőcsoport 2–3 romboló és kb. 6 korvett – alap FL:10, FM:2, CS:3, GR:1, HS:1, LO:1, BB:2, ER:1, BI:1, H:3 – a T osztály (5 hajó) a játékosé, nincs benne. A még nem szolgáló osztály kimarad. Az új kampánytól / újratöltéstől érvényes',
   rosOn:
@@ -51343,10 +51344,13 @@ const CAMP = {
     /* v1.15.072: a régi mentés npcPath-jából hiányzik a Halifax–Liverpool rögzített út – az HX / SC / ON konvojok ezért két külön (hosszabb) úton jártak,
        és a Flowerek üzemanyaga nem volt elég. Ha hiányzik, a mostani alapértelmezés szerinti utat hozzáadjuk (a többi bejegyzés marad). */
     try {
+      /* v1.15.073: a v1.15.072-ben pótolt út R9 helyett R8-on halad (Reykjavík szomszédja) – a régi szöveget cseréljük */
+      if (o.eco && String(ECO.ikPts) === 'P7,P8,Q8,R9,S8') ECO.ikPts = 'P7,P8,Q8,R8,S8';
+      if (o.eco) ECO.npcPath = String(ECO.npcPath || '').replace('D15-E14-F14-G15-H14-I13-J12-K11-L10-M9-N9-O9-P8-Q8-R9-S8-T9-U10-V11-W12', 'D15-E14-F14-G15-H14-I13-J12-K11-L10-M9-N9-O9-P8-Q8-R8-S8-T9-U10-V11-W12');
       if (o.eco && !/Halifax-Liverpool|Liverpool-Halifax/.test(String(ECO.npcPath || ''))) {
-        const hx = 'Halifax-Liverpool:D15-E14-F14-G15-H14-I13-J12-K11-L10-M9-N9-O9-P8-Q8-R9-S8-T9-U10-V11-W12';
+        const hx = 'Halifax-Liverpool:D15-E14-F14-G15-H14-I13-J12-K11-L10-M9-N9-O9-P8-Q8-R8-S8-T9-U10-V11-W12';
         ECO.npcPath = (String(ECO.npcPath || '').trim() ? String(ECO.npcPath).trim() + ';' : '') + hx;
-        this.log.push('[WAC] Útvonal: a Halifax–Liverpool konvojok mostantól a rögzített úton haladnak (Izland mellett, P8–Q8–R9–S8).');
+        this.log.push('[WAC] Útvonal: a Halifax–Liverpool konvojok mostantól a rögzített úton haladnak (Izland mellett, P8–Q8–R8–S8).');
       }
     } catch (e) {}
     /* v1.14.625: az NPC-kísérők nyilvántartása (ePool) és az átvezénylés a korábban mentett kampányokban is bekapcsol (egyszer, a betöltéskor) */
