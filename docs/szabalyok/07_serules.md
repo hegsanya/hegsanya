@@ -14,7 +14,7 @@
 - A kikötőben a sérült modulok javulnak; az **OP javító kártya** naponta {E:rcN} javító dobást ad [[rcOn]].
 - **Felújítás** (a kopás visszaállítása): napi {E:svcP}% esély, + {E:svcMedP}% medálonként, + {E:svcTpP}% TP-nként [[svcP]]. A felújítás nem biztos; a felső határ minden felújítással csökken.
 - **NPC-kísérő felújítása:** automatikusan, ha a kopás felső határa {E:epOvh}% alá esik ({E:epOvhDays} nap, +{E:epOvhGain}%). **Kézi küldés** [[ovhMan]]: a Kísérőlistában a kész NPC-kísérőket kijelölve te is felújításra küldheted – ingyenes, ugyanannyi nap, a végén az időszak legjobb felszerelése (pl. Hedgehog); javító kikötő nélkül a hajó előbb a legközelebbi javító kikötőbe hajózik.
-- **NPC-átépítés** [[ovhRf]]: az átépíthető NPC-rombolóknál (T, H, V&W) a felújításhoz átépítési terv választható – torpedóvetők → vízibomba; U-boat-vadász (+ a G5 helyén vízibomba); nagy hatótáv (Torp1 → vízibomba, Torp2 és G3 → üzemanyag); vissza az eredetire. A felújítás végén lép életbe, ingyenes.
+- **NPC-átépítés** [[ovhRf]]: az átépíthető NPC-rombolóknál (T, H, V&W) a felújításhoz két választó: *Lövegek* – mind 2×4″ / 2×4″ és a G5 helyén vízibomba / eredeti; *Torpedóvetők* – mindkettő vízibomba / egy vízibomba + egy üzemanyag / mindkettő üzemanyag / eredeti. Alatta az eredmény (új név, Hedgehog, vízibomba, üzemanyag, torpedó). A már átépített hely nem változik; a Hedgehog (1941-től) a G1 helyére kerül – a 4×5″ rombolóból így 6×4″ + Hedgehog lesz. A felújítás végén lép életbe, ingyenes.
 - **Tengernagyként ingyen** [[admFree]]: a tengernagyi rangokon a saját hajók fejlesztése, felszerelése és átépítése nem kerül EGp-be, csak időbe.
 
 ## Medál
