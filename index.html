@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.074</title>
+<title>CEG – Konvoj kísérő kampány v1.15.075</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -39317,6 +39317,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.075 (2027-01-01) – NPC-konvojok lista: a kísérő üzemanyaga tankkal és cellában, színezve (npcFuTx, ECO.npcFuCells)
 //   v1.15.074 (2027-01-01) – a Halifax–Liverpool út a felhasználó pontosítása szerint (… F15-G15-H15-I14-J13-K12-L11-M10-N9-O8-P8 …); leválási pontok P8,Q8,R8,S8
 //   v1.15.073 (2027-01-01) – Halifax–Liverpool rögzített út R9 helyett R8-on (Reykjavík szomszédja); leválási pontok P7,P8,Q8,R8,S8
 //   v1.15.072 (2027-01-01) – tankolás: kijelölt leválási cellák (ECO.ikPts P7,P8,Q8,R9,S8); régi mentésnél a Halifax–Liverpool rögzített út pótlása az npcPath-ban
@@ -39806,7 +39807,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.074';
+const VER = 'v1.15.075';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -40305,6 +40306,7 @@ const ECO0 = {
   epFuel: 1 /* v1.14.917: a kísérőlistán üzemanyag és hatótáv (elég-e a konvoj hátralévő útjára) */,
   epClsList: 1 /* v1.14.748: kísérő-osztályok rajzzal és szolgálati állapottal az NPC lapon */,
   ufFull: 1 /* v1.14.640: teljes nyilvántartás az U-flottilla lapon */,
+  npcFuCells: 1 /* v1.15.075: az NPC-konvojok listájában a kísérő üzemanyaga tankkal és cellában, színezve */,
   ikRef: 1 /* v1.15.070: tankolás Izlandon – az NPC-kísérő magától, a saját hajónak javaslat */,
   ikRes: 3 /* v1.15.070: csata-tartalék (cella) a hátralévő út fölött */,
   ikNear: 6 /* v1.15.070: Reykjavíktól ennyi cellán belül válhat le tankolni */,
@@ -40880,6 +40882,7 @@ const ECO_L = {
     'NPC gyors számítás: az U-boat torpedótalálata ennyi % eséllyel süllyeszti el a kísérőt (különben 1–2 modul kiesik) (v1.14.554; alap 100 – a torpedó minden cirkálónál kisebb hajót elsüllyeszt)',
   ePool:
     '(v1.14.625: alap 1 – a hiányt az átvezénylés (epDraft) tölti fel; 0 = minden NPC-konvoj saját, nem nyilvántartott kíséretet kap) NPC-kísérők egyedi nyilvántartása kikötőnként (0/1; v1.14.554): a konvoj az indulási kikötő kész kísérőit viszi, célba érve ott maradnak és ott javulnak; az állomány a waPool táblázatig nő; 0 = a régi sorsolás',
+  npcFuCells: 'NPC-konvojok lista (0/1; v1.15.075): a kísérők üzemanyaga „⛽ mennyiség/tank (hány cellára elég)” alakban; piros, ha a hátralévő útra sem elég, narancs, ha a csata-tartalékkal (ikRes) együtt nem elég. 0 = csak a szám',
   ikRef: 'TANKOLÁS IZLANDON (0/1; v1.15.070): ha egy NPC-kísérő üzemanyaga a hátralévő útra + ikRes cella csata-tartalékra nem elég, de Reykjavíkig igen, a konvoj Izlandhoz legközelebbi pontján (ikNear cellán belül) leválik, Reykjavíkban feltölt, és ikRefD nap múlva erősítésként visszaindul a konvojhoz, ha utoléri (különben Reykjavíkban marad). Legalább egy kísérő marad. A saját hajónak csak javaslat (Flotta – Konvojok tengeren); a tervező jelzi, ha egy hajónak teli tankkal is tankolnia kell',
   ikRes: 'Tankolás (v1.15.070): csata-tartalék, cella – ennyivel több üzemanyag kell a hátralévő útnál, különben Izlandon tankol',
   ikNear: 'Tankolás (v1.15.070): Reykjavíktól legfeljebb ennyi cellán belül válik le tankolni',
@@ -65401,6 +65404,18 @@ const OPG = (() => {
       );
     }).join('');
   }
+  /* npcFuTx (v1.15.075, ECO.npcFuCells): a kísérő üzemanyaga a listában – mennyiség / tank, és hány cellára elég;
+     piros, ha a hátralévő útra + ikRes cella tartalékra nem elég (⛽: Izlandon tankol, ha az útja arra visz); narancs, ha épp csak elég */
+  function npcFuTx(u, e) {
+    if (!+ECO.npcFuCells) return String(e.fu | 0);
+    const f0 = e.fu0 || (D[e.c] || {}).fuel || 0,
+      c = CAMP.fuelCells(e.fu | 0),
+      left = npcLeft(u),
+      res = +ECO.ikRes || 3,
+      col = left == null ? '' : c < left ? '#e53935' : c < left + res ? '#ef6c00' : '',
+      tip = left == null ? '' : ' title="a hátralévő út ' + left + ' cella' + (col ? ' – nem elég (' + res + ' cella csata-tartalékkal)' : '') + '"';
+    return '<span' + tip + (col ? ' style="color:' + col + ';font-weight:700"' : '') + '>⛽ ' + (e.fu | 0) + (f0 ? '/' + f0 : '') + ' (' + c + ' cella)</span>';
+  }
   /* npcPanel: a lenyitható „NPC-konvojok” lista az OP lapon (útvonal, hely, teherhajók, kíséret állapota, utolsó esemény) */
   function npcPanel() {
     let box = $('o_npcbox');
@@ -65478,7 +65493,7 @@ const OPG = (() => {
                       } catch (x) {}
                       return (
                         (mineRt ? '<b>' + e.pid + '</b> ' : '') +
-                        e.c + ' ' + e.hp + '% · ' + e.b + ' · ' + e.fu + ' · kopás ' + (e.mx == null ? 100 : e.mx) + '%' + // v1.14.823: kopás
+                        e.c + ' ' + e.hp + '% · ' + e.b + ' · ' + npcFuTx(u, e) + ' · kopás ' + (e.mx == null ? 100 : e.mx) + '%' + // v1.14.823: kopás; v1.15.075: üzemanyag cellában
                         (mineRt ? ' <button style="padding:0 5px" title="leválasztás: a hajó kölcsönhajóként a flottádba kerül, és saját kötelékként (TF) a konvoj cellájából indul – kézzel viszed (pl. Reykjavíkba)" onclick="rtDetachEsc(\'' + u.id + "','" + e.pid + '\')">⇠ levál</button>' : '')
                       );
                     })
