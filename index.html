@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.080</title>
+<title>CEG – Konvoj kísérő kampány v1.15.081</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -39319,6 +39319,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.081 (2027-01-01) – JAVÍTÁS: tengernagyként (rkAdmNoCv) a Flotta lap Feladat-választójában nincs „🚢 Saját konvojjal”, és az OP térképen nincs CÉL-kör a háttérben előkészített saját konvoj céljánál
 //   v1.15.080 (2027-01-01) – KÉZI FELÚJÍTÁS (ECO.ovhMan: ovhCan, ovhGo, ovhPreview, ovhCell, OVH_SEL, ovhBar, ovhSendSel; x.ovhReq); a hajólapon a fel nem szerelt HF/DF, Hedgehog „nincs felszerelve”
 //   v1.15.079 (2027-01-01) – JAVÍTÁS: izlandi tankolás csak a HX/SC/ON utakon (ECO.ikRt); a konvoj kísérőinek száma a saját hajókkal (escTx); a Flotta fejlesztés gombja megmondja, ha nem indul
 //   v1.15.078 (2027-01-01) – TANKOLÁSI TERV (ECO.tkPlan: kísérőnként ⛽ Auto / Izland / Célig / Haza; tkOf, tkSel, tkSet, tkIkNeed) + TARTALÉKON IZLANDRA (ECO.ikFuHome: npcFuHome Reykjavíkba küld, ha eléri, és visszatér)
@@ -39814,7 +39815,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.080';
+const VER = 'v1.15.081';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -49187,7 +49188,10 @@ const CAMP = {
       age = f.age == null ? 100 : f.age,
       O = [];
     O.push({ k: 'port', t: '⚓ Kikötőben marad', ok: true });
-    O.push({
+    /* v1.15.081: tengernagyi rangon (rkAdmNoCv) nincs saját konvoj – a „🚢 Saját konvojjal” választás nem jelenik meg
+       (eddig ott állt a háttérben előkészített ★LS18 → Southend, bár a konvoj úgysem futhatott ki a hajóiddal) */
+    const admNoCv = !(v && v.sailed) && this.rkOn && this.rkOn() && +ECO.rkAdmNoCv && this.rkAdm() >= 1;
+    if (!admNoCv) O.push({
       k: 'conv',
       t: '🚢 Saját konvojjal' + (v && !v.sailed ? ' (' + v.code + ' → ' + v.to + ')' : ''),
       ok: this.canSail(f) && !!v && !v.sailed,
@@ -57283,7 +57287,7 @@ const OPG = (() => {
     /* v1.14.565: a cél-gyűrű a hajóid konvojának célján;
        v1.15.015 (CFG.cvDestRing): a saját konvoj célja MINDIG piros gyűrű (indulás előtt is), a hajóidat vivő NPC-konvojoké szaggatott narancs –
        korábban indulás előtt (2-es szinten) az NPC-konvojok célja látszott, és összekeverhető volt a saját konvojéval */
-    const ownTo = +CFG.cvDestRing && CAMP.voy && conv && conv.to ? [conv.to] : [],
+    const ownTo = +CFG.cvDestRing && CAMP.voy && conv && conv.to && !noOwn ? [conv.to] : [], // v1.15.081: saját konvoj nélkül (pl. tengernagyként) nincs CÉL-kör
       npcTo = NPC.filter(u => npcMine(u).length).map(u => u.to),
       myTo = +CFG.cvDestRing ? ownTo.concat(noOwn ? npcTo : []) : noOwn ? npcTo : [conv.to];
     const xs =
