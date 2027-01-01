@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.068</title>
+<title>CEG – Konvoj kísérő kampány v1.15.069</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -3927,7 +3927,7 @@ html[data-theme="white"]:not([data-skin]) body.uiRail #uiRail .rl.on, html[data-
 <button class="go" id="bs">Kör léptetése</button><button id="rlbtn" title="Rádiónapló ki / be" onclick="rlToggle()" style="display:none">📻</button><span id="lstbar" style="display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center"></span>
 <button id="bsum" onclick="showSummary()">Összesítés</button> <button class="go" id="bend" onclick="endAsk()">Csata vége → OP</button> <button id="t_info" title="Feliratok ki / be: kompakt fejléc (a gombok súgója az egér fölött megmarad)" onclick="tacLblTog()">ⓘ</button>
 <label title="A konvoj iránya (a csata elején)"><span class="lt" data-s="↗">Irány</span> <select id="dr"></select></label>
-<!-- Konvoj-elrendezés (v1.14.246): a műveleti sávra került; turn 0-n azonnal átrendez --><select id="cvl" title="Konvoj-elrendezés: a csata legelején azonnal átrendez, később a következő csatára érvényes" onchange="cvRelayout()"><option value="">Elrendezés: alap</option><option value="0">Lyuk középen</option><option value="1">Kitöltött sorok</option><option value="2">Véletlen</option><option value="3">Hosszú (keskeny)</option></select>
+<!-- Konvoj-elrendezés (v1.14.246): a műveleti sávra került; turn 0-n azonnal átrendez --><select id="cvl" title="Konvoj-elrendezés: a csata legelején azonnal átrendez, később a következő csatára érvényes" onchange="cvRelayout()"><option value="">Elrendezés: alap</option><option value="0">Lyuk középen</option><option value="1">Kitöltött sorok</option><option value="2">Véletlen</option><option value="3">Hosszú (keskeny)</option></select><span id="cvlIco" style="display:inline-flex;gap:2px;align-items:center;vertical-align:middle"></span><!-- v1.15.069: az elrendezés ikonjai (cvlIcoDraw) -->
 <label title="Automata kíséret: a nem kijelölt kísérőket az AI vezérli"><input type="checkbox" id="fo" checked> <span class="lt" data-s="🤖">automata kíséret</span></label>
 <label id="aiAllW" title="Az ellenség (U-boat, felszíni hajók, repülők) AI-vezérelt vagy kézi. Váltáskor a hajónkénti beállítások törlődnek. Részletek: Beállítások → Ellenség AI"><span class="lt" data-s="⚔">Ellenség:</span> <select id="aiAll" onchange="aiAllSet(this.value)"><option value="1">AI</option><option value="0">Kézi</option><option value="x" disabled>Vegyes</option></select></label>
 <button id="bridgeBtn" title="Híd-nézet: a kijelölt hajó hídjáról nézed a tengert (v1.14.497)" onclick="bridgeToggle()" style="display:none">🔭 Híd</button><button id="t_advb" title="Nagyítás, kézi dobás, időjárás, effektek megjelenítése / elrejtése" onclick="advTog('t_adv','ceg_tadv')">⚙</button><span id="t_adv" style="display:none"><button id="zfit" title="A pálya kitölti a képernyő szélességét" onclick="zoomFit()">⤢</button> <button id="sidebtn" title="Hajókártya / napló panel" onclick="sideShow(2)">📋</button><button id="dlbtn" title="Kockanapló: az összes címkézett dobás (ki, mit, mennyit dobott, mi lett az eredménye)" onclick="dlogShow()">🎲</button><button id="bff" title="Ködben: léptet a következő kontaktusig (kézi egységek egyenesen, az AI az AI-val)">⏩ Gyorstekerés</button>   <!-- v1.14.412: a kockanapló mellé, a ⚙ mögé rejtve --><button id="mdbtn" title="Kézi kísérő iránya: narancs vonal a legközelebbi látható U-boat felé (kattintásra: ki → minden kézi kísérő → csak a kijelölt)" onclick="manDirCycle()">🧭</button>   <!-- v1.14.419: a ⚙ mögé rejtve, mint a többi --><button id="albtn" title="Elemzési napló: a teljes csata szabály-ellenőrzéshez szükséges sorai (másolható / menthető)" onclick="alogShow()">📋</button><button id="zo" title="Kicsinyítés">−</button><button id="zi" title="Nagyítás">+</button><button id="zf" title="A kijelölt hajó a látótér közepére">⌖</button>
@@ -10488,6 +10488,7 @@ const CFG0 = {
   cmdHand: 1 /* v1.14.816: a megállt / elsüllyedt Commodore helyett a legközelebbi haladó teherhajó (a zónák vele mennek) */,
   tpAnim: 1 /* v1.14.679: torpedó-animáció a találat-lapon */,
   dmgSmoke: 1 /* v1.15.061: a sérült hajó füstöl a torpedó-animációban és a „Hol a találat?” képen */,
+  cvlIco: 1 /* v1.15.069: a konvoj-elrendezés ikonokkal, alapból látható a taktikai műveleti sávon */,
   stNew: 1 /* v1.15.068: a modul kiesésének új számítása (sérülés / élettartam); 0 = régi (sérülés / (sérülés+1)) */,
   uFixAkku: 1 /* v1.15.068: az akku miatt mozdulatlan, üldözött U-boat AI először az akkut javítja */,
   fltAll: 1 /* v1.15.067: a Flotta tetején a teljes kísérőlista (minden lista minden oszlopa és hajója) */,
@@ -11810,6 +11811,7 @@ const SETUP = [
         'epSortOn',
         'Kísérőlista – rendezés (0/1; v1.15.056): a Kísérőlista (Flotta lap „Indulások és kíséret”, NPC és Útvonal lap) oszlopfejlécére kattintva a sorok rendeződnek – szám szerint (épség %, bomba, üzemanyag, medál, TP…) vagy betűrendben; kattintásonként növekvő → csökkenő → eredeti. A választás megmarad, újrarajzolás után is'
       ],
+      ['cvlIco', 'Konvoj-elrendezés ikonokkal (0/1; v1.15.069): a taktikai műveleti sávon kis ikonok mutatják a felállásokat (A = alap / automatikus, lyuk középen, kitöltött sorok, véletlen, hosszú); a csata legelején kattintásra azonnal átrendez. 0 = a régi választólista'],
       [
         'stNew',
         'MODUL-KIESÉS ÚJ SZÁMÍTÁSA (0/1; v1.15.068 – szabály, minden hajóra): a sérült modul körönként ennyi eséllyel esik ki: sérülés / élettartam (1/6 → 17%, 2/6 → 33%, 3/6 → 50%, 5/6 → 83%); a kocka 1..élettartam, ha ≤ sérülés, aznap kiesik. 0 = a RÉGI számítás: Stand = 0..sérülés, kiesés ha > 0 – esélye sérülés / (sérülés + 1) (1/6 → 50%, 2/6 → 67%, 5/6 → 83%). A kis sérülés az újjal ritkábban bénítja meg a hajót'
@@ -13688,6 +13690,67 @@ function cvXY(i, P) {
   return toG(3 * c, -2 * row);
 }
 // cvRelayout: a csata legelején (még senki nem lépett) átrendezi a konvojt a választó szerint; a kísérők a Commodore elmozdulásával együtt tolódnak. Igaz, ha megtörtént
+/* ===== KONVOJ-ELRENDEZÉS IKONOKKAL (v1.15.069, CFG.cvlIco) =====
+   A felhasználó kérése: az elrendezés-választó a taktikai pályán alapból látszik, kicsi ikonokkal (pöttyök egy téglalapban).
+   Az ikonsor (#cvlIco) a műveleti sávon marad akkor is, ha a választó a ⚙ alá kerül (uiRail); a választó (#cvl) a tároló. */
+const CVL_ICO = [
+  ['', 'Alap (automatikus: óceánon lyuk középen, a partnál hosszú)'],
+  ['0', 'Lyuk középen (12 oszlop, az utolsó sor közepe üres)'],
+  ['1', 'Kitöltött sorok (a sorszélesség úgy, hogy a sorok teliek legyenek)'],
+  ['2', 'Véletlen (lyuk középen vagy kitöltött)'],
+  ['3', 'Hosszú (keskeny, sok sor – a partnál)']
+];
+/* cvlSvg: egy ikon – pöttyök rácsban; skip: a kihagyott pöttyök ("oszlop,sor") */
+function cvlSvg(v) {
+  const dots = (c, r, skip, w, h) => {
+    let g = '';
+    const dx = w / (c + 1),
+      dy = h / (r + 1);
+    for (let j = 0; j < r; j++)
+      for (let i = 0; i < c; i++) if (!(skip || []).includes(i + ',' + j)) g += '<circle cx="' + ((i + 1) * dx).toFixed(1) + '" cy="' + ((j + 1) * dy).toFixed(1) + '" r="1.5"/>';
+    return g;
+  };
+  const W = 22,
+    H = 16,
+    body =
+      v === '0' ? dots(5, 3, ['2,2'], W, H) // a hiányzó pötty az utolsó sor közepén
+      : v === '1' ? dots(5, 3, [], W, H)
+      : v === '2' ? dots(5, 3, ['1,0', '3,1', '2,2', '4,2'], W, H)
+      : v === '3' ? '<g transform="translate(6,0)">' + dots(2, 5, [], 10, H) + '</g>'
+      : '<text x="11" y="12" text-anchor="middle" font-size="10" font-weight="700">A</text>';
+  return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;fill:currentColor">' +
+    '<rect x="0.5" y="0.5" width="' + (W - 1) + '" height="' + (H - 1) + '" rx="2" fill="none" stroke="currentColor" stroke-opacity=".35"/>' + body + '</svg>';
+}
+/* cvlIcoDraw: az ikonsor (a kijelölt keretezve); a csata legelején kattintásra azonnal átrendez */
+function cvlIcoDraw() {
+  const box = document.getElementById('cvlIco'),
+    sel = document.getElementById('cvl');
+  if (!box || !sel) return;
+  if (!+CFG.cvlIco) {
+    box.innerHTML = '';
+    sel.style.display = '';
+    return;
+  }
+  sel.style.display = 'none'; // a választó a tároló, az ikonsor a kezelőfelület
+  const v = sel.value,
+    lock = typeof turn !== 'undefined' && turn > 0;
+  box.innerHTML = CVL_ICO.map(([k, t]) =>
+    '<button title="Elrendezés: ' + t + (lock ? ' – csak a következő csatára (a csata már elkezdődött)' : '') + '" onclick="cvlPick(\'' + k + '\')" style="padding:1px 2px;line-height:0;' +
+    (v === k ? 'outline:2px solid #ffb300;' : 'opacity:.7;') + '">' + cvlSvg(k) + '</button>').join('');
+}
+/* cvlPick: az ikonra kattintás – a választó értéke, átrendezés (a csata legelején), az ikonsor frissítése */
+function cvlPick(k) {
+  const sel = document.getElementById('cvl');
+  if (!sel) return;
+  sel.value = k;
+  try {
+    cvRelayout();
+  } catch (e) {}
+  cvlIcoDraw();
+  try {
+    draw();
+  } catch (e) {}
+}
 function cvRelayout() {
   const ms = ships.filter(s => s.t == 'M');
   /* v1.15.061: az NPC-kísérők a csata elején (0. kör) már elfoglalják az állásukat (idx > 0, done) – ez nem számít „lépésnek”,
@@ -14134,6 +14197,11 @@ function reset() {
     W = P.W,
     rows = P.rows;
   $('tn').textContent = 0;
+  setTimeout(() => {
+    try {
+      cvlIcoDraw(); // v1.15.069: új pálya – az ikonsor
+    } catch (e) {}
+  }, 0);
   tacClk();
   ships = [];
   torps = [];
@@ -31376,6 +31444,9 @@ function step() {
   turn++;
   $('tn').textContent = turn;
   try {
+    cvlIcoDraw(); // v1.15.069: a kör léptetése után („csak a következő csatára”)
+  } catch (e) {}
+  try {
     rkTurn(); // v1.14.723: Rang-kampány – a jelzés (újabb NPC-átvétel)
   } catch (e) {}
   try {
@@ -32358,6 +32429,9 @@ function l1AutoEnd() {
     say('🌙 Éjfél – a csata folytatódik a következő napon (még ' + dt + ' kör).');
     try {
       $('tn').textContent = turn;
+  try {
+    cvlIcoDraw(); // v1.15.069: a kör léptetése után („csak a következő csatára”)
+  } catch (e) {}
     } catch (e) {}
     return;
   }
@@ -39235,6 +39309,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.069 (2027-01-01) – konvoj-elrendezés ikonokkal a taktikai műveleti sávon (CFG.cvlIco; cvlSvg, cvlIcoDraw, cvlPick)
 //   v1.15.068 (2027-01-01) – MODUL-KIESÉS ÚJ SZÁMÍTÁSA (CFG.stNew: sérülés / élettartam; 0 = régi sérülés / (sérülés+1)); az akku miatt mozdulatlan U-boat AI először az akkut javítja (CFG.uFixAkku)
 //   v1.15.067 (2026-12-31) – TELJES KÍSÉRŐLISTA a Flotta tetején (CFG.fltAll; CAMP.bigHTML, epListHTML rowsOnly, OWNC); beosztás tervezett indulás nélküli csoportnál is (rtAsgKey, rtAsgTx2)
 //   v1.15.066 (2026-12-31) – jelentés: a kísérő lövegével lelőtt repülő is a lelőttek közé kerül; „támadott” csak a torpedót lőtt U-boat – a többi „harcba kényszerítve, mielőtt torpedót lőhetett volna”
@@ -39718,7 +39793,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.068';
+const VER = 'v1.15.069';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
