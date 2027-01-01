@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.075</title>
+<title>CEG – Konvoj kísérő kampány v1.15.076</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -10488,6 +10488,7 @@ const CFG0 = {
   cmdHand: 1 /* v1.14.816: a megállt / elsüllyedt Commodore helyett a legközelebbi haladó teherhajó (a zónák vele mennek) */,
   tpAnim: 1 /* v1.14.679: torpedó-animáció a találat-lapon */,
   dmgSmoke: 1 /* v1.15.061: a sérült hajó füstöl a torpedó-animációban és a „Hol a találat?” képen */,
+  opCellInfo: 1 /* v1.15.076: OP-cella infó (kattintás / jobb gomb) */,
   aiDirWrap: 1 /* v1.15.071: JAVÍTÁS – az AI-kísérő irány-büntetése körben mérve (↖ és ↑ között 1 lépés) */,
   cvlIco: 1 /* v1.15.069: a konvoj-elrendezés ikonokkal, alapból látható a taktikai műveleti sávon */,
   stNew: 1 /* v1.15.068: a modul kiesésének új számítása (sérülés / élettartam); 0 = régi (sérülés / (sérülés+1)) */,
@@ -11812,6 +11813,7 @@ const SETUP = [
         'epSortOn',
         'Kísérőlista – rendezés (0/1; v1.15.056): a Kísérőlista (Flotta lap „Indulások és kíséret”, NPC és Útvonal lap) oszlopfejlécére kattintva a sorok rendeződnek – szám szerint (épség %, bomba, üzemanyag, medál, TP…) vagy betűrendben; kattintásonként növekvő → csökkenő → eredeti. A választás megmarad, újrarajzolás után is'
       ],
+      ['opCellInfo', 'OP – CELLA-INFÓ (0/1; v1.15.076): a cellára kattintva egy kis ablakban minden, ami a cellában van – NPC- és saját konvoj, kötelék, úton lévő kísérők (átvezénylés, leválás üzemanyag / sérülés miatt, izlandi tankolás, erősítés – becsült helyük), saját hajók, a kikötő hajói, a cella zónája; egy sorra kattintva a részletekhez ugrik. Jobb gombbal mindig nyílik; bal kattintásra akkor, ha nincs mit mozgatni (nincs saját konvoj, és nincs lépni tudó kötelék kijelölve)'],
       ['aiDirWrap', 'JAVÍTÁS (0/1; v1.15.071): az AI-kísérő lépés-választásában a konvoj irányától való eltérést körben méri (↖ és ↑ között 1 lépés, ← és ↑ között 2). A régi (0) számítás a ↖ / ← irányt 7 / 6 lépésnek vette, ezért a kísérők jobbra-előre sodródtak, és nem tértek vissza a zónájukba'],
       ['cvlIco', 'Konvoj-elrendezés ikonokkal (0/1; v1.15.069): a taktikai műveleti sávon kis ikonok mutatják a felállásokat (A = alap / automatikus, lyuk középen, kitöltött sorok, véletlen, hosszú); a csata legelején kattintásra azonnal átrendez. 0 = a régi választólista'],
       [
@@ -39317,6 +39319,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.076 (2027-01-01) – OP CELLA-INFÓ (CFG.opCellInfo; cellItems, cellPop, cellJump); a Kísérőlistában az erősítés / leválás helyesen, becsült mostani cellával (epBack fromCell, shipCell tFc)
 //   v1.15.075 (2027-01-01) – NPC-konvojok lista: a kísérő üzemanyaga tankkal és cellában, színezve (npcFuTx, ECO.npcFuCells)
 //   v1.15.074 (2027-01-01) – a Halifax–Liverpool út a felhasználó pontosítása szerint (… F15-G15-H15-I14-J13-K12-L11-M10-N9-O8-P8 …); leválási pontok P8,Q8,R8,S8
 //   v1.15.073 (2027-01-01) – Halifax–Liverpool rögzített út R9 helyett R8-on (Reykjavík szomszédja); leválási pontok P7,P8,Q8,R8,S8
@@ -39807,7 +39810,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.075';
+const VER = 'v1.15.076';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -54153,6 +54156,7 @@ function epFuelCols(x) {
 }
 function epListHTML(EP, N, opt) {
   const ST = { ready: 'kész', sea: 'konvojjal', repair: 'javítás', ovh: 'felújítás', maint: 'karbantartás', transit: 'úton a kikötőbe', lost: 'elsüllyedt', retired: 'kivonva' };
+  const stOf = x => (x.st === 'transit' && x.relief ? 'erősítés úton' : ST[x.st] || x.st); // v1.15.076
   const nm = c => clsName(c); /* v1.14.652: az átépített változat olvasható néven */
   /* hol van: kikötő, vagy a konvoj kódja és cellája */
   const where = x => {
@@ -54161,7 +54165,17 @@ function epListHTML(EP, N, opt) {
       const u = (N || []).find(v => v.id === x.conv);
       return (u ? u.code + ' · ' + OPG.addr(u.r, u.c) : 'tengeren') + mb;
     }
-    if (x.st === 'transit') return (x.tFrom ? x.tFrom + ' ' : '') + '→ ' + x.base + mb;
+    if (x.st === 'transit') {
+      /* v1.15.076: az erősítés a konvoj felé tart (eddig „Reykjavík → Reykjavík” látszott), a konvojról levált hajó a konvoj cellájából indult;
+         mellé a becsült mostani cella (OPG.shipCell) */
+      let here = '';
+      try {
+        const P = OPG.shipCell('W:' + x.pid);
+        if (P && P.cell) here = ' · ' + P.cell;
+      } catch (e) {}
+      if (x.relief) return (x.tFrom || x.base) + ' → ➕ ' + x.relief.code + here + mb;
+      return (x.tFrom ? x.tFrom + ' ' : x.tFc ? (x.lv && x.lv.code ? x.lv.code : 'konvoj') + ' (' + x.tFc + ') ' : '') + '→ ' + x.base + here + mb;
+    }
     return x.base || '–';
   };
   /* sérült modulok röviden */
@@ -54203,7 +54217,7 @@ function epListHTML(EP, N, opt) {
     x.pid + (x.nm ? '<br><small>' + x.nm + (x.rid ? ' (' + x.rid + ')' : '') + '</small>' : '') /* v1.14.749: a keretbeli név */,
     nm(x.c),
     where(x),
-    (ST[x.st] || x.st) + (+ECO.epWhy ? epStTail(x) : ''),
+    stOf(x) + (+ECO.epWhy ? epStTail(x) : ''),
     (x.hp | 0) + '%',
     dmgTx(x),
     /* v1.15.019: a vízibomba színezve (≤30% piros, ≤60% narancs); úton kevés bombával ⚠ – leválasztásra / feltöltésre érett */
@@ -56074,6 +56088,11 @@ const OPG = (() => {
       d.className = 'c';
       d.title = addr(r, c);
       d.onclick = () => zclick(r, c);
+      d.oncontextmenu = ev => {
+        if (!+CFG.opCellInfo) return;
+        ev.preventDefault();
+        cellPop(r, c); // v1.15.076: jobb gombbal mindig a cella-infó
+      };
       d.onmouseover = () => zinfo(r, c);
       g.appendChild(d);
       cells.push(d);
@@ -58272,6 +58291,17 @@ const OPG = (() => {
         }
         return { cell: addr(Math.round(ar + (br - ar) * q), Math.round(ac + (bc - ac) * q)), tx: x.tFrom + ' → ' + x.base + ', még ' + left + ' nap (kíséret nélkül)' };
       }
+      /* v1.15.076: a konvojról levált hajó – a konvoj cellájából a kikötő felé */
+      if (x.tFc && x.t0 != null) {
+        const [ar, ac] = parse(x.tFc),
+          [br, bc] = parse(PORTS[x.base]),
+          tot = Math.max(1, (x.until | 0) - (x.t0 | 0)),
+          q = Math.min(1, Math.max(0, (UDAY() - x.t0) / tot));
+        return {
+          cell: addr(Math.round(ar + (br - ar) * q), Math.round(ac + (bc - ac) * q)),
+          tx: (x.lv && x.lv.why ? x.lv.why + (x.lv.code ? ' (' + x.lv.code + ')' : '') + ': ' : '') + x.tFc + ' → ' + x.base + ', még ' + left + ' nap'
+        };
+      }
       return { cell: PORTS[x.base], tx: 'úton ' + x.base + ' felé, még ' + left + ' nap (a cél kikötő látszik)' };
     }
     return PORTS[x.base] ? { cell: PORTS[x.base], tx: x.base + ' kikötőben' } : null;
@@ -58370,10 +58400,15 @@ const OPG = (() => {
     });
   }
   /* epBack: a konvoj kísérője kikötőbe ér / visszafordul / hazamegy – a rekord frissül a konvojbeli állapotból */
-  function epBack(e, port, days, why, code) {
+  function epBack(e, port, days, why, code, fromCell) {
     if (!EPOOL || !e || !e.pid) return;
     const x = EPOOL.L.find(y => y.pid === e.pid);
     if (!x || x.dead) return;
+    /* v1.15.076: honnan (a konvoj cellája) és mikor indult – a térképes helyhez (shipCell) és a cella-infóhoz */
+    delete x.tFrom;
+    if (fromCell) x.tFc = fromCell;
+    else delete x.tFc;
+    x.t0 = UDAY();
     rtFree('W:' + x.pid); // v1.15.002: a konvoj kísérete véget ért – a hajó ismét szabad (a visszaútra újra választasz)
     /* v1.14.920 (ECO.epWhy): a leválás oka a kísérőlistára (amíg a kikötőbe nem ér) – pl. üzemanyag-tartalékon levált a HXN35-ből */
     if (why) x.lv = { why, code: code || '', d: UDAY() };
@@ -58826,7 +58861,7 @@ const OPG = (() => {
         const x = { id: 'K' + ++etfN, esc: u.esc.slice(), r: u.r, c: u.c, conv: null, home: 'Liverpool', d0: day };
         ETF.push(x);
       } /* v1.14.559: csoportként hajóznak vissza */ else
-        u.esc.forEach(e => epBack(e, 'Liverpool', epDays(u.r, u.c, 'Liverpool')));
+        u.esc.forEach(e => epBack(e, 'Liverpool', epDays(u.r, u.c, 'Liverpool'), null, u.code, addr(u.r, u.c)));
       u.log.push(
         day +
           '. nap: a félúti pontnál (' +
@@ -59580,7 +59615,7 @@ const OPG = (() => {
     u.esc = u.esc.filter(e => !sel.includes(e));
     const days = Math.max(1, epDays(u.r, u.c, IK));
     sel.forEach(e => {
-      epBack(e, IK, days, 'tankolás (Izland)', u.code);
+      epBack(e, IK, days, 'tankolás (Izland)', u.code, addr(u.r, u.c));
       const x = EPOOL.L.find(y => y.pid === e.pid);
       if (x) x.ik = { nid: u.id, code: u.code, d: UDAY() + days + Math.max(0, +ECO.ikRefD || 1) };
     });
@@ -59615,7 +59650,7 @@ const OPG = (() => {
     if (!e) return false;
     u.esc = u.esc.filter(z => z !== e);
     const p = epNearPort(u.r, u.c);
-    epBack(e, p, epDays(u.r, u.c, p), 'leválasztva (parancsra)', u.code);
+    epBack(e, p, epDays(u.r, u.c, p), 'leválasztva (parancsra)', u.code, addr(u.r, u.c));
     npcNid(u);
     const m = pid + ' levált ' + u.code + ' kíséretéből – ' + p + ' felé indult (feltöltés, javítás).';
     u.log.push(day + '. nap: ' + m);
@@ -59927,7 +59962,7 @@ const OPG = (() => {
           u.esc = u.esc.filter(e => !low.includes(e));
           low.forEach(e => {
             const p = epNearPort(u.r, u.c);
-            epBack(e, p, epDays(u.r, u.c, p), 'üzemanyag-tartalékon', u.code);
+            epBack(e, p, epDays(u.r, u.c, p), 'üzemanyag-tartalékon', u.code, addr(u.r, u.c));
           });
           u.escHome = (u.escHome || []).concat(low.map(e => ({ nid: e.nid, pid: e.pid, c: e.c, d: day, y: year, cell: addr(u.r, u.c) })));
           const t = low.map(e => npcEscName(e) + ' (' + ((D[e.c] || {}).n || e.c) + ', ' + (e.fu | 0) + ' t)').join(', ') + ' üzemanyag-tartalékon – levált, hazaindult.';
@@ -60717,7 +60752,7 @@ const OPG = (() => {
     u.esc = u.esc.filter(e => !out.includes(e));
     out.forEach(e => {
       const p = epNearPort(u.r, u.c);
-      epBack(e, p, epDays(u.r, u.c, p), 'helyet adott (létszám felett)', u.code);
+      epBack(e, p, epDays(u.r, u.c, p), 'helyet adott (létszám felett)', u.code, addr(u.r, u.c));
     }); /* v1.14.554: úton a legközelebbi kikötőbe */
     u.escHome = (u.escHome || []).concat(out.map(e => ({ nid: e.nid, pid: e.pid, c: e.c, d: day, y: year, cell: addr(u.r, u.c) })));
     const m =
@@ -67771,7 +67806,101 @@ const OPG = (() => {
   }
   // ===== ZÓNA-SZERKESZTŐ: a zónák kézi kijelölése cellánként =====
   // zclick: kattintás a cellára: szerkesztő módban az ecset típusát festi a cellára (és újragenerálja az eseményeket), egyébként a konvoj lépése (pick)
+  /* ===== CELLA-INFÓ (v1.15.076, CFG.opCellInfo) =====
+     A felhasználó kérése: az OP lapon a cellára kattintva egy kis ablakban minden, ami a cellában van – konvojok, kötelékek, úton lévő
+     (átvezényelt, leválasztott, tankolni / erősítésként menő) kísérők, saját hajók, a kikötő hajói, a cella zónája. Egy sorra kattintva
+     a megfelelő helyre ugrik (NPC-konvoj → a lista sora; kísérő → a Flotta Teljes kísérőlistájának sora; kötelék → kijelölés).
+     Mikor nyílik: jobb gombbal mindig; bal kattintásra akkor, ha nincs mit mozgatni (nincs saját konvoj, és nincs lépni tudó kötelék kijelölve). */
+  function cellItems(r, c) {
+    const a = addr(r, c),
+      L = [];
+    NPC.filter(u => u.r === r && u.c === c).forEach(u =>
+      L.push({ k: 'npc', id: u.id, t: '🚢 ' + u.code + ' (' + u.from + ' → ' + u.to + ') – ' + u.m + '/' + u.m0 + ' teherhajó, ' + u.esc.length + ' kísérő' + (npcMine(u).length ? ' + ⭐ ' + npcMine(u).map(f => f.id).join(', ') : '') })
+    );
+    if (!noOwnCv() && sel && sel[0] === r && sel[1] === c) L.push({ k: 'own', t: '⭐ ' + (conv && conv.name ? conv.name : 'saját konvoj') + ' (saját konvoj)' });
+    units.filter(t => t.r === r && t.c === c).forEach(t => L.push({ k: 'tf', id: t.id, t: '⚓ ' + t.id + ' kötelék' + (t.ships ? ': ' + [].concat(t.ships).map(z => z.id || z).join(', ') : '') }));
+    if (EPOOL)
+      EPOOL.L.filter(x => !x.dead && x.st === 'transit').forEach(x => {
+        const P = shipCell('W:' + x.pid);
+        if (P && P.cell === a) L.push({ k: 'esc', id: x.pid, t: '⛴ ' + x.pid + ' ' + ((D[x.c] || {}).n || x.c) + ' – ' + P.tx + ' · ⛽ ' + (x.fu | 0) });
+      });
+    CAMP.fleet
+      /* saját hajók csak akkor külön sorban, ha nincsenek NPC-konvojban / kötelékben / kikötőben (azok sora már felsorolja őket) */
+      .filter(f => f.loc !== 'lost' && !String(f.loc).startsWith('npc:') && !units.some(t => t.id === f.loc))
+      .forEach(f => {
+        const P = shipCell('F:' + f.id);
+        if (P && P.cell === a && !PORTS[f.loc]) L.push({ k: 'esc', id: f.id, t: '⭐ ' + f.id + ' – ' + P.tx });
+      });
+    const port = Object.keys(PORTS).find(p => PORTS[p] === a);
+    if (port) {
+      const own = CAMP.fleet.filter(f => f.loc === port),
+        npcP = EPOOL ? EPOOL.L.filter(x => !x.dead && x.base === port && x.st !== 'transit' && x.st !== 'sea') : [];
+      const stN = { ready: 'kész', repair: 'javítás', maint: 'karbantartás', ovh: 'felújítás' },
+        parts = Object.keys(stN)
+          .map(st => [npcP.filter(x => x.st === st).length, stN[st]])
+          .filter(z => z[0])
+          .map(z => z[0] + ' ' + z[1]);
+      L.push({ k: 'port', t: '⚓ ' + port + ' kikötő: ' + (own.length ? '⭐ ' + own.map(f => f.id).join(', ') + '; ' : '') + (npcP.length ? npcP.length + ' NPC-kísérő (' + parts.join(', ') + ')' : 'nincs NPC-kísérő') });
+    }
+    return L;
+  }
+  function cellPop(r, c) {
+    const old = document.getElementById('opCellPop');
+    if (old) old.remove();
+    const L = cellItems(r, c),
+      t = zEff()[r][c],
+      zn = { n: 'normál zóna', u: 'forró zóna (U-boat)', H: 'forró zóna (vegyes)', T: 'normál, vegyes', A: 'repülős zóna', x: 'elrejtett', '.': 'kikötő / nincs esemény' }[t] || t;
+    const d = document.createElement('div');
+    d.id = 'opCellPop';
+    d.style.cssText = 'position:fixed;right:12px;top:70px;z-index:9998;max-width:420px;background:var(--bg,#fff);color:inherit;border:2px solid #1565c0;border-radius:8px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:13px';
+    d.innerHTML =
+      '<div style="display:flex;justify-content:space-between;gap:8px"><b>🔍 Cella ' + addr(r, c) + '</b><small>' + zn + '</small>' +
+      '<button style="padding:0 6px" onclick="this.parentElement.parentElement.remove()">✕</button></div>' +
+      (L.length
+        ? L.map((it, i) => '<div class="cpIt" data-i="' + i + '" style="padding:2px 3px;border-top:1px solid rgba(128,128,128,.3);' + (it.k === 'port' ? '' : 'cursor:pointer') + '" title="' + (it.k === 'port' ? '' : 'ugrás a részletekhez') + '">' + it.t + '</div>').join('')
+        : '<div style="padding:2px 3px;opacity:.7">A cellában nincs hajó.</div>');
+    document.body.appendChild(d);
+    d.querySelectorAll('.cpIt').forEach(el => {
+      const it = L[+el.dataset.i];
+      el.onclick = () => cellJump(it);
+    });
+  }
+  /* cellJump: a cella-infó sorából a részletekhez */
+  function cellJump(it) {
+    if (!it) return;
+    if (it.k === 'npc') {
+      npcShow(it.id); // a meglévő ugrás az NPC-konvojok lista sorára
+    } else if (it.k === 'tf') {
+      act = it.id;
+      draw();
+    } else if (it.k === 'esc') {
+      try {
+        CFG.fltAllOpen = 1;
+        CFG.fltAllF = 'all';
+        CAMP.fleetView();
+        const d = [...document.querySelectorAll('#vFLT details')].find(x => /Teljes kísérőlista/.test(x.textContent));
+        const tr = d && [...d.querySelectorAll('tr')].find(x => (x.cells[0] ? x.cells[0].textContent : '').includes(it.id));
+        if (tr) {
+          tr.scrollIntoView({ block: 'center' });
+          tr.style.outline = '3px solid #ffb300';
+          setTimeout(() => (tr.style.outline = ''), 2500);
+        }
+      } catch (e) {}
+    }
+  }
+  /* cellInfoNow: bal kattintásra akkor nyílik, ha nincs mit mozgatni */
+  function cellInfoNow() {
+    if (!+CFG.opCellInfo) return false;
+    if (CAMP.battle || (CAMP.bt && !CAMP.battle)) return false;
+    const u = act !== 'C' ? units.find(t => t.id === act) : null;
+    if (u && (u.left | 0) > 0) return false;
+    return act === 'C' ? !tut && noOwnCv() : !u;
+  }
   function zclick(r, c) {
+    if (cellInfoNow() && !(($('o_sed') || {}).checked || ($('o_zed') || {}).checked)) {
+      cellPop(r, c); // v1.15.076
+      return;
+    }
     const se = $('o_sed');
     if (se && se.checked) {
       shalTog(r, c);
@@ -67819,6 +67948,20 @@ const OPG = (() => {
     const c = Math.floor(((ev.clientX - R.left) * 42) / R.width),
       r = Math.floor(((ev.clientY - R.top) * 20) / R.height);
     if (r >= 0 && r < 20 && c >= 0 && c < 42) zclick(r, c);
+  });
+  /* v1.15.076: jobb gomb a jelölő-rétegen is – cella-infó */
+  $('o_tr').addEventListener('contextmenu', ev => {
+    if (!+CFG.opCellInfo) return;
+    const g = $('o_g');
+    if (!g) return;
+    const R = g.getBoundingClientRect();
+    if (!R.width || !R.height) return;
+    const c = Math.floor(((ev.clientX - R.left) * 42) / R.width),
+      r = Math.floor(((ev.clientY - R.top) * 20) / R.height);
+    if (r >= 0 && r < 20 && c >= 0 && c < 42) {
+      ev.preventDefault();
+      cellPop(r, c);
+    }
   });
   $('o_zr').onclick = zReset;
   $('o_zx').onclick = zExport;
@@ -68092,6 +68235,8 @@ const OPG = (() => {
     cvSchedPick: code => cvSchedPick(code) /* v1.14.932 */,
     epAhead: d => epAhead(d) /* v1.15.049 */,
     ikLen: (a, b) => ikLen(a, b) /* v1.15.070 */,
+    cellPop: (r, c) => cellPop(r, c) /* v1.15.076 */,
+    cellItems: (r, c) => cellItems(r, c) /* v1.15.076 */,
     cvWatch: () => cvWatch() /* v1.15.050 */,
     relCand: n => relCand(n) /* v1.15.057 */,
     relSend: (n, p) => relSend(n, p),
