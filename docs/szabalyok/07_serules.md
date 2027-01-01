@@ -13,6 +13,7 @@
 ## Kikötő és felújítás
 - A kikötőben a sérült modulok javulnak; az **OP javító kártya** naponta {E:rcN} javító dobást ad [[rcOn]].
 - **Felújítás** (a kopás visszaállítása): napi {E:svcP}% esély, + {E:svcMedP}% medálonként, + {E:svcTpP}% TP-nként [[svcP]]. A felújítás nem biztos; a felső határ minden felújítással csökken.
+- **NPC-kísérő felújítása:** automatikusan, ha a kopás felső határa {E:epOvh}% alá esik ({E:epOvhDays} nap, +{E:epOvhGain}%). **Kézi küldés** [[ovhMan]]: a Kísérőlistában a kész NPC-kísérőket kijelölve te is felújításra küldheted – ingyenes, ugyanannyi nap, a végén az időszak legjobb felszerelése (pl. Hedgehog); javító kikötő nélkül a hajó előbb a legközelebbi javító kikötőbe hajózik.
 
 ## Medál
 - Medált a csatában elért eredmény ad: elsüllyesztés, súlyos találat (pl. kormány / dízel 6/6), a hazaúton elveszett U-boat [[medLost]].
