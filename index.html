@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.082</title>
+<title>CEG – Konvoj kísérő kampány v1.15.083</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -16105,10 +16105,7 @@ const emKO = u => {
 const uMoves = u => !accOut(u) && !(subOn2(u) && subLeft(u) <= 0);
 /* uEmLog: a vészhelyzet sorai a naplóba és az elemzési naplóba (a jelentés innen olvas) */
 function uEmLog(u, t) {
-  say(u.id + ': ' + t);
-  try {
-    alogAdd(u.id + ': ' + t);
-  } catch (e) {}
+  say(u.id + ': ' + t); // v1.15.083: a say() az elemzési naplóba is ír (alogSay) – eddig kétszer került be a sor
 }
 /* uEmTurn: a kör eleji vészhelyzet (a uFixTurn hívja – a Stand és az akku ekkor már az e köri) */
 function uEmTurn(u) {
@@ -20780,7 +20777,9 @@ function aiScore(u, f, d) {
           return { lo: 5, hi: 6, w: nm + ': nem sikerült, mélyre (5–6) és beoson' };
         return { lo: 1, hi: 1, w: nm + ': 1/8, támad' };
       };
-    b2b = emerg
+    b2b = u.noDive
+      ? { lo: 0, hi: 0, w: 'vészemelkedés után a felszínen (nem merülhet): menekül' } /* v1.15.083: eddig „mozdulatlan (akku kiesett)” – a felszínen a dízel hajt */
+      : emerg
       ? { lo: 7, hi: 8, w: imm ? 'mozdulatlan (akku kiesett), bombázzák: 7–8' : 'vészhelyzet (7–8)' }
       : u.endRun && !u.brk && !inCvB && !rangeB && !hunted
         ? { lo: 0, hi: 0, w: 'elérhetetlen konvoj: felszínen a konvoj elé kerül' } /* v1.14.935 (uEndRun) */
@@ -21434,7 +21433,8 @@ function aiTurnU(u) {
   const gi_ = alive && !u.brk ? aiGun(u) : []; // v1.14.628: az elszakadó nem lő
   if (gi_.length) {
     say(gi_.join(' | '));
-    info.push('ágyú: ' + gi_.length + ' lövés');
+    const nSh = gi_.filter(t => !/nem használja/.test(t)).length; // v1.15.083: az éjszakai „nem használja” nem lövés
+    if (nSh) info.push('ágyú: ' + nSh + ' lövés');
   }
   for (let n = 0; alive && !u.brk && n < 5; n++) {
     const t = aiTorp(u, u, u.dep);
@@ -39319,6 +39319,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.083 (2027-01-01) – JAVÍTÁS: a VÉSZEMELKEDÉS sora egyszer a naplóban; vészemelkedés után az AI felirata „a felszínen: menekül” (nem „mozdulatlan (akku kiesett)”); az éjszakai „nem használja az ágyút” nem számít lövésnek
 //   v1.15.082 (2027-01-01) – TENGERNAGYKÉNT INGYEN (ECO.admFree: CAMP.admFree – upgrade, rfCalc) + NPC-ÁTÉPÍTÉS (ECO.ovhRf: RF_PRE, rfPlanApply, rfPlanSel, x.rfPlan a felújítás végén)
 //   v1.15.081 (2027-01-01) – JAVÍTÁS: tengernagyként (rkAdmNoCv) a Flotta lap Feladat-választójában nincs „🚢 Saját konvojjal”, és az OP térképen nincs CÉL-kör a háttérben előkészített saját konvoj céljánál
 //   v1.15.080 (2027-01-01) – KÉZI FELÚJÍTÁS (ECO.ovhMan: ovhCan, ovhGo, ovhPreview, ovhCell, OVH_SEL, ovhBar, ovhSendSel; x.ovhReq); a hajólapon a fel nem szerelt HF/DF, Hedgehog „nincs felszerelve”
@@ -39816,7 +39817,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.082';
+const VER = 'v1.15.083';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
