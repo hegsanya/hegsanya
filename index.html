@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.078</title>
+<title>CEG – Konvoj kísérő kampány v1.15.079</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -39319,6 +39319,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.079 (2027-01-01) – JAVÍTÁS: izlandi tankolás csak a HX/SC/ON utakon (ECO.ikRt); a konvoj kísérőinek száma a saját hajókkal (escTx); a Flotta fejlesztés gombja megmondja, ha nem indul
 //   v1.15.078 (2027-01-01) – TANKOLÁSI TERV (ECO.tkPlan: kísérőnként ⛽ Auto / Izland / Célig / Haza; tkOf, tkSel, tkSet, tkIkNeed) + TARTALÉKON IZLANDRA (ECO.ikFuHome: npcFuHome Reykjavíkba küld, ha eléri, és visszatér)
 //   v1.15.077 (2027-01-01) – JAVÍTÁS: az NPC-konvoj tervezett útja (npcPlan) rögzített út mellett nem húz a kötelező cellák (npcVia) felé – az ON-konvojok S12-es kitérője csak a rajzon volt
 //   v1.15.076 (2027-01-01) – OP CELLA-INFÓ (CFG.opCellInfo; cellItems, cellPop, cellJump); a Kísérőlistában az erősítés / leválás helyesen, becsült mostani cellával (epBack fromCell, shipCell tFc)
@@ -39812,7 +39813,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.078';
+const VER = 'v1.15.079';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -40318,6 +40319,7 @@ const ECO0 = {
   ikRefD: 1 /* v1.15.070: a tankolás ideje (nap) Reykjavíkban, utána visszaindul */,
   ikFuHome: 1 /* v1.15.078: tartalékon Reykjavík, ha eléri és a konvoj útja Izland mellett visz */,
   tkPlan: 1 /* v1.15.078: hajónkénti tankolási terv (⛽ Auto / Izland / Célig / Haza) */,
+  ikRt: 'HX,SC,ON' /* v1.15.079: az izlandi tankolás útvonalai (konvojkód eleje) */,
   ikPts: 'P8,Q8,R8,S8' /* v1.15.072: kijelölt leválási cellák (a Halifax–Liverpool úton, Reykjavík közelében) */,
   ePortShare: 'Liverpool:60,Halifax:20,Gibraltár:15,Reykjavík:5',
   midUntil: '',
@@ -40895,6 +40897,7 @@ const ECO_L = {
   ikNear: 'Tankolás (v1.15.070): Reykjavíktól legfeljebb ennyi cellán belül válik le tankolni',
   ikRefD: 'Tankolás (v1.15.070): ennyi nap Reykjavíkban (feltöltés), utána visszaindul a konvojhoz',
   ikFuHome: 'TARTALÉKON IZLANDRA (0/1; v1.15.078): ha egy NPC-kísérő a tartalékra fogy (ikRef bekapcsolva), és a konvoj útja Izland mellett visz (ikNear cellán belül), a hajó pedig a tartalékkal eléri Reykjavíkot, nem a legközelebbi kikötőbe (pl. félúton Halifaxba) megy, hanem Reykjavíkban tankol, és ikRefD nap múlva visszatér a konvojhoz. 0 = a legközelebbi kikötőbe megy (régi szabály)',
+  ikRt: 'IZLANDI TANKOLÁS ÚTVONALAI (v1.15.079): a konvojkód eleje vesszővel (alap HX,SC,ON – a Halifax–Liverpool út és visszafelé); más konvoj (pl. HG, OG Gibraltárral) nem tankol Izlandon, és a ⛽ választó sem jelez nála Izlandot. Üres = minden útvonal',
   tkPlan: 'TANKOLÁSI TERV (0/1; v1.15.078): az OP lap NPC-konvojok listájában kísérőnként ⛽ választó: Auto (a szabály dönt), Izland (az első izlandi leválási ponton leválik, Reykjavíkban tankol – a tartalékkal is –, utána visszatér), Célig (nem válik le tankolni; ha kifogy, a csatában mozgásképtelen lehet), Haza (tartalékon a legközelebbi kikötőbe). Mellette a becslés: „Izland ✓” vagy „Izlandot nem éri el (van/kell cella)”',
   ikPts: 'Tankolás (v1.15.072): kijelölt leválási cellák, vesszővel (alap P8,Q8,R8,S8 – Reykjavík R7 mellett; v1.15.074: a felhasználó pontosítása). Ha a konvoj rögzített útja érint ilyet, a tankolni induló kísérő csak ott válik le (az elsőn, amelyet a konvoj elér); üres = a régi szabály (a legközelebbi pont)',
   ePortShare: 'Az új WA-kísérők elosztása a kikötők között (kikötő:arány, vesszővel)',
@@ -44293,11 +44296,20 @@ const CAMP = {
   upgrade(id, list) {
     const f = this.get(id),
       P = f && PORTS_T[f.loc];
-    if (!f || !P || !P.upg || f.st !== 'ready') return;
-    if (typeof rtAsgBlock === 'function' && rtAsgBlock(f)) return; // v1.15.040: beosztva egy induló konvojhoz
+    /* v1.15.079: eddig csendben nem történt semmi, ha a fejlesztés nem indulhatott („nem reagál a gombra”) – most megmondja, miért */
+    const no = t => {
+      const m = '⚠ ' + (f ? f.id : id) + ' fejlesztése nem indul: ' + t + '.';
+      this.log.push(m);
+      if (typeof rtSay === 'function') rtSay(m);
+    };
+    if (!f) return;
+    if (!P || !P.upg) return no(f.loc + ' kikötőben nincs hajógyár (fejlesztés: ' + Object.keys(PORTS_T).filter(k => PORTS_T[k].upg).join(', ') + ')');
+    if (f.st !== 'ready') return no('a hajó nem kész (' + f.st + ')');
+    if (typeof rtAsgBlock === 'function' && rtAsgBlock(f)) return; // v1.15.040: beosztva egy induló konvojhoz (a figyelmeztetést ő írja ki)
     list = list.filter(w => f.off[w] && !(w === 'hhi' && f.hh) && !(w === 'hfi' && f.hf));
     const cost = list.reduce((a, w) => a + (w === 'hfi' ? +ECO.hfFitCost : w === 'hhi' ? +ECO.hhFitCost : +ECO.upgCost), 0);
-    if (!list.length || cost > this.egp) return;
+    if (!list.length) return no('ez a fejlesztés most nem elérhető');
+    if (cost > this.egp) return no('kevés az EGp (' + cost + ' kell, ' + (this.egp | 0) + ' van)');
     this.egp -= cost;
     f.st = 'upg';
     this.deSel(f);
@@ -59590,7 +59602,7 @@ const OPG = (() => {
     return d < 0 ? null : d;
   }
   function ikRefuel(u) {
-    if (!PORTS[IK] || !EPOOL || !u.esc || u.esc.length <= 1 || u.to === IK || u.from === IK) return;
+    if (!PORTS[IK] || !EPOOL || !u.esc || u.esc.length <= 1 || u.to === IK || u.from === IK || !ikRtOk(u)) return;
     const left = npcLeft(u);
     if (left == null) return;
     const [ir, ic] = parse(PORTS[IK]),
@@ -59640,6 +59652,22 @@ const OPG = (() => {
        cel  – nem válik le tankolni (a célig marad; ha kifogy, a csatában mozgásképtelen lehet)
        haza – a régi szabály: tartalékon a legközelebbi kikötőbe megy */
   const TK_TX = { auto: 'Auto', ik: 'Izland', cel: 'Célig', haza: 'Haza' };
+  /* ikRtOk (v1.15.079, ECO.ikRt): az izlandi tankolás csak ezeken az útvonalakon (konvojkód eleje) – eddig a Gibraltár–Liverpool (HG / OG)
+     konvoj is „Izland ✓”-t mutatott, mert Liverpool közelében 6 cellán belül van Reykjavíkhoz */
+  function ikRtOk(u) {
+    const L = String(ECO.ikRt == null ? 'HX,SC,ON' : ECO.ikRt)
+      .split(/[ ,;]+/)
+      .map(x => x.trim().toUpperCase())
+      .filter(Boolean);
+    if (!L.length) return true;
+    const c = String(u.code || '').replace(/^★/, '').toUpperCase();
+    return L.some(k => c.startsWith(k));
+  }
+  /* escTx (v1.15.079): a konvoj kísérőinek száma a saját hajókkal együtt – „6 kísérő (2 saját)”; eddig csak az NPC-ket számolta */
+  function escTx(u) {
+    const m = npcMine(u).length;
+    return (u.esc.length + m) + ' kísérő' + (m ? ' (' + m + ' saját)' : '');
+  }
   function tkRec(e) {
     return EPOOL && e && e.pid ? EPOOL.L.find(y => y.pid === e.pid) : null;
   }
@@ -59654,7 +59682,7 @@ const OPG = (() => {
   }
   /* ikRouteNear: a konvoj hátralévő útja Reykjavík közelében (ECO.ikNear cellán belül) visz-e – az első ilyen pont indexével */
   function ikRouteNear(u) {
-    if (!PORTS[IK] || u.to === IK || u.from === IK) return null;
+    if (!PORTS[IK] || u.to === IK || u.from === IK || !ikRtOk(u)) return null;
     const I = parse(PORTS[IK]),
       pl = npcPlan(u),
       i = pl.findIndex(p => cellDist(p, I) <= (+ECO.ikNear || 6));
@@ -59685,7 +59713,7 @@ const OPG = (() => {
     }
     return (
       ' <select style="padding:0;font-size:11px" title="Tankolási terv: hol tankoljon ez a kísérő (Auto: a szabály dönt; Izland: Reykjavíkban tankol, és visszatér; Célig: nem válik le tankolni; Haza: tartalékon a legközelebbi kikötőbe)" onchange="OPG.tkSet(\'' + e.pid + '\',this.value)">' +
-      Object.keys(TK_TX).map(k => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>⛽ ' + TK_TX[k] + '</option>').join('') +
+      Object.keys(TK_TX).filter(k => k !== 'ik' || ikRtOk(u) || v === 'ik').map(k => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>⛽ ' + TK_TX[k] + '</option>').join('') +
       '</select>' + est
     );
   }
@@ -61409,8 +61437,7 @@ const OPG = (() => {
           ', most ' +
           addr(u.r, u.c) +
           ', ' +
-          u.esc.length +
-          ' kísérő' +
+                    escTx(u) +
           (thr(u) ? ', U-boat-veszély' : '') +
           '), és kísérd ' +
           tn.txt +
@@ -65406,8 +65433,7 @@ const OPG = (() => {
           '/' +
           u.m0 +
           ' teherhajó, ' +
-          u.esc.length +
-          ' kísérő' +
+                    escTx(u) +
           (bad ? ' – BAJBAN: ' + bad : '') +
           (u.sos ? ' – VÉSZJELZÉS: kell még ' + Math.max(1, npcNeed(u)) + ' kísérő' : '') +
           '</title>' +
@@ -65476,8 +65502,7 @@ const OPG = (() => {
         '/' +
         u.m0 +
         ' teherhajó, ' +
-        u.esc.length +
-        ' kísérő' +
+                escTx(u) +
         (bad ? ' – BAJBAN: ' + bad : '') +
         (u.sos ? ' – VÉSZJELZÉS: kell még ' + Math.max(1, npcNeed(u)) + ' kísérő' : '') +
         '</title>' +
@@ -67915,7 +67940,7 @@ const OPG = (() => {
     const a = addr(r, c),
       L = [];
     NPC.filter(u => u.r === r && u.c === c).forEach(u =>
-      L.push({ k: 'npc', id: u.id, t: '🚢 ' + u.code + ' (' + u.from + ' → ' + u.to + ') – ' + u.m + '/' + u.m0 + ' teherhajó, ' + u.esc.length + ' kísérő' + (npcMine(u).length ? ' + ⭐ ' + npcMine(u).map(f => f.id).join(', ') : '') })
+      L.push({ k: 'npc', id: u.id, t: '🚢 ' + u.code + ' (' + u.from + ' → ' + u.to + ') – ' + u.m + '/' + u.m0 + ' teherhajó, ' + escTx(u) + (npcMine(u).length ? ': ⭐ ' + npcMine(u).map(f => f.id).join(', ') : '') })
     );
     if (!noOwnCv() && sel && sel[0] === r && sel[1] === c) L.push({ k: 'own', t: '⭐ ' + (conv && conv.name ? conv.name : 'saját konvoj') + ' (saját konvoj)' });
     units.filter(t => t.r === r && t.c === c).forEach(t => L.push({ k: 'tf', id: t.id, t: '⚓ ' + t.id + ' kötelék' + (t.ships ? ': ' + [].concat(t.ships).map(z => z.id || z).join(', ') : '') }));
