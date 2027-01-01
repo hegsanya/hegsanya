@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.070</title>
+<title>CEG – Konvoj kísérő kampány v1.15.071</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -10488,6 +10488,7 @@ const CFG0 = {
   cmdHand: 1 /* v1.14.816: a megállt / elsüllyedt Commodore helyett a legközelebbi haladó teherhajó (a zónák vele mennek) */,
   tpAnim: 1 /* v1.14.679: torpedó-animáció a találat-lapon */,
   dmgSmoke: 1 /* v1.15.061: a sérült hajó füstöl a torpedó-animációban és a „Hol a találat?” képen */,
+  aiDirWrap: 1 /* v1.15.071: JAVÍTÁS – az AI-kísérő irány-büntetése körben mérve (↖ és ↑ között 1 lépés) */,
   cvlIco: 1 /* v1.15.069: a konvoj-elrendezés ikonokkal, alapból látható a taktikai műveleti sávon */,
   stNew: 1 /* v1.15.068: a modul kiesésének új számítása (sérülés / élettartam); 0 = régi (sérülés / (sérülés+1)) */,
   uFixAkku: 1 /* v1.15.068: az akku miatt mozdulatlan, üldözött U-boat AI először az akkut javítja */,
@@ -11811,6 +11812,7 @@ const SETUP = [
         'epSortOn',
         'Kísérőlista – rendezés (0/1; v1.15.056): a Kísérőlista (Flotta lap „Indulások és kíséret”, NPC és Útvonal lap) oszlopfejlécére kattintva a sorok rendeződnek – szám szerint (épség %, bomba, üzemanyag, medál, TP…) vagy betűrendben; kattintásonként növekvő → csökkenő → eredeti. A választás megmarad, újrarajzolás után is'
       ],
+      ['aiDirWrap', 'JAVÍTÁS (0/1; v1.15.071): az AI-kísérő lépés-választásában a konvoj irányától való eltérést körben méri (↖ és ↑ között 1 lépés, ← és ↑ között 2). A régi (0) számítás a ↖ / ← irányt 7 / 6 lépésnek vette, ezért a kísérők jobbra-előre sodródtak, és nem tértek vissza a zónájukba'],
       ['cvlIco', 'Konvoj-elrendezés ikonokkal (0/1; v1.15.069): a taktikai műveleti sávon kis ikonok mutatják a felállásokat (A = alap / automatikus, lyuk középen, kitöltött sorok, véletlen, hosszú); a csata legelején kattintásra azonnal átrendez. 0 = a régi választólista'],
       [
         'stNew',
@@ -23242,6 +23244,12 @@ function aiTurnE(e) {
       CFG.escAvoid && +CFG.escAvoidPen > 0 && ships.some(q => q !== e && ((q.t == 'E' && !q.en) || q.t == 'M') && occ(q, nx, ny))
         ? +CFG.escAvoidPen
         : 0;
+    /* dDif (v1.15.071, CFG.aiDirWrap – JAVÍTÁS): két irány (1..8) különbsége körben mérve (↖8 és ↑1 között 1 lépés, nem 7).
+       A régi számítás (|d − cd|) a ↖ / ← irányokat erősen büntette, a ↗ / → irányokat nem – a kísérők jobbra-előre sodródtak, a zónájukba nem tértek vissza. */
+    const dDif = (a, b) => {
+      const x = Math.abs(a - b);
+      return +CFG.aiDirWrap ? Math.min(x, 8 - x) : x;
+    };
     const scf = d => {
       const w = DV[d],
         nx = e.x + w[0],
@@ -23255,8 +23263,8 @@ function aiTurnE(e) {
           : hunt
             ? Math.hypot(nx - hunt.x, ny - hunt.y) + 0.05 * zd(nx, ny)
             : pt
-              ? Math.hypot(nx - pt.x, ny - pt.y) + 0.02 * Math.abs(d - e.dir)
-              : zd(nx, ny) + Math.abs(d - cd) * 0.5)
+              ? Math.hypot(nx - pt.x, ny - pt.y) + 0.02 * dDif(d, e.dir)
+              : zd(nx, ny) + dDif(d, cd) * 0.5)
       );
     };
     /* v1.14.447: KANYAR-KOCKA – a saját AI-kísérő (NPC / automata) is a kapott kanyar-kockákból választ (mint az U-boat és a felszíni AI):
@@ -31388,7 +31396,7 @@ function step() {
                 ny = s.y + w[1];
               if (nx < 1 || nx > N || ny < 1 || ny > N) continue;
               const [p, q] = loc(nx - cm.x, ny - cm.y),
-                dist = Math.hypot(p - ca, q - cb) + Math.abs(d - cd) * 0.5;
+                dist = Math.hypot(p - ca, q - cb) + (+CFG.aiDirWrap ? Math.min(Math.abs(d - cd), 8 - Math.abs(d - cd)) : Math.abs(d - cd)) * 0.5; // v1.15.071: körben mérve
               if (dist < bd) {
                 bd = dist;
                 best = [nx, ny, d];
@@ -39309,6 +39317,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.071 (2027-01-01) – JAVÍTÁS: az AI-kísérő irány-büntetése körben mérve (dDif, CFG.aiDirWrap) – eddig jobbra-előre sodródtak a zónájukból
 //   v1.15.070 (2027-01-01) – TANKOLÁS IZLANDON (ECO.ikRef, ikRes, ikNear, ikRefD): ikRefuel (NPC-kísérő levál, Reykjavíkban feltölt, ikRejoin → relSend vissza a konvojhoz), a tervező figyelmeztet (rtPickState, OPG.ikLen), a saját hajónak javaslat (cvWatch)
 //   v1.15.069 (2027-01-01) – konvoj-elrendezés ikonokkal a taktikai műveleti sávon (CFG.cvlIco; cvlSvg, cvlIcoDraw, cvlPick)
 //   v1.15.068 (2027-01-01) – MODUL-KIESÉS ÚJ SZÁMÍTÁSA (CFG.stNew: sérülés / élettartam; 0 = régi sérülés / (sérülés+1)); az akku miatt mozdulatlan U-boat AI először az akkut javítja (CFG.uFixAkku)
@@ -39794,7 +39803,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.070';
+const VER = 'v1.15.071';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
