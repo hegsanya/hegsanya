@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.088</title>
+<title>CEG – Konvoj kísérő kampány v1.15.089</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -39433,6 +39433,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.089 (2027-01-02) – az NPC-kísérő pihenője rövidebb: epRest 1-18 → 1-10 (mig089)
 //   v1.15.088 (2027-01-02) – NPC-KONVOJ KÍSÉRŐSZÁMA ÉVENKÉNT / ÚTVONALANKÉNT (ECO.npcEYr, npcEYear, npcERoute; npcERange, npcENum); a 🤖 Javaslat 8 kísérőig
 //   v1.15.087 (2027-01-02) – OP OLVASHATÓSÁG: legyező egy cellán belül (CFG.opFan, opFanApply), réteg-gombok (CFG.opLayBtn / opLayOff, opLayTog), állandó jelméret nagyításkor (CFG.opMkFix)
 //   v1.15.086 (2027-01-02) – PIHENŐ 1–18 NAP mindenkinek (ECO.epRest az NPC-kísérőnek; uRest, sfRest, sfZRest); LASSABB KIKÖTŐI JAVÍTÁS (repMode points, repPts 1-3); mig086
@@ -39936,7 +39937,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.088';
+const VER = 'v1.15.089';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -40451,7 +40452,7 @@ const ECO0 = {
   rosVwOrig: 1 /* v1.15.085: a V&W eredeti állapotban érkezik */,
   npcAge: 1 /* v1.15.085: NPC-kopás a saját hajókéval egyező szabállyal */,
   rosTrain: 5 /* v1.15.085: kiképzési tartalék osztályonként */,
-  epRest: '1-18' /* v1.15.086: NPC-kísérő pihenője a kikötőben (nap, tól-ig) */,
+  epRest: '1-10' /* v1.15.086: NPC-kísérő pihenője a kikötőben (nap, tól-ig); v1.15.089: 1-18 → 1-10 */,
   rosShare: 'FL:50,FM:60,CS:60,GR:80,HS:80,ER:80,BI:80,BB:80,BS:80,RV:60,LO:60,H:30,VW:70' /* v1.15.085: WA-arány osztályonként (%) */,
   ikPts: 'P8,Q8,R8,S8' /* v1.15.072: kijelölt leválási cellák (a Halifax–Liverpool úton, Reykjavík közelében) */,
   ePortShare: 'Liverpool:60,Halifax:20,Gibraltár:15,Reykjavík:5',
@@ -51566,13 +51567,20 @@ const CAMP = {
         this.log.push('[WAC] Új szabályok (v1.15.085): több konvoj, Methil és Southend oda-vissza, erősebb kopás az NPC-kísérőknek is (egy szabály), rövidebb U-boat-pihenő, kiképzési tartalék (🎓 osztályonként 5 hajó).');
       }
     } catch (e) {}
+    /* v1.15.089: az NPC-kísérő pihenője rövidebb (1–10 nap) – ha a mentésben még a v1.15.086 alapértéke (1–18) áll; egyszer */
+    try {
+      if (o.eco && !ECO.mig089) {
+        if (ECO.epRest == null || ECO.epRest === '1-18') ECO.epRest = '1-10';
+        ECO.mig089 = 1;
+      }
+    } catch (e) {}
     /* v1.15.086: egységes pihenő (1–18 nap) minden sértetlen hajóra és nemzetre; lassabb kikötői javítás (pontos, átlag 2 / nap) – egyszer */
     try {
       if (o.eco && !ECO.mig086) {
         ECO.uRest = '1-18';
         ECO.sfRest = '1-18';
         ECO.sfZRest = '1-18';
-        ECO.epRest = '1-18';
+        ECO.epRest = '1-10'; // v1.15.089
         ECO.repMode = 'points';
         ECO.repPts = '1-3';
         ECO.mig086 = 1;
