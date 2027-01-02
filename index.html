@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.089</title>
+<title>CEG – Konvoj kísérő kampány v1.15.090</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9740,6 +9740,7 @@ const CFG0 = {
   opZoom: 100 /* v1.14.928: az OP térkép nagyítása % (50–300; csak a rajz) */,
   opZoomBtn: 1 /* v1.14.928: a nagyítás gombjai (− 100% +) az OP pulton */,
   opFan: 1 /* v1.15.087: egy cellában több jel – legyezőbe */,
+  chaseSurp1: 1 /* v1.15.090: meglepés csak valódi meglepetésnél */,
   opFanR: 11 /* v1.15.087: a legyező sugara (képpont) */,
   opMkFix: 1 /* v1.15.087: nagyításkor a jelek mérete marad */,
   opLayBtn: 1 /* v1.15.087: réteg-gombok az OP pulton */,
@@ -12642,6 +12643,7 @@ const SETUP = [
       ['npcWIcon', 'NPC AI-csata sáv (v1.14.885): 1 = csak ikon-gombok (▶ ⏸ ⏭ ⏩ 🎮 ↩, a felirat rávíve látszik) – kevesebb helyet foglal; 0 = ikon + felirat (régi)'],
       ['rlTheme', 'Rádiónapló (v1.14.885): 1 = a stílus-témát követi (a lap színei és betűje; ceruza-témában papír); 0 = mindig sötét ablak (régi)'],
       ['opZoom', 'OP térkép nagyítása % (v1.14.928; 50–300, alap 100): csak a rajz nagyobb – a szabályok, a cellák és a mozgás nem változnak. A pulton a − / + gomb, a térképen Ctrl + egérgörgő (a kurzor körül) állítja; a térkép görgethető'],
+      ['chaseSurp1', 'ÜLDÖZÉS – MEGLEPÉS CSAK EGYSZER (0/1; v1.15.090): a támadás csak akkor „lepi meg” az üldöző felszíni hajót (abban a körben nem lő vissza), ha az előző körben nem érte támadás; ha már körök óta lövik, visszalőhet. 0 = minden támadás meglepés (a régi szabály)'],
       ['opFan', 'OP – LEGYEZŐ (0/1; v1.15.087): ha egy cellában több jel van (konvoj, U-boat, kötelék, portyázó, esemény), kis körben szétnyílnak a cella közepe körül – nem fedik egymást. Az U-boatok cellánként eleve egy jelben (számmal)'],
       ['opFanR', 'OP – a legyező sugara képpontban (v1.15.087; alap 11)'],
       ['opMkFix', 'OP – ÁLLANDÓ JELMÉRET (0/1; v1.15.087): nagyításkor a cellák nőnek, a jelek mérete marad – így nagyítva a cellán belül egymás mellé kerülnek'],
@@ -17155,9 +17157,20 @@ function chaseHitEv(o) {
   const ids = o.t === 'gun' ? [o.tg] : o.t === 'bNear' || o.t === 'uHit' ? [o.u] : o.t === 'tpMiss' || o.t === 'air' ? [o.ship] : [];
   ids.forEach(id => {
     const q = ships.find(x => x.id === id);
-    if (q && q.chase) {
-      chaseEnd(q, 'támadás érte – meglepték, ebben a körben nem lő vissza');
-      q.surp = turn;
+    if (!q) return;
+    /* v1.15.090 (CFG.chaseSurp1): meglepés csak valódi meglepetésnél – ha az előző körben is támadás érte, már nincs meglepetés
+       (eddig minden körben újra „meglepték”, így a körök óta lőtt U-boat sosem lőhetett vissza) */
+    if (q.atkK !== turn) {
+      q.atkPrev = q.atkK; // az előző kör, amelyben támadás érte
+      q.atkK = turn;
+    }
+    const was = +CFG.chaseSurp1 && q.atkPrev != null && turn - q.atkPrev <= 1;
+    if (q.chase) {
+      if (was) chaseEnd(q, 'támadás érte – az üldözés véget ért (nem meglepetés: már korábban is támadták)');
+      else {
+        chaseEnd(q, 'támadás érte – meglepték, ebben a körben nem lő vissza');
+        q.surp = turn;
+      }
     }
   });
 }
@@ -17997,6 +18010,9 @@ function ch(i, d) {
           hb = colHurt(o);
         m += ' – ütközésvizsgálat ' + o.id + ': d' + cs + '=' + r + ' → ÜTKÖZÉS! Mindkét hajó sérül: ' + ha + ' | ' + hb;
         evAdd({ t: 'coll', a: s.id, b: o.id, da: sd(s) - a0, db: sd(o) - b0 });
+        try {
+          if (typeof rlAdd === 'function') rlAdd(s.id + ': ÜTKÖZÉS – ' + o.id + '! Mindkét hajó megsérült.', 'rh'); // v1.15.090: a Rádiónaplóba is
+        } catch (e) {}
       } // v1.14.484: az ütközés a jelentésbe
       else m += ' – ütközésvizsgálat ' + o.id + ': d' + cs + '=' + r + ' → nincs';
     }
@@ -20790,7 +20806,7 @@ function aiScore(u, f, d) {
     b2b = u.noDive
       ? { lo: 0, hi: 0, w: 'vészemelkedés után a felszínen (nem merülhet): menekül' } /* v1.15.083: eddig „mozdulatlan (akku kiesett)” – a felszínen a dízel hajt */
       : emerg
-      ? { lo: 7, hi: 8, w: imm ? 'mozdulatlan (akku kiesett), bombázzák: 7–8' : 'vészhelyzet (7–8)' }
+      ? { lo: 7, hi: 8, w: imm && (u.dep | 0) > 0 ? 'mozdulatlan (akku kiesett), bombázzák: 7–8' : (u.dep | 0) <= 0 ? 'vészhelyzet a felszínen (7–8)' : 'vészhelyzet (7–8)' } /* v1.15.090: a felszínen nem „akku kiesett” */
       : u.endRun && !u.brk && !inCvB && !rangeB && !hunted
         ? { lo: 0, hi: 0, w: 'elérhetetlen konvoj: felszínen a konvoj elé kerül' } /* v1.14.935 (uEndRun) */
         : inCvB
@@ -25071,6 +25087,12 @@ function rptParse() {
       E.cmdre = r[2];
       return;
     }
+    /* v1.15.090: ütközés az elemzési naplóból (a lépés-sorból) – ha az eseménynapló nem gyűjtötte */
+    if ((r = /^(\S+): \d+\. lépés.*ütközésvizsgálat (\S+): d\d+=\d+ → ÜTKÖZÉS!/.exec(t))) {
+      const a = r[1],
+        b = r[2];
+      if (!E.coll.some(c => c.k === k && ((c.a === a && c.b === b) || (c.a === b && c.b === a)))) E.coll.push({ k, a, b, da: 0, db: 0, fromLog: 1 });
+    }
     if ((r = /^(U\d+): belépés – torpedókészlet (\d+)/.exec(t))) {
       E.entry[r[1]] = { k: k, tp: +r[2] };
       return;
@@ -25299,7 +25321,7 @@ function rptFromEv(E) {
   E.rescue = [];
   E.repair = {};
   E.state = {};
-  E.coll = [];
+  E.coll = E.coll.filter(c => c.fromLog); // v1.15.090: az elemzési naplóból kiolvasott ütközések maradnak (az eseménynapló felülírja)
   E.airHurt = []; /* v1.14.434 (2. szakasz, 3. lépés): belépés, észlelés, mentés, javítás, AI-szabály */
   EVL.forEach(e => {
     if (e.t == 'gun') {
@@ -25337,6 +25359,7 @@ function rptFromEv(E) {
       E.airHurt.push({ k: e.k, id: e.id, by: e.by, loss: e.loss || 0 });
     } else if (e.t == 'coll') {
       // v1.14.484: két hajó ütközése
+      E.coll = E.coll.filter(c => !(c.fromLog && ((c.a === e.a && c.b === e.b) || (c.a === e.b && c.b === e.a))));
       E.coll.push({ k: e.k, a: e.a, b: e.b, da: e.da || 0, db: e.db || 0 });
     } else if (e.t == 'detect') {
       // az U-boat első észlelése
@@ -27451,6 +27474,14 @@ function rptOff(E) {
   const lostE = ESC.filter(q => q._lost);
   const byOf = q => q.by ? (typeof q.by == 'string' ? q.by : q.by.id || '') : ((E.tHits || []).filter(h => h.ship === q.id).map(h => h.u).pop() || ''); // v1.15.041: a torpedózó U-boat
   if (lostE.length) B.push({ li: lostE.map(q => 'Elveszett kísérőhajó: ' + shipNm(q) + ' – ' + (/\d+\/\d+/.test(q.why || '') ? 'megsemmisült (' + q.why + ')' : q.why || 'elsüllyedt') + (byOf(q) ? ' (' + byOf(q) + ')' : '')) });
+  /* v1.15.090: az ütközések (a felhasználó kérése: a jelentés is írja ki) */
+  if ((E.coll || []).length) {
+    const nmId = id => {
+      const q = ESC.find(x => x.id === id);
+      return q ? shipNm(q) + ' (' + id + ')' : id;
+    };
+    B.push({ li: E.coll.map(c => 'Ütközés (' + c.k + '. kör): ' + nmId(c.a) + ' és ' + nmId(c.b) + ' – mindkét hajó megsérült' + (c.da || c.db ? ' (' + (c.da | 0) + ' + ' + (c.db | 0) + ' sérülés-pont)' : '') + '.') });
+  }
   if (tons) B.push({ p: 'Az elsüllyedt hajók összesített tonnatartalma: ' + tons.toLocaleString('hu-HU') + ' BRT.' });
   if (U.length)
     B.push({
@@ -39433,6 +39464,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.090 (2027-01-02) – MEGLEPÉS CSAK VALÓDI MEGLEPETÉSNÉL (CFG.chaseSurp1; chaseHitEv q.atkK); AI-felirat a felszínen; ÜTKÖZÉS a Rádiónaplóban és a jelentésben (E.coll az elemzési naplóból is)
 //   v1.15.089 (2027-01-02) – az NPC-kísérő pihenője rövidebb: epRest 1-18 → 1-10 (mig089)
 //   v1.15.088 (2027-01-02) – NPC-KONVOJ KÍSÉRŐSZÁMA ÉVENKÉNT / ÚTVONALANKÉNT (ECO.npcEYr, npcEYear, npcERoute; npcERange, npcENum); a 🤖 Javaslat 8 kísérőig
 //   v1.15.087 (2027-01-02) – OP OLVASHATÓSÁG: legyező egy cellán belül (CFG.opFan, opFanApply), réteg-gombok (CFG.opLayBtn / opLayOff, opLayTog), állandó jelméret nagyításkor (CFG.opMkFix)
@@ -39937,7 +39969,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.089';
+const VER = 'v1.15.090';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
