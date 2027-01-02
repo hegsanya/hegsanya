@@ -1,6 +1,6 @@
 <!doctype html><html lang="hu" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CEG – Konvoj kísérő kampány v1.15.086</title>
+<title>CEG – Konvoj kísérő kampány v1.15.087</title>
 <style>
 /* Színek: világos/sötét téma változókkal; a gombok és táblázatok stílusa */
 :root {
@@ -9739,6 +9739,11 @@ const CFG0 = {
   rlTheme: 1 /* v1.14.885: a Rádiónapló a stílus-témát követi */,
   opZoom: 100 /* v1.14.928: az OP térkép nagyítása % (50–300; csak a rajz) */,
   opZoomBtn: 1 /* v1.14.928: a nagyítás gombjai (− 100% +) az OP pulton */,
+  opFan: 1 /* v1.15.087: egy cellában több jel – legyezőbe */,
+  opFanR: 11 /* v1.15.087: a legyező sugara (képpont) */,
+  opMkFix: 1 /* v1.15.087: nagyításkor a jelek mérete marad */,
+  opLayBtn: 1 /* v1.15.087: réteg-gombok az OP pulton */,
+  opLayOff: '' /* v1.15.087: rejtett rétegek (own,npc,u,sf,ev) */,
   rlAutoFo: 1 /* v1.14.912: az „automata kíséret” jelölő a kör-szalagon, a 📻 gomb mellett */,
   wxDram4: 1,
   wxDram4S: 150,
@@ -12637,6 +12642,11 @@ const SETUP = [
       ['npcWIcon', 'NPC AI-csata sáv (v1.14.885): 1 = csak ikon-gombok (▶ ⏸ ⏭ ⏩ 🎮 ↩, a felirat rávíve látszik) – kevesebb helyet foglal; 0 = ikon + felirat (régi)'],
       ['rlTheme', 'Rádiónapló (v1.14.885): 1 = a stílus-témát követi (a lap színei és betűje; ceruza-témában papír); 0 = mindig sötét ablak (régi)'],
       ['opZoom', 'OP térkép nagyítása % (v1.14.928; 50–300, alap 100): csak a rajz nagyobb – a szabályok, a cellák és a mozgás nem változnak. A pulton a − / + gomb, a térképen Ctrl + egérgörgő (a kurzor körül) állítja; a térkép görgethető'],
+      ['opFan', 'OP – LEGYEZŐ (0/1; v1.15.087): ha egy cellában több jel van (konvoj, U-boat, kötelék, portyázó, esemény), kis körben szétnyílnak a cella közepe körül – nem fedik egymást. Az U-boatok cellánként eleve egy jelben (számmal)'],
+      ['opFanR', 'OP – a legyező sugara képpontban (v1.15.087; alap 11)'],
+      ['opMkFix', 'OP – ÁLLANDÓ JELMÉRET (0/1; v1.15.087): nagyításkor a cellák nőnek, a jelek mérete marad – így nagyítva a cellán belül egymás mellé kerülnek'],
+      ['opLayBtn', 'OP – RÉTEG-GOMBOK (0/1; v1.15.087): a nagyítás mellett ⚓ saját, 🚢 NPC, U U-boat, ⚔ portyázó, ✈ esemény – kattintásra ki-be (csak a rajz)'],
+      ['opLayOff', 'OP – rejtett rétegek (v1.15.087): vesszővel own, npc, u, sf, ev – a réteg-gombok állítják'],
       ['opZoomBtn', 'OP térkép nagyítás-gombjai (0/1; v1.14.928): a − 100% + gomb az OP pulton; 0 = rejtve (a Ctrl + görgő akkor is működik)'],
       ['rlAutoFo', 'Taktikai lap (v1.14.912): 1 = az „automata kíséret” jelölő a kör-szalagon, a 📻 Rádiónapló gomb mellett („🤖 auto”); 0 = a régi helyén (oldalsávos módban a ⚙ Pálya alatt)'],
       [
@@ -36807,6 +36817,110 @@ function opZoomSet(z, ax, ay) {
   if (v) v.textContent = z + '%';
   const c = document.getElementById('o_zoomc');
   if (c) c.style.display = +CFG.opZoomBtn ? '' : 'none';
+  try {
+    opFanApply(); // v1.15.087: állandó jelméret nagyításkor
+  } catch (e) {}
+}
+/* ===== OP TÉRKÉP OLVASHATÓSÁGA (v1.15.087) =====
+   A felhasználó kérése: az egymást fedő konvoj, U-boat és repülő nehezen vehető észre (és hamarosan 100+ U-boat mozog a térképen).
+   1) LEGYEZŐ (CFG.opFan): ha egy cellában több jel van (különböző rétegekből vagy ugyanabból), kis körben szétnyílnak a cella közepe körül;
+      az U-boatok cellánként már eleve egy jelbe csoportosítva (számmal) jelennek meg, így 100+ U-boatnál sem lesz sok jel.
+   2) RÉTEGEK (CFG.opLayOff): a pulton gombokkal ki-be: ⚓ saját, 🚢 NPC-konvoj / -csoport, U U-boat (+ felderítés), ⚔ portyázó, ✈ esemény-réteg.
+   3) ÁLLANDÓ JELMÉRET (CFG.opMkFix): nagyításkor a cellák nőnek, a jelek mérete marad – így nagyítva a cellán belül egymás mellé kerülnek.
+   Gyors: csak a rétegek közvetlen elemein fut (a getBBox rajzolásonként egyszer), a szabályokra nem hat. */
+const OP_LAYS = [
+  ['own', '⚓', 'saját konvoj / kötelék'],
+  ['npc', '🚢', 'NPC-konvojok és -csoportok'],
+  ['u', 'U', 'U-boatok (és felderítés)'],
+  ['sf', '⚔', 'felszíni portyázók'],
+  ['ev', '✈', 'esemény-réteg (repülő, forró zóna, ?)']
+];
+function opLayHidden(k) {
+  return String(CFG.opLayOff || '')
+    .split(',')
+    .includes(k);
+}
+function opLayTog(k) {
+  const L = String(CFG.opLayOff || '')
+    .split(',')
+    .filter(Boolean);
+  const i = L.indexOf(k);
+  if (i >= 0) L.splice(i, 1);
+  else L.push(k);
+  CFG.opLayOff = L.join(',');
+  try {
+    saveCfg();
+  } catch (e) {}
+  document.querySelectorAll('#o_tr g.opL[data-l="' + k + '"]').forEach(g => (g.style.display = opLayHidden(k) ? 'none' : ''));
+  opLayUI();
+}
+/* opLayUI: a réteg-gombok a nagyítás-gombok mellett */
+function opLayUI() {
+  let c = document.getElementById('o_layc');
+  const z = document.getElementById('o_zoomc');
+  if (!+CFG.opLayBtn) {
+    if (c) c.remove();
+    return;
+  }
+  if (!c && z) {
+    c = document.createElement('span');
+    c.id = 'o_layc';
+    c.className = 'opZoomC';
+    c.title = 'Térkép-rétegek ki-be (csak a rajz)';
+    z.parentElement.insertBefore(c, z.nextSibling);
+  }
+  if (!c) return;
+  c.innerHTML = OP_LAYS.map(([k, ic, t]) => '<button type="button" title="' + t + (opLayHidden(k) ? ' – rejtve' : '') + '" style="' + (opLayHidden(k) ? 'opacity:.35;text-decoration:line-through' : '') + '" onclick="opLayTog(\'' + k + '\')">' + ic + '</button>').join('');
+}
+/* opFanApply: a legyező és az állandó jelméret – a rétegek közvetlen elemein */
+function opFanApply() {
+  const tr = document.getElementById('o_tr'),
+    map = document.getElementById('o_map');
+  if (!tr) return;
+  const zoom = map ? +map.style.zoom || 1 : 1,
+    k = +CFG.opMkFix && zoom > 1 ? 1 / zoom : 1,
+    rH = (+CFG.mapH || 736) / 20,
+    G = {},
+    items = [];
+  tr.querySelectorAll('g.opL').forEach(L => {
+    if (L.style.display === 'none') return;
+    [...L.children].forEach(el => {
+      if (el.tagName === 'title') return;
+      el.removeAttribute('transform');
+      let b;
+      try {
+        b = el.getBBox();
+      } catch (e) {
+        return;
+      }
+      if (!b || (!b.width && !b.height) || b.width > 90 || b.height > 90) return; // a nagy elemek (vonalak, zóna-keretek) nem jelek
+      const cx = b.x + b.width / 2,
+        cy = b.y + b.height / 2,
+        key = Math.floor(cx / 32) + ',' + Math.floor(cy / rH);
+      const it = { el, cx, cy };
+      items.push(it);
+      (G[key] = G[key] || []).push(it);
+    });
+  });
+  const R = (+CFG.opFanR || 11) * (k < 1 ? 1 : 1); // a legyező sugara képpontban (a cellában)
+  items.forEach(it => {
+    let dx = 0,
+      dy = 0;
+    if (+CFG.opFan) {
+      const g = G[Math.floor(it.cx / 32) + ',' + Math.floor(it.cy / rH)];
+      if (g && g.length > 1) {
+        const i = g.indexOf(it),
+          a = -Math.PI / 2 + (2 * Math.PI * i) / g.length;
+        dx = Math.cos(a) * R * (k < 1 ? k * 1.6 : 1);
+        dy = Math.sin(a) * R * (k < 1 ? k * 1.6 : 1);
+      }
+    }
+    if (!dx && !dy && k === 1) return;
+    const x = it.cx + dx,
+      y = it.cy + dy;
+    it.el.setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(' + k + ') translate(' + -it.cx + ' ' + -it.cy + ')');
+  });
+  opLayUI();
 }
 function opZoomStep(d) {
   const z = +CFG.opZoom || 100;
@@ -39319,6 +39433,7 @@ function storageReport() {
 // ===== KAMPÁNY-RÉTEG – flotta, gazdaság, kikötők, az OP térkép és a taktikai csata összekötése =====
 // Verzió: minden módosításnál növeljük, és a VERZIÓTÖRTÉNETBE felírjuk, mi változott.
 // VERZIÓTÖRTÉNET:
+//   v1.15.087 (2027-01-02) – OP OLVASHATÓSÁG: legyező egy cellán belül (CFG.opFan, opFanApply), réteg-gombok (CFG.opLayBtn / opLayOff, opLayTog), állandó jelméret nagyításkor (CFG.opMkFix)
 //   v1.15.086 (2027-01-02) – PIHENŐ 1–18 NAP mindenkinek (ECO.epRest az NPC-kísérőnek; uRest, sfRest, sfZRest); LASSABB KIKÖTŐI JAVÍTÁS (repMode points, repPts 1-3); mig086
 //   v1.15.085 (2027-01-02) – NPC-KOPÁS EGY SZABÁLLYAL (ECO.npcAge: x.ag, npcAgeDay, npcAgeLose, ovhNeed; nagyjavítás −ageCapDrop); TÖBB KONVOJ (npcSchedP 70), Methil / Southend 1 oda + 1 vissza, JAVÍTÁS: menetrend mellett nem indult kelet-parti NPC-konvoj; ageP 65, ageW3 40, ageW4 47, ageThr 70, ageCapDrop 5, epMaint 0, uRest 4-8 (mig085); KIKÉPZÉSI TARTALÉK (ECO.rosTrain: rosTrainFill, rosTrainUse, 🎓 a Kísérőlistában); a szolgálatba állítási lista (rosDated, rosShare, rosWin) elkészült, de még kikapcsolva
 //   v1.15.084 (2027-01-01) – MINI ÁTÉPÍTÉSI ÚTMUTATÓ: az NPC-átépítés két választóval (RF_GUN, RF_TORP; x.rfPlan = {g,t}, a régi egyszavas terv RF_OLD szerint) és eredmény-sorral (rfResult)
@@ -39820,7 +39935,7 @@ function storageReport() {
 //   v1.14.588 (2026-11-24) – NPC-ÚTVONAL: az ON-konvojok kötelezően érintik az O8 / O9 / O10 / O11 cellák egyikét (npcVia), a rögzített Halifax–Liverpool útvonal O9-en át vezet (npcPath) – az ON és a HX ugyanazon az úton jár
 //   v1.14.587 (2026-11-24) – NPC-KONVOJOK: legalább 2 kísérő (npcEMin) akkor is, ha a WA tengeri kerete elfogyott – a Southend / Methil konvojok sem maradnak kíséret nélkül
 //   … a korábbi bejegyzések (v1.0.0 – a 30 legújabb előttiek): VALTOZASOK.md (a GitHub-tárolóban, hegsanya)
-const VER = 'v1.15.086';
+const VER = 'v1.15.087';
 // ===== MEGFIGYELŐ / TESZT MÓD (obsMode, v1.14.195) =====
 // Megfigyelő módban mindkét oldalt az AI vezérli (a kísérők is: NPC-logikával), a pálya mindent mutat (nincs köd), és a körök maguktól léptetődnek;
 // a lezárt csatákból statisztika készül (konvoj-, U-boat-, kísérő-veszteség, kimenetel), hogy látszódjon: sokféle csata születik-e, vagy egyoldalú lett a hangolás.
@@ -57542,24 +57657,29 @@ const OPG = (() => {
         );
       })
       .join('');
+    /* v1.15.087: a jelek rétegekbe csomagolva (opL – ki-be kapcsolható: CFG.opLayOff), rajzolás után a legyező (opFanApply) */
+    const L_ = (k, h) => (h ? '<g class="opL" data-l="' + k + '"' + (opLayHidden(k) ? ' style="display:none"' : '') + '>' + h + '</g>' : '');
     $('o_tr').innerHTML =
       uRangeSvg() +
       shalMarks() +
       hz +
-      evs +
+      L_('ev', evs) +
       xs +
       all.map((u, i) => (u.k === 'C' && $('o_cl') && !$('o_cl').checked ? '' : pl(u.route, cols[i % cols.length]))).join('') +
-      lab +
+      L_('own', lab) +
       npcRouteSvg() /* v1.14.930: a kiválasztott NPC-konvoj útvonala */ +
-      npcMarks() +
-      etfMarks() +
+      L_('npc', npcMarks() + etfMarks()) +
       axPortMarks() +
-      knowMarks() +
-      uTrackMarks() +
-      sfMarks() +
+      L_('u', knowMarks() + uTrackMarks()) +
+      L_('sf', sfMarks()) +
       tutRing() +
       MIS.opMarks(px) +
       viaMarks(px);
+    try {
+      opFanApply(); // v1.15.087
+    } catch (e) {
+      console.warn('opFan', e);
+    }
     try {
       npcPanel();
     } catch (e) {} // útvonalak és az egységek nevei a térképen (v1.14.460: + NPC-konvojok)
